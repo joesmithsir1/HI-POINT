@@ -20,3 +20,47 @@ export function nearestIndex(positions: number[], target: number): number {
   }
   return best;
 }
+
+export interface ChartPad {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+}
+
+export interface LineLayout {
+  ticks: Array<{ value: number; y: number }>;
+  years: Array<{ year: number; x: number }>;
+  xs: number[];
+  ys: number[];
+  line: string;
+  area: string;
+  plotWidth: number;
+  plotHeight: number;
+}
+
+export function lineLayout(points: Array<{ month: string; value: number }>, width: number, height: number, pad: ChartPad): LineLayout {
+  const first = monthNumber(points[0]!.month);
+  const last = monthNumber(points.at(-1)!.month);
+  const values = niceTicks(Math.max(...points.map((point) => point.value)));
+  const top = values.at(-1)!;
+  const plotWidth = Math.max(40, width - pad.left - pad.right);
+  const plotHeight = height - pad.top - pad.bottom;
+  const x = (month: number): number => pad.left + (last === first ? plotWidth / 2 : ((month - first) / (last - first)) * plotWidth);
+  const y = (value: number): number => pad.top + plotHeight - (value / top) * plotHeight;
+  const xs = points.map((point) => x(monthNumber(point.month)));
+  const ys = points.map((point) => y(point.value));
+  const line = points.map((_, index) => `${index === 0 ? 'M' : 'L'}${xs[index]!.toFixed(1)} ${ys[index]!.toFixed(1)}`).join(' ');
+  const years: Array<{ year: number; x: number }> = [];
+  for (let month = first; month <= last; month += 1) if (month % 12 === 0) years.push({ year: month / 12, x: x(month) });
+  return {
+    ticks: values.map((value) => ({ value, y: y(value) })),
+    years,
+    xs,
+    ys,
+    line,
+    area: `${line} L${xs.at(-1)!.toFixed(1)} ${y(0)} L${xs[0]!.toFixed(1)} ${y(0)} Z`,
+    plotWidth,
+    plotHeight,
+  };
+}

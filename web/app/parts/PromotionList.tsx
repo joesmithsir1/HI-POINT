@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'preact/hooks';
-import type { PromotionPage, StoreSummary } from '../../../src/shared/api';
+import { LIMITS, type PromotionPage, type StoreSummary } from '../../../src/shared/api';
 import { api } from '../api';
+import { longDate } from '../dates';
+import { DEAL_HEADERS, dealRow, everyPage } from '../export/rows';
 import { money } from '../format';
 import { CategoryChips } from './CategoryChips';
+import { Exportable } from './Exportable';
 import { Pager } from './Pager';
 
 export function PromotionList({ store }: { store: StoreSummary }) {
@@ -41,41 +44,54 @@ export function PromotionList({ store }: { store: StoreSummary }) {
         <>
           <Pager page={result.page} pageSize={result.pageSize} total={result.total} noun="promotions" onPage={setPage} />
           {result.promotions.length > 0 && (
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th scope="col">Product</th>
-                  <th scope="col">Brand</th>
-                  <th scope="col">List price</th>
-                  <th scope="col">Promotional price</th>
-                  <th scope="col">Out the door, adult-use</th>
-                  <th scope="col">Out the door, medical</th>
-                  <th scope="col">Tax gap, adult-use over medical</th>
-                </tr>
-              </thead>
-              <tbody>
-                {result.promotions.map((row) => (
-                  <tr key={row.id}>
-                    <th scope="row">
-                      <span class="deal-category">{row.category}</span>
-                      <span class="deal-product">{row.productName}</span>
-                      <span class="deal-form">{[row.formWeight, row.isSingle ? '' : 'Pack or bundle'].filter((part) => part !== '').join(', ')}</span>
-                    </th>
-                    <td data-label="Brand">{row.brand === '' ? 'Not stated' : row.brand}</td>
-                    <td data-label="List price">{money(row.listPrice)}</td>
-                    <td data-label="Promotional price">
-                      <span>
-                        {money(row.promoPrice)}
-                        <span class="deal-off">{row.percentOff}% off</span>
-                      </span>
-                    </td>
-                    <td data-label="Out the door, adult-use">{money(row.outTheDoorAdultUse)}</td>
-                    <td data-label="Out the door, medical">{money(row.outTheDoorMedical)}</td>
-                    <td data-label="Tax gap, adult-use over medical">{money(row.outTheDoorAdultUse - row.outTheDoorMedical)}</td>
+            <Exportable
+              title={`${store.name} promotions today${category === '' ? '' : `, ${category}`}${store.menuCapturedOn === null ? '' : `, as of ${longDate(store.menuCapturedOn)}`}`}
+              note={`All ${result.total} discounted products, every page, largest discount first within each category.`}
+              rows={async (report) => {
+                const promotions = await everyPage(
+                  async (number) => (await api<PromotionPage>('GET', `/api/stores/${store.id}/promotions?${new URLSearchParams({ category, page: String(number), size: String(LIMITS.exportPageSize) })}`)).data,
+                  (found) => found.promotions,
+                  report,
+                );
+                return promotions === null ? null : { headers: DEAL_HEADERS, rows: promotions.map(dealRow) };
+              }}
+            >
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Product</th>
+                    <th scope="col">Brand</th>
+                    <th scope="col">List price</th>
+                    <th scope="col">Promotional price</th>
+                    <th scope="col">Out the door, adult-use</th>
+                    <th scope="col">Out the door, medical</th>
+                    <th scope="col">Tax gap, adult-use over medical</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {result.promotions.map((row) => (
+                    <tr key={row.id}>
+                      <th scope="row">
+                        <span class="deal-category">{row.category}</span>
+                        <span class="deal-product">{row.productName}</span>
+                        <span class="deal-form">{[row.formWeight, row.isSingle ? '' : 'Pack or bundle'].filter((part) => part !== '').join(', ')}</span>
+                      </th>
+                      <td data-label="Brand">{row.brand === '' ? 'Not stated' : row.brand}</td>
+                      <td data-label="List price">{money(row.listPrice)}</td>
+                      <td data-label="Promotional price">
+                        <span>
+                          {money(row.promoPrice)}
+                          <span class="deal-off">{row.percentOff}% off</span>
+                        </span>
+                      </td>
+                      <td data-label="Out the door, adult-use">{money(row.outTheDoorAdultUse)}</td>
+                      <td data-label="Out the door, medical">{money(row.outTheDoorMedical)}</td>
+                      <td data-label="Tax gap, adult-use over medical">{money(row.outTheDoorAdultUse - row.outTheDoorMedical)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </Exportable>
           )}
           {result.total > result.pageSize && <Pager page={result.page} pageSize={result.pageSize} total={result.total} noun="promotions" onPage={setPage} />}
         </>

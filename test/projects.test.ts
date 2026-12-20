@@ -259,6 +259,28 @@ describe('moving a project along', () => {
     ]);
     await change('PATCH', '', { archived: false });
   });
+
+  it('can be deleted for good by its owner only, with everything in it', async () => {
+    const made = (await (await send(gm, 'POST', '/api/projects', { kind: 'project', title: 'To delete', goal: '', eventDate: '' })).json()) as Project;
+    const path = `/api/projects/${made.id}`;
+    expect((await send(gm, 'POST', `${path}/tasks`, { text: 'A task' })).status).toBe(200);
+    expect((await send(gm, 'POST', `${path}/sections`, { heading: 'A section', body: '' })).status).toBe(200);
+    expect((await send(gm, 'POST', `${path}/members`, { accountId: idOf('Name of owner') })).status).toBe(200);
+    const count = async (table: string): Promise<number> =>
+      (await database.db.prepare(`SELECT COUNT(*) AS total FROM ${table} WHERE project_id = ?1`).bind(made.id).first<{ total: number }>())!.total;
+    expect([await count('project_tasks'), await count('project_sections'), await count('project_members')]).toEqual([1, 1, 2]);
+    expect((await send(owner, 'DELETE', path)).status).toBe(403);
+    expect((await send(outsider, 'DELETE', path)).status).toBe(404);
+    expect((await site.signedIn(owner, path)).status).toBe(200);
+    const deleted = await send(gm, 'DELETE', path);
+    expect([deleted.status, await deleted.json()]).toEqual([200, { left: true }]);
+    expect((await site.signedIn(gm, path)).status).toBe(404);
+    for (const table of ['project_tasks', 'project_sections', 'project_members']) expect([table, await count(table)]).toEqual([table, 0]);
+    const list = (await (await site.signedIn(gm, '/api/projects')).json()) as ProjectSummary[];
+    expect(list.map((entry) => entry.title)).not.toContain('To delete');
+    expect(list.map((entry) => entry.title)).toContain('Test event, renamed');
+    expect((await send(gm, 'DELETE', path)).status).toBe(404);
+  });
 });
 
 describe('items of one project', () => {
@@ -270,7 +292,7 @@ describe('items of one project', () => {
     const unchanged = (await (await site.signedIn(gm, `/api/projects/${project.id}`)).json()) as Project;
     expect(unchanged.tasks[0]!.doneAt).toBeNull();
     expect((await site.signedIn(gm, `/api/projects/${project.id}/tasks`)).status).toBe(404);
-    expect((await send(gm, 'DELETE', `/api/projects/${project.id}`)).status).toBe(405);
+    expect((await send(gm, 'POST', `/api/projects/${project.id}`, {})).status).toBe(405);
     expect((await site.signedIn(gm, '/api/projects/abc')).status).toBe(404);
   });
 });

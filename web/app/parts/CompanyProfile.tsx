@@ -5,6 +5,7 @@ import { useCompany } from '../company-store';
 import { longDate } from '../dates';
 import { withTransition } from '../motion';
 import { CompanyEditor, type CompanyEdit } from './CompanyEditor';
+import { Exportable } from './Exportable';
 import { PinButton } from './PinButton';
 
 const ANCHOR = 'is-anchor';
@@ -246,24 +247,26 @@ export function CompanyProfile({ path }: { path: string }) {
                 Close
               </button>
             </header>
-            <table class="company-list-table">
-              <thead>
-                <tr>
-                  <th scope="col">Dispensary</th>
-                  <th scope="col">City</th>
-                  <th scope="col">Lush Labs categories carried</th>
-                </tr>
-              </thead>
-              <tbody>
-                {list.rows.map((row) => (
-                  <tr key={row.name}>
-                    <th scope="row">{row.name}</th>
-                    <td>{row.place}</td>
-                    <td>{row.note}</td>
+            <Exportable title={list.rowsTitle} note={list.source === '' ? '' : `Source: ${list.source}`}>
+              <table class="company-list-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Dispensary</th>
+                    <th scope="col">City</th>
+                    <th scope="col">Lush Labs categories carried</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {list.rows.map((row) => (
+                    <tr key={row.name}>
+                      <th scope="row">{row.name}</th>
+                      <td>{row.place}</td>
+                      <td>{row.note}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </Exportable>
             {list.source !== '' && <p class="company-source">Source: {list.source}</p>}
           </div>
         )}

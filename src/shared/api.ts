@@ -438,6 +438,7 @@ export const LIMITS = {
   dealsPerStore: 5,
   newsShown: 12,
   pageSize: 30,
+  exportPageSize: 100,
   searchText: 80,
   companyLabel: 120,
   companyValue: 600,
@@ -458,6 +459,101 @@ export const LIMITS = {
   sectionsPerProject: 60,
   tasksPerProject: 300,
   partnersPerProject: 100,
+  ideaCards: 400,
+  ideaCardTitle: 120,
+  ideaCardText: 600,
   passwordMin: 12,
   passwordMax: 200,
 } as const;
+
+export const OWN_IDEAS_THEME = 'Our own ideas';
+
+export interface IdeaCard {
+  id: number;
+  theme: string;
+  title: string;
+  idea: string;
+  basis: string;
+  rule: string;
+  path: string;
+  origin: string;
+  addedBy: string | null;
+  setAside: boolean;
+}
+
+export interface IdeaDeck {
+  themes: string[];
+  cards: IdeaCard[];
+}
+
+export interface AreaMeasures {
+  population: number;
+  adults21Plus: number;
+  households: number;
+  medianHouseholdIncome: number | null;
+  perCapitaIncome: number | null;
+  medianGrossRent: number | null;
+  medianHomeValue: number | null;
+  shareAdults2134: number | null;
+  shareAdults3554: number | null;
+  shareAdults5564: number | null;
+  shareAdults65Plus: number | null;
+  shareBachelorsOrHigher: number | null;
+  shareHouseholdsIncome150kPlus: number | null;
+  shareBelowPoverty: number | null;
+  shareRenterHouseholds: number | null;
+  shareHouseholdsNoVehicle: number | null;
+  shareCommuteWalk: number | null;
+  shareCommuteTransit: number | null;
+  shareWorkFromHome: number | null;
+  shareWhite: number | null;
+  shareBlack: number | null;
+  shareAsian: number | null;
+  shareHispanic: number | null;
+  estimatedConsumers: number;
+  estimatedSpendSalesPerAdult: number;
+  estimatedSpendSurvey: number;
+}
+
+export type MeasureKey = keyof AreaMeasures;
+
+export interface ZipArea extends AreaMeasures {
+  zip: string;
+  milesFromHiPointe: number;
+  labelLatitude: number;
+  labelLongitude: number;
+}
+
+export interface DemographicArea extends AreaMeasures {
+  name: string;
+  kind: 'area' | 'combined' | 'comparison';
+  estimatedConsumersLow: number;
+  estimatedConsumersHigh: number;
+}
+
+export interface MapDispensary {
+  license: string;
+  name: string;
+  address: string;
+  city: string;
+  zip: string;
+  latitude: number;
+  longitude: number;
+}
+
+export interface MapStore {
+  id: number;
+  name: string;
+  isHiPointe: boolean;
+  latitude: number;
+  longitude: number;
+  miles: number;
+}
+
+export interface Demographics {
+  zips: ZipArea[];
+  areas: DemographicArea[];
+  stores: MapStore[];
+  dispensaries: MapDispensary[];
+  dispensariesOnStateList: number;
+}

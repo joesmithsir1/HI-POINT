@@ -123,6 +123,23 @@ describe('menu', () => {
     expect((await get<MenuPage>(`/api/stores/${id}/menu?page=34`)).products).toEqual([]);
   });
 
+  it('can be read 100 at a time for an export, in the same order, and in no other size', async () => {
+    const id = store('Hi-Pointe Cannabis').id;
+    const small = [1, 2, 3, 4].map((page) => get<MenuPage>(`/api/stores/${id}/menu?page=${page}`));
+    const firstHundred = (await Promise.all(small)).flatMap((page) => page.products).slice(0, 100);
+    const large = await get<MenuPage>(`/api/stores/${id}/menu?size=100`);
+    expect(large).toMatchObject({ total: 977, page: 1, pageSize: 100 });
+    expect(large.products.map((product) => product.id)).toEqual(firstHundred.map((product) => product.id));
+    expect((await get<MenuPage>(`/api/stores/${id}/menu?size=100&page=10`)).products).toHaveLength(77);
+    const promotions = await get<PromotionPage>(`/api/stores/${id}/promotions?size=100`);
+    expect(promotions.pageSize).toBe(100);
+    expect(promotions.promotions).toHaveLength(Math.min(100, promotions.total));
+    for (const size of ['50', '1000', '0', 'all']) {
+      expect((await site.signedIn(token, `/api/stores/${id}/menu?size=${size}`)).status).toBe(400);
+      expect((await site.signedIn(token, `/api/stores/${id}/promotions?size=${size}`)).status).toBe(400);
+    }
+  });
+
   it('lists the weights of one product from smallest to largest', async () => {
     const page = await get<MenuPage>(`/api/stores/${store('Hi-Pointe Cannabis').id}/menu?search=${encodeURIComponent('Amaze - Cap Junky - Deli Flower')}`);
     expect(page.products.map((product) => product.weightOrSize)).toEqual(['1 g', '2 g', '3.5 g', '7 g', '14 g', '28 g', '56 g', '84 g']);

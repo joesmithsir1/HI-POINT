@@ -57,7 +57,7 @@ export function projectOutline(project: Project, now: number): Outline {
     goal: paragraphsOf(project.goal),
     preparedBy: project.members.map((member) => member.name).join(', '),
     preparedOn: centralDate(now),
-    sections: project.sections.map((section) => ({ heading: section.heading, paragraphs: paragraphsOf(section.body) })),
+    sections: project.sections.map((section) => ({ heading: section.heading, paragraphs: paragraphsOf(section.body) })).filter((section) => section.paragraphs.length > 0),
     facts: project.materialList.map((item) => ({ title: item.title, detail: item.detail, note: item.note.trim() })),
     tasks: [...open, ...done].map((task) => ({
       text: task.text,
@@ -74,15 +74,24 @@ export function projectOutline(project: Project, now: number): Outline {
   };
 }
 
-export function fileName(title: string, kind: string, extension: string): string {
-  const clean = title
+function cleanName(title: string, longest: number): string {
+  return title
     .replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
     .replace(/[. ]+$/, '')
-    .slice(0, 80)
+    .slice(0, longest)
     .trim();
+}
+
+export function fileName(title: string, kind: string, extension: string): string {
+  const clean = cleanName(title, 80);
   return `${clean === '' ? 'Project' : clean} - ${kind}.${extension}`;
+}
+
+export function plainFileName(title: string, extension: string): string {
+  const clean = cleanName(title, 140);
+  return `${clean === '' ? 'Hi-Pointe Cannabis' : clean}.${extension}`;
 }
 
 function splitWithin(text: string, room: number, forced: boolean): [head: string, rest: string] {

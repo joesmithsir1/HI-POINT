@@ -5,6 +5,7 @@ import { count, percentOf, rate } from '../format';
 import { withTransition } from '../motion';
 import { CompanyProfile } from '../parts/CompanyProfile';
 import { MenuBrowser } from '../parts/MenuBrowser';
+import { Exportable } from '../parts/Exportable';
 import { PinButton } from '../parts/PinButton';
 import { PricePoints } from '../parts/PricePoints';
 import { PromotionList } from '../parts/PromotionList';
@@ -36,6 +37,7 @@ function Summary({ store, path }: { store: StoreSummary; path: string }) {
   ];
   if (!store.isHiPointe) facts.unshift(['Distance from Hi-Pointe', `${store.milesFromHiPointe} miles, straight line`]);
 
+  const asOf = store.menuCapturedOn === null ? '' : `, menu as of ${longDate(store.menuCapturedOn)}`;
   return (
     <div class="store-summary">
       <section class="plate store-facts">
@@ -46,39 +48,43 @@ function Summary({ store, path }: { store: StoreSummary; path: string }) {
           </div>
           <PinButton item={{ itemKey: `store:${store.id}`, title: store.name, detail: store.address, path }} />
         </header>
-        <dl class="fact-tiles">
-          {facts.map(([label, value]) => (
-            <div key={label}>
-              <dt>{label}</dt>
-              <dd>{value}</dd>
-            </div>
-          ))}
-        </dl>
+        <Exportable title={`${store.name}: store facts${asOf}`}>
+          <dl class="fact-tiles">
+            {facts.map(([label, value]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </Exportable>
         {store.menuCapturedOn !== null && <p class="basis">Menu as of {longDate(store.menuCapturedOn)}.</p>}
       </section>
       <section class="plate store-categories">
         <h2>Products by category</h2>
-        <table class="bar-table">
-          <thead class="visually-hidden">
-            <tr>
-              <th scope="col">Category</th>
-              <th scope="col">Products listed</th>
-            </tr>
-          </thead>
-          <tbody>
-            {store.categories.map((row) => (
-              <tr key={row.category}>
-                <th scope="row">{row.category}</th>
-                <td>
-                  <span class="bar" aria-hidden="true">
-                    <span style={{ width: `${Math.max(1, Math.round((row.products / most) * 100))}%` }} />
-                  </span>
-                  <span class="bar-value">{count(row.products)}</span>
-                </td>
+        <Exportable title={`${store.name}: products listed by category${asOf}`}>
+          <table class="bar-table">
+            <thead class="visually-hidden">
+              <tr>
+                <th scope="col">Category</th>
+                <th scope="col">Products listed</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {store.categories.map((row) => (
+                <tr key={row.category}>
+                  <th scope="row">{row.category}</th>
+                  <td>
+                    <span class="bar" aria-hidden="true">
+                      <span style={{ width: `${Math.max(1, Math.round((row.products / most) * 100))}%` }} />
+                    </span>
+                    <span class="bar-value">{count(row.products)}</span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Exportable>
       </section>
     </div>
   );

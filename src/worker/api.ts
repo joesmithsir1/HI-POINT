@@ -1,8 +1,10 @@
 import { addCalendarItem, updateCalendarItem } from './calendar';
 import { readCompany, writeCompany } from './company';
 import { readCultivationStrains, readHeadToHead, readReviews } from './competitors';
+import { readDemographics } from './demographics';
 import { listDeals } from './deals';
 import type { Env } from './env';
+import { ideaCardsRoute } from './idea-cards';
 import { listFacts } from './facts';
 import { isSameOrigin, json, readJsonObject } from './http';
 import { badRequest, notFound, removeRow, type AccountTable } from './input';
@@ -35,8 +37,10 @@ export async function apiRoute(request: Request, env: Env, session: Session, now
     if (path === '/api/company') return readCompany(db);
     if (path === '/api/head-to-head') return readHeadToHead(db);
     if (path === '/api/reviews') return readReviews(db);
+    if (path === '/api/demographics') return readDemographics(db);
     if (path === '/api/cultivation-strains') return readCultivationStrains(db);
     if (path === '/api/accounts') return listAccountNames(db);
+    if (path === '/api/idea-cards') return ideaCardsRoute(request, db, session, now, path);
     if (path === '/api/projects' || path.startsWith('/api/projects/')) return projectsRoute(request, db, session, now, path);
     if (path === '/api/stores' || path.startsWith('/api/stores/')) return storeRoute(db, path, new URL(request.url).searchParams);
     return notFound();
@@ -45,6 +49,7 @@ export async function apiRoute(request: Request, env: Env, session: Session, now
 
   if (path.startsWith('/api/company/')) return writeCompany(request, db, session, now, path);
   if (path === '/api/projects' || path.startsWith('/api/projects/')) return projectsRoute(request, db, session, now, path);
+  if (path === '/api/idea-cards' || path.startsWith('/api/idea-cards/')) return ideaCardsRoute(request, db, session, now, path);
 
   const item = ITEM_PATH.exec(path);
   if (item !== null) {

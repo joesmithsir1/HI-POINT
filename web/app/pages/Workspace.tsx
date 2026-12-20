@@ -6,6 +6,7 @@ import { longDate, weekdayName } from '../dates';
 import { CalendarItemForm } from '../parts/CalendarItemForm';
 import { CalendarItemRow } from '../parts/CalendarItemRow';
 import { ConfirmButton } from '../parts/ConfirmButton';
+import { IdeaRolodex } from '../parts/IdeaRolodex';
 import { Nameplate } from '../parts/Nameplate';
 import { ProjectList } from '../parts/ProjectList';
 import {
@@ -216,6 +217,7 @@ export function Workspace({ name }: { name: string }) {
       <main class="workspace-grid" id="content">
         {failed && !loaded && <p class="notice">The workspace did not load. Reload this page.</p>}
         <ProjectList />
+        <IdeaRolodex />
         <section class="plate workspace-plate">
           <h2>Pinned items</h2>
           {pins.length > 0 && <Progress done={pins.filter((pin) => pin.doneAt !== null).length} total={pins.length} />}

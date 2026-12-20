@@ -2,13 +2,13 @@ import { SectionPlate } from '../parts/SectionPlate';
 import { useStores } from '../stores-store';
 import { CompetitorsOverview } from './CompetitorsOverview';
 import { HeadToHeadPage } from './HeadToHeadPage';
+import { DemographicsPage } from './DemographicsPage';
 import { ReviewsPage } from './ReviewsPage';
 import { StorePage } from './StorePage';
 import { Link } from '../router';
 import { COMPETITOR_VIEWS, viewPath, type Section, type View } from '../sections';
 
 const PLATES: Record<string, string[]> = {
-  'local-demographics': ['Map', 'Zip codes', 'State report data for nearby districts'],
   'missouri-market-data': ['State reports'],
   'missouri-regulations': ['Dispensary', 'Cultivation', 'Manufacturing', 'Marketing and advertising'],
   organizations: [
@@ -45,6 +45,7 @@ export function SectionPage({ section, view }: { section: Section; view: View | 
       {view?.id === 'overview' && <CompetitorsOverview path={path} />}
       {view?.id === 'head-to-head' && <HeadToHeadPage path={path} />}
       {view?.id === 'reviews' && <ReviewsPage path={path} />}
+      {section.id === 'local-demographics' && <DemographicsPage path={path} />}
       {plates.length > 0 && (
         <div class="plate-grid">
           {plates.map((title) => (

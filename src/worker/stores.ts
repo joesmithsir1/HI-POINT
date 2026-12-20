@@ -126,11 +126,17 @@ function pageNumber(value: string | null): number | null {
   return /^[1-9][0-9]{0,3}$/.test(value) ? Number(value) : null;
 }
 
+function pageSize(value: string | null): number | null {
+  if (value === null) return LIMITS.pageSize;
+  return value === String(LIMITS.exportPageSize) ? LIMITS.exportPageSize : null;
+}
+
 async function menu(db: D1Database, store: StoreRow, query: URLSearchParams): Promise<Response> {
   const page = pageNumber(query.get('page'));
+  const size = pageSize(query.get('size'));
   const category = query.get('category') ?? '';
   const search = (query.get('search') ?? '').trim();
-  if (page === null || category.length > 40 || search.length > LIMITS.searchText) return badRequest();
+  if (page === null || size === null || category.length > 40 || search.length > LIMITS.searchText) return badRequest();
   const pattern = `%${search.replace(/[\\%_]/g, (character) => `\\${character}`)}%`;
   const where = `store_id = ?1 AND (?2 = '' OR category = ?2) AND (brand || ' ' || product_name) LIKE ?3 ESCAPE '\\'`;
   const [count, rows] = await db.batch([
@@ -145,7 +151,7 @@ async function menu(db: D1Database, store: StoreRow, query: URLSearchParams): Pr
          ORDER BY category_order, category, brand COLLATE NOCASE, product_name COLLATE NOCASE, CAST(weight_or_size AS REAL), id
          LIMIT ?4 OFFSET ?5`,
       )
-      .bind(store.id, category, pattern, LIMITS.pageSize, (page - 1) * LIMITS.pageSize),
+      .bind(store.id, category, pattern, size, (page - 1) * size),
   ]);
   type Row = Omit<MenuProduct, 'isSingle' | 'listPrice' | 'promoPrice' | 'listOutTheDoorAdultUse' | 'listOutTheDoorMedical'> & {
     isSingle: number;
@@ -162,14 +168,15 @@ async function menu(db: D1Database, store: StoreRow, query: URLSearchParams): Pr
     listOutTheDoorAdultUse: dollars(adultUseCents),
     listOutTheDoorMedical: dollars(medicalCents),
   }));
-  const result: MenuPage = { total: (count?.results[0] as { total: number } | undefined)?.total ?? 0, page, pageSize: LIMITS.pageSize, products };
+  const result: MenuPage = { total: (count?.results[0] as { total: number } | undefined)?.total ?? 0, page, pageSize: size, products };
   return json(result);
 }
 
 async function promotions(db: D1Database, store: StoreRow, query: URLSearchParams): Promise<Response> {
   const page = pageNumber(query.get('page'));
+  const size = pageSize(query.get('size'));
   const category = query.get('category') ?? '';
-  if (page === null || category.length > 40) return badRequest();
+  if (page === null || size === null || category.length > 40) return badRequest();
   const where = `store_id = ?1 AND (?2 = '' OR category = ?2)`;
   const [count, rows] = await db.batch([
     db.prepare(`SELECT COUNT(*) AS total FROM promotions WHERE ${where}`).bind(store.id, category),
@@ -182,7 +189,7 @@ async function promotions(db: D1Database, store: StoreRow, query: URLSearchParam
          ORDER BY category_order, category, percent_off DESC, list_cents - promo_cents DESC, product_name COLLATE NOCASE, id
          LIMIT ?3 OFFSET ?4`,
       )
-      .bind(store.id, category, LIMITS.pageSize, (page - 1) * LIMITS.pageSize),
+      .bind(store.id, category, size, (page - 1) * size),
   ]);
   type Row = Pick<PromotionRow, 'id' | 'category' | 'brand' | 'productName' | 'formWeight' | 'percentOff'> & {
     isSingle: number;
@@ -199,7 +206,7 @@ async function promotions(db: D1Database, store: StoreRow, query: URLSearchParam
     outTheDoorAdultUse: dollars(adultUseCents),
     outTheDoorMedical: dollars(medicalCents),
   }));
-  const result: PromotionPage = { total: (count?.results[0] as { total: number } | undefined)?.total ?? 0, page, pageSize: LIMITS.pageSize, promotions: list };
+  const result: PromotionPage = { total: (count?.results[0] as { total: number } | undefined)?.total ?? 0, page, pageSize: size, promotions: list };
   return json(result);
 }
 

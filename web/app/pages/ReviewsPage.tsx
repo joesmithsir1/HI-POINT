@@ -1,7 +1,9 @@
 import type { ReviewHistory } from '../../../src/shared/api';
 import { useReviews } from '../competitors-store';
 import { monthYear } from '../dates';
+import { CHART_TALL, CHART_WIDE, reviewChartSvg } from '../export/review-chart-svg';
 import { count } from '../format';
+import { Exportable } from '../parts/Exportable';
 import { PinButton } from '../parts/PinButton';
 import { ReviewChart } from '../parts/ReviewChart';
 
@@ -45,31 +47,46 @@ function StoreReviews({ store, path }: { store: ReviewHistory; path: string }) {
           <h3>
             Reviews to date, by the month each was posted: {monthYear(first.month)} to {monthYear(last.month)}
           </h3>
-          <ReviewChart months={store.months} label={`Line chart of ${store.name} reviews to date, ${monthYear(first.month)} to ${monthYear(last.month)}.`} />
-          <details class="company-more">
-            <summary>
-              <span class="company-more-mark" aria-hidden="true" />
-              Show the months as a table
-            </summary>
-            <table class="data-table review-table">
-              <thead>
-                <tr>
-                  <th scope="col">Month</th>
-                  <th scope="col">Reviews to date</th>
-                  <th scope="col">Average rating to date</th>
-                </tr>
-              </thead>
-              <tbody>
-                {store.months.map((month) => (
-                  <tr key={month.month}>
-                    <th scope="row">{monthYear(month.month)}</th>
-                    <td data-label="Reviews to date">{count(month.reviewsToDate)}</td>
-                    <td data-label="Average rating to date">{month.ratingToDate.toFixed(2)}</td>
+          <Exportable
+            title={`${store.name}: Google reviews to date, by the month each was posted, ${monthYear(first.month)} to ${monthYear(last.month)}`}
+            note={`${count(last.reviewsToDate)} reviews read with their dates, averaging ${last.ratingToDate.toFixed(2)} stars.`}
+            picture={() => ({
+              title: `${store.name} Google reviews to date, ${monthYear(first.month)} to ${monthYear(last.month)}`,
+              svg: reviewChartSvg(
+                `${store.name}: Google reviews to date`,
+                `By the month each review was posted, ${monthYear(first.month)} to ${monthYear(last.month)}. ${count(last.reviewsToDate)} reviews read, averaging ${last.ratingToDate.toFixed(2)} stars.`,
+                store.months,
+              ),
+              width: CHART_WIDE,
+              height: CHART_TALL,
+            })}
+          >
+            <ReviewChart months={store.months} label={`Line chart of ${store.name} reviews to date, ${monthYear(first.month)} to ${monthYear(last.month)}.`} />
+            <details class="company-more">
+              <summary>
+                <span class="company-more-mark" aria-hidden="true" />
+                Show the months as a table
+              </summary>
+              <table class="data-table review-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Month</th>
+                    <th scope="col">Reviews to date</th>
+                    <th scope="col">Average rating to date</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </details>
+                </thead>
+                <tbody>
+                  {store.months.map((month) => (
+                    <tr key={month.month}>
+                      <th scope="row">{monthYear(month.month)}</th>
+                      <td data-label="Reviews to date">{count(month.reviewsToDate)}</td>
+                      <td data-label="Average rating to date">{month.ratingToDate.toFixed(2)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </details>
+          </Exportable>
         </>
       )}
     </section>

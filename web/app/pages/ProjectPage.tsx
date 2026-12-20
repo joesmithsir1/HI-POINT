@@ -17,7 +17,7 @@ import { downloadProject, type ExportKind } from '../export/download';
 import { withTransition } from '../motion';
 import { ConfirmButton } from '../parts/ConfirmButton';
 import { changeProject, useAccounts, useProject, useProjectSummary } from '../projects-store';
-import { Link } from '../router';
+import { Link, navigate } from '../router';
 import { useWorkspace } from '../workspace-store';
 import { MAIN_WINDOW } from '../workspace-window';
 
@@ -622,6 +622,14 @@ function Details({ project, change, onDone }: { project: Project; change: Change
             confirmLabel="Confirm"
             describes={project.title}
             onConfirm={() => void change('PATCH', '', { archived: !project.archived }).then(onDone)}
+          />
+        )}
+        {project.isOwner && (
+          <ConfirmButton
+            label="Delete this project"
+            confirmLabel="Delete for good. This cannot be undone"
+            describes={project.title}
+            onConfirm={() => void change('DELETE', '').then((deleted) => deleted && navigate('/workspace'))}
           />
         )}
       </div>

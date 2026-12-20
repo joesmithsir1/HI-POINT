@@ -5,6 +5,7 @@ import { longDate } from '../dates';
 import { count, money, rate } from '../format';
 import { withTransition } from '../motion';
 import { CompareTable } from '../parts/CompareTable';
+import { Exportable } from '../parts/Exportable';
 import { PinButton } from '../parts/PinButton';
 import { PriceSplit } from '../parts/PriceSplit';
 import { useStores } from '../stores-store';
@@ -65,16 +66,18 @@ function Match({ home, store, match, path }: { home: StoreSummary; store: StoreS
             }}
           />
         </header>
-        <CompareTable
-          competitor={store.name}
-          rows={[
-            ...storeRows(home, store, match),
-            ['Pickup', home.hasPickup ? 'Yes' : 'No', store.hasPickup ? 'Yes' : 'No'],
-            ['Delivery', home.hasDelivery ? 'Yes' : 'No', store.hasDelivery ? 'Yes' : 'No'],
-            ['Tax on adult-use sales', `${rate(home.adultUseTaxRate)} in ${home.taxArea}`, `${rate(store.adultUseTaxRate)} in ${store.taxArea}`],
-            ['Tax on medical sales', `${rate(home.medicalTaxRate)} in ${home.taxArea}`, `${rate(store.medicalTaxRate)} in ${store.taxArea}`],
-          ]}
-        />
+        <Exportable title={`Hi-Pointe Cannabis and ${store.name}: the two stores, menus as of ${longDate(match.capturedOn)}`}>
+          <CompareTable
+            competitor={store.name}
+            rows={[
+              ...storeRows(home, store, match),
+              ['Pickup', home.hasPickup ? 'Yes' : 'No', store.hasPickup ? 'Yes' : 'No'],
+              ['Delivery', home.hasDelivery ? 'Yes' : 'No', store.hasDelivery ? 'Yes' : 'No'],
+              ['Tax on adult-use sales', `${rate(home.adultUseTaxRate)} in ${home.taxArea}`, `${rate(store.adultUseTaxRate)} in ${store.taxArea}`],
+              ['Tax on medical sales', `${rate(home.medicalTaxRate)} in ${home.taxArea}`, `${rate(store.medicalTaxRate)} in ${store.taxArea}`],
+            ]}
+          />
+        </Exportable>
       </section>
 
       <section class="plate match-plate">
@@ -84,28 +87,33 @@ function Match({ home, store, match, path }: { home: StoreSummary; store: StoreS
           price. Prices within $1 count as the same.
         </p>
         <PriceSplit hiPointeLower={match.hiPointeLower} samePrice={match.samePrice} competitorLower={match.competitorLower} competitor={store.name} />
-        <table class="data-table match-categories">
-          <thead>
-            <tr>
-              <th scope="col">Category</th>
-              <th scope="col">Identical products</th>
-              <th scope="col">Hi-Pointe lists for less</th>
-              <th scope="col">Same list price</th>
-              <th scope="col">{store.name} lists for less</th>
-            </tr>
-          </thead>
-          <tbody>
-            {match.categories.map((category) => (
-              <tr key={category.category}>
-                <th scope="row">{category.category}</th>
-                <td data-label="Identical products">{category.sharedProducts}</td>
-                <td data-label="Hi-Pointe lists for less">{category.hiPointeLower}</td>
-                <td data-label="Same list price">{category.samePrice}</td>
-                <td data-label={`${store.name} lists for less`}>{category.competitorLower}</td>
+        <Exportable
+          title={`Hi-Pointe Cannabis and ${store.name}: list prices on identical products by category, menus as of ${longDate(match.capturedOn)}`}
+          note="Same brand, category, form and weight. Single items. List price against list price. Prices within $1 count as the same."
+        >
+          <table class="data-table match-categories">
+            <thead>
+              <tr>
+                <th scope="col">Category</th>
+                <th scope="col">Identical products</th>
+                <th scope="col">Hi-Pointe lists for less</th>
+                <th scope="col">Same list price</th>
+                <th scope="col">{store.name} lists for less</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {match.categories.map((category) => (
+                <tr key={category.category}>
+                  <th scope="row">{category.category}</th>
+                  <td data-label="Identical products">{category.sharedProducts}</td>
+                  <td data-label="Hi-Pointe lists for less">{category.hiPointeLower}</td>
+                  <td data-label="Same list price">{category.samePrice}</td>
+                  <td data-label={`${store.name} lists for less`}>{category.competitorLower}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Exportable>
       </section>
 
       <section class="plate match-plate">
@@ -123,35 +131,40 @@ function Match({ home, store, match, path }: { home: StoreSummary; store: StoreS
         {match.lowerPriced.length === 0 ? (
           <p class="empty">None.</p>
         ) : (
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th scope="col">Product</th>
-                <th scope="col">Hi-Pointe, {basisLabel.toLowerCase()}</th>
-                <th scope="col">
-                  {store.name}, {basisLabel.toLowerCase()}
-                </th>
-                <th scope="col">{store.name} is lower by</th>
-              </tr>
-            </thead>
-            <tbody>
-              {match.lowerPriced.map((product) => {
-                const pair: PricePair = product[basis];
-                return (
-                  <tr key={product.id}>
-                    <th scope="row">
-                      <span class="deal-category">{product.category}</span>
-                      <span class="deal-product">{product.brand}</span>
-                      <span class="deal-form">{product.formWeight}</span>
-                    </th>
-                    <td data-label={`Hi-Pointe, ${basisLabel.toLowerCase()}`}>{money(pair.hiPointe)}</td>
-                    <td data-label={`${store.name}, ${basisLabel.toLowerCase()}`}>{money(pair.competitor)}</td>
-                    <td data-label={`${store.name} is lower by`}>{money(pair.hiPointe - pair.competitor)}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <Exportable
+            title={`Products ${store.name} lists for less than Hi-Pointe Cannabis, ${basisLabel.toLowerCase()}, menus as of ${longDate(match.capturedOn)}`}
+            note={`Largest list-price gap first within each category. ${taxNote}`}
+          >
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">Product</th>
+                  <th scope="col">Hi-Pointe, {basisLabel.toLowerCase()}</th>
+                  <th scope="col">
+                    {store.name}, {basisLabel.toLowerCase()}
+                  </th>
+                  <th scope="col">{store.name} is lower by</th>
+                </tr>
+              </thead>
+              <tbody>
+                {match.lowerPriced.map((product) => {
+                  const pair: PricePair = product[basis];
+                  return (
+                    <tr key={product.id}>
+                      <th scope="row">
+                        <span class="deal-category">{product.category}</span>
+                        <span class="deal-product">{product.brand}</span>
+                        <span class="deal-form">{product.formWeight}</span>
+                      </th>
+                      <td data-label={`Hi-Pointe, ${basisLabel.toLowerCase()}`}>{money(pair.hiPointe)}</td>
+                      <td data-label={`${store.name}, ${basisLabel.toLowerCase()}`}>{money(pair.competitor)}</td>
+                      <td data-label={`${store.name} is lower by`}>{money(pair.hiPointe - pair.competitor)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </Exportable>
         )}
       </section>
 

@@ -65,6 +65,13 @@ describe('facts for the margin', () => {
       expect(fact.basis).not.toMatch(/MenuIQ|Headset|collected|scrap/i);
     }
   });
+
+  it('calls people who buy cannabis consumers', async () => {
+    const facts = (await (await site.signedIn(gm, '/api/facts')).json()) as Fact[];
+    expect(facts.find((fact) => fact.slug === 'local-demographics-hi-pointe-users')!.label).toBe('Estimated past-month cannabis consumers in the Hi-Pointe neighborhood');
+    expect(facts.find((fact) => fact.slug === 'local-demographics-seven-users')!.label).toBe('Estimated past-month cannabis consumers across the seven areas');
+    for (const fact of facts) expect([fact.label, fact.value, fact.basis].join(' ')).not.toMatch(/\busers?\b/i);
+  });
 });
 
 describe('pins', () => {

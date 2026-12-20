@@ -3,6 +3,7 @@ import { chooseCompetitor, useHeadToHead } from '../competitors-store';
 import { longDate } from '../dates';
 import { count, money, percentOf } from '../format';
 import { CompareTable } from '../parts/CompareTable';
+import { Exportable } from '../parts/Exportable';
 import { PinButton } from '../parts/PinButton';
 import { PriceSplit } from '../parts/PriceSplit';
 import { Link } from '../router';
@@ -47,7 +48,9 @@ function CompetitorPlate({ home, store, match, path }: { home: StoreSummary; sto
       <div class="overview-columns">
         <div>
           <h3>The two stores</h3>
-          <CompareTable competitor={store.name} rows={storeRows(home, store, match)} />
+          <Exportable title={`Hi-Pointe Cannabis and ${store.name}: the two stores, menus as of ${longDate(match.capturedOn)}`}>
+            <CompareTable competitor={store.name} rows={storeRows(home, store, match)} />
+          </Exportable>
         </div>
         <div>
           <h3>List prices on the {match.sharedProducts} identical products both stores carry</h3>

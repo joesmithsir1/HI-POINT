@@ -1,0 +1,241 @@
+import { useEffect, useState } from 'preact/hooks';
+import { LIMITS, OWN_IDEAS_THEME, type IdeaCard, type IdeaDeck, type PinInput } from '../../../src/shared/api';
+import { addIdeaCard, removeIdeaCard, setIdeaCardAside, useIdeaDeck } from '../idea-cards-store';
+import { addMaterial, useProjects } from '../projects-store';
+import { anotherCard, cardsBehind, ideasOnHand, SET_ASIDE_TAB, tabsOf, turn } from '../rolodex';
+import { findPin, savePin, useWorkspace } from '../workspace-store';
+import { MAIN_WINDOW } from '../workspace-window';
+import { ConfirmButton } from './ConfirmButton';
+
+type Turn = 'forward' | 'back' | 'still';
+
+function pinOf(card: IdeaCard): PinInput {
+  return { itemKey: `idea-card:${card.id}`, title: card.title, detail: card.idea, path: '/workspace' };
+}
+
+function CardActions({ card, onStatus }: { card: IdeaCard; onStatus: (status: string) => void }) {
+  const { pins } = useWorkspace();
+  const projects = (useProjects() ?? []).filter((project) => !project.archived);
+  const [projectId, setProjectId] = useState(0);
+  const chosen = projects.find((project) => project.id === projectId) ?? projects[0];
+  const pinned = findPin(pins, pinOf(card).itemKey) !== undefined;
+
+  async function pin(): Promise<void> {
+    onStatus((await savePin(pinOf(card))) === null ? 'This was not pinned. Try again.' : 'Pinned. It is in Pinned items below.');
+  }
+
+  async function addToProject(): Promise<void> {
+    if (chosen === undefined) return;
+    onStatus((await addMaterial(chosen.id, pinOf(card))) ? `Added to ${chosen.title}, under Material.` : 'This was not added. Try again.');
+  }
+
+  async function aside(setAside: boolean): Promise<void> {
+    if (!(await setIdeaCardAside(card.id, setAside))) onStatus('This was not saved. Try again.');
+  }
+
+  return (
+    <div class="idea-card-actions">
+      <button class={`pin-button${pinned ? ' is-pinned' : ''}`} type="button" disabled={pinned} onClick={() => void pin()}>
+        <span class="pin-mark" aria-hidden="true" />
+        {pinned ? 'Pinned' : 'Pin'}
+      </button>
+      {chosen !== undefined && (
+        <div class="idea-card-project">
+          <label class="visually-hidden" for={`idea-project-${card.id}`}>
+            Project to add this card to
+          </label>
+          <select id={`idea-project-${card.id}`} value={chosen.id} onChange={(event) => setProjectId(Number(event.currentTarget.value))}>
+            {projects.map((project) => (
+              <option key={project.id} value={project.id}>
+                {project.title}
+              </option>
+            ))}
+          </select>
+          <button class="button button-small" type="button" onClick={() => void addToProject()}>
+            Add to project
+          </button>
+        </div>
+      )}
+      <button class="button button-small" type="button" onClick={() => void aside(!card.setAside)}>
+        {card.setAside ? 'Bring back' : 'Set aside'}
+      </button>
+      {card.addedBy !== null && (
+        <ConfirmButton label="Delete" confirmLabel="Confirm delete" describes={card.title} onConfirm={() => void removeIdeaCard(card.id)} />
+      )}
+    </div>
+  );
+}
+
+function Card({ card, place, turned }: { card: IdeaCard; place: string; turned: Turn }) {
+  const [status, setStatus] = useState('');
+  return (
+    <article class={`idea-card is-${turned}`} aria-label={`Idea card: ${card.title}`}>
+      <p class="idea-card-top">
+        <span>{card.theme}</span>
+        <span>{place}</span>
+      </p>
+      <h3 class="idea-card-title">{card.title}</h3>
+      {card.idea !== '' && <p class="idea-card-idea">{card.idea}</p>}
+      <dl class="idea-card-grounds">
+        {card.basis !== '' && (
+          <div>
+            <dt>What it rests on</dt>
+            <dd>{card.basis}</dd>
+          </div>
+        )}
+        {card.rule !== '' && (
+          <div>
+            <dt>What the state rules say</dt>
+            <dd>{card.rule}</dd>
+          </div>
+        )}
+      </dl>
+      <p class="idea-card-foot">
+        <span>{card.addedBy !== null ? `Added by ${card.addedBy}` : card.origin !== '' ? `From the ${card.origin.toLowerCase()}` : 'An idea, not a plan'}</span>
+        {card.path !== '' && (
+          <a href={card.path} target={MAIN_WINDOW}>
+            Open the figures
+          </a>
+        )}
+      </p>
+      <CardActions card={card} onStatus={setStatus} />
+      <p class="form-status" role="status">
+        {status}
+      </p>
+    </article>
+  );
+}
+
+function AddCard({ deck, onAdded }: { deck: IdeaDeck; onAdded: (theme: string) => void }) {
+  const [theme, setTheme] = useState(OWN_IDEAS_THEME);
+  const [title, setTitle] = useState('');
+  const [idea, setIdea] = useState('');
+  const [status, setStatus] = useState('');
+
+  async function add(event: Event): Promise<void> {
+    event.preventDefault();
+    if (title.trim() === '') return setStatus('Enter the idea in a few words.');
+    if (!(await addIdeaCard({ theme, title, idea }))) return setStatus('The card was not added. Try again.');
+    setTitle('');
+    setIdea('');
+    setStatus('Card added.');
+    onAdded(theme);
+  }
+
+  return (
+    <details class="company-more rolodex-add">
+      <summary>
+        <span class="company-more-mark" aria-hidden="true" />
+        Add a card of your own
+      </summary>
+      <form class="calendar-form" onSubmit={(event) => void add(event)}>
+        <div class="field-row">
+          <div class="field">
+            <label for="idea-card-title">The idea, in a few words</label>
+            <input id="idea-card-title" type="text" maxLength={LIMITS.ideaCardTitle} value={title} onInput={(event) => setTitle(event.currentTarget.value)} />
+          </div>
+          <div class="field">
+            <label for="idea-card-theme">Filed under</label>
+            <select id="idea-card-theme" value={theme} onChange={(event) => setTheme(event.currentTarget.value)}>
+              {deck.themes.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="idea-card-idea">More about it (optional)</label>
+          <textarea id="idea-card-idea" rows={3} maxLength={LIMITS.ideaCardText} value={idea} onInput={(event) => setIdea(event.currentTarget.value)} />
+        </div>
+        <p class="form-status" role="status">
+          {status}
+        </p>
+        <button class="button button-solid" type="submit">
+          Add the card
+        </button>
+      </form>
+    </details>
+  );
+}
+
+export function IdeaRolodex() {
+  const deck = useIdeaDeck();
+  const [theme, setTheme] = useState('');
+  const [index, setIndex] = useState(0);
+  const [turned, setTurned] = useState<Turn>('still');
+
+  const tabs = deck === null ? [] : tabsOf(deck);
+  const open = tabs.find((tab) => tab.theme === theme) ?? tabs.find((tab) => tab.cards > 0) ?? tabs[0];
+  const cards = deck === null || open === undefined ? [] : cardsBehind(deck, open.theme);
+  const at = Math.min(index, Math.max(0, cards.length - 1));
+  const card = cards[at];
+
+  useEffect(() => {
+    if (index !== at) setIndex(at);
+  }, [index, at]);
+
+  if (deck === null || open === undefined) return null;
+
+  function show(next: number, direction: Turn): void {
+    setTurned(direction);
+    setIndex(next);
+  }
+
+  function openTab(name: string): void {
+    setTheme(name);
+    show(0, 'forward');
+  }
+
+  function onKey(event: KeyboardEvent): void {
+    if ((event.target as HTMLElement).closest('input, textarea, select') !== null) return;
+    if (event.key === 'ArrowRight') show(turn(at, cards.length, 1), 'forward');
+    if (event.key === 'ArrowLeft') show(turn(at, cards.length, -1), 'back');
+  }
+
+  return (
+    <section class="plate workspace-plate rolodex" onKeyDown={onKey}>
+      <h2>Idea rolodex</h2>
+      <p class="basis">
+        {ideasOnHand(deck)} ideas, each with the figures or the rule it rests on. They come from the menus, the census figures, the state studies, the state rules and
+        the shelved ideas list. A card is an idea, not a plan. Pin one, add it to a project, set it aside, or add your own.
+      </p>
+      <div class="rolodex-tabs" role="group" aria-label="Idea cards by subject">
+        {tabs.map((tab) => (
+          <button key={tab.theme} type="button" class="rolodex-tab" aria-pressed={tab.theme === open.theme} onClick={() => openTab(tab.theme)}>
+            <span>{tab.theme}</span>
+            <span class="rolodex-tab-count">{tab.cards}</span>
+          </button>
+        ))}
+      </div>
+      <div class="rolodex-stage">
+        <span class="rolodex-leaf rolodex-leaf-far" aria-hidden="true" />
+        <span class="rolodex-leaf" aria-hidden="true" />
+        {card === undefined ? (
+          <p class="empty rolodex-empty">{open.theme === OWN_IDEAS_THEME ? 'No cards of your own yet. Add the first one below.' : 'No cards here.'}</p>
+        ) : (
+          <Card key={card.id} card={card} place={`Card ${at + 1} of ${cards.length}`} turned={turned} />
+        )}
+      </div>
+      <div class="rolodex-turn">
+        <button class="button" type="button" disabled={cards.length < 2} onClick={() => show(turn(at, cards.length, -1), 'back')}>
+          Previous card
+        </button>
+        <button class="button" type="button" disabled={cards.length < 2} onClick={() => show(anotherCard(at, cards.length, Math.random()), 'forward')}>
+          Any card
+        </button>
+        <button class="button" type="button" disabled={cards.length < 2} onClick={() => show(turn(at, cards.length, 1), 'forward')}>
+          Next card
+        </button>
+      </div>
+      <AddCard
+        deck={deck}
+        onAdded={(name) => {
+          setTheme(name);
+          show(LIMITS.ideaCards, 'forward');
+        }}
+      />
+    </section>
+  );
+}

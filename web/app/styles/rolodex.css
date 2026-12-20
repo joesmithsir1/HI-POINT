@@ -1,0 +1,298 @@
+.rolodex {
+  grid-column: 1 / -1;
+}
+
+.rolodex-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 4px;
+  margin-top: 22px;
+}
+
+.rolodex-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--rule);
+  border-radius: 7px 7px 0 0;
+  background: var(--surface-low);
+  color: var(--text-secondary);
+  font-size: var(--size-2);
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color 200ms,
+    color 200ms,
+    translate 200ms;
+}
+
+.rolodex-tab[aria-pressed='true'] {
+  border-color: var(--solid);
+  background: var(--solid);
+  color: var(--on-solid);
+  translate: 0 -3px;
+}
+
+.rolodex-tab-count {
+  font-size: var(--size-1);
+  font-variant-numeric: tabular-nums;
+  opacity: 0.72;
+}
+
+.rolodex-stage {
+  position: relative;
+  margin-top: 26px;
+  padding-top: 20px;
+  perspective: 1500px;
+}
+
+.rolodex-leaf {
+  position: absolute;
+  top: 10px;
+  right: 16px;
+  left: 16px;
+  height: 30px;
+  border: 1px solid var(--rule);
+  border-bottom: 0;
+  background: var(--surface-low);
+}
+
+.rolodex-leaf-far {
+  top: 0;
+  right: 34px;
+  left: 34px;
+  border-color: var(--rule-faint);
+  background: var(--well);
+}
+
+.idea-card {
+  position: relative;
+  padding: 26px 30px 30px;
+  border: 1px solid var(--rule-strong);
+  background:
+    repeating-linear-gradient(0deg, var(--hatch) 0 1px, transparent 1px 4px),
+    var(--surface);
+  box-shadow:
+    inset 0 1px 0 var(--bevel-light),
+    var(--shadow-deep);
+  transform-origin: 50% 100%;
+  backface-visibility: hidden;
+}
+
+.idea-card::before,
+.idea-card::after {
+  position: absolute;
+  bottom: -1px;
+  width: 26px;
+  height: 9px;
+  border: 1px solid var(--rule-strong);
+  border-bottom: 0;
+  border-radius: 9px 9px 0 0;
+  background: var(--page);
+  content: '';
+}
+
+.idea-card::before {
+  left: 22%;
+}
+
+.idea-card::after {
+  right: 22%;
+}
+
+.idea-card.is-forward {
+  animation: rolodex-forward 560ms cubic-bezier(0.2, 0.72, 0.2, 1) both;
+}
+
+.idea-card.is-back {
+  animation: rolodex-back 560ms cubic-bezier(0.2, 0.72, 0.2, 1) both;
+}
+
+@keyframes rolodex-forward {
+  from {
+    opacity: 0;
+    transform: rotateX(-68deg);
+  }
+
+  45% {
+    opacity: 1;
+  }
+
+  to {
+    transform: rotateX(0);
+  }
+}
+
+@keyframes rolodex-back {
+  from {
+    opacity: 0;
+    transform: rotateX(68deg);
+  }
+
+  45% {
+    opacity: 1;
+  }
+
+  to {
+    transform: rotateX(0);
+  }
+}
+
+.idea-card-top,
+.idea-card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  justify-content: space-between;
+  color: var(--text-muted);
+  font-size: var(--size-2);
+}
+
+.idea-card-title {
+  max-width: 24ch;
+  margin-top: 14px;
+  font-family: var(--font-display);
+  font-size: var(--size-6);
+  font-weight: 500;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+
+.idea-card-idea {
+  max-width: 62ch;
+  margin-top: 14px;
+  font-size: var(--size-4);
+  line-height: 1.5;
+}
+
+.idea-card-grounds {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 18px 34px;
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--rule);
+}
+
+.idea-card-grounds:empty {
+  display: none;
+}
+
+.idea-card-grounds dt {
+  color: var(--text-muted);
+  font-size: var(--size-2);
+  font-weight: 600;
+}
+
+.idea-card-grounds dd {
+  max-width: 62ch;
+  margin-top: 6px;
+  color: var(--text-secondary);
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+
+.idea-card-foot {
+  margin-top: 22px;
+}
+
+.idea-card-foot a {
+  color: var(--cerulean);
+}
+
+.idea-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-top: 16px;
+}
+
+.idea-card-project {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+}
+
+.idea-card-project select {
+  min-width: 0;
+  max-width: 220px;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  background: var(--well);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--size-2);
+}
+
+.idea-card .form-status {
+  min-height: 1.4em;
+  margin: 10px 0 0;
+}
+
+.rolodex-empty {
+  position: relative;
+  padding: 44px 30px;
+  border: 1px solid var(--rule-strong);
+  background: var(--surface);
+}
+
+.rolodex-turn {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.rolodex-add {
+  margin-top: 18px;
+}
+
+@media (max-width: 699px) {
+  .idea-card {
+    padding: 20px 18px 26px;
+  }
+
+  .idea-card-title {
+    font-size: 1.75rem;
+  }
+
+  .idea-card-idea {
+    font-size: var(--size-3);
+  }
+
+  .rolodex-tab {
+    padding: 0 11px;
+  }
+
+  .rolodex-turn .button {
+    flex: 1;
+    padding-right: 8px;
+    padding-left: 8px;
+  }
+
+  .idea-card-project {
+    flex: 1 1 100%;
+  }
+
+  .idea-card-project select {
+    flex: 1;
+    max-width: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .idea-card.is-forward,
+  .idea-card.is-back {
+    animation: none;
+  }
+
+  .rolodex-tab {
+    transition: none;
+  }
+}

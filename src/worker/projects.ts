@@ -348,11 +348,16 @@ export async function projectsRoute(request: Request, db: D1Database, session: S
   if (project === null) return notFound();
   if (reading) return collection === undefined ? readProject(db, session, projectId) : notFound();
 
-  const allowed = collection === undefined ? ['PATCH'] : itemId === null ? ['POST'] : collection === 'members' ? ['DELETE'] : ['PATCH', 'DELETE'];
+  const allowed = collection === undefined ? ['PATCH', 'DELETE'] : itemId === null ? ['POST'] : collection === 'members' ? ['DELETE'] : ['PATCH', 'DELETE'];
   if (!allowed.includes(method)) return json({ error: 'method_not_allowed' }, 405, { Allow: allowed.join(', ') });
   const body = method === 'DELETE' ? null : await readJsonObject(request, MAX_BODY_CHARACTERS);
   if (method !== 'DELETE' && body === null) return badRequest();
 
+  if (collection === undefined && method === 'DELETE') {
+    if (project.ownerId !== session.accountId) return json({ error: 'forbidden' }, 403);
+    await db.prepare('DELETE FROM projects WHERE id = ?1').bind(projectId).run();
+    return json({ left: true });
+  }
   if (collection === undefined) return updateProject(db, session, project, body!, now);
 
   let refused: Response | null;

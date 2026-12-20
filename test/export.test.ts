@@ -119,9 +119,9 @@ describe('the outline both files are made from', () => {
     ]);
   });
 
-  it('breaks section text into paragraphs at blank lines and keeps a section with no text', () => {
+  it('breaks section text into paragraphs at blank lines and leaves out a section with no text', () => {
+    expect(outline.sections.map((section) => section.heading)).toEqual(['First section']);
     expect(outline.sections[0]!.paragraphs).toEqual(['First line. Same paragraph.', LONG]);
-    expect(outline.sections[1]).toEqual({ heading: 'Empty section', paragraphs: [] });
     expect(paragraphsOf('One.\r\n\r\n\r\nTwo.\n \nThree.')).toEqual(['One.', 'Two.', 'Three.']);
     expect(outline.facts).toEqual([
       { title: 'Fact title', detail: 'Fact detail', note: 'Note text.' },
@@ -198,7 +198,6 @@ describe('the Word document', () => {
       'December 20, 2026',
       'First section',
       'Sentence number 30 is filler text in the long section.',
-      'Empty section',
       'Supporting facts',
       'Fact title',
       'Note text.',
@@ -263,7 +262,6 @@ describe('the PowerPoint presentation', () => {
       'First section',
       'First section, continued',
       'First section, continued',
-      'Empty section',
       'Supporting facts',
       'Tasks',
       'People',

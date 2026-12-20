@@ -1,0 +1,63 @@
+.exportable {
+  min-width: 0;
+}
+
+.export-tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0 18px;
+  margin: 0 0 6px;
+}
+
+.export-button {
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font-size: var(--size-1);
+  font-weight: 500;
+  font-stretch: 106%;
+  text-decoration: underline;
+  text-decoration-color: var(--rule);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.export-button:focus-visible {
+  outline-offset: 3px;
+}
+
+.export-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+@media (hover: hover) {
+  .export-button:not(:disabled):hover {
+    color: var(--text);
+    text-decoration-color: currentColor;
+  }
+}
+
+.export-status {
+  margin: 0 0 8px;
+  color: var(--text-secondary);
+  font-size: var(--size-1);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.export-status:empty {
+  display: none;
+}
+
+.strain-panel .export-tools {
+  justify-content: flex-start;
+}
+
+.strain-panel .export-status {
+  text-align: left;
+}
