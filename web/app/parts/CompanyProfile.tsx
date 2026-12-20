@@ -217,6 +217,7 @@ export function CompanyProfile({ path }: { path: string }) {
             </div>
           </nav>
           <header class="chapter-head">
+            {chapter.slug === 'brands' && <span class="chapter-art-glass" aria-hidden="true" />}
             <p class="chapter-count">{entryCount(chapter)}</p>
             <h2 id="chapter-title">{chapter.title}</h2>
             <p class="company-statement">{chapter.point}</p>

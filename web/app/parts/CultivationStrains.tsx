@@ -30,6 +30,7 @@ export function CultivationStrains() {
 
   return (
     <aside class="plate strain-panel" aria-labelledby="strain-panel-title">
+      <span class="strain-panel-ghost" aria-hidden="true" />
       <details open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
         <summary>
           <span class="strain-panel-title" id="strain-panel-title">

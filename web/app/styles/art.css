@@ -203,3 +203,38 @@
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
+
+.strain-panel {
+  position: relative;
+  overflow: hidden;
+}
+
+.strain-panel > details {
+  position: relative;
+}
+
+.strain-panel-ghost {
+  position: absolute;
+  top: 46px;
+  right: -9%;
+  width: 96%;
+  aspect-ratio: 720 / 623;
+  background: var(--text);
+  mask: url('../../shared/art/seedling.webp') center / contain no-repeat;
+  opacity: 0.14;
+  pointer-events: none;
+}
+
+.chapter-art-glass {
+  float: right;
+  width: clamp(110px, 26%, 260px);
+  aspect-ratio: 760 / 608;
+  margin: 0 0 12px 22px;
+  background: url('../../shared/art/glass-banger.webp') center / contain no-repeat;
+}
+
+.chapter-head::after {
+  display: block;
+  clear: both;
+  content: '';
+}

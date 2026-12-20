@@ -75,3 +75,21 @@ describe('the Home name panel', () => {
     expect(home).toMatch(/\.letterhead \.nameplate-crest \{\s*width: 170px;/);
   });
 });
+
+describe('the two pictures', () => {
+  const css = read('web/app/styles/art.css');
+
+  it('ghost the seedling behind the cultivation strains, under the list and out of the way of clicks', () => {
+    expect(read('web/app/parts/CultivationStrains.tsx')).toMatch(/<aside class="plate strain-panel" aria-labelledby="strain-panel-title">\s*<span class="strain-panel-ghost" aria-hidden="true" \/>\s*<details/);
+    expect(css).toMatch(/\.strain-panel-ghost \{[^}]*mask: url\('\.\.\/\.\.\/shared\/art\/seedling\.webp'\)[^}]*opacity: 0\.14;\s*pointer-events: none;/);
+    expect(css).toMatch(/\.strain-panel > details \{\s*position: relative;/);
+    expect(statSync(join(ROOT, 'web/shared/art/seedling.webp')).size).toBeGreaterThan(20000);
+  });
+
+  it('show the glass piece clearly, once, on the house brands chapter', () => {
+    expect(read('web/app/parts/CompanyProfile.tsx')).toContain(`{chapter.slug === 'brands' && <span class="chapter-art-glass" aria-hidden="true" />}`);
+    expect(css).toMatch(/\.chapter-art-glass \{[^}]*background: url\('\.\.\/\.\.\/shared\/art\/glass-banger\.webp'\) center \/ contain no-repeat;/);
+    expect(css).not.toMatch(/\.chapter-art-glass \{[^}]*opacity/);
+    expect(statSync(join(ROOT, 'web/shared/art/glass-banger.webp')).size).toBeGreaterThan(50000);
+  });
+});
