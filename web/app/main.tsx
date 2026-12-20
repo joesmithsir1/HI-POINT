@@ -3,6 +3,7 @@ import { useEffect, useState } from 'preact/hooks';
 import type { SessionInfo, VersionInfo } from '../../src/shared/api';
 import { api } from './api';
 import { Home } from './pages/Home';
+import { CultivationStrains } from './parts/CultivationStrains';
 import { SectionPage } from './pages/SectionPage';
 import { Workspace } from './pages/Workspace';
 import { Link, usePath } from './router';
@@ -33,13 +34,21 @@ function App() {
   if (route.kind === 'workspace') return <Workspace name={name} />;
 
   return (
-    <Shell current={route.kind === 'section' ? route.section : null} session={session} version={version}>
+    <Shell
+      current={route.kind === 'section' ? route.section : null}
+      session={session}
+      version={version}
+      rail={route.kind === 'section' && route.section.id === 'hi-pointe' ? <CultivationStrains /> : undefined}
+    >
       {route.kind === 'not-found' ? (
-        <div class="page">
-          <h1>Page not found</h1>
-          <p class="empty">
-            This address is not part of the site. <Link href="/">Go to Home</Link>
-          </p>
+        <div class="page not-found">
+          <span class="pointer-art" aria-hidden="true" />
+          <div>
+            <h1>Page not found</h1>
+            <p class="empty">
+              This address is not part of the site. <Link href="/">Go to Home</Link>
+            </p>
+          </div>
         </div>
       ) : route.section.id === 'home' ? (
         <Home name={name} />

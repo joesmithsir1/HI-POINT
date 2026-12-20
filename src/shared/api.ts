@@ -179,6 +179,86 @@ export interface PromotionPage {
   promotions: PromotionRow[];
 }
 
+export interface PricePair {
+  hiPointe: number;
+  competitor: number;
+}
+
+export interface LowerPricedProduct {
+  id: number;
+  category: string;
+  brand: string;
+  formWeight: string;
+  list: PricePair;
+  outTheDoorAdultUse: PricePair;
+  outTheDoorMedical: PricePair;
+}
+
+export interface HeadToHeadCategory {
+  category: string;
+  sharedProducts: number;
+  hiPointeLower: number;
+  samePrice: number;
+  competitorLower: number;
+}
+
+export interface StrainComparison {
+  hiPointe: number;
+  competitor: number;
+  shared: string[];
+  onlyHiPointe: string[];
+  onlyCompetitor: string[];
+}
+
+export interface HeadToHead {
+  storeId: number;
+  name: string;
+  milesFromHiPointe: number;
+  capturedOn: string;
+  sharedProducts: number;
+  hiPointeLower: number;
+  samePrice: number;
+  competitorLower: number;
+  categories: HeadToHeadCategory[];
+  lowerPriced: LowerPricedProduct[];
+  strains: StrainComparison;
+}
+
+export interface ReviewMonth {
+  month: string;
+  reviewsToDate: number;
+  ratingToDate: number;
+}
+
+export interface ReviewHistory {
+  storeId: number;
+  name: string;
+  isHiPointe: boolean;
+  googleRating: number | null;
+  googleReviewCount: number | null;
+  months: ReviewMonth[];
+}
+
+export interface CultivationLine {
+  line: string;
+  thcLow: number | null;
+  thcHigh: number | null;
+  eighthListPrice: number | null;
+  listings: number;
+}
+
+export interface CultivationStrain {
+  name: string;
+  strainType: string;
+  lines: CultivationLine[];
+}
+
+export interface CultivationStrains {
+  brands: string[];
+  capturedOn: string | null;
+  strains: CultivationStrain[];
+}
+
 export interface CompanyRow {
   name: string;
   place: string;

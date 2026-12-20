@@ -14,6 +14,7 @@ interface ShellProps {
   current: Section | null;
   session: SessionInfo | null;
   version: VersionInfo | null;
+  rail?: ComponentChildren;
   children: ComponentChildren;
 }
 
@@ -27,7 +28,7 @@ function storedPanel(): boolean {
   }
 }
 
-export function Shell({ current, session, version, children }: ShellProps) {
+export function Shell({ current, session, version, rail, children }: ShellProps) {
   const [panelOpen, setPanelOpen] = useState(storedPanel);
   const more = useRef<HTMLDialogElement>(null);
   const tabs = useRef<HTMLElement>(null);
@@ -84,8 +85,14 @@ export function Shell({ current, session, version, children }: ShellProps) {
       <div class="stage">
         <main class="content" id="content">
           {children}
+          <div class="tailpiece" aria-hidden="true">
+            <span />
+          </div>
         </main>
-        <Margin />
+        <div class="rail">
+          <Margin />
+          {rail}
+        </div>
       </div>
       <nav class="phone-bar" aria-label="Sections">
         {SECTIONS.slice(0, PHONE_BAR_SECTIONS).map((section) => (

@@ -65,6 +65,10 @@ export function monthTitle(year: number, month: number): string {
   return MONTH.format(new Date(Date.UTC(year, month, 1)));
 }
 
+export function monthYear(month: string): string {
+  return monthTitle(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 1);
+}
+
 export function clockLabel(time: string): string {
   const [hours, minutes] = time.split(':').map(Number);
   return CLOCK.format(new Date(Date.UTC(2000, 0, 1, hours, minutes)));

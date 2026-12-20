@@ -1,0 +1,88 @@
+.tailpiece {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  margin: 64px 6px 0;
+}
+
+.tailpiece::before,
+.tailpiece::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--rule);
+}
+
+.tailpiece span {
+  flex: none;
+  width: 58px;
+  aspect-ratio: 265 / 200;
+  background: var(--text-secondary);
+  mask: url('../../shared/art/hi-letters.webp') center / contain no-repeat;
+}
+
+.company-lead {
+  position: relative;
+}
+
+.company-art {
+  position: absolute;
+  top: 26px;
+  right: 40px;
+  height: 196px;
+  aspect-ratio: 532 / 760;
+  background: var(--text);
+  mask: url('../../shared/art/hi-woodcut.webp') center / contain no-repeat;
+}
+
+.company-lead h2,
+.company-lead .company-statement {
+  margin-right: 190px;
+}
+
+.company-lead .company-headlines {
+  position: relative;
+  z-index: 1;
+}
+
+.not-found {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+
+.not-found h1 {
+  margin-bottom: 10px;
+}
+
+.pointer-art {
+  flex: none;
+  width: 150px;
+  aspect-ratio: 523 / 420;
+  background: var(--text);
+  mask: url('../../shared/art/hand-woodcut.webp') center / contain no-repeat;
+}
+
+@media (max-width: 699px) {
+  .tailpiece {
+    margin-top: 44px;
+  }
+
+  .company-art {
+    top: 20px;
+    right: 14px;
+    height: 88px;
+  }
+
+  .company-lead h2 {
+    margin-right: 78px;
+  }
+
+  .company-lead .company-statement {
+    margin-right: 0;
+  }
+
+  .pointer-art {
+    width: 96px;
+  }
+}

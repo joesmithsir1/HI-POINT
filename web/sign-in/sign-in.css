@@ -71,3 +71,22 @@ body {
     padding: 34px 22px 26px;
   }
 }
+
+.entry-art {
+  width: 82px;
+  aspect-ratio: 606 / 900;
+  margin: 30px auto 0;
+  background: var(--text-secondary);
+  mask: url('../shared/art/hi-engraved.webp') center / contain no-repeat;
+}
+
+@media (min-width: 1000px) and (min-height: 700px) {
+  .entry-art {
+    position: fixed;
+    right: clamp(36px, 7vw, 120px);
+    bottom: 0;
+    width: clamp(170px, 15vw, 230px);
+    margin: 0;
+    background: var(--text);
+  }
+}

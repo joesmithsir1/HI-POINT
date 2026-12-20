@@ -1,0 +1,102 @@
+import type { HeadToHead, StoreSummary } from '../../../src/shared/api';
+import { chooseCompetitor, useHeadToHead } from '../competitors-store';
+import { longDate } from '../dates';
+import { count, money, percentOf } from '../format';
+import { CompareTable } from '../parts/CompareTable';
+import { PinButton } from '../parts/PinButton';
+import { PriceSplit } from '../parts/PriceSplit';
+import { Link } from '../router';
+import { useStores } from '../stores-store';
+
+const GAPS_SHOWN = 3;
+
+function rating(store: StoreSummary): string {
+  return store.googleRating === null ? 'Not stated' : `${store.googleRating} stars`;
+}
+
+export function storeRows(home: StoreSummary, store: StoreSummary, match: HeadToHead): Array<[string, string, string]> {
+  return [
+    ['Products listed', count(home.productsListed), count(store.productsListed)],
+    ['Distinct flower strains', count(match.strains.hiPointe), count(match.strains.competitor)],
+    ['Share of the menu on promotion today', percentOf(home.productsOnPromotion, home.productsListed), percentOf(store.productsOnPromotion, store.productsListed)],
+    ['Google rating', rating(home), rating(store)],
+    ['Google reviews', count(home.googleReviewCount ?? 0), count(store.googleReviewCount ?? 0)],
+  ];
+}
+
+function CompetitorPlate({ home, store, match, path }: { home: StoreSummary; store: StoreSummary; match: HeadToHead; path: string }) {
+  const gaps = [...match.lowerPriced].sort((a, b) => b.list.hiPointe - b.list.competitor - (a.list.hiPointe - a.list.competitor)).slice(0, GAPS_SHOWN);
+  return (
+    <section class="plate overview-plate">
+      <header class="section-plate-head">
+        <div>
+          <h2>{store.name}</h2>
+          <p class="store-address">
+            {store.milesFromHiPointe} miles from Hi-Pointe, straight line. {store.address}
+          </p>
+        </div>
+        <PinButton
+          item={{
+            itemKey: `overview:${store.id}`,
+            title: `Hi-Pointe and ${store.name}`,
+            detail: `${match.sharedProducts} identical products: Hi-Pointe lists ${match.hiPointeLower} for less, ${match.samePrice} the same, ${store.name} lists ${match.competitorLower} for less`,
+            path,
+          }}
+        />
+      </header>
+      <div class="overview-columns">
+        <div>
+          <h3>The two stores</h3>
+          <CompareTable competitor={store.name} rows={storeRows(home, store, match)} />
+        </div>
+        <div>
+          <h3>List prices on the {match.sharedProducts} identical products both stores carry</h3>
+          <PriceSplit hiPointeLower={match.hiPointeLower} samePrice={match.samePrice} competitorLower={match.competitorLower} competitor={store.name} />
+          {gaps.length > 0 && (
+            <>
+              <h3 class="overview-gaps-title">The largest list-price gaps where {store.name} is lower</h3>
+              <ul class="gap-list">
+                {gaps.map((product) => (
+                  <li key={product.id}>
+                    <span class="gap-product">
+                      {product.brand}, {product.formWeight}
+                    </span>
+                    <span class="gap-prices">
+                      Hi-Pointe {money(product.list.hiPointe)}, {store.name} {money(product.list.competitor)}
+                    </span>
+                    <span class="gap-amount">{money(product.list.hiPointe - product.list.competitor)} lower</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
+      </div>
+      <Link class="button overview-open" href="/competitors/head-to-head" onNavigate={() => chooseCompetitor(store.name)}>
+        Open the full head to head
+      </Link>
+    </section>
+  );
+}
+
+export function CompetitorsOverview({ path }: { path: string }) {
+  const stores = useStores();
+  const report = useHeadToHead();
+  if (stores === null || report === null) return <p class="empty">Loading the competitors.</p>;
+  const home = stores.find((store) => store.isHiPointe);
+  if (home === undefined || report.length === 0) return <p class="empty">No competitor data has been loaded yet.</p>;
+  const capturedOn = report[0]!.capturedOn;
+
+  return (
+    <div class="overview">
+      <p class="basis">
+        Hi-Pointe against each of its five nearest competitors, one at a time, nearest first. Menus as of {longDate(capturedOn)}. Price counts compare
+        only the same brand, category, form and weight, single items, list price against list price. Prices within $1 count as the same.
+      </p>
+      {report.map((match) => {
+        const store = stores.find((candidate) => candidate.id === match.storeId);
+        return store === undefined ? null : <CompetitorPlate key={match.storeId} home={home} store={store} match={match} path={path} />;
+      })}
+    </div>
+  );
+}

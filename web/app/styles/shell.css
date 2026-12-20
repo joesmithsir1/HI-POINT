@@ -135,7 +135,10 @@
   min-width: 0;
 }
 
-.margin {
+.rail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 22px;
   order: -1;
   min-width: 0;
 }
@@ -153,10 +156,19 @@
     padding-bottom: 80px;
   }
 
-  .margin {
+  .rail {
     position: sticky;
     top: 82px;
+    display: flex;
+    flex-direction: column;
+    gap: 38px;
     order: 0;
+    max-height: calc(100dvh - 104px);
+  }
+
+  .rail:has(.strain-panel) {
+    position: static;
+    max-height: none;
   }
 
   .shell[data-panel='open'] .masthead,
@@ -170,7 +182,7 @@
     width: auto;
   }
 
-  .shell[data-panel='open'] .margin {
+  .shell[data-panel='open'] .rail {
     display: none;
   }
 }

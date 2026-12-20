@@ -1,5 +1,6 @@
 import { addCalendarItem, updateCalendarItem } from './calendar';
 import { readCompany, writeCompany } from './company';
+import { readCultivationStrains, readHeadToHead, readReviews } from './competitors';
 import { listDeals } from './deals';
 import type { Env } from './env';
 import { listFacts } from './facts';
@@ -31,6 +32,9 @@ export async function apiRoute(request: Request, env: Env, session: Session, now
     if (path === '/api/status') return readStatus(db, now);
     if (path === '/api/news') return json(await readNews(db, now));
     if (path === '/api/company') return readCompany(db);
+    if (path === '/api/head-to-head') return readHeadToHead(db);
+    if (path === '/api/reviews') return readReviews(db);
+    if (path === '/api/cultivation-strains') return readCultivationStrains(db);
     if (path === '/api/stores' || path.startsWith('/api/stores/')) return storeRoute(db, path, new URL(request.url).searchParams);
     return notFound();
   }

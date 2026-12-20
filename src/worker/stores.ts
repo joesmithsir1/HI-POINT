@@ -32,8 +32,8 @@ const STORE_COLUMNS = `id, name, is_hi_pointe AS isHiPointe, address, miles_from
   has_pickup AS hasPickup, has_delivery AS hasDelivery, google_rating AS googleRating, google_review_count AS googleReviewCount,
   menu_captured_on AS menuCapturedOn, tax_area AS taxArea, adult_use_tax_rate AS adultUseTaxRate, medical_tax_rate AS medicalTaxRate`;
 
-const dollars = (cents: number): number => cents / 100;
-const withTax = (cents: number, rate: number): number => Math.round(cents * (1 + rate)) / 100;
+export const dollars = (cents: number): number => cents / 100;
+export const withTax = (cents: number, rate: number): number => Math.round(cents * (1 + rate)) / 100;
 
 export async function listStores(db: D1Database): Promise<Response> {
   const [stores, counts] = await db.batch([

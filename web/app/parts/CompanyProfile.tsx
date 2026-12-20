@@ -163,6 +163,7 @@ export function CompanyProfile({ path }: { path: string }) {
       {chapter === undefined ? (
         <>
           <section class="plate plate-marked company-lead">
+            <span class="company-art" aria-hidden="true" />
             <h2>Hi-Pointe Cannabis</h2>
             <p class="company-statement">{chapters[0]!.point}</p>
             <dl class="fact-tiles company-headlines">
