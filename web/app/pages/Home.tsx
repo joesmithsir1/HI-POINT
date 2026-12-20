@@ -1,6 +1,11 @@
 import { useEffect, useState } from 'preact/hooks';
-import { centralDate, centralTime, centralWeekday } from '../../shared/central-time';
-import { useWorkspace } from '../workspace-store';
+import { centralDate, centralIsoDate, centralTime, centralWeekday } from '../../shared/central-time';
+import { LINK_GROUPS } from '../links';
+import { Calendar } from '../parts/Calendar';
+import { Deals } from '../parts/Deals';
+import { Nameplate } from '../parts/Nameplate';
+import { SiteStatus } from '../parts/SiteStatus';
+import { remindersDue, useWorkspace } from '../workspace-store';
 import { openWorkspaceWindow } from '../workspace-window';
 
 function useNow(): number {
@@ -12,40 +17,65 @@ function useNow(): number {
   return now;
 }
 
-export function Home() {
+export function Home({ name }: { name: string }) {
   const now = useNow();
-  const { loaded, pins, todos } = useWorkspace();
-  const openPins = pins.filter((pin) => pin.doneAt === null).length;
-  const openTodos = todos.filter((todo) => todo.doneAt === null).length;
+  const today = centralIsoDate(now);
+  const { loaded, pins, todos, calendar } = useWorkspace();
+  const tally: Array<[string, number]> = [
+    ['Pinned items open', pins.filter((pin) => pin.doneAt === null).length],
+    ['To-dos open', todos.filter((todo) => todo.doneAt === null).length],
+    ['Reminders due', remindersDue(calendar, today).length],
+  ];
 
   return (
-    <div class="page">
+    <div class="page home">
       <h1 class="visually-hidden">Home</h1>
-      <div class="home-grid">
-        <section class="plate home-clock" aria-label="Date and time">
-          <p class="home-time">{centralTime(now)}</p>
-          <p class="home-date">
-            {centralWeekday(now)}, {centralDate(now)}
-          </p>
-          <p class="home-zone">Central time</p>
-        </section>
-        <section class="plate home-workspace">
-          <h2>Workspace</h2>
+      <section class="plate plate-marked letterhead" aria-label="Signed-in account, date and time">
+        <Nameplate name={name} />
+        <p class="letterhead-date">
+          {centralWeekday(now)}, {centralDate(now)}
+        </p>
+        <p class="letterhead-time">{centralTime(now)}</p>
+        <p class="letterhead-zone">Central time</p>
+      </section>
+      <div class="home-top">
+        <section class="plate home-workspace" aria-labelledby="home-workspace-title">
+          <h2 id="home-workspace-title">Workspace</h2>
           <dl class="tally">
-            <div>
-              <dt>Pinned items open</dt>
-              <dd>{loaded ? openPins : ''}</dd>
-            </div>
-            <div>
-              <dt>To-dos open</dt>
-              <dd>{loaded ? openTodos : ''}</dd>
-            </div>
+            {tally.map(([label, count]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{loaded ? count : ''}</dd>
+              </div>
+            ))}
           </dl>
           <button class="button button-solid" type="button" onClick={openWorkspaceWindow}>
             Open workspace
           </button>
         </section>
+        <SiteStatus />
+        <section class="plate home-links" aria-labelledby="links-title">
+          <h2 id="links-title">Links</h2>
+          {LINK_GROUPS.map((group) => (
+            <div class="link-group" key={group.title}>
+              <h3>{group.title}</h3>
+              <ul>
+                {group.links.map((link) => (
+                  <li key={link.href}>
+                    <a class="out-link" href={link.href} target="_blank" rel="noopener noreferrer">
+                      {link.label}
+                      <span class="visually-hidden"> (opens in a new tab)</span>
+                      <span class="out-mark" aria-hidden="true" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </section>
       </div>
+      <Calendar key={today} today={today} />
+      <Deals />
     </div>
   );
 }

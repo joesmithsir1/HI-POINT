@@ -9,7 +9,7 @@ const PASSWORD_GROUPS = 4;
 const PASSWORD_GROUP_LENGTH = 4;
 
 const USAGE = `Commands:
-  npm run account -- add <username> "<display name>"   Creates an account and prints its password once
+  npm run account -- add "<username>" "<display name>"   Creates an account and prints its password once. Without a display name, the username as typed is shown
   npm run account -- reset <username>                  Replaces the password, ends that account's sessions, prints the new password once
   npm run account -- remove <username>                 Deletes the account and its sessions
   npm run account -- list                              Lists accounts
@@ -65,7 +65,7 @@ function execute(sql: string): Array<Record<string, unknown>> {
 
 function requireUsername(input: string | undefined): string {
   const username = normalizeUsername(input ?? '');
-  if (username === null) fail('A username is 2 to 32 characters: lowercase letters, numbers, dot, dash or underscore.');
+  if (username === null) fail('A username is 2 to 64 characters: letters, numbers, spaces and . - _ @ +, starting and ending with a letter or number.');
   return username;
 }
 
@@ -85,7 +85,7 @@ async function main(): Promise<void> {
 
   if (command === 'add') {
     const username = requireUsername(usernameInput);
-    const displayName = (displayNameInput ?? '').trim();
+    const displayName = (displayNameInput ?? usernameInput ?? '').trim().replace(/\s+/g, ' ');
     if (displayName === '' || displayName.length > 80 || /[\u0000-\u001f]/.test(displayName)) fail('Give a display name in quotes, up to 80 characters.');
     if (exists(username)) fail(`An account named ${username} already exists.`);
     const password = generatePassword();
@@ -95,7 +95,9 @@ async function main(): Promise<void> {
       `INSERT INTO accounts (username, display_name, password_hash, password_salt, password_iterations, created_at)
        VALUES (${quote(username)}, ${quote(displayName)}, ${quote(record.hash)}, ${quote(record.salt)}, ${record.iterations}, ${now});`,
     );
-    console.log(`Account created.\nUsername: ${username}\nPassword: ${password}\nThis password is shown once and is not stored anywhere readable.`);
+    console.log(
+      `Account created.\nUsername: ${displayName === username ? username : `${username} (shown as ${displayName})`}\nPassword: ${password}\nThis password is shown once and is not stored anywhere readable. Change it in Settings and reference, under Password.`,
+    );
     return;
   }
 

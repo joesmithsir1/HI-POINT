@@ -3,6 +3,8 @@
 @import './shell.css';
 @import './margin.css';
 @import './pages.css';
+@import './home.css';
+@import './calendar.css';
 @import './panel.css';
 @import './sheet.css';
 @import './workspace.css';

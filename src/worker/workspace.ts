@@ -1,35 +1,32 @@
-import { LIMITS, type Pin, type Todo, type Workspace } from '../shared/api';
+import { LIMITS, type CalendarItem, type JournalEntry, type Pin, type Todo, type Workspace } from '../shared/api';
+import { CALENDAR_COLUMNS } from './calendar';
 import { json } from './http';
+import { badRequest, countRows, limitReached, notFound, text } from './input';
+import { JOURNAL_COLUMNS } from './journal';
 
 const PIN_COLUMNS = 'id, item_key AS itemKey, title, detail, path, note, created_at AS createdAt, done_at AS doneAt';
 const TODO_COLUMNS = 'id, text, created_at AS createdAt, done_at AS doneAt';
-
-const badRequest = (): Response => json({ error: 'bad_request' }, 400);
-const notFound = (): Response => json({ error: 'not_found' }, 404);
-const limitReached = (): Response => json({ error: 'limit_reached' }, 409);
-
-function text(value: unknown, max: number, min = 1): string | null {
-  if (typeof value !== 'string') return null;
-  const trimmed = value.trim();
-  return trimmed.length >= min && trimmed.length <= max ? trimmed : null;
-}
 
 function sitePath(value: unknown): string | null {
   const path = text(value, LIMITS.path);
   return path !== null && path.startsWith('/') && !path.startsWith('//') ? path : null;
 }
 
-async function count(db: D1Database, table: 'pins' | 'todos', accountId: number): Promise<number> {
-  const row = await db.prepare(`SELECT COUNT(*) AS total FROM ${table} WHERE account_id = ?1`).bind(accountId).first<{ total: number }>();
-  return row?.total ?? 0;
-}
-
 export async function readWorkspace(db: D1Database, accountId: number): Promise<Response> {
-  const [pins, todos] = await db.batch([
+  const [pins, todos, calendar, journal] = await db.batch([
     db.prepare(`SELECT ${PIN_COLUMNS} FROM pins WHERE account_id = ?1 ORDER BY created_at DESC, id DESC`).bind(accountId),
     db.prepare(`SELECT ${TODO_COLUMNS} FROM todos WHERE account_id = ?1 ORDER BY created_at, id`).bind(accountId),
+    db.prepare(`SELECT ${CALENDAR_COLUMNS} FROM calendar_items WHERE account_id = ?1 ORDER BY on_date, at_time IS NOT NULL, at_time, id`).bind(accountId),
+    db
+      .prepare(`SELECT ${JOURNAL_COLUMNS} FROM journal_entries WHERE account_id = ?1 ORDER BY entry_date DESC, id DESC LIMIT ?2`)
+      .bind(accountId, LIMITS.journalEntriesShown),
   ]);
-  const workspace: Workspace = { pins: (pins?.results ?? []) as Pin[], todos: (todos?.results ?? []) as Todo[] };
+  const workspace: Workspace = {
+    pins: (pins?.results ?? []) as Pin[],
+    todos: (todos?.results ?? []) as Todo[],
+    calendar: (calendar?.results ?? []) as CalendarItem[],
+    journal: (journal?.results ?? []) as JournalEntry[],
+  };
   return json(workspace);
 }
 
@@ -40,7 +37,7 @@ export async function savePin(db: D1Database, accountId: number, body: Record<st
   const path = sitePath(body.path);
   if (itemKey === null || title === null || detail === null || path === null) return badRequest();
   const existing = await db.prepare('SELECT id FROM pins WHERE account_id = ?1 AND item_key = ?2').bind(accountId, itemKey).first();
-  if (existing === null && (await count(db, 'pins', accountId)) >= LIMITS.pinsPerAccount) return limitReached();
+  if (existing === null && (await countRows(db, 'pins', accountId)) >= LIMITS.pinsPerAccount) return limitReached();
   const pin = await db
     .prepare(
       `INSERT INTO pins (account_id, item_key, title, detail, path, note, created_at) VALUES (?1, ?2, ?3, ?4, ?5, '', ?6)
@@ -72,7 +69,7 @@ export async function updatePin(db: D1Database, accountId: number, id: number, b
 export async function addTodo(db: D1Database, accountId: number, body: Record<string, unknown>, now: number): Promise<Response> {
   const todoText = text(body.text, LIMITS.todoText);
   if (todoText === null) return badRequest();
-  if ((await count(db, 'todos', accountId)) >= LIMITS.todosPerAccount) return limitReached();
+  if ((await countRows(db, 'todos', accountId)) >= LIMITS.todosPerAccount) return limitReached();
   const todo = await db
     .prepare(`INSERT INTO todos (account_id, text, created_at) VALUES (?1, ?2, ?3) RETURNING ${TODO_COLUMNS}`)
     .bind(accountId, todoText, now)
@@ -95,9 +92,4 @@ export async function updateTodo(db: D1Database, accountId: number, id: number, 
     .bind(id, accountId, todoText === undefined ? 0 : 1, todoText ?? '', done === undefined ? 0 : 1, done === true ? now : null)
     .first<Todo>();
   return todo === null ? notFound() : json(todo);
-}
-
-export async function remove(db: D1Database, table: 'pins' | 'todos', accountId: number, id: number): Promise<Response> {
-  const result = await db.prepare(`DELETE FROM ${table} WHERE id = ?1 AND account_id = ?2`).bind(id, accountId).run();
-  return result.meta.changes === 1 ? new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } }) : notFound();
 }

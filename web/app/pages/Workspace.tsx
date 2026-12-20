@@ -1,9 +1,23 @@
 import { useState } from 'preact/hooks';
-import { LIMITS, type Pin, type Todo } from '../../../src/shared/api';
-import { centralDate } from '../../shared/central-time';
-import logo from '../../shared/hi-pointe-logo.webp';
+import { LIMITS, type JournalEntry, type Pin, type Todo } from '../../../src/shared/api';
+import { centralDate, centralIsoDate } from '../../shared/central-time';
 import { progress } from '../cycle';
-import { addTodo, removePin, removeTodo, updatePin, updateTodo, useWorkspace } from '../workspace-store';
+import { longDate, weekdayName } from '../dates';
+import { CalendarItemForm } from '../parts/CalendarItemForm';
+import { CalendarItemRow } from '../parts/CalendarItemRow';
+import { ConfirmButton } from '../parts/ConfirmButton';
+import { Nameplate } from '../parts/Nameplate';
+import {
+  addJournalEntry,
+  addTodo,
+  removeJournalEntry,
+  removePin,
+  removeTodo,
+  updateJournalEntry,
+  updatePin,
+  updateTodo,
+  useWorkspace,
+} from '../workspace-store';
 import { MAIN_WINDOW } from '../workspace-window';
 
 function Progress({ done, total }: { done: number; total: number }) {
@@ -50,9 +64,7 @@ function PinItem({ pin }: { pin: Pin }) {
         <a class="button button-small" href={pin.path} target={MAIN_WINDOW}>
           Open in the site
         </a>
-        <button class="button button-small" type="button" onClick={() => void removePin(pin.id)}>
-          Remove
-        </button>
+        <ConfirmButton label="Remove" confirmLabel="Confirm remove" describes={pin.title} onConfirm={() => void removePin(pin.id)} />
       </div>
     </li>
   );
@@ -73,10 +85,109 @@ function TodoItem({ todo }: { todo: Todo }) {
   );
 }
 
-export function Workspace() {
-  const { loaded, failed, pins, todos } = useWorkspace();
+function JournalItem({ entry }: { entry: JournalEntry }) {
+  const [editing, setEditing] = useState(false);
+  const [text, setText] = useState(entry.text);
+  const [status, setStatus] = useState('');
+
+  async function save(): Promise<void> {
+    if (text.trim() === '') return setStatus('Write something, or remove the entry.');
+    if (await updateJournalEntry(entry.id, text)) {
+      setStatus('');
+      setEditing(false);
+    } else {
+      setStatus('The entry was not saved. Try again.');
+    }
+  }
+
+  return (
+    <li class="item">
+      <p class="item-date">
+        {weekdayName(entry.entryDate)}, {longDate(entry.entryDate)}
+      </p>
+      {editing ? (
+        <div class="field">
+          <label for={`journal-${entry.id}`}>Entry</label>
+          <textarea id={`journal-${entry.id}`} rows={5} maxLength={LIMITS.journalText} value={text} onInput={(event) => setText(event.currentTarget.value)} />
+        </div>
+      ) : (
+        <p class="journal-text">{entry.text}</p>
+      )}
+      <p class="form-status" role="status">
+        {status}
+      </p>
+      <div class="item-actions">
+        {editing ? (
+          <>
+            <button class="button button-small" type="button" onClick={() => void save()}>
+              Save entry
+            </button>
+            <button
+              class="button button-small"
+              type="button"
+              onClick={() => {
+                setText(entry.text);
+                setEditing(false);
+              }}
+            >
+              Cancel
+            </button>
+          </>
+        ) : (
+          <button class="button button-small" type="button" aria-label={`Edit the entry for ${longDate(entry.entryDate)}`} onClick={() => setEditing(true)}>
+            Edit
+          </button>
+        )}
+        <ConfirmButton label="Remove" confirmLabel="Confirm remove" describes={`entry for ${longDate(entry.entryDate)}`} onConfirm={() => void removeJournalEntry(entry.id)} />
+      </div>
+    </li>
+  );
+}
+
+function JournalForm({ today }: { today: string }) {
+  const [entryDate, setEntryDate] = useState(today);
   const [text, setText] = useState('');
   const [status, setStatus] = useState('');
+
+  async function add(event: Event): Promise<void> {
+    event.preventDefault();
+    if (text.trim() === '') return setStatus('Write the entry first.');
+    if (entryDate === '') return setStatus('Choose a date.');
+    if (await addJournalEntry(entryDate, text)) {
+      setText('');
+      setStatus('');
+    } else {
+      setStatus('The entry was not added. Try again.');
+    }
+  }
+
+  return (
+    <form class="calendar-form" onSubmit={(event) => void add(event)}>
+      <div class="field">
+        <label for="journal-date">Date</label>
+        <input id="journal-date" type="date" value={entryDate} onInput={(event) => setEntryDate(event.currentTarget.value)} />
+      </div>
+      <div class="field">
+        <label for="journal-text">Entry</label>
+        <textarea id="journal-text" rows={4} maxLength={LIMITS.journalText} value={text} onInput={(event) => setText(event.currentTarget.value)} />
+      </div>
+      <p class="form-status" role="status">
+        {status}
+      </p>
+      <button class="button button-solid" type="submit">
+        Add entry
+      </button>
+    </form>
+  );
+}
+
+export function Workspace({ name }: { name: string }) {
+  const { loaded, failed, pins, todos, calendar, journal } = useWorkspace();
+  const [text, setText] = useState('');
+  const [status, setStatus] = useState('');
+  const today = centralIsoDate(Math.floor(Date.now() / 1000));
+  const reminders = calendar.filter((item) => item.kind === 'reminder');
+  const upcoming = calendar.filter((item) => item.kind === 'event' && item.onDate >= today);
 
   async function add(event: Event): Promise<void> {
     event.preventDefault();
@@ -91,10 +202,8 @@ export function Workspace() {
 
   return (
     <div class="workspace">
-      <header class="masthead">
-        <div class="crest masthead-crest">
-          <img src={logo} alt="Hi-Pointe Cannabis" width="960" height="484" />
-        </div>
+      <header class="workspace-head">
+        <Nameplate name={name} />
         <h1 class="workspace-title">Workspace</h1>
       </header>
       <main class="workspace-grid" id="content">
@@ -128,6 +237,39 @@ export function Workspace() {
           <ul class="items">
             {todos.map((todo) => (
               <TodoItem key={todo.id} todo={todo} />
+            ))}
+          </ul>
+        </section>
+        <section class="plate workspace-plate">
+          <h2>Reminders</h2>
+          {reminders.length > 0 && <Progress done={reminders.filter((item) => item.doneAt !== null).length} total={reminders.length} />}
+          {loaded && reminders.length === 0 && <p class="empty">No reminders yet.</p>}
+          <ul class="items">
+            {reminders.map((item) => (
+              <CalendarItemRow key={item.id} item={item} today={today} showDate />
+            ))}
+          </ul>
+          <h3 class="workspace-add">Add a reminder</h3>
+          <CalendarItemForm name="reminder" defaultDate={today} fixedKind="reminder" />
+        </section>
+        <section class="plate workspace-plate">
+          <h2>Schedule</h2>
+          {loaded && upcoming.length === 0 && <p class="empty">No events from today forward.</p>}
+          <ul class="items">
+            {upcoming.map((item) => (
+              <CalendarItemRow key={item.id} item={item} today={today} showDate />
+            ))}
+          </ul>
+          <h3 class="workspace-add">Add an event</h3>
+          <CalendarItemForm name="event" defaultDate={today} fixedKind="event" />
+        </section>
+        <section class="plate workspace-plate">
+          <h2>Journal</h2>
+          <JournalForm today={today} />
+          {loaded && journal.length === 0 && <p class="empty">No journal entries yet.</p>}
+          <ul class="items">
+            {journal.map((entry) => (
+              <JournalItem key={entry.id} entry={entry} />
             ))}
           </ul>
         </section>

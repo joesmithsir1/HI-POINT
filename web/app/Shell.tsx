@@ -54,9 +54,19 @@ export function Shell({ current, session, version, children }: ShellProps) {
         <Link class="crest masthead-crest" href="/">
           <img src={logo} alt="Hi-Pointe Cannabis, Home" width="960" height="484" />
         </Link>
-        <button class="button" type="button" aria-expanded={panelOpen} aria-controls="side-panel" onClick={() => setPanel(!panelOpen)}>
-          Settings and reference
-        </button>
+        <div class="masthead-account">
+          <p class="signed-in">
+            {session !== null && (
+              <>
+                <span class="signed-in-label">Signed in as </span>
+                {session.displayName}
+              </>
+            )}
+          </p>
+          <button class="button" type="button" aria-expanded={panelOpen} aria-controls="side-panel" onClick={() => setPanel(!panelOpen)}>
+            Settings and reference
+          </button>
+        </div>
       </header>
       <nav class="tabs" aria-label="Sections" ref={tabs}>
         {SECTIONS.map((section) => (

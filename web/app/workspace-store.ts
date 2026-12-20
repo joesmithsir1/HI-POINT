@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import type { Pin, PinInput, Todo, Workspace } from '../../src/shared/api';
+import type { CalendarInput, CalendarItem, JournalEntry, Pin, PinInput, Todo, Workspace } from '../../src/shared/api';
 import { api } from './api';
 
 export interface WorkspaceState {
@@ -7,9 +7,11 @@ export interface WorkspaceState {
   failed: boolean;
   pins: Pin[];
   todos: Todo[];
+  calendar: CalendarItem[];
+  journal: JournalEntry[];
 }
 
-let state: WorkspaceState = { loaded: false, failed: false, pins: [], todos: [] };
+let state: WorkspaceState = { loaded: false, failed: false, pins: [], todos: [], calendar: [], journal: [] };
 const listeners = new Set<() => void>();
 const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('hp-workspace');
 
@@ -21,7 +23,7 @@ function set(next: Partial<WorkspaceState>, announce: boolean): void {
 
 export async function loadWorkspace(): Promise<void> {
   const result = await api<Workspace>('GET', '/api/workspace');
-  if (result.ok && result.data !== null) set({ loaded: true, failed: false, pins: result.data.pins, todos: result.data.todos }, false);
+  if (result.ok && result.data !== null) set({ loaded: true, failed: false, ...result.data }, false);
   else set({ failed: true }, false);
 }
 
@@ -87,4 +89,62 @@ export async function removeTodo(id: number): Promise<boolean> {
   if (!result.ok && result.status !== 404) return false;
   set({ todos: state.todos.filter((todo) => todo.id !== id) }, true);
   return true;
+}
+
+function inCalendarOrder(items: CalendarItem[]): CalendarItem[] {
+  return [...items].sort(
+    (a, b) => a.onDate.localeCompare(b.onDate) || Number(a.atTime !== null) - Number(b.atTime !== null) || (a.atTime ?? '').localeCompare(b.atTime ?? '') || a.id - b.id,
+  );
+}
+
+function inJournalOrder(entries: JournalEntry[]): JournalEntry[] {
+  return [...entries].sort((a, b) => b.entryDate.localeCompare(a.entryDate) || b.id - a.id);
+}
+
+export async function addCalendarItem(input: CalendarInput): Promise<boolean> {
+  const result = await api<CalendarItem>('POST', '/api/calendar', input);
+  if (!result.ok || result.data === null) return false;
+  set({ calendar: inCalendarOrder([...state.calendar, result.data]) }, true);
+  return true;
+}
+
+export async function updateCalendarItem(id: number, change: Partial<CalendarInput> & { done?: boolean }): Promise<boolean> {
+  const result = await api<CalendarItem>('PATCH', `/api/calendar/${id}`, change);
+  if (!result.ok || result.data === null) return false;
+  const saved = result.data;
+  set({ calendar: inCalendarOrder(state.calendar.map((item) => (item.id === id ? saved : item))) }, true);
+  return true;
+}
+
+export async function removeCalendarItem(id: number): Promise<boolean> {
+  const result = await api<null>('DELETE', `/api/calendar/${id}`);
+  if (!result.ok && result.status !== 404) return false;
+  set({ calendar: state.calendar.filter((item) => item.id !== id) }, true);
+  return true;
+}
+
+export async function addJournalEntry(entryDate: string, text: string): Promise<boolean> {
+  const result = await api<JournalEntry>('POST', '/api/journal', { entryDate, text });
+  if (!result.ok || result.data === null) return false;
+  set({ journal: inJournalOrder([...state.journal, result.data]) }, true);
+  return true;
+}
+
+export async function updateJournalEntry(id: number, text: string): Promise<boolean> {
+  const result = await api<JournalEntry>('PATCH', `/api/journal/${id}`, { text });
+  if (!result.ok || result.data === null) return false;
+  const saved = result.data;
+  set({ journal: state.journal.map((entry) => (entry.id === id ? saved : entry)) }, true);
+  return true;
+}
+
+export async function removeJournalEntry(id: number): Promise<boolean> {
+  const result = await api<null>('DELETE', `/api/journal/${id}`);
+  if (!result.ok && result.status !== 404) return false;
+  set({ journal: state.journal.filter((entry) => entry.id !== id) }, true);
+  return true;
+}
+
+export function remindersDue(calendar: CalendarItem[], today: string): CalendarItem[] {
+  return calendar.filter((item) => item.kind === 'reminder' && item.doneAt === null && item.onDate <= today);
 }

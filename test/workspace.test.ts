@@ -50,6 +50,21 @@ describe('facts for the margin', () => {
     }
     expect(new Set(facts.map((fact) => fact.slug)).size).toBe(facts.length);
   });
+
+  it('names the source of public figures and no source for menu, promotion or competitor figures', async () => {
+    const facts = (await (await site.signedIn(gm, '/api/facts')).json()) as Fact[];
+    const bySlug = new Map(facts.map((fact) => [fact.slug, fact.basis]));
+    expect(bySlug.get('local-demographics-hi-pointe-residents')).toBe('U.S. Census Bureau, American Community Survey, 2020 to 2024 five-year estimates');
+    expect(bySlug.get('local-demographics-hi-pointe-users')).toBe(
+      "Estimate from Missouri's 2023 to 2024 past-month use rates in the National Survey on Drug Use and Health. Range 362 to 472",
+    );
+    expect(bySlug.get('missouri-market-data-licenses-statewide')).toBe('Missouri Division of Cannabis Regulation, Verified Dispensary Map, updated December 10, 2026');
+    for (const fact of facts) {
+      const named = /Census|Survey|Division|Map/.test(fact.basis);
+      expect([fact.slug, named]).toEqual([fact.slug, fact.category === 'Local demographics' || fact.category === 'Missouri market data']);
+      expect(fact.basis).not.toMatch(/MenuIQ|Headset|collected|scrap/i);
+    }
+  });
 });
 
 describe('pins', () => {

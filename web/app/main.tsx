@@ -29,7 +29,8 @@ function App() {
     document.title = `${title} | Hi-Pointe Cannabis`;
   }, [route.kind, route.kind === 'section' ? route.section.id : '']);
 
-  if (route.kind === 'workspace') return <Workspace />;
+  const name = session?.displayName ?? '';
+  if (route.kind === 'workspace') return <Workspace name={name} />;
 
   return (
     <Shell current={route.kind === 'section' ? route.section : null} session={session} version={version}>
@@ -41,7 +42,7 @@ function App() {
           </p>
         </div>
       ) : route.section.id === 'home' ? (
-        <Home />
+        <Home name={name} />
       ) : (
         <SectionPage section={route.section} view={route.view} />
       )}

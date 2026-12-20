@@ -36,6 +36,13 @@ describe('signing in', () => {
     expect((await site.signIn('  GM ', PASSWORD)).status).toBe(200);
   });
 
+  it('accepts a full name as the username, however it is capitalized or spaced', async () => {
+    await addAccount(database.db, 'pat sample', PASSWORD);
+    expect((await site.signIn('Pat Sample', PASSWORD)).status).toBe(200);
+    expect((await site.signIn(' PAT  sample ', PASSWORD)).status).toBe(200);
+    expect((await site.signIn('Pat Sample', 'not-the-password')).status).toBe(401);
+  });
+
   it('refuses a wrong password and an unknown username with the same answer', async () => {
     const wrongPassword = await site.signIn('gm', 'not-the-password');
     const unknownUser = await site.signIn('nobody', PASSWORD);

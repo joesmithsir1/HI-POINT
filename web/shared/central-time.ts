@@ -2,6 +2,7 @@ const ZONE = 'America/Chicago';
 const DATE = new Intl.DateTimeFormat('en-US', { timeZone: ZONE, month: 'long', day: 'numeric', year: 'numeric' });
 const TIME = new Intl.DateTimeFormat('en-US', { timeZone: ZONE, hour: 'numeric', minute: '2-digit' });
 const WEEKDAY = new Intl.DateTimeFormat('en-US', { timeZone: ZONE, weekday: 'long' });
+const ISO_PARTS = new Intl.DateTimeFormat('en-US', { timeZone: ZONE, year: 'numeric', month: '2-digit', day: '2-digit' });
 
 export function centralDate(epochSeconds: number): string {
   return DATE.format(new Date(epochSeconds * 1000));
@@ -17,4 +18,9 @@ export function centralDateTime(epochSeconds: number): string {
 
 export function centralWeekday(epochSeconds: number): string {
   return WEEKDAY.format(new Date(epochSeconds * 1000));
+}
+
+export function centralIsoDate(epochSeconds: number): string {
+  const parts = new Map(ISO_PARTS.formatToParts(new Date(epochSeconds * 1000)).map((part) => [part.type, part.value]));
+  return `${parts.get('year')}-${parts.get('month')}-${parts.get('day')}`;
 }

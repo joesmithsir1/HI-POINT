@@ -29,7 +29,15 @@ describe('usernames', () => {
     expect(normalizeUsername('  Tim.K ')).toBe('tim.k');
   });
 
-  it.each(['', 'a', 'has space', "o'brien", '-lead', 'x'.repeat(33), 'né'])('rejects %j', (input) => {
+  it('accept a full name, ignoring capitals and extra spaces', () => {
+    expect(normalizeUsername('  Pat   Sample ')).toBe('pat sample');
+  });
+
+  it('accept an email address', () => {
+    expect(normalizeUsername(' Pat.Sample+site@Example.com ')).toBe('pat.sample+site@example.com');
+  });
+
+  it.each(['', 'a', "o'brien", '-lead', '@lead', 'lead-', 'x'.repeat(65), 'né', 'semi;colon'])('rejects %j', (input) => {
     expect(normalizeUsername(input)).toBeNull();
   });
 });

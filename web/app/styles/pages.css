@@ -85,7 +85,7 @@
 }
 
 .section-plate h2,
-.home-workspace h2,
+.home h2,
 .workspace-plate h2,
 .sheet h2 {
   font-family: var(--font-display);
@@ -155,70 +155,6 @@
   }
 }
 
-.home-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
-  gap: 34px 30px;
-  padding: 14px 6px 6px;
-}
-
-.home-clock {
-  padding: 36px 30px 32px;
-}
-
-.home-time {
-  font-family: var(--font-display);
-  font-size: clamp(3.25rem, 10vw, 5rem);
-  font-weight: 500;
-  line-height: 1;
-}
-
-.home-date {
-  margin-top: 16px;
-  font-size: var(--size-4);
-}
-
-.home-zone {
-  margin-top: 4px;
-  color: var(--text-muted);
-  font-size: var(--size-2);
-}
-
-.home-workspace {
-  padding: 28px 30px 30px;
-}
-
-.tally {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  margin: 18px 0 22px;
-  border: 1px solid var(--rule);
-  background: var(--well);
-  box-shadow: var(--shadow-well);
-}
-
-.tally div {
-  padding: 14px 16px;
-}
-
-.tally div + div {
-  border-left: 1px solid var(--rule-faint);
-}
-
-.tally dt {
-  color: var(--text-secondary);
-  font-size: 0.8125rem;
-  font-weight: 500;
-}
-
-.tally dd {
-  min-height: 2.3rem;
-  margin-top: 4px;
-  font-family: var(--font-display);
-  font-size: 2rem;
-  line-height: 1.15;
-}
-
 .form-status {
   min-height: 1.4em;
   margin: 0 0 12px;
@@ -241,17 +177,11 @@
     font-size: 1.875rem;
   }
 
-  .plate-grid,
-  .home-grid {
+  .plate-grid {
     gap: 26px;
   }
 
   .section-plate {
     padding: 18px 16px 22px;
-  }
-
-  .home-clock,
-  .home-workspace {
-    padding: 26px 20px;
   }
 }

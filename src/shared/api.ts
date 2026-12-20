@@ -42,9 +42,71 @@ export interface Todo {
   doneAt: number | null;
 }
 
+export type CalendarKind = 'event' | 'reminder';
+
+export interface CalendarItem {
+  id: number;
+  kind: CalendarKind;
+  title: string;
+  onDate: string;
+  atTime: string | null;
+  note: string;
+  createdAt: number;
+  doneAt: number | null;
+}
+
+export interface CalendarInput {
+  kind: CalendarKind;
+  title: string;
+  onDate: string;
+  atTime: string | null;
+  note: string;
+}
+
+export interface JournalEntry {
+  id: number;
+  entryDate: string;
+  text: string;
+  createdAt: number;
+}
+
 export interface Workspace {
   pins: Pin[];
   todos: Todo[];
+  calendar: CalendarItem[];
+  journal: JournalEntry[];
+}
+
+export interface Deal {
+  id: number;
+  category: string;
+  brand: string;
+  productName: string;
+  formWeight: string;
+  listPrice: number;
+  promoPrice: number;
+  percentOff: number;
+  outTheDoorAdultUse: number;
+  outTheDoorMedical: number;
+}
+
+export interface StoreDeals {
+  store: string;
+  milesFromHiPointe: number;
+  singleItemsOnPromotion: number;
+  deals: Deal[];
+}
+
+export interface DealsReport {
+  capturedOn: string | null;
+  stores: StoreDeals[];
+}
+
+export interface SiteStatus {
+  checkedAt: number;
+  database: { ok: boolean };
+  menus: { ok: boolean; stores: number; storesCaptured: number; capturedOn: string | null };
+  facts: { ok: boolean; count: number };
 }
 
 export interface PinInput {
@@ -63,6 +125,12 @@ export const LIMITS = {
   todoText: 500,
   pinsPerAccount: 500,
   todosPerAccount: 500,
+  calendarNote: 2000,
+  calendarItemsPerAccount: 2000,
+  journalText: 8000,
+  journalEntriesPerAccount: 2000,
+  journalEntriesShown: 100,
+  dealsPerStore: 5,
   passwordMin: 12,
   passwordMax: 200,
 } as const;
