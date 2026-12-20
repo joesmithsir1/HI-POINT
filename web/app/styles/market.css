@@ -1,0 +1,238 @@
+.market {
+  display: grid;
+  gap: 30px;
+}
+
+.market-plate,
+.demographics > .plate {
+  min-width: 0;
+}
+
+.market-plate {
+  padding: clamp(18px, 2.6vw, 28px);
+}
+
+.market-plate h2 {
+  font-family: var(--font-display);
+  font-size: var(--size-5);
+  font-weight: 500;
+  line-height: 1.15;
+}
+
+.market-plate .basis {
+  max-width: 78ch;
+}
+
+.market-subhead {
+  margin: 28px 0 10px;
+  font-size: var(--size-3);
+  font-weight: 600;
+}
+
+.market-pin {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.segmented.market-years {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  max-width: 360px;
+  margin: 18px 0 16px;
+}
+
+.district-bars {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.district-bar-row {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1.1fr) minmax(0, 1.4fr) 124px;
+  gap: 4px 16px;
+  align-items: center;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 14px;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  background: var(--surface-low);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 200ms,
+    background-color 200ms;
+}
+
+.district-bar-row[aria-pressed='true'] {
+  border-color: var(--text);
+  background: var(--surface-high);
+}
+
+.district-bar-name {
+  display: inline-flex;
+  gap: 9px;
+  align-items: center;
+  font-weight: 600;
+}
+
+.district-home {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  background: var(--magenta);
+  rotate: 45deg;
+}
+
+.district-bar-area {
+  color: var(--text-secondary);
+  font-size: var(--size-2);
+}
+
+.district-bar-track {
+  height: 10px;
+  background: var(--well);
+  box-shadow: var(--shadow-well);
+}
+
+.district-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+  background: var(--text-muted);
+  transition: width 420ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.district-bar-row[aria-pressed='true'] .district-bar-fill {
+  background: var(--cerulean);
+}
+
+.district-bar-value {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  text-align: right;
+}
+
+.figure-table th[scope='row'] {
+  max-width: 44ch;
+  font-weight: 500;
+}
+
+.figure-table thead th {
+  vertical-align: bottom;
+}
+
+.survey-answers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 0 34px;
+  margin: 6px 0 0;
+}
+
+.survey-answers div {
+  padding: 14px 0;
+  border-top: 1px solid var(--rule);
+}
+
+.survey-answers dt {
+  color: var(--text-secondary);
+  font-size: var(--size-2);
+  font-weight: 600;
+}
+
+.survey-answers dd {
+  margin-top: 5px;
+  line-height: 1.5;
+}
+
+@media (hover: hover) {
+  .district-bar-row:hover {
+    border-color: var(--rule-strong);
+  }
+}
+
+@media (max-width: 899px) {
+  .district-bar-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .district-bar-area {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .district-bar-track {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+
+  .district-bar-value {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .district-bar-fill,
+  .district-bar-row {
+    transition: none;
+  }
+}
+
+.figure-table td {
+  white-space: normal;
+}
+
+@media (min-width: 700px) and (max-width: 1099px) {
+  .figure-table-wide,
+  .figure-table-wide tbody,
+  .figure-table-wide th {
+    display: block;
+  }
+
+  .figure-table-wide thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .figure-table-wide tbody tr {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    padding-bottom: 12px;
+  }
+
+  .figure-table-wide tbody tr + tr {
+    border-top: 1px solid var(--rule-strong);
+  }
+
+  .figure-table-wide tbody th {
+    grid-column: 1 / -1;
+    max-width: none;
+    border-top: 0;
+    padding-bottom: 6px;
+  }
+
+  .figure-table-wide td {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 6px 12px;
+    border-top: 0;
+    text-align: left;
+  }
+
+  .figure-table-wide td::before {
+    content: attr(data-label);
+    color: var(--text-secondary);
+    font-size: var(--size-1);
+    line-height: 1.3;
+  }
+}

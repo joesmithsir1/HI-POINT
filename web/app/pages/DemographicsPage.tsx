@@ -4,6 +4,10 @@ import { useDemographics, type DemographicData } from '../demographics-store';
 import { classBreaks, classOf, legendSteps, MEASURE_GROUPS, MEASURES, measureText, shadeOf, type Measure } from '../demographics/measures';
 import { clearOf, mapFrame } from '../demographics/projection';
 import { count } from '../format';
+import { districtName, districtsOfZip, districtsOnMap, districtsText, zipSplit } from '../market/figures';
+import { useMarket } from '../market-store';
+import { DistrictCompare, STATE_STUDIES } from '../parts/DistrictCompare';
+import { Link } from '../router';
 import { Exportable } from '../parts/Exportable';
 import { PinButton } from '../parts/PinButton';
 
@@ -144,12 +148,15 @@ function ZipMap({ data, measure, chosen, showOthers, onChoose }: { data: Demogra
 }
 
 function ZipDetail({ zip, measure, path }: { zip: ZipArea; measure: Measure; path: string }) {
+  const { market } = useMarket();
+  const districts = market === null ? '' : districtsText(districtsOfZip(market, zip.zip));
   return (
     <div class="zip-detail">
       <header class="section-plate-head">
         <div>
           <p class="project-kind">Zip code area, {zip.milesFromHiPointe === 0 ? 'the store stands in it' : `${zip.milesFromHiPointe} miles from the store at its nearest point`}</p>
           <h3 class="zip-detail-title">{zip.zip}</h3>
+          {districts !== '' && <p class="project-kind">{districts}</p>}
         </div>
         <PinButton
           item={{ itemKey: `demographics:zip:${zip.zip}:${measure.key}`, title: `Zip code ${zip.zip}: ${measure.short}, ${measureText(measure, zip[measure.key])}`, detail: measure.basis, path }}
@@ -327,6 +334,34 @@ function SevenAreas({ areas }: { areas: DemographicArea[] }) {
   );
 }
 
+function DistrictsOnMap() {
+  const { market } = useMarket();
+  if (market === null) return null;
+  const districts = districtsOnMap(market);
+  const home = market.districts.find((district) => district.holdsHiPointe);
+  const split = zipSplit(market);
+  const year = Math.max(...market.years.map((entry) => entry.year));
+  if (districts.length === 0) return null;
+  return (
+    <section class="plate">
+      <header class="section-plate-head">
+        <div>
+          <h2>State report figures for the districts on this map</h2>
+          <p class="basis">
+            {home !== undefined && `Hi-Pointe is in ${districtName(home)}. `}Of the {split.zips} zip codes on the map,{' '}
+            {split.whole.map((entry) => `${entry.zips} are wholly in District ${entry.district}`).join(', ')}
+            {split.split > 0 && ` and ${split.split} are split between districts`}. {STATE_STUDIES}
+          </p>
+        </div>
+        <Link class="button button-small" href="/missouri-market-data">
+          Open Missouri market data
+        </Link>
+      </header>
+      <DistrictCompare market={market} districts={districts} year={year} />
+    </section>
+  );
+}
+
 export function DemographicsPage({ path }: { path: string }) {
   const { data, failed } = useDemographics();
   const [key, setKey] = useState(MEASURES[0]!.key);
@@ -379,6 +414,7 @@ export function DemographicsPage({ path }: { path: string }) {
       </section>
       <RankedZips data={data} measure={measure} chosen={zip.zip} onChoose={setChosen} />
       <SevenAreas areas={data.areas} />
+      <DistrictsOnMap />
     </div>
   );
 }
