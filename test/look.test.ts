@@ -30,6 +30,9 @@ describe('the neon sign in the top bar', () => {
 
   it('flickers on once and stays still for people who ask for less motion', () => {
     expect(css).toMatch(/\.neon-word \{[^}]*animation: neon-on 2600ms 900ms both;/);
+    expect(css).toMatch(/\.neon::before,\s*\.neon::after \{[^}]*border: 2px solid #ff4fb4;[^}]*0 0 4px #ff1493,/);
+    expect(css).toMatch(/\.neon-word \{[^}]*0 0 6px #ff4fb4,\s*0 0 14px #ff1493,\s*0 0 30px #b3006a;/);
+    expect(css).not.toMatch(/#ff3b28|#ff2e1c|#c8160a|#ff6a58/);
     expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.neon::before,\s*\.neon::after,\s*\.neon-word \{\s*animation: none;/);
     expect(css).toMatch(/@keyframes neon-on \{[\s\S]*?100% \{\s*opacity: 1;/);
   });
@@ -301,7 +304,7 @@ describe('the end of every tab page', () => {
   it('is the hi. in the text color with the hand pointing up beside it, centered between two rules', () => {
     const css = read('web/app/styles/art.css');
     expect(read('web/app/Shell.tsx')).toMatch(
-      /\{children\}\s*<div class="tailpiece" aria-hidden="true">\s*<span class="tailpiece-pair">\s*<span class="tailpiece-mark" \/>\s*<span class="tailpiece-hand" \/>\s*<\/span>\s*<\/div>\s*<\/main>/,
+      /\{children\}\s*<Relief name="crest" \/>\s*<div class="tailpiece" aria-hidden="true">\s*<span class="tailpiece-pair">\s*<span class="tailpiece-mark" \/>\s*<span class="tailpiece-hand" \/>\s*<\/span>\s*<\/div>\s*<\/main>/,
     );
     expect(css).toMatch(/\.tailpiece-mark \{[^}]*background: var\(--text\);\s*mask: url\('\.\.\/\.\.\/shared\/art\/hi-letters\.webp'\) center \/ contain no-repeat;/);
     expect(css).toMatch(/\.tailpiece-hand \{[^}]*aspect-ratio: 264 \/ 520;\s*background: url\('\.\.\/\.\.\/shared\/art\/hand-up\.webp'\) center \/ contain no-repeat;/);
@@ -309,18 +312,5 @@ describe('the end of every tab page', () => {
     expect(css).toMatch(/\.tailpiece-pair \{[^}]*align-items: flex-end;/);
     expect(css).toMatch(/\.tailpiece::before,\s*\.tailpiece::after \{[^}]*flex: 1;/);
     expect(statSync(join(ROOT, 'web/shared/art/hand-up.webp')).size).toBeGreaterThan(6000);
-  });
-});
-
-describe('the St. Louis heart', () => {
-  it('sits in the margin directly under the stats card, on screens wide enough to have a margin', () => {
-    const css = read('web/app/styles/art.css');
-    expect(read('web/app/Shell.tsx')).toMatch(/<div class="rail">\s*<Margin \/>\s*<span class="rail-heart" aria-hidden="true" \/>\s*\{rail\}\s*<\/div>/);
-    expect(css).toMatch(/\.rail-heart \{\s*display: none;[^}]*aspect-ratio: 560 \/ 504;\s*background: url\('\.\.\/\.\.\/shared\/art\/stl-heart\.webp'\) center \/ contain no-repeat;/);
-    expect(css).toMatch(/@media \(min-width: 1100px\) \{\s*\.rail-heart \{\s*display: block;/);
-    expect(css).not.toMatch(/\.rail-heart \{[^}]*mask/);
-    const size = statSync(join(ROOT, 'web/shared/art/stl-heart.webp')).size;
-    expect(size).toBeGreaterThan(30000);
-    expect(size).toBeLessThan(160000);
   });
 });

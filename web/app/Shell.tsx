@@ -6,6 +6,7 @@ import { Margin } from './parts/Margin';
 import { MusicPlayer } from './parts/MusicPlayer';
 import { NavIcon } from './parts/NavIcon';
 import { PinDialog } from './parts/PinDialog';
+import { Relief } from './parts/Relief';
 import { SidePanel, type PanelView } from './parts/SidePanel';
 import { Link } from './router';
 import { PHONE_BAR_SECTIONS, SECTIONS, type Section } from './sections';
@@ -101,6 +102,7 @@ export function Shell({ current, session, version, rail, banner, children }: She
           {banner !== undefined && <header class="stage-banner">{banner}</header>}
           <main class="content" id="content">
             {children}
+            <Relief name="crest" />
             <div class="tailpiece" aria-hidden="true">
               <span class="tailpiece-pair">
                 <span class="tailpiece-mark" />
@@ -110,7 +112,7 @@ export function Shell({ current, session, version, rail, banner, children }: She
           </main>
           <div class="rail">
             <Margin />
-            <span class="rail-heart" aria-hidden="true" />
+            <Relief name="heart" />
             {rail}
           </div>
         </div>
