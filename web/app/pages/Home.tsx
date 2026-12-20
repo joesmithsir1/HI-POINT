@@ -35,6 +35,7 @@ export function Home({ name }: { name: string }) {
     <div class="page home">
       <h1 class="visually-hidden">Home</h1>
       <section class="plate plate-marked letterhead" aria-label="Signed-in account, date and time">
+        <span class="letterhead-leaves" aria-hidden="true" />
         <Nameplate
           name={name}
           onCrestClick={() => {

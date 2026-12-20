@@ -1,4 +1,4 @@
-import { readFileSync, statSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ROOT } from '../scripts/tools';
@@ -91,5 +91,36 @@ describe('the two pictures', () => {
     expect(css).toMatch(/\.chapter-art-glass \{[^}]*background: url\('\.\.\/\.\.\/shared\/art\/glass-banger\.webp'\) center \/ contain no-repeat;/);
     expect(css).not.toMatch(/\.chapter-art-glass \{[^}]*opacity/);
     expect(statSync(join(ROOT, 'web/shared/art/glass-banger.webp')).size).toBeGreaterThan(50000);
+  });
+});
+
+describe('the leaf background', () => {
+  const sheets = (folder: string): string[] =>
+    readdirSync(join(ROOT, folder), { withFileTypes: true }).flatMap((entry) =>
+      entry.isDirectory() ? sheets(join(folder, entry.name)) : entry.name.endsWith('.css') ? [join(folder, entry.name)] : [],
+    );
+
+  it('is in three places and no more', () => {
+    const uses = sheets('web').flatMap((path) => read(path).match(/leaf-field\.webp/g) ?? []);
+    expect(uses).toHaveLength(3);
+    const size = statSync(join(ROOT, 'web/shared/art/leaf-field.webp')).size;
+    expect(size).toBeGreaterThan(40000);
+    expect(size).toBeLessThan(200000);
+  });
+
+  it('sits behind the sign-in page, faint and out of the way of clicks', () => {
+    expect(read('web/sign-in/index.html')).toMatch(/<body>\s*<div class="entry-leaves" aria-hidden="true"><\/div>/);
+    expect(read('web/sign-in/sign-in.css')).toMatch(/\.entry-leaves \{\s*position: fixed;\s*inset: 0;\s*z-index: -1;[^}]*leaf-field\.webp[^}]*opacity: 0\.1;\s*pointer-events: none;/);
+  });
+
+  it('sits behind the logo and the crossword on the opening screen', () => {
+    expect(read('web/app/styles/splash.css')).toMatch(/html\[data-splash='play'\] \.splash::before \{\s*position: absolute;\s*inset: 0;\s*z-index: -1;[^}]*leaf-field\.webp[^}]*opacity: 0\.12;/);
+  });
+
+  it('sits inside the Home name panel, behind the logo, the line and the clock', () => {
+    expect(read('web/app/pages/Home.tsx')).toMatch(/<section class="plate plate-marked letterhead"[^>]*>\s*<span class="letterhead-leaves" aria-hidden="true" \/>/);
+    const css = read('web/app/styles/art.css');
+    expect(css).toMatch(/\.letterhead \{\s*isolation: isolate;/);
+    expect(css).toMatch(/\.letterhead-leaves \{\s*position: absolute;\s*inset: 0;\s*z-index: -1;[^}]*leaf-field\.webp[^}]*opacity: 0\.09;\s*pointer-events: none;/);
   });
 });

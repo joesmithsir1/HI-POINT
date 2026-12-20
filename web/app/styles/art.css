@@ -238,3 +238,17 @@
   clear: both;
   content: '';
 }
+
+.letterhead {
+  isolation: isolate;
+}
+
+.letterhead-leaves {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--text);
+  mask: url('../../shared/art/leaf-field.webp') center 38% / cover no-repeat;
+  opacity: 0.09;
+  pointer-events: none;
+}

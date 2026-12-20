@@ -18,6 +18,16 @@ html[data-splash='play'] .splash {
   animation: splash-expire 1ms 12s forwards;
 }
 
+html[data-splash='play'] .splash::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: #ffffff;
+  mask: url('../../shared/art/leaf-field.webp') center / cover no-repeat;
+  opacity: 0.12;
+  content: '';
+}
+
 html[data-splash='play'] .splash.is-leaving {
   clip-path: inset(0 0 100% 0);
   pointer-events: none;

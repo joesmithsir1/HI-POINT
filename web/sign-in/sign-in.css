@@ -148,3 +148,17 @@ body {
     background: var(--text);
   }
 }
+
+.entry-leaves {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--text);
+  mask-image: url('../shared/art/leaf-field.webp'), radial-gradient(ellipse 58% 52% at 50% 44%, rgb(0 0 0 / 0.25) 30%, #000000 92%);
+  mask-size: cover, 100% 100%;
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-composite: intersect;
+  opacity: 0.1;
+  pointer-events: none;
+}
