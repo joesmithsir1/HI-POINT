@@ -16,6 +16,7 @@ body {
   font-family: var(--font-text);
   font-size: var(--size-3);
   font-stretch: 100%;
+  font-variation-settings: 'opsz' 8;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
@@ -52,13 +53,16 @@ textarea {
   border-radius: 2px;
   background:
     repeating-linear-gradient(0deg, var(--hatch) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, var(--hatch) 0 1px, transparent 1px 4px),
     linear-gradient(180deg, var(--surface-high), var(--surface) 38%, var(--surface-low));
   box-shadow:
     inset 0 1px 0 var(--bevel-light),
-    inset 0 -1px 0 var(--bevel-dark),
+    inset 0 -2px 0 var(--bevel-dark),
     0 0 0 5px var(--page),
     0 0 0 6px var(--rule),
-    var(--shadow-deep);
+    0 -1px 0 6px var(--frame-light),
+    0 5px 0 6px var(--slab-edge),
+    0 34px 46px -8px var(--cast);
 }
 
 .plate-marked::before,
@@ -104,13 +108,19 @@ textarea {
   background: linear-gradient(180deg, var(--surface-high), var(--surface-low));
   box-shadow:
     inset 0 1px 0 var(--bevel-light),
-    0 1px 0 var(--bevel-dark);
+    inset 0 -1px 0 var(--bevel-dark),
+    0 3px 0 var(--slab-edge),
+    0 8px 12px -5px var(--cast);
   font-size: var(--size-2);
   font-weight: 600;
   font-stretch: 108%;
   letter-spacing: 0.02em;
   white-space: nowrap;
   cursor: pointer;
+  transition:
+    transform 110ms,
+    box-shadow 110ms,
+    border-color 160ms;
 }
 
 a.button {
@@ -130,7 +140,7 @@ a.button {
 
 .button:active {
   box-shadow: var(--shadow-well);
-  transform: translateY(1px);
+  transform: translateY(3px);
 }
 
 .button-solid {
@@ -139,7 +149,8 @@ a.button {
   color: var(--on-solid);
   box-shadow:
     inset 0 -3px 0 rgba(128, 128, 128, 0.35),
-    0 1px 0 var(--bevel-dark);
+    0 3px 0 rgba(128, 128, 128, 0.6),
+    0 8px 12px -5px var(--cast);
 }
 
 .button.is-armed {

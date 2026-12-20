@@ -122,9 +122,18 @@ describe('the 3D pieces on the page', () => {
   const viewer = read('web/app/relief/viewer.ts');
   const css = read('web/app/styles/art.css');
 
-  it('puts the heart under the stats card and the silver sign at the end of every tab page, above the hi.', () => {
-    expect(shell).toMatch(/<div class="rail">\s*<Margin \/>\s*<Relief name="heart" \/>\s*\{rail\}\s*<\/div>/);
-    expect(shell).toMatch(/\{children\}\s*<Relief name="crest" \/>\s*<div class="tailpiece" aria-hidden="true">/);
+  it('turns the heart slowly: under a third of a turn every seven seconds', () => {
+    const viewer = read('web/app/relief/viewer.ts');
+    const rate = Number(/const SPIN_RATE = ([\d.]+);/.exec(viewer)![1]);
+    expect(rate).toBeGreaterThan(0.15);
+    expect(rate).toBeLessThan(0.3);
+    expect(viewer).toMatch(/spun \+= \(\(now - last\) \/ 1000\) \* SPIN_RATE;/);
+  });
+
+  it('puts the heart above the stats card on Home and Competitors and under it elsewhere, and the silver sign at the end of every tab page, above the hi.', () => {
+    expect(shell).toMatch(/<div class="rail">\s*\{heartFirst && <Relief name="heart" \/>\}\s*<Margin \/>\s*\{!heartFirst && <Relief name="heart" \/>\}\s*\{rail\}\s*<\/div>/);
+    expect(shell).toMatch(/const heartFirst = current\?\.id === 'home' \|\| current\?\.id === 'competitors';/);
+    expect(shell).toMatch(/<div class="stage-foot">\s*<Relief name="crest" \/>\s*<div class="tailpiece" aria-hidden="true">/);
   });
 
   it('turns the heart all the way round, matte, and rocks the sign, as metal', () => {

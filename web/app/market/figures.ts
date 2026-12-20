@@ -134,3 +134,71 @@ export function zipSplit(market: Market): { zips: number; whole: Array<{ distric
     split: zips.length - single.length,
   };
 }
+
+export type MarketSection = 'sales' | 'districts' | 'categories' | 'consumers' | 'supply' | 'groups' | 'economy';
+
+export interface SectionEntry {
+  id: MarketSection;
+  title: string;
+  figure: string;
+  label: string;
+}
+
+export function sectionIndex(market: Market): SectionEntry[] {
+  const latest = market.years.at(-1);
+  const year = yearsOf(market).at(-1);
+  const home = market.districts.find((district) => district.holdsHiPointe) ?? market.districts[0];
+  const homeYear = home === undefined || year === undefined ? undefined : inYear(home, year);
+  const topCategory =
+    year === undefined
+      ? undefined
+      : categoriesOf(market)
+          .map((category) => ({ category, share: stateShare(market, year, category) }))
+          .sort((a, b) => b.share - a.share)[0];
+  const topFactor = [...market.factors].sort((a, b) => b.share - a.share)[0];
+  const none = 'Not loaded';
+  return [
+    {
+      id: 'sales',
+      title: 'Statewide sales',
+      figure: latest === undefined || latest.dispensarySales === null ? none : largeMoney(latest.dispensarySales),
+      label: latest === undefined ? '' : `Dispensary sales, ${latest.year}`,
+    },
+    {
+      id: 'districts',
+      title: 'The eight districts',
+      figure: homeYear === undefined ? none : largeMoney(homeYear.sales),
+      label: home === undefined || year === undefined ? '' : `${districtName(home)} sales, ${year}`,
+    },
+    {
+      id: 'categories',
+      title: 'What sells in each district',
+      figure: topCategory === undefined ? none : percent(topCategory.share),
+      label: topCategory === undefined ? '' : `${topCategory.category}, share of Missouri sales, ${year}`,
+    },
+    {
+      id: 'consumers',
+      title: 'What consumers say affects what they buy',
+      figure: topFactor === undefined ? none : percent(topFactor.share),
+      label: topFactor === undefined ? '' : `${topFactor.factor}: say it affects what they buy`,
+    },
+    {
+      id: 'supply',
+      title: 'Growers, makers and delivery',
+      figure: latest === undefined ? none : String(latest.cultivationLicenses),
+      label: latest === undefined ? '' : `Cultivation licenses, ${latest.year}`,
+    },
+    {
+      id: 'groups',
+      title: 'What dispensary groups told the state',
+      figure: String(market.survey.length),
+      label: 'Questions the groups answered',
+    },
+    {
+      id: 'economy',
+      title: 'Jobs and tax by district',
+      figure: home === undefined ? none : home.allJobs.toLocaleString('en-US'),
+      label: home === undefined ? '' : `Jobs supported, ${districtName(home)}`,
+    },
+  ];
+}

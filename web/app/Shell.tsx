@@ -75,6 +75,8 @@ export function Shell({ current, session, version, rail, banner, children }: She
 
   const inPhoneBar = SECTIONS.slice(0, PHONE_BAR_SECTIONS).some((section) => section.id === current?.id);
 
+  const heartFirst = current?.id === 'home' || current?.id === 'competitors';
+
   return (
     <div class="shell" data-panel={panel === null ? 'closed' : 'open'} data-nav={narrow ? 'narrow' : 'wide'}>
       <a class="skip-link" href="#content">
@@ -129,6 +131,14 @@ export function Shell({ current, session, version, rail, banner, children }: She
           {banner !== undefined && <header class="stage-banner">{banner}</header>}
           <main class="content" id="content">
             {children}
+          </main>
+          <div class="rail">
+            {heartFirst && <Relief name="heart" />}
+            <Margin />
+            {!heartFirst && <Relief name="heart" />}
+            {rail}
+          </div>
+          <div class="stage-foot">
             <Relief name="crest" />
             <div class="tailpiece" aria-hidden="true">
               <span class="tailpiece-pair">
@@ -136,11 +146,6 @@ export function Shell({ current, session, version, rail, banner, children }: She
                 <span class="tailpiece-hand" />
               </span>
             </div>
-          </main>
-          <div class="rail">
-            <Margin />
-            <Relief name="heart" />
-            {rail}
           </div>
         </div>
       </div>

@@ -27,7 +27,23 @@ export const COMPETITOR_VIEWS: View[] = [
   { id: 'good-day-farm-clayton', label: 'Good Day Farm (Clayton)' },
   { id: 'good-day-farm-central-west-end', label: 'Good Day Farm (Central West End)' },
   { id: 'reviews', label: 'Reviews' },
+  { id: 'st-louis-market', label: 'St. Louis market' },
 ];
+
+const GENERAL_VIEWS = ['overview', 'head-to-head', 'reviews', 'st-louis-market'];
+
+export function generalViews(): View[] {
+  return COMPETITOR_VIEWS.filter((view) => GENERAL_VIEWS.includes(view.id));
+}
+
+export function storeViews(): View[] {
+  return COMPETITOR_VIEWS.filter((view) => !GENERAL_VIEWS.includes(view.id));
+}
+
+export function storeNameParts(label: string): { name: string; place: string } {
+  const parts = /^(.*) \((.*)\)$/.exec(label);
+  return parts === null ? { name: label, place: '' } : { name: parts[1]!, place: parts[2]! };
+}
 
 export const PHONE_BAR_SECTIONS = 3;
 

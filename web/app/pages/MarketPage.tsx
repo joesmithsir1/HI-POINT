@@ -2,7 +2,22 @@ import { useState } from 'preact/hooks';
 import type { District, Market } from '../../../src/shared/api';
 import { monthYear } from '../dates';
 import { count, money } from '../format';
-import { asGiven, barShare, categoryTable, changeText, districtName, districtTable, inMillions, inYear, largeMoney, percent, yearsOf, type Figures } from '../market/figures';
+import {
+  asGiven,
+  barShare,
+  categoryTable,
+  changeText,
+  districtName,
+  districtTable,
+  inMillions,
+  inYear,
+  largeMoney,
+  percent,
+  sectionIndex,
+  yearsOf,
+  type Figures,
+  type MarketSection,
+} from '../market/figures';
 import { useMarket } from '../market-store';
 import { DistrictCompare, STATE_STUDIES } from '../parts/DistrictCompare';
 import { Exportable } from '../parts/Exportable';
@@ -12,9 +27,10 @@ import { PinButton } from '../parts/PinButton';
 const PHASE_1 = 'Missouri Division of Cannabis Regulation, Phase 1 Cannabis Market Study, October 2026';
 const PHASE_2 = 'Missouri Division of Cannabis Regulation, Phase 2 Economic Impact Study, December 2026';
 
-function Plate({ title, basis, children }: { title: string; basis: string; children: preact.ComponentChildren }) {
+function Plate({ id, open, title, basis, children }: { id: MarketSection; open: MarketSection | 'all'; title: string; basis: string; children: preact.ComponentChildren }) {
+  if (open !== 'all' && open !== id) return null;
   return (
-    <section class="plate market-plate">
+    <section class="plate market-plate" id={`market-${id}`}>
       <header class="section-plate-head">
         <div>
           <h2>{title}</h2>
@@ -125,6 +141,7 @@ export function MarketPage({ path }: { path: string }) {
   const { market, failed } = useMarket();
   const [year, setYear] = useState(0);
   const [chosen, setChosen] = useState(0);
+  const [open, setOpen] = useState<MarketSection | 'all'>('sales');
   if (failed) return <p class="notice">The market data did not load. Reload this page.</p>;
   if (market === null) return <p class="empty">Loading the market data.</p>;
 
@@ -140,7 +157,23 @@ export function MarketPage({ path }: { path: string }) {
 
   return (
     <div class="market">
-      <Plate title="Statewide sales" basis={`Yearly figures: ${PHASE_1}, from the state's track-and-trace records. Monthly figures: the state's monthly sales totals, which are counted separately from the study.`}>
+      <nav class="market-index" aria-label="Sections of Missouri market data">
+        {sectionIndex(market).map((entry, position) => (
+          <button key={entry.id} type="button" class="market-index-entry" aria-pressed={open === entry.id} onClick={() => setOpen(entry.id)}>
+            <span class="market-index-place" aria-hidden="true">
+              {position + 1}
+            </span>
+            <span class="market-index-title">{entry.title}</span>
+            <span class="market-index-figure">{entry.figure}</span>
+            <span class="market-index-label">{entry.label}</span>
+          </button>
+        ))}
+        <button type="button" class="market-index-entry market-index-all" aria-pressed={open === 'all'} onClick={() => setOpen('all')}>
+          <span class="market-index-title">Every section on one page</span>
+          <span class="market-index-label">All seven, one after another</span>
+        </button>
+      </nav>
+      <Plate id="sales" open={open} title="Statewide sales" basis={`Yearly figures: ${PHASE_1}, from the state's track-and-trace records. Monthly figures: the state's monthly sales totals, which are counted separately from the study.`}>
         <dl class="fact-tiles">
           <div>
             <dt>Dispensary sales, {latest.year}</dt>
@@ -187,6 +220,8 @@ export function MarketPage({ path }: { path: string }) {
       </Plate>
 
       <Plate
+        id="districts"
+        open={open}
         title="The eight districts"
         basis={`${STATE_STUDIES} Hi-Pointe is in ${districtName(home)}. Choose a district to set it beside Missouri.`}
       >
@@ -208,13 +243,15 @@ export function MarketPage({ path }: { path: string }) {
         </Exportable>
       </Plate>
 
-      <Plate title={`What sells in each district, ${shown}`} basis={`Share of each district's dispensary sales by category. ${PHASE_1}. The Missouri column is the eight districts added together.`}>
+      <Plate id="categories" open={open} title={`What sells in each district, ${shown}`} basis={`Share of each district's dispensary sales by category. ${PHASE_1}. The Missouri column is the eight districts added together.`}>
         <Exportable title={`Share of dispensary sales by category and district, ${shown}`} note={PHASE_1}>
           <FigureTable figures={categoryTable(market, shown)} wide />
         </Exportable>
       </Plate>
 
       <Plate
+        id="consumers"
+        open={open}
         title="What consumers say affects what they buy"
         basis={`The study's survey of 1,033 Missouri adults who consumed cannabis in the past month, taken March 16 to April 3, 2026. ${PHASE_1}. The study says to read district answers with caution.`}
       >
@@ -227,13 +264,13 @@ export function MarketPage({ path }: { path: string }) {
         </Exportable>
       </Plate>
 
-      <Plate title="Growers, makers and delivery" basis={`${PHASE_1}, from the state's track-and-trace records.`}>
+      <Plate id="supply" open={open} title="Growers, makers and delivery" basis={`${PHASE_1}, from the state's track-and-trace records.`}>
         <Exportable title="Missouri cultivation, manufacturing and delivery by year" note={PHASE_1}>
           <FigureTable figures={supplyFigures(market)} wide />
         </Exportable>
       </Plate>
 
-      <Plate title="What dispensary groups told the state" basis={`Answers from the dispensary ownership groups that took the state's survey, April 27 to May 29, 2026. Not every group answered every question. ${PHASE_2}.`}>
+      <Plate id="groups" open={open} title="What dispensary groups told the state" basis={`Answers from the dispensary ownership groups that took the state's survey, April 27 to May 29, 2026. Not every group answered every question. ${PHASE_2}.`}>
         <Exportable title="Dispensary ownership groups' answers to the state survey" note={PHASE_2}>
           <dl class="survey-answers">
             {market.survey.map((entry) => (
@@ -246,7 +283,7 @@ export function MarketPage({ path }: { path: string }) {
         </Exportable>
       </Plate>
 
-      <Plate title="Jobs and tax by district" basis={`${PHASE_2}. Statewide the study counts 10,398 direct jobs and 43,359 jobs in all; district figures are rounded and add to one more.`}>
+      <Plate id="economy" open={open} title="Jobs and tax by district" basis={`${PHASE_2}. Statewide the study counts 10,398 direct jobs and 43,359 jobs in all; district figures are rounded and add to one more.`}>
         <Exportable title="Cannabis jobs and tax revenue by Missouri district" note={PHASE_2}>
           <FigureTable figures={economyFigures(market)} wide />
         </Exportable>

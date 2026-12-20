@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { nextIndex, previousIndex, progress } from '../web/app/cycle';
-import { COMPETITOR_VIEWS, matchRoute, SECTIONS, viewPath } from '../web/app/sections';
+import { COMPETITOR_VIEWS, generalViews, matchRoute, SECTIONS, storeNameParts, storeViews, viewPath } from '../web/app/sections';
 
 describe('sections', () => {
   it('are in the agreed order', () => {
@@ -24,7 +24,22 @@ describe('sections', () => {
       'Good Day Farm (Clayton)',
       'Good Day Farm (Central West End)',
       'Reviews',
+      'St. Louis market',
     ]);
+  });
+
+  it('split the competitor views into the four about all five stores and the five stores themselves, nearest first', () => {
+    expect(generalViews().map((view) => view.label)).toEqual(['Overview', 'Head to head', 'Reviews', 'St. Louis market']);
+    expect(storeViews().map((view) => view.label)).toEqual([
+      'CODES (Hampton Avenue)',
+      'Key Missouri (Richmond Heights)',
+      'Kind Goods (Hampton Avenue)',
+      'Good Day Farm (Clayton)',
+      'Good Day Farm (Central West End)',
+    ]);
+    expect([...generalViews(), ...storeViews()].map((view) => view.id).sort()).toEqual(COMPETITOR_VIEWS.map((view) => view.id).sort());
+    expect(storeNameParts('Good Day Farm (Central West End)')).toEqual({ name: 'Good Day Farm', place: 'Central West End' });
+    expect(storeNameParts('Luxury Leaf')).toEqual({ name: 'Luxury Leaf', place: '' });
   });
 
   it('match every section and competitor view address, with or without a trailing slash', () => {

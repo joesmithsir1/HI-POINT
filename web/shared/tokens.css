@@ -19,9 +19,9 @@
   color-scheme: dark;
 
   --page: #000000;
-  --surface-low: #0d0d0d;
-  --surface: #151515;
-  --surface-high: #1e1e1e;
+  --surface-low: #0e0e10;
+  --surface: #17181a;
+  --surface-high: #26272b;
   --well: #050505;
   --letterhead: #000000;
 
@@ -37,6 +37,12 @@
   --solid-hover: #ffffff;
   --on-solid: #000000;
 
+  --title-top: #ffffff;
+  --title-bottom: #b9bcc2;
+  --title-edge: rgb(0 0 0 / 0.9);
+  --title-shade: rgb(0 0 0 / 0.55);
+  --title-cast: rgb(0 0 0 / 0.6);
+
   --tab-ink: #1fb6ff;
   --tab-selected: #34373d;
   --tab-selected-ink: #1fb6ff;
@@ -45,12 +51,15 @@
   --magenta: #ff3d9e;
   --violet: #a06bff;
 
-  --bevel-light: rgba(255, 255, 255, 0.09);
-  --bevel-dark: rgba(0, 0, 0, 0.7);
+  --bevel-light: rgba(255, 255, 255, 0.17);
+  --bevel-dark: rgba(0, 0, 0, 0.85);
   --engraving: rgba(255, 255, 255, 0.055);
-  --hatch: rgba(255, 255, 255, 0.022);
-  --shadow-deep: 0 34px 70px -28px rgba(0, 0, 0, 0.95), 0 2px 0 rgba(0, 0, 0, 0.8);
-  --shadow-well: inset 0 2px 4px rgba(0, 0, 0, 0.75);
+  --hatch: rgba(255, 255, 255, 0.028);
+  --slab-edge: #2c2d32;
+  --frame-light: rgba(255, 255, 255, 0.26);
+  --cast: rgba(0, 0, 0, 0.92);
+  --shadow-deep: 0 4px 0 var(--slab-edge), 0 30px 46px -16px var(--cast);
+  --shadow-well: inset 0 3px 7px rgba(0, 0, 0, 0.92), inset 0 1px 0 rgba(0, 0, 0, 0.95), 0 1px 0 rgba(255, 255, 255, 0.09);
 
   --font-display: 'Bodoni Moda Variable', 'Bodoni 72', Didot, 'Times New Roman', serif;
   --font-text: 'Archivo Variable', 'Helvetica Neue', Arial, sans-serif;
@@ -86,6 +95,12 @@
   --solid-hover: #000000;
   --on-solid: #ffffff;
 
+  --title-top: #0a0a0a;
+  --title-bottom: #4a4d52;
+  --title-edge: rgb(255 255 255 / 0.9);
+  --title-shade: rgb(255 255 255 / 0.5);
+  --title-cast: rgb(0 0 0 / 0.22);
+
   --tab-ink: #00588f;
   --tab-selected: #c2c5ca;
   --tab-selected-ink: #00476f;
@@ -94,10 +109,13 @@
   --magenta: #a3005a;
   --violet: #5320b8;
 
-  --bevel-light: rgba(255, 255, 255, 0.8);
-  --bevel-dark: rgba(0, 0, 0, 0.24);
+  --bevel-light: rgba(255, 255, 255, 0.9);
+  --bevel-dark: rgba(0, 0, 0, 0.3);
   --engraving: rgba(0, 0, 0, 0.09);
   --hatch: rgba(0, 0, 0, 0.035);
-  --shadow-deep: 0 30px 60px -30px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(0, 0, 0, 0.3);
-  --shadow-well: inset 0 2px 3px rgba(0, 0, 0, 0.2);
+  --slab-edge: #8b8d93;
+  --frame-light: rgba(255, 255, 255, 0.95);
+  --cast: rgba(0, 0, 0, 0.42);
+  --shadow-deep: 0 4px 0 var(--slab-edge), 0 26px 38px -18px var(--cast);
+  --shadow-well: inset 0 3px 6px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(0, 0, 0, 0.28), 0 1px 0 rgba(255, 255, 255, 0.9);
 }

@@ -12,6 +12,7 @@ export interface ReliefModel {
 }
 
 const CAMERA = 6;
+const SPIN_RATE = 0.28;
 const FACE_TARGETS = [0x8515, 0x8516, 0x8517, 0x8518, 0x8519, 0x851a];
 
 const VERTEX = `
@@ -244,7 +245,7 @@ export async function startRelief(canvas: HTMLCanvasElement, model: ReliefModel)
     }
     const seconds = (now - began) / 1000;
     const moving = !still.matches;
-    if (moving && model.spins && pointer === null) spun += ((now - last) / 1000) * 0.45;
+    if (moving && model.spins && pointer === null) spun += ((now - last) / 1000) * SPIN_RATE;
     last = now;
     const rest: Turn = model.spins ? { yaw: 0, pitch: moving ? sway(seconds).pitch : 0 } : moving ? sway(seconds) : { yaw: 0, pitch: 0 };
     turn = eased(turn, pointer ?? rest, 0.08);

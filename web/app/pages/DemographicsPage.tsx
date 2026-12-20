@@ -1,12 +1,14 @@
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { DemographicArea, ZipArea } from '../../../src/shared/api';
 import { useDemographics, type DemographicData } from '../demographics-store';
 import { classBreaks, classOf, legendSteps, MEASURE_GROUPS, MEASURES, measureText, shadeOf, type Measure } from '../demographics/measures';
+import { eased, viewBoxAt, type MapView } from '../demographics/context';
 import { clearOf, mapFrame } from '../demographics/projection';
 import { count } from '../format';
 import { districtName, districtsOfZip, districtsOnMap, districtsText, zipSplit } from '../market/figures';
 import { useMarket } from '../market-store';
 import { DistrictCompare, STATE_STUDIES } from '../parts/DistrictCompare';
+import { AreaLocator, MapGround, MapNames, MapRoads } from '../parts/MapReference';
 import { Link } from '../router';
 import { Exportable } from '../parts/Exportable';
 import { PinButton } from '../parts/PinButton';
@@ -19,10 +21,61 @@ const SMALL_SCREEN = '(max-width: 699px)';
 const LABEL_ROOM = { wide: 27, tall: 17 };
 const LABEL_ROOM_SMALL = { wide: 44, tall: 27 };
 const SURVEY = 'American Community Survey, 2020 to 2024 five-year estimates, by zip code area';
+const ZOOM_MS = 520;
+const MAP_VIEWS: MapView[] = ['all', 'near'];
+const MAP_LAYERS: Array<[keyof MapLayers, string]> = [
+  ['roads', 'Roads'],
+  ['parks', 'Parks and water'],
+  ['names', 'Place names'],
+  ['others', 'Other licensed dispensaries'],
+];
 
-function ZipMap({ data, measure, chosen, showOthers, onChoose }: { data: DemographicData; measure: Measure; chosen: string; showOthers: boolean; onChoose: (zip: string) => void }) {
+export interface MapLayers {
+  others: boolean;
+  roads: boolean;
+  parks: boolean;
+  names: boolean;
+}
+
+function ZipMap({ data, measure, chosen, view, layers, onChoose }: { data: DemographicData; measure: Measure; chosen: string; view: MapView; layers: MapLayers; onChoose: (zip: string) => void }) {
   const frame = useMemo(() => mapFrame(data.shapes, MAP_WIDE, MAP_PAD), [data.shapes]);
   const [small, setSmall] = useState(() => matchMedia(SMALL_SCREEN).matches);
+  const context = data.context;
+  const zoom = context?.near.zoom ?? 1;
+  const homeStore = data.stores.find((store) => store.isHiPointe);
+  const center = useMemo<[number, number]>(
+    () => (homeStore === undefined ? [frame.width / 2, frame.height / 2] : frame.point(homeStore.longitude, homeStore.latitude)),
+    [frame, homeStore?.longitude, homeStore?.latitude],
+  );
+  const svg = useRef<SVGSVGElement>(null);
+  const progress = useRef(view === 'near' ? 1 : 0);
+  const showOthers = layers.others;
+
+  function place(amount: number): void {
+    const box = viewBoxAt(frame, center, zoom, amount);
+    svg.current?.setAttribute('viewBox', `${box.x.toFixed(1)} ${box.y.toFixed(1)} ${box.width.toFixed(1)} ${box.height.toFixed(1)}`);
+    svg.current?.style.setProperty('--z', (1 + (zoom - 1) * amount).toFixed(3));
+  }
+
+  useEffect(() => {
+    const from = progress.current;
+    const to = view === 'near' ? 1 : 0;
+    if (from === to) return place(to);
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      progress.current = to;
+      return place(to);
+    }
+    const started = performance.now();
+    let frameId = 0;
+    const step = (now: number): void => {
+      const part = Math.min(1, (now - started) / ZOOM_MS);
+      progress.current = from + (to - from) * part;
+      place(from + (to - from) * eased(part));
+      if (part < 1) frameId = requestAnimationFrame(step);
+    };
+    frameId = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frameId);
+  }, [view, frame, center, zoom]);
 
   useEffect(() => {
     const query = matchMedia(SMALL_SCREEN);
@@ -46,7 +99,7 @@ function ZipMap({ data, measure, chosen, showOthers, onChoose }: { data: Demogra
 
   return (
     <div class="zip-map-frame">
-      <svg class="zip-map" viewBox={`0 0 ${frame.width} ${frame.height.toFixed(0)}`} role="group" aria-label={`Map of ${data.zips.length} zip codes shaded by ${measure.label}`}>
+      <svg class="zip-map" ref={svg} data-view={view} viewBox={`0 0 ${frame.width} ${frame.height.toFixed(0)}`} role="group" aria-label={`Map of ${data.zips.length} zip codes shaded by ${measure.label}`}>
         {ordered.map((zip) => (
           <path
             key={zip.zip}
@@ -67,6 +120,8 @@ function ZipMap({ data, measure, chosen, showOthers, onChoose }: { data: Demogra
             }}
           />
         ))}
+        {context !== null && <MapGround context={context} frame={frame} parks={layers.parks} />}
+        {context !== null && <MapRoads context={context} frame={frame} roads={layers.roads} />}
         {data.zips.map((zip) => {
           const [x, y] = clearOf(frame.point(zip.labelLongitude, zip.labelLatitude), marks, room.wide, room.tall);
           return (
@@ -75,6 +130,7 @@ function ZipMap({ data, measure, chosen, showOthers, onChoose }: { data: Demogra
             </text>
           );
         })}
+        {context !== null && <MapNames context={context} frame={frame} view={view} names={layers.names} roads={layers.roads} parks={layers.parks} />}
         {showOthers &&
           data.dispensaries
             .filter((dispensary) => frame.holds(dispensary.longitude, dispensary.latitude))
@@ -89,11 +145,13 @@ function ZipMap({ data, measure, chosen, showOthers, onChoose }: { data: Demogra
         {competitors.map((store, index) => {
           const [x, y] = frame.point(store.longitude, store.latitude);
           return (
-            <g key={store.id} class="map-competitor">
-              <circle cx={x.toFixed(1)} cy={y.toFixed(1)} r="9" />
-              <text x={x.toFixed(1)} y={y.toFixed(1)} text-anchor="middle" dominant-baseline="central">
-                {index + 1}
-              </text>
+            <g key={store.id} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)})`}>
+              <g class="map-pin map-competitor">
+                <circle r="9" />
+                <text text-anchor="middle" dominant-baseline="central">
+                  {index + 1}
+                </text>
+              </g>
               <title>{`${store.name}, ${store.miles} miles from Hi-Pointe`}</title>
             </g>
           );
@@ -102,8 +160,10 @@ function ZipMap({ data, measure, chosen, showOthers, onChoose }: { data: Demogra
           (() => {
             const [x, y] = frame.point(home.longitude, home.latitude);
             return (
-              <g class="map-home">
-                <path d={`M${x} ${y - 11}L${x + 11} ${y}L${x} ${y + 11}L${x - 11} ${y}Z`} />
+              <g transform={`translate(${x.toFixed(1)} ${y.toFixed(1)})`}>
+                <g class="map-pin map-home">
+                  <path d="M0 -11L11 0L0 11L-11 0Z" />
+                </g>
                 <title>Hi-Pointe Cannabis</title>
               </g>
             );
@@ -141,7 +201,32 @@ function ZipMap({ data, measure, chosen, showOthers, onChoose }: { data: Demogra
               Other licensed dispensaries on the state list
             </li>
           )}
+          {context !== null && layers.roads && (
+            <>
+              <li>
+                <span class="map-key-road map-key-interstate" aria-hidden="true" />
+                Interstate, with its number
+              </li>
+              <li>
+                <span class="map-key-road" aria-hidden="true" />
+                Main road
+              </li>
+            </>
+          )}
+          {context !== null && layers.parks && (
+            <>
+              <li>
+                <span class="map-key-park" aria-hidden="true" />
+                Park
+              </li>
+              <li>
+                <span class="map-key-water" aria-hidden="true" />
+                River or lake
+              </li>
+            </>
+          )}
         </ul>
+        {context !== null && <AreaLocator context={context} home={homeStore === undefined ? null : [homeStore.longitude, homeStore.latitude]} />}
       </div>
     </div>
   );
@@ -152,36 +237,40 @@ function ZipDetail({ zip, measure, path }: { zip: ZipArea; measure: Measure; pat
   const districts = market === null ? '' : districtsText(districtsOfZip(market, zip.zip));
   return (
     <div class="zip-detail">
-      <header class="section-plate-head">
-        <div>
-          <p class="project-kind">Zip code area, {zip.milesFromHiPointe === 0 ? 'the store stands in it' : `${zip.milesFromHiPointe} miles from the store at its nearest point`}</p>
-          <h3 class="zip-detail-title">{zip.zip}</h3>
-          {districts !== '' && <p class="project-kind">{districts}</p>}
-        </div>
-        <PinButton
-          item={{ itemKey: `demographics:zip:${zip.zip}:${measure.key}`, title: `Zip code ${zip.zip}: ${measure.short}, ${measureText(measure, zip[measure.key])}`, detail: measure.basis, path }}
-        />
-      </header>
-      <p class="zip-detail-value">{measureText(measure, zip[measure.key])}</p>
-      <p class="basis">
-        {measure.label}. {measure.basis}
-      </p>
-      {MEASURE_GROUPS.map((group) => (
-        <details class="company-more zip-group" key={group} open={group === measure.group}>
-          <summary>
-            <span class="company-more-mark" aria-hidden="true" />
-            {group}
-          </summary>
-          <dl class="zip-facts">
-            {MEASURES.filter((candidate) => candidate.group === group).map((candidate) => (
-              <div key={candidate.key} class={candidate.key === measure.key ? 'is-shown' : ''}>
-                <dt>{candidate.label}</dt>
-                <dd>{measureText(candidate, zip[candidate.key])}</dd>
-              </div>
-            ))}
-          </dl>
-        </details>
-      ))}
+      <div class="zip-detail-head">
+        <header class="section-plate-head">
+          <div>
+            <p class="project-kind">Zip code area, {zip.milesFromHiPointe === 0 ? 'the store stands in it' : `${zip.milesFromHiPointe} miles from the store at its nearest point`}</p>
+            <h3 class="zip-detail-title">{zip.zip}</h3>
+            {districts !== '' && <p class="project-kind">{districts}</p>}
+          </div>
+          <PinButton
+            item={{ itemKey: `demographics:zip:${zip.zip}:${measure.key}`, title: `Zip code ${zip.zip}: ${measure.short}, ${measureText(measure, zip[measure.key])}`, detail: measure.basis, path }}
+          />
+        </header>
+        <p class="zip-detail-value">{measureText(measure, zip[measure.key])}</p>
+        <p class="basis">
+          {measure.label}. {measure.basis}
+        </p>
+      </div>
+      <div class="zip-detail-groups">
+        {MEASURE_GROUPS.map((group) => (
+          <details class="company-more zip-group" key={group} open={group === measure.group}>
+            <summary>
+              <span class="company-more-mark" aria-hidden="true" />
+              {group}
+            </summary>
+            <dl class="zip-facts">
+              {MEASURES.filter((candidate) => candidate.group === group).map((candidate) => (
+                <div key={candidate.key} class={candidate.key === measure.key ? 'is-shown' : ''}>
+                  <dt>{candidate.label}</dt>
+                  <dd>{measureText(candidate, zip[candidate.key])}</dd>
+                </div>
+              ))}
+            </dl>
+          </details>
+        ))}
+      </div>
     </div>
   );
 }
@@ -366,7 +455,9 @@ export function DemographicsPage({ path }: { path: string }) {
   const { data, failed } = useDemographics();
   const [key, setKey] = useState(MEASURES[0]!.key);
   const [chosen, setChosen] = useState(STORE_ZIP);
-  const [showOthers, setShowOthers] = useState(true);
+  const [view, setView] = useState<MapView>('all');
+  const [layers, setLayers] = useState<MapLayers>({ others: true, roads: true, parks: true, names: true });
+  const toggle = (layer: keyof MapLayers): void => setLayers((current) => ({ ...current, [layer]: !current[layer] }));
   if (failed) return <p class="notice">The demographics did not load. Reload this page.</p>;
   if (data === null) return <p class="empty">Loading the demographics.</p>;
   const measure = MEASURES.find((candidate) => candidate.key === key)!;
@@ -399,17 +490,37 @@ export function DemographicsPage({ path }: { path: string }) {
               ))}
             </select>
           </div>
-          <label class="map-toggle">
-            <input type="checkbox" checked={showOthers} onChange={(event) => setShowOthers(event.currentTarget.checked)} />
-            Show the other licensed dispensaries
-          </label>
+          {data.context !== null && (
+            <div class="field">
+              <span class="field-label" id="map-view-label">
+                Area shown
+              </span>
+              <div class="segmented map-views" role="group" aria-labelledby="map-view-label">
+                {MAP_VIEWS.map((id) => (
+                  <button key={id} type="button" class="segment" aria-pressed={view === id} onClick={() => setView(id)}>
+                    {id === 'all' ? `All ${data.zips.length} zip codes` : 'Around the store'}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          <fieldset class="map-layers">
+            <legend>Show on the map</legend>
+            {MAP_LAYERS.filter(([layer]) => layer === 'others' || data.context !== null).map(([layer, label]) => (
+              <label class="map-toggle" key={layer}>
+                <input type="checkbox" checked={layers[layer]} onChange={() => toggle(layer)} />
+                {label}
+              </label>
+            ))}
+          </fieldset>
         </div>
         <div class="zip-map-layout">
-          <ZipMap data={data} measure={measure} chosen={zip.zip} showOthers={showOthers} onChoose={setChosen} />
+          <ZipMap data={data} measure={measure} chosen={zip.zip} view={view} layers={layers} onChoose={setChosen} />
           <ZipDetail zip={zip} measure={measure} path={path} />
         </div>
         <p class="basis map-basis">
           Dispensaries are the state’s list of licensed dispensaries with a street address. {data.dispensariesOnStateList} are on the list statewide.
+          {data.context !== null && ' Roads, rivers, city names and campuses are from the U.S. Census Bureau, 2025. St. Louis neighborhoods and city parks are from the City of St. Louis.'}
         </p>
       </section>
       <RankedZips data={data} measure={measure} chosen={zip.zip} onChoose={setChosen} />

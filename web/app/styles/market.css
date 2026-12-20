@@ -3,6 +3,102 @@
   gap: 30px;
 }
 
+.market-index {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+}
+
+.market-index-entry {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  align-content: start;
+  gap: 4px;
+  min-height: 128px;
+  padding: 12px 14px 14px;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  background: linear-gradient(180deg, var(--surface-high), var(--surface-low));
+  box-shadow:
+    inset 0 1px 0 var(--bevel-light),
+    inset 0 -1px 0 var(--bevel-dark),
+    0 3px 0 var(--slab-edge),
+    0 9px 12px -6px var(--cast);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    translate 120ms,
+    box-shadow 120ms,
+    border-color 160ms;
+}
+
+.market-index-place {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  color: var(--text-muted);
+  font-family: var(--font-display);
+  font-size: var(--size-4);
+  line-height: 1;
+}
+
+.market-index-title {
+  padding-right: 22px;
+  color: var(--tab-ink);
+  font-size: var(--size-2);
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.market-index-figure {
+  align-self: end;
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+
+.market-index-label {
+  color: var(--text-secondary);
+  font-size: var(--size-1);
+  line-height: 1.3;
+}
+
+.market-index-entry:active {
+  translate: 0 3px;
+  box-shadow: inset 0 1px 0 var(--bevel-light);
+}
+
+.market-index-entry[aria-pressed='true'] {
+  translate: 0 2px;
+  border-color: var(--rule-strong);
+  background: var(--tab-selected);
+  box-shadow:
+    inset 0 -3px 0 var(--tab-selected-ink),
+    var(--shadow-well);
+}
+
+.market-index-entry[aria-pressed='true'] .market-index-title {
+  color: var(--tab-selected-ink);
+}
+
+.market-index-entry[aria-pressed='true'] .market-index-label {
+  color: var(--text);
+}
+
+.market-index-all {
+  grid-template-rows: auto 1fr;
+}
+
+@media (hover: hover) {
+  .market-index-entry:hover {
+    border-color: var(--tab-ink);
+  }
+}
+
 .market-plate,
 .demographics > .plate {
   min-width: 0;

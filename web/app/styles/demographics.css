@@ -10,6 +10,11 @@
   --zip-line: #000000;
   --zip-ink: #ffffff;
   --zip-halo: rgb(0 0 0 / 0.85);
+  --map-water: #2b3440;
+  --map-water-line: #5b6b7d;
+  --map-road: #f4f4f4;
+  --map-road-edge: #05070a;
+  --map-park: rgb(255 255 255 / 0.5);
 }
 
 :root[data-theme='light'] .demographics {
@@ -22,6 +27,11 @@
   --zip-line: #ffffff;
   --zip-ink: #0a0a0a;
   --zip-halo: rgb(255 255 255 / 0.9);
+  --map-water: #aeb8c2;
+  --map-water-line: #6f7c8a;
+  --map-road: #ffffff;
+  --map-road-edge: #2a2f36;
+  --map-park: rgb(0 0 0 / 0.5);
 }
 
 .demographics > .plate {
@@ -67,15 +77,48 @@
 
 .zip-map-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1.55fr) minmax(280px, 1fr);
-  gap: 28px;
-  align-items: start;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+
+.zip-map-frame {
+  min-width: 0;
+}
+
+.map-layers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.map-layers legend {
+  width: 100%;
+  margin-bottom: 6px;
+  padding: 0;
+  color: var(--text-secondary);
+  font-size: var(--size-2);
+  font-weight: 500;
+}
+
+.map-views {
+  min-width: min(100%, 330px);
+}
+
+.map-views .segment {
+  padding: 0 14px;
 }
 
 .zip-map {
+  --z: 1;
   display: block;
   width: 100%;
+  max-width: 900px;
   height: auto;
+  margin: 0 auto;
   border: 1px solid var(--rule);
   background: var(--well);
   box-shadow: var(--shadow-well);
@@ -83,7 +126,7 @@
 
 .zip-shape {
   stroke: var(--zip-line);
-  stroke-width: 1.5;
+  stroke-width: calc(1.5px / var(--z));
   stroke-linejoin: round;
   cursor: pointer;
   outline: none;
@@ -120,23 +163,135 @@
 }
 
 .zip-shape.is-chosen {
-  stroke: var(--zip-ink);
-  stroke-width: 3.5;
+  stroke: var(--violet);
+  stroke-width: calc(3.5px / var(--z));
 }
 
 .zip-shape:focus-visible {
   stroke: var(--magenta);
-  stroke-width: 4;
+  stroke-width: calc(4px / var(--z));
 }
 
 .zip-label {
   fill: var(--zip-ink);
   stroke: var(--zip-halo);
-  stroke-width: 3px;
+  stroke-width: calc(3px / var(--z));
   paint-order: stroke;
-  font-size: 11px;
+  font-size: calc(11px / var(--z));
   font-weight: 600;
   pointer-events: none;
+}
+
+.map-pin {
+  transform: scale(calc(1 / var(--z)));
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.map-ground,
+.map-roads,
+.map-names {
+  pointer-events: none;
+}
+
+.map-water {
+  fill: var(--map-water);
+  stroke: var(--map-water-line);
+  stroke-width: calc(0.8px / var(--z, 1));
+}
+
+.map-park {
+  stroke: var(--map-park);
+  stroke-width: calc(1px / var(--z));
+  stroke-linejoin: round;
+}
+
+.park-hatch-line {
+  stroke: var(--map-park);
+  stroke-width: 1.3;
+}
+
+.map-road path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.map-road-edge {
+  stroke: var(--map-road-edge);
+  stroke-width: calc(2.6px / var(--z));
+  opacity: 0.7;
+}
+
+.map-road-core {
+  stroke: var(--map-road);
+  stroke-width: calc(1px / var(--z));
+  opacity: 0.9;
+}
+
+.map-road-interstate .map-road-edge {
+  stroke-width: calc(5px / var(--z));
+  opacity: 0.9;
+}
+
+.map-road-interstate .map-road-core {
+  stroke-width: calc(2.4px / var(--z));
+  opacity: 1;
+}
+
+.map-shield rect {
+  fill: var(--map-road);
+  stroke: var(--map-road-edge);
+  stroke-width: 1.2;
+}
+
+.map-shield text {
+  fill: var(--map-road-edge);
+  font-size: 9.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.map-name {
+  fill: var(--zip-ink);
+  stroke: var(--zip-halo);
+  stroke-width: calc(2.6px / var(--z));
+  paint-order: stroke;
+  font-size: calc(9.5px / var(--z));
+  font-weight: 500;
+}
+
+.map-name-city {
+  font-size: calc(11.5px / var(--z));
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.map-name-neighborhood {
+  font-style: italic;
+}
+
+.map-name-park,
+.map-name-water {
+  font-size: calc(10px / var(--z));
+  font-style: italic;
+  font-weight: 700;
+}
+
+.map-name-water {
+  fill: var(--map-water-line);
+  letter-spacing: 0.12em;
+}
+
+.map-name-landmark {
+  font-size: calc(9px / var(--z));
+  font-weight: 600;
+}
+
+.map-name-street {
+  font-size: calc(8.5px / var(--z));
+  font-weight: 600;
+  opacity: 0.92;
 }
 
 .zip-label.is-chosen {
@@ -144,9 +299,10 @@
 }
 
 .map-dispensary {
+  r: calc(3.2px / var(--z));
   fill: var(--zip-ink);
   stroke: var(--zip-halo);
-  stroke-width: 1.5;
+  stroke-width: calc(1.5px / var(--z));
   opacity: 0.8;
 }
 
@@ -249,7 +405,89 @@
   opacity: 0.8;
 }
 
+.map-key-road,
+.map-key-park,
+.map-key-water {
+  display: block;
+  width: 22px;
+}
+
+.map-key-road {
+  height: 3px;
+  border: 1px solid var(--map-road-edge);
+  border-radius: 2px;
+  background: var(--map-road);
+}
+
+.map-key-interstate {
+  height: 6px;
+}
+
+.map-key-park {
+  height: 12px;
+  border: 1px solid var(--text-secondary);
+  background: repeating-linear-gradient(45deg, var(--text-secondary) 0 1px, transparent 1px 5px);
+}
+
+.map-key-water {
+  height: 12px;
+  border: 1px solid var(--map-water-line);
+  background: var(--map-water);
+}
+
+.area-locator {
+  min-width: 0;
+  margin: 0;
+}
+
+.area-locator-map {
+  display: block;
+  width: 100%;
+  max-width: 340px;
+  height: auto;
+  margin-top: 8px;
+  border: 1px solid var(--rule);
+  background: var(--well);
+  box-shadow: var(--shadow-well);
+}
+
+.locator-road {
+  fill: none;
+  stroke: var(--text-secondary);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+
+.locator-box {
+  fill: color-mix(in srgb, var(--cerulean) 22%, transparent);
+  stroke: var(--cerulean);
+  stroke-width: 1.5;
+}
+
+.locator-place circle {
+  fill: var(--text);
+}
+
+.locator-place text {
+  fill: var(--text);
+  stroke: var(--well);
+  stroke-width: 2.4px;
+  paint-order: stroke;
+  font-size: 8.5px;
+  font-weight: 600;
+}
+
+.locator-home {
+  fill: var(--magenta);
+  stroke: var(--well);
+  stroke-width: 1;
+}
+
 .zip-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: 8px 34px;
+  align-items: start;
   min-width: 0;
   padding: 20px 22px 22px;
   border: 1px solid var(--rule);
@@ -284,6 +522,12 @@
   margin-top: 12px;
   padding-top: 12px;
   border-top: 1px solid var(--rule-faint);
+}
+
+.zip-detail-groups > .zip-group:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
 }
 
 .zip-facts {
@@ -396,11 +640,19 @@
   color: var(--text-secondary);
 }
 
-@media (max-width: 1099px) {
-  .zip-map-layout {
+@media (max-width: 899px) {
+  .zip-detail {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .zip-detail-groups > .zip-group:first-child {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--rule-faint);
+  }
+}
+
+@media (max-width: 1099px) {
   .area-groups {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
@@ -416,8 +668,8 @@
 
 @media (max-width: 699px) {
   .zip-label {
-    font-size: 19px;
-    stroke-width: 5px;
+    font-size: calc(19px / var(--z));
+    stroke-width: calc(5px / var(--z));
   }
 
   .map-competitor circle {
@@ -429,7 +681,29 @@
   }
 
   .map-dispensary {
-    r: 5px;
+    r: calc(5px / var(--z));
+  }
+
+  .map-name {
+    font-size: calc(13px / var(--z));
+    stroke-width: calc(4px / var(--z));
+  }
+
+  .map-name-city,
+  .map-name-park,
+  .map-name-water {
+    font-size: calc(15px / var(--z));
+  }
+
+  .zip-map[data-view='all'] .map-name-city,
+  .zip-map[data-view='all'] .map-name-street,
+  .zip-map[data-view='all'] .map-name-neighborhood,
+  .zip-map[data-view='all'] .map-name-landmark {
+    display: none;
+  }
+
+  .map-shield {
+    transform: scale(calc(1.7 / var(--z)));
   }
 
   .area-groups {

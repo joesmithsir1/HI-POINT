@@ -178,7 +178,7 @@ describe('the top of every page', () => {
     expect(shell).toMatch(/<\/nav>\s*<div class="stage">/);
     expect(css).toMatch(/\.frame \{\s*display: flex;/);
     expect(css).toMatch(/\.tab-list \{\s*position: sticky;\s*top: 0;\s*display: flex;\s*flex-direction: column;/);
-    expect(css).toMatch(/\.tab \{[^}]*border: 1px solid var\(--rule\);[^}]*0 3px 0 var\(--bevel-dark\);/);
+    expect(css).toMatch(/\.tab \{[^}]*border: 1px solid var\(--rule\);[^}]*0 3px 0 var\(--slab-edge\),/);
     expect(css).toMatch(/\.tab:active \{\s*translate: 0 3px;/);
     expect(css).toMatch(/\.tab\[aria-current='page'\] \{[^}]*background: var\(--well\);\s*box-shadow: var\(--shadow-well\);/);
     expect(css).toMatch(/\.tab\[aria-current='page'\]::before \{[^}]*width: 3px;\s*background: var\(--cerulean\);/);
@@ -265,7 +265,7 @@ describe('the top of the Hi-Pointe page', () => {
     );
     expect(read('web/app/Shell.tsx')).toMatch(/<div class="stage">\s*\{banner !== undefined && <header class="stage-banner">\{banner\}<\/header>\}\s*<main class="content" id="content">/);
     expect(shell).toMatch(/\.stage-banner \{\s*order: -2;\s*display: flex;[^}]*grid-column: 1 \/ -1;/);
-    expect(read('web/app/pages/SectionPage.tsx')).toContain("{section.id !== 'hi-pointe' && <h1>{section.label}</h1>}");
+    expect(read('web/app/pages/SectionPage.tsx')).toContain("{section.id !== 'hi-pointe' && (");
   });
 
   it('sits close under the top bar and close above the page', () => {
@@ -305,7 +305,7 @@ describe('the end of every tab page', () => {
   it('is the hi. in the text color with the hand pointing up beside it, centered between two rules', () => {
     const css = read('web/app/styles/art.css');
     expect(read('web/app/Shell.tsx')).toMatch(
-      /\{children\}\s*<Relief name="crest" \/>\s*<div class="tailpiece" aria-hidden="true">\s*<span class="tailpiece-pair">\s*<span class="tailpiece-mark" \/>\s*<span class="tailpiece-hand" \/>\s*<\/span>\s*<\/div>\s*<\/main>/,
+      /<div class="stage-foot">\s*<Relief name="crest" \/>\s*<div class="tailpiece" aria-hidden="true">\s*<span class="tailpiece-pair">\s*<span class="tailpiece-mark" \/>\s*<span class="tailpiece-hand" \/>\s*<\/span>\s*<\/div>\s*<\/div>\s*<\/div>\s*<\/div>\s*<nav class="phone-bar"/,
     );
     expect(css).toMatch(/\.tailpiece-mark \{[^}]*background: var\(--text\);\s*mask: url\('\.\.\/\.\.\/shared\/art\/hi-letters\.webp'\) center \/ contain no-repeat;/);
     expect(css).toMatch(/\.tailpiece-hand \{[^}]*aspect-ratio: 264 \/ 520;\s*background: url\('\.\.\/\.\.\/shared\/art\/hand-up\.webp'\) center \/ contain no-repeat;/);
@@ -313,6 +313,13 @@ describe('the end of every tab page', () => {
     expect(css).toMatch(/\.tailpiece-pair \{[^}]*align-items: flex-end;/);
     expect(css).toMatch(/\.tailpiece::before,\s*\.tailpiece::after \{[^}]*flex: 1;/);
     expect(statSync(join(ROOT, 'web/shared/art/hand-up.webp')).size).toBeGreaterThan(6000);
+  });
+
+  it('is centered under the whole page, the margin column included, not under the main column alone', () => {
+    const shell = read('web/app/Shell.tsx');
+    expect(shell).toMatch(/\{children\}\s*<\/main>\s*<div class="rail">/);
+    expect(shell.indexOf('<div class="stage-foot">')).toBeGreaterThan(shell.indexOf('<div class="rail">'));
+    expect(read('web/app/styles/shell.css')).toMatch(/\.stage-foot \{\s*grid-column: 1 \/ -1;\s*order: 3;/);
   });
 });
 
@@ -351,3 +358,84 @@ describe('the words on tabs', () => {
     }
   });
 });
+
+describe('the title of a tab page', () => {
+  it('is underlined in the three accent colors and given depth', () => {
+    const css = read('web/app/styles/pages.css');
+    expect(read('web/app/pages/SectionPage.tsx')).toMatch(/<h1 class="page-title">\s*<span>\{section\.label\}<\/span>\s*<\/h1>/);
+    expect(css).toMatch(/\.page-title span::after \{[^}]*height: 3px;[^}]*background: linear-gradient\(90deg, var\(--cerulean\), var\(--violet\) 55%, var\(--magenta\)\);/);
+    expect(css).toMatch(/\.page-title span \{[^}]*background: linear-gradient\(180deg, var\(--title-top\) 30%, var\(--title-bottom\)\);[^}]*background-clip: text;[^}]*color: transparent;[^}]*filter: drop-shadow\(0 1px 0 var\(--title-edge\)\) drop-shadow\(0 3px 0 var\(--title-shade\)\)/);
+    expect([...read('web/shared/tokens.css').matchAll(/--title-top: (#[0-9a-f]{6});/g)].map((match) => match[1])).toEqual(['#ffffff', '#0a0a0a']);
+  });
+});
+
+describe('choosing a competitor view', () => {
+  const page = read('web/app/pages/SectionPage.tsx');
+  const css = read('web/app/styles/pages.css');
+
+  it('shows the views about all five stores as one strip, then the five stores as numbered buttons with their distance', () => {
+    expect(page).toMatch(/<nav class="competitor-views" aria-label="Competitors">\s*<div class="competitor-general">\s*\{generalViews\(\)\.map/);
+    expect(page).toMatch(/<div class="competitor-stores" role="group" aria-labelledby="competitor-stores-title">\s*\{storeViews\(\)\.map\(\(candidate, index\) => \{/);
+    expect(page).toMatch(/<span class="store-link-number" aria-hidden="true">\s*\{index \+ 1\}\s*<\/span>\s*<span class="store-link-name">\{name\}<\/span>\s*<span class="store-link-place">\s*\{place\}\s*\{miles === undefined \? '' : `, \$\{miles\} miles`\}/);
+    expect(page).toMatch(/stores\?\.find\(\(each\) => each\.name === candidate\.label\)\?\.milesFromHiPointe/);
+  });
+
+  it('makes each a raised button that presses down, with the chosen one pressed and marked in color', () => {
+    expect(css).toMatch(/\.store-link \{[^}]*inset 0 1px 0 var\(--bevel-light\),\s*inset 0 -1px 0 var\(--bevel-dark\),\s*0 3px 0 var\(--slab-edge\),/);
+    expect(css).toMatch(/\.store-link:active \{\s*translate: 0 3px;/);
+    expect(css).toMatch(/\.store-link\[aria-current='page'\] \{[^}]*background: var\(--tab-selected\);[^}]*inset 0 -3px 0 var\(--tab-selected-ink\)/);
+    expect(css).toMatch(/\.view-link \{[^}]*0 2px 0 var\(--slab-edge\),/);
+    expect(css).toMatch(/\.competitor-views \{[^}]*linear-gradient\(90deg, var\(--cerulean\), var\(--violet\) 55%, var\(--magenta\)\) top \/ 100% 2px no-repeat/);
+  });
+});
+
+describe('the Missouri market data page', () => {
+  const page = read('web/app/pages/MarketPage.tsx');
+
+  it('opens on an index of its sections and shows one section at a time, or all of them', () => {
+    expect(page).toMatch(/const \[open, setOpen\] = useState<MarketSection \| 'all'>\('sales'\);/);
+    expect(page).toMatch(/if \(open !== 'all' && open !== id\) return null;/);
+    expect(page).toMatch(/<nav class="market-index" aria-label="Sections of Missouri market data">\s*\{sectionIndex\(market\)\.map\(\(entry, position\) => \(\s*<button key=\{entry\.id\} type="button" class="market-index-entry" aria-pressed=\{open === entry\.id\} onClick=\{\(\) => setOpen\(entry\.id\)\}>/);
+    expect(page).toMatch(/class="market-index-entry market-index-all" aria-pressed=\{open === 'all'\} onClick=\{\(\) => setOpen\('all'\)\}/);
+    expect([...page.matchAll(/<Plate\s+id="([a-z]+)"\s+open=\{open\}/g)].map((match) => match[1])).toEqual(['sales', 'districts', 'categories', 'consumers', 'supply', 'groups', 'economy']);
+  });
+});
+
+describe('depth', () => {
+  const tokens = read('web/shared/tokens.css');
+  const base = read('web/shared/base.css');
+
+  it('raises every panel: a lit top edge, a visible thickness under it and a cast shadow, with a woven texture on its face', () => {
+    expect(base).toMatch(/\.plate \{[^}]*repeating-linear-gradient\(0deg, var\(--hatch\) 0 1px, transparent 1px 3px\),\s*repeating-linear-gradient\(90deg, var\(--hatch\) 0 1px, transparent 1px 4px\),/);
+    expect(base).toMatch(/\.plate \{[^}]*0 0 0 6px var\(--rule\),\s*0 -1px 0 6px var\(--frame-light\),\s*0 5px 0 6px var\(--slab-edge\),\s*0 34px 46px -8px var\(--cast\);/);
+  });
+
+  it('raises every button and lets it press down into its place', () => {
+    expect(base).toMatch(/\.button \{[^}]*inset 0 1px 0 var\(--bevel-light\),\s*inset 0 -1px 0 var\(--bevel-dark\),\s*0 3px 0 var\(--slab-edge\),\s*0 8px 12px -5px var\(--cast\);/);
+    expect(base).toMatch(/\.button:active \{\s*box-shadow: var\(--shadow-well\);\s*transform: translateY\(3px\);/);
+    expect(read('web/app/styles/panel.css')).toMatch(/\.segment\[aria-pressed='true'\] \{[^}]*inset 0 -3px 0 var\(--tab-selected-ink\),\s*var\(--shadow-well\);/);
+  });
+
+  it('lowers every well, with a shaded top lip and a lit bottom lip, in dark and light', () => {
+    const wells = [...tokens.matchAll(/--shadow-well: ([^;]+);/g)].map((match) => match[1]!);
+    expect(wells).toHaveLength(2);
+    for (const well of wells) expect(well).toMatch(/^inset 0 3px \dpx rgba\(0, 0, 0, [\d.]+\), inset 0 1px 0 rgba\(0, 0, 0, [\d.]+\), 0 1px 0 rgba\(255, 255, 255, [\d.]+\)$/);
+    expect([...tokens.matchAll(/--slab-edge: (#[0-9a-f]{6});/g)].map((match) => match[1])).toEqual(['#2c2d32', '#8b8d93']);
+    expect([...tokens.matchAll(/--shadow-deep: 0 4px 0 var\(--slab-edge\), /g)]).toHaveLength(2);
+  });
+
+  it('draws the display type at its sturdiest cut, so the thin strokes of a 4 or a 7 are fully lit at every size', () => {
+    expect(base).toMatch(/body \{[^}]*font-variation-settings: 'opsz' 8;/);
+    for (const file of readdirSync(join(ROOT, 'web/app/styles')).map((name) => `web/app/styles/${name}`).concat('web/shared/base.css', 'web/sign-in/sign-in.css')) {
+      const css = read(file);
+      expect(css.replace("font-variation-settings: 'opsz' 8;", ''), file).not.toMatch(/font-variation-settings|font-optical-sizing|\n\s*font:(?! inherit)/);
+    }
+  });
+
+  it('sets the top bar above the page and the left panel below it', () => {
+    const shell = read('web/app/styles/shell.css');
+    expect(shell).toMatch(/\.masthead \{[^}]*box-shadow: 0 12px 22px -10px var\(--cast\);/);
+    expect(shell).toMatch(/\.tabs \{[^}]*inset -10px 0 16px -10px var\(--cast\),/);
+  });
+});
+
