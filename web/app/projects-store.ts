@@ -88,6 +88,14 @@ export async function createProject(input: { kind: ProjectKind; title: string; g
   return result.data;
 }
 
+export async function copyProject(id: number): Promise<Project | null> {
+  const result = await api<Project>('POST', `/api/projects/${id}/copy`, {});
+  if (!result.ok || result.data === null) return null;
+  await loadProjects();
+  announce(true);
+  return result.data;
+}
+
 export async function changeProject(id: number, method: 'POST' | 'PATCH' | 'DELETE', path: string, body?: unknown): Promise<boolean> {
   const result = await api<Project | { left: true }>(method, `/api/projects/${id}${path}`, body);
   if (!result.ok || result.data === null) return false;

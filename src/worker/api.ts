@@ -9,12 +9,14 @@ import { listFacts } from './facts';
 import { isSameOrigin, json, readJsonObject } from './http';
 import { badRequest, notFound, removeRow, type AccountTable } from './input';
 import { addJournalEntry, updateJournalEntry } from './journal';
+import { listsRoute } from './lists';
 import { readMarket } from './market';
 import { readNews, refreshNextSource } from './news';
 import { markRegulationRow, readRegulations, readRuleText } from './regulations';
 import { changePassword } from './password-change';
 import { markWelcomePlayed, type Session } from './sessions';
 import { listAccountNames, projectsRoute } from './projects';
+import { copyWorkspace, findRecipient } from './sharing';
 import { readStatus } from './status';
 import { storeRoute } from './stores';
 import { addTodo, readWorkspace, savePin, updatePin, updateTodo } from './workspace';
@@ -44,7 +46,8 @@ export async function apiRoute(request: Request, env: Env, session: Session, now
     if (path === '/api/regulations') return readRegulations(db);
     if (path === '/api/regulations/rules') return readRuleText(db);
     if (path === '/api/cultivation-strains') return readCultivationStrains(db);
-    if (path === '/api/accounts') return listAccountNames(db);
+    if (path === '/api/accounts') return listAccountNames(db, session);
+    if (path === '/api/lists') return listsRoute(request, db, session, now, path);
     if (path === '/api/idea-cards') return ideaCardsRoute(request, db, session, now, path);
     if (path === '/api/projects' || path.startsWith('/api/projects/')) return projectsRoute(request, db, session, now, path);
     if (path === '/api/stores' || path.startsWith('/api/stores/')) return storeRoute(db, path, new URL(request.url).searchParams);
@@ -56,6 +59,7 @@ export async function apiRoute(request: Request, env: Env, session: Session, now
   if (path === '/api/projects' || path.startsWith('/api/projects/')) return projectsRoute(request, db, session, now, path);
   if (path === '/api/idea-cards' || path.startsWith('/api/idea-cards/')) return ideaCardsRoute(request, db, session, now, path);
   if (path.startsWith('/api/regulations/')) return markRegulationRow(request, db, session, now, path);
+  if (path === '/api/lists' || path.startsWith('/api/lists/')) return listsRoute(request, db, session, now, path);
 
   const item = ITEM_PATH.exec(path);
   if (item !== null) {
@@ -77,10 +81,14 @@ export async function apiRoute(request: Request, env: Env, session: Session, now
     return json(await readNews(db, now));
   }
 
-  if (!['/api/pins', '/api/todos', '/api/calendar', '/api/journal', '/api/password', '/api/welcome'].includes(path)) return notFound();
+  if (!['/api/pins', '/api/todos', '/api/calendar', '/api/journal', '/api/password', '/api/welcome', '/api/workspace/send'].includes(path)) return notFound();
   if (method !== 'POST') return notAllowed('POST');
   const body = await readJsonObject(request, MAX_BODY_CHARACTERS);
   if (body === null) return badRequest();
+  if (path === '/api/workspace/send') {
+    const recipient = await findRecipient(db, account, body.accountId);
+    return recipient === null ? badRequest() : json(await copyWorkspace(db, account, session.displayName, recipient, now), 201);
+  }
   if (path === '/api/pins') return savePin(db, account, body, now);
   if (path === '/api/todos') return addTodo(db, account, body, now);
   if (path === '/api/calendar') return addCalendarItem(db, account, body, now);

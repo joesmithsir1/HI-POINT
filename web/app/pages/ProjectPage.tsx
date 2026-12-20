@@ -15,7 +15,9 @@ import { progress } from '../cycle';
 import { longDate } from '../dates';
 import { downloadProject, type ExportKind } from '../export/download';
 import { withTransition } from '../motion';
+import { sendCopy } from '../lists-store';
 import { ConfirmButton } from '../parts/ConfirmButton';
+import { SendCopy } from '../parts/SendCopy';
 import { changeProject, useAccounts, useProject, useProjectSummary } from '../projects-store';
 import { Link, navigate } from '../router';
 import { useWorkspace } from '../workspace-store';
@@ -419,6 +421,18 @@ function People({ project, change }: { project: Project; change: Change }) {
         )}
       </section>
       <section class="plate workspace-plate">
+        <h2>Send a copy</h2>
+        <p class="basis">The other person gets their own copy of this project with its ideas, material, plan, tasks and partners. Changes they make stay in their copy. This project stays as it is.</p>
+        <SendCopy
+          id="project-send"
+          hint="Sends a separate copy of this project to that person"
+          onSend={async (accountId) => {
+            const to = await sendCopy(`/api/projects/${project.id}/send`, accountId);
+            return to === null ? null : `A copy of this project was sent to ${to}.`;
+          }}
+        />
+      </section>
+      <section class="plate workspace-plate">
         <h2>Outside partners</h2>
         <p class="basis">People and organizations working on this with you. They are listed here only and have no access to this site.</p>
         {project.partners.length === 0 ? <p class="empty">No outside partners yet.</p> : (
@@ -618,7 +632,7 @@ function Details({ project, change, onDone }: { project: Project; change: Change
         </button>
         {project.isOwner && (
           <ConfirmButton
-            label={project.archived ? 'Restore this project' : 'Archive this project'}
+            label={project.archived ? 'Move back to the workspace' : 'Save to the library'}
             confirmLabel="Confirm"
             describes={project.title}
             onConfirm={() => void change('PATCH', '', { archived: !project.archived }).then(onDone)}
@@ -640,17 +654,22 @@ function Details({ project, change, onDone }: { project: Project; change: Change
 function ProjectHead({ project, onEdit }: { project: ProjectSummary; onEdit?: () => void }) {
   return (
     <header class="workspace-head project-head">
-      <Link class="button button-small project-back" href="/workspace">
-        Back to the workspace
+      <Link class="button button-small project-back" href={project.archived ? '/workspace/library' : '/workspace'}>
+        {project.archived ? 'Back to the library' : 'Back to the workspace'}
       </Link>
       <p class="project-kind">
         {KIND_LABEL[project.kind]}
         {project.eventDate !== '' && `, ${longDate(project.eventDate)}`}
-        {project.archived && ', archived'}
+        {project.archived && ', in the library'}
       </p>
       <h1 class="project-title" style={{ viewTransitionName: `project-${project.id}` }}>
         {project.title}
       </h1>
+      {project.copiedFrom !== '' && (
+        <p class="copy-mark">
+          Copy sent by {project.copiedFrom}, {centralDate(project.createdAt)}
+        </p>
+      )}
       {project.goal !== '' && <p class="project-goal">{project.goal}</p>}
       <p class="project-people">{project.memberNames.join(', ')}</p>
       {onEdit !== undefined && (

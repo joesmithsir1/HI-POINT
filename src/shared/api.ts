@@ -186,6 +186,40 @@ export type IdeaStatus = 'open' | 'kept' | 'set_aside';
 export interface AccountName {
   id: number;
   name: string;
+  isSelf: boolean;
+}
+
+export type ListKind = 'collaborators' | 'events';
+
+export interface WorkListItem {
+  id: number;
+  name: string;
+  about: string;
+  contact: string;
+  place: string;
+  held: string;
+  attendance: string;
+  audience: string;
+  link: string;
+  note: string;
+  doneAt: number | null;
+}
+
+export interface WorkList {
+  id: number;
+  kind: ListKind;
+  title: string;
+  copiedFrom: string;
+  createdAt: number;
+  updatedAt: number;
+  items: WorkListItem[];
+}
+
+export interface WorkspaceCopy {
+  to: string;
+  projects: number;
+  lists: number;
+  pins: number;
 }
 
 export interface ProjectSummary {
@@ -195,9 +229,11 @@ export interface ProjectSummary {
   goal: string;
   stage: ProjectStage;
   eventDate: string;
+  copiedFrom: string;
   ownerName: string;
   isOwner: boolean;
   archived: boolean;
+  createdAt: number;
   updatedAt: number;
   ideas: number;
   materials: number;
@@ -528,6 +564,11 @@ export const LIMITS = {
   taskText: 500,
   partnerField: 200,
   projectsPerAccount: 200,
+  listsPerAccount: 60,
+  itemsPerList: 300,
+  listTitle: 120,
+  listText: 300,
+  listNote: 1000,
   ideasPerProject: 500,
   materialsPerProject: 300,
   sectionsPerProject: 60,

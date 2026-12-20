@@ -12,7 +12,7 @@ const KINDS: Array<[ProjectKind, string]> = [
   ['project', 'Project'],
 ];
 
-function ProjectCard({ project }: { project: ProjectSummary }) {
+export function ProjectCard({ project }: { project: ProjectSummary }) {
   const tally = progress(project.tasksDone, project.tasksTotal);
   return (
     <li class="item">
@@ -24,6 +24,11 @@ function ProjectCard({ project }: { project: ProjectSummary }) {
         <span class="project-link-title" style={{ viewTransitionName: `project-${project.id}` }}>
           {project.title}
         </span>
+        {project.copiedFrom !== '' && (
+          <span class="copy-mark">
+            Copy sent by {project.copiedFrom}, {centralDate(project.createdAt)}
+          </span>
+        )}
         <span class="item-meta item-meta-flush">
           Stage: {STAGE_LABEL[project.stage]}. {project.ideas} ideas, {project.materials} items of material. {project.memberNames.join(', ')}. Last changed{' '}
           {centralDate(project.updatedAt)}.
@@ -46,7 +51,7 @@ export function ProjectList() {
   const [eventDate, setEventDate] = useState('');
   const [status, setStatus] = useState('');
   const active = (projects ?? []).filter((project) => !project.archived);
-  const archived = (projects ?? []).filter((project) => project.archived);
+  const saved = (projects ?? []).filter((project) => project.archived).length;
 
   async function start(event: Event): Promise<void> {
     event.preventDefault();
@@ -99,19 +104,9 @@ export function ProjectList() {
           <ProjectCard key={project.id} project={project} />
         ))}
       </ul>
-      {archived.length > 0 && (
-        <details class="company-more">
-          <summary>
-            <span class="company-more-mark" aria-hidden="true" />
-            Archived: {archived.length}
-          </summary>
-          <ul class="items">
-            {archived.map((project) => (
-              <ProjectCard key={project.id} project={project} />
-            ))}
-          </ul>
-        </details>
-      )}
+      <Link class="button library-link" href="/workspace/library" hint="Opens the projects and events saved to the library">
+        Library: {saved} saved
+      </Link>
       {active.length === 0 ? (
         <>
           <h3 class="workspace-add">Start a project or event</h3>

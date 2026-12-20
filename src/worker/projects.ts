@@ -17,10 +17,11 @@ import { isIsoDate } from '../shared/dates';
 import { json, readJsonObject } from './http';
 import { badRequest, limitReached, notFound, text } from './input';
 import type { Session } from './sessions';
+import { copyProject, findRecipient } from './sharing';
 import { linkTarget } from './workspace';
 
 const MAX_BODY_CHARACTERS = 32768;
-const PATH = /^\/api\/projects(?:\/([1-9][0-9]{0,9})(?:\/(ideas|materials|sections|tasks|partners|members)(?:\/([1-9][0-9]{0,9}))?)?)?$/;
+const PATH = /^\/api\/projects(?:\/([1-9][0-9]{0,9})(?:\/(ideas|materials|sections|tasks|partners|members|send|copy)(?:\/([1-9][0-9]{0,9}))?)?)?$/;
 const KINDS: ProjectKind[] = ['event', 'project'];
 const STAGES: ProjectStage[] = ['brainstorm', 'plan', 'final'];
 const IDEA_STATUSES: IdeaStatus[] = ['open', 'kept', 'set_aside'];
@@ -47,8 +48,8 @@ interface SummaryRow extends Omit<ProjectSummary, 'isOwner' | 'archived' | 'memb
   archivedAt: number | null;
 }
 
-const SUMMARY = `SELECT projects.id AS id, kind, title, goal, stage, event_date AS eventDate, owner.display_name AS ownerName, projects.owner_id AS ownerId,
-    projects.archived_at AS archivedAt, projects.updated_at AS updatedAt,
+const SUMMARY = `SELECT projects.id AS id, kind, title, goal, stage, event_date AS eventDate, projects.copied_from AS copiedFrom, owner.display_name AS ownerName, projects.owner_id AS ownerId,
+    projects.archived_at AS archivedAt, projects.created_at AS createdAt, projects.updated_at AS updatedAt,
     (SELECT COUNT(*) FROM project_ideas WHERE project_id = projects.id AND status <> 'set_aside') AS ideas,
     (SELECT COUNT(*) FROM project_materials WHERE project_id = projects.id) AS materials,
     (SELECT COUNT(*) FROM project_tasks WHERE project_id = projects.id AND done_at IS NOT NULL) AS tasksDone,
@@ -68,9 +69,9 @@ function summarize(row: SummaryRow, session: Session, memberNames: string[]): Pr
   return { ...rest, isOwner: ownerId === session.accountId, archived: archivedAt !== null, memberNames };
 }
 
-export async function listAccountNames(db: D1Database): Promise<Response> {
-  const { results } = await db.prepare('SELECT id, display_name AS name FROM accounts ORDER BY display_name COLLATE NOCASE').all<AccountName>();
-  return json(results);
+export async function listAccountNames(db: D1Database, session: Session): Promise<Response> {
+  const { results } = await db.prepare('SELECT id, display_name AS name FROM accounts ORDER BY display_name COLLATE NOCASE').all<Omit<AccountName, 'isSelf'>>();
+  return json(results.map((account): AccountName => ({ ...account, isSelf: account.id === session.accountId })));
 }
 
 async function listProjects(db: D1Database, session: Session): Promise<Response> {
@@ -333,7 +334,7 @@ export async function projectsRoute(request: Request, db: D1Database, session: S
   if (match === null) return notFound();
   const method = request.method;
   const projectId = match[1] === undefined ? null : Number(match[1]);
-  const collection = match[2] as Collection | 'members' | undefined;
+  const collection = match[2] as Collection | 'members' | 'send' | 'copy' | undefined;
   const itemId = match[3] === undefined ? null : Number(match[3]);
   const reading = method === 'GET' || method === 'HEAD';
 
@@ -347,12 +348,22 @@ export async function projectsRoute(request: Request, db: D1Database, session: S
   const project = await findSummary(db, session, projectId);
   if (project === null) return notFound();
   if (reading) return collection === undefined ? readProject(db, session, projectId) : notFound();
+  if ((collection === 'send' || collection === 'copy') && itemId !== null) return notFound();
 
   const allowed = collection === undefined ? ['PATCH', 'DELETE'] : itemId === null ? ['POST'] : collection === 'members' ? ['DELETE'] : ['PATCH', 'DELETE'];
   if (!allowed.includes(method)) return json({ error: 'method_not_allowed' }, 405, { Allow: allowed.join(', ') });
   const body = method === 'DELETE' ? null : await readJsonObject(request, MAX_BODY_CHARACTERS);
   if (method !== 'DELETE' && body === null) return badRequest();
 
+  if (collection === 'send') {
+    const recipient = await findRecipient(db, session.accountId, body!.accountId);
+    if (recipient === null) return badRequest();
+    return (await copyProject(db, projectId, recipient.id, session.displayName, '', now)) === null ? limitReached() : json({ to: recipient.name }, 201);
+  }
+  if (collection === 'copy') {
+    const copy = await copyProject(db, projectId, session.accountId, '', 'Copy of ', now);
+    return copy === null ? limitReached() : readProject(db, session, copy, 201);
+  }
   if (collection === undefined && method === 'DELETE') {
     if (project.ownerId !== session.accountId) return json({ error: 'forbidden' }, 403);
     await db.prepare('DELETE FROM projects WHERE id = ?1').bind(projectId).run();

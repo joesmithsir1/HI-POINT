@@ -27,6 +27,8 @@ const project: Project = {
   ownerName: 'Owner Name',
   isOwner: true,
   archived: false,
+  copiedFrom: '',
+  createdAt: NOON_CENTRAL_DECEMBER_20_2026,
   updatedAt: NOON_CENTRAL_DECEMBER_20_2026,
   ideas: 0,
   materials: 2,

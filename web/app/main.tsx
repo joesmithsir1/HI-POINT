@@ -4,6 +4,7 @@ import type { SessionInfo, VersionInfo } from '../../src/shared/api';
 import { api } from './api';
 import { startHints } from './hints';
 import { Home } from './pages/Home';
+import { LibraryPage } from './pages/LibraryPage';
 import { ProjectPage } from './pages/ProjectPage';
 import type { CrosswordName } from './parts/Crossword';
 import { CultivationStrains } from './parts/CultivationStrains';
@@ -31,14 +32,15 @@ function App() {
   }, []);
 
   useEffect(() => {
-    if (route.kind !== 'workspace' && route.kind !== 'project') window.name = MAIN_WINDOW;
+    if (route.kind !== 'workspace' && route.kind !== 'project' && route.kind !== 'library') window.name = MAIN_WINDOW;
     const title =
-      route.kind === 'workspace' ? 'Workspace' : route.kind === 'project' ? 'Project' : route.kind === 'section' ? route.section.label : 'Page not found';
+      route.kind === 'workspace' ? 'Workspace' : route.kind === 'library' ? 'Library' : route.kind === 'project' ? 'Project' : route.kind === 'section' ? route.section.label : 'Page not found';
     document.title = `${title} | Hi-Pointe Cannabis`;
   }, [route.kind, route.kind === 'section' ? route.section.id : '']);
 
   const name = session?.displayName ?? '';
   if (route.kind === 'workspace') return <Workspace name={name} />;
+  if (route.kind === 'library') return <LibraryPage />;
   if (route.kind === 'project') return <ProjectPage key={route.id} id={route.id} />;
 
   return (

@@ -22,6 +22,8 @@ function project(id: number, eventDate: string, change: Partial<ProjectSummary> 
     ownerName: 'Name of gm',
     isOwner: true,
     archived: false,
+    copiedFrom: '',
+    createdAt: 1,
     updatedAt: 1,
     ideas: 0,
     materials: 0,

@@ -10,6 +10,8 @@ import { ConfirmButton } from '../parts/ConfirmButton';
 import { IdeaRolodex } from '../parts/IdeaRolodex';
 import { Nameplate } from '../parts/Nameplate';
 import { ProjectList } from '../parts/ProjectList';
+import { SendWorkspace } from '../parts/SendWorkspace';
+import { WorkLists } from '../parts/WorkLists';
 import {
   addJournalEntry,
   addTodo,
@@ -219,6 +221,7 @@ export function Workspace({ name }: { name: string }) {
         {failed && !loaded && <p class="notice">The workspace did not load. Reload this page.</p>}
         <Alerts />
         <ProjectList />
+        <WorkLists />
         <IdeaRolodex />
         <section class="plate workspace-plate">
           <h2>Pinned items</h2>
@@ -285,6 +288,7 @@ export function Workspace({ name }: { name: string }) {
             ))}
           </ul>
         </section>
+        <SendWorkspace />
       </main>
     </div>
   );
