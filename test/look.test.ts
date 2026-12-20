@@ -188,3 +188,36 @@ describe('the top of every page', () => {
     expect(margin).toMatch(/\.margin-category \{\s*color: var\(--cerulean\);/);
   });
 });
+
+describe('the arrows logo', () => {
+  const css = read('web/app/styles/art.css');
+
+  it('is the icon in the browser tab, drawn as one white shape on black', () => {
+    const icon = read('web/shared/favicon.svg');
+    expect(icon).toMatch(/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 690 690"><rect width="690" height="690" rx="76" fill="#000"\/><path transform="translate\([0-9.]+ [0-9.]+\)" fill="#fff" fill-rule="evenodd" d="M[^"]{8000,}"\/><\/svg>$/);
+    expect(icon).not.toMatch(/<image|<script|href=|url\(/);
+    expect(read('scripts/shared-static-files-plugin.ts')).toContain("{ tag: 'link', attrs: { rel: 'icon', type: 'image/svg+xml', href: `${base}favicon.svg` }, injectTo: 'head' }");
+  });
+
+  it('is cut as a mask that takes the text color in dark and light mode', () => {
+    expect(css).toMatch(/\.arrows-mark,\s*\.tailpiece-arrows \{[^}]*aspect-ratio: 537 \/ 595;\s*mask: url\('\.\.\/\.\.\/shared\/art\/hp-arrows\.webp'\) center \/ contain no-repeat;/);
+    expect(css).toMatch(/\.arrows-mark \{[^}]*background: var\(--text\);/);
+    expect(css).toMatch(/\.tailpiece-arrows \{[^}]*background: var\(--text-secondary\);/);
+    const size = statSync(join(ROOT, 'web/shared/art/hp-arrows.webp')).size;
+    expect(size).toBeGreaterThan(8000);
+    expect(size).toBeLessThan(60000);
+  });
+
+  it('heads the project and library pages and closes all three workspace pages', () => {
+    expect(read('web/app/pages/ProjectPage.tsx')).toMatch(/<\/Link>\s*<span class="arrows-mark" aria-hidden="true" \/>\s*<p class="project-kind">/);
+    expect(read('web/app/pages/LibraryPage.tsx')).toMatch(/<\/Link>\s*<span class="arrows-mark" aria-hidden="true" \/>\s*<h1 class="workspace-title">Library<\/h1>/);
+    for (const page of ['Workspace', 'LibraryPage', 'ProjectPage']) {
+      expect(read(`web/app/pages/${page}.tsx`)).toMatch(/<div class="tailpiece workspace-tailpiece" aria-hidden="true">\s*<span class="tailpiece-arrows" \/>\s*<\/div>\s*<\/main>/);
+    }
+    expect(css).toMatch(/\.workspace-tailpiece \{\s*grid-column: 1 \/ -1;/);
+  });
+
+  it('is not added to the top of the tabs, the sign-in page or the opening screen', () => {
+    for (const path of ['web/app/Shell.tsx', 'web/sign-in/index.html', 'web/app/index.html', 'web/app/pages/Home.tsx']) expect(read(path)).not.toMatch(/arrows/);
+  });
+});

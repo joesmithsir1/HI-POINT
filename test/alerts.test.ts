@@ -8,7 +8,7 @@ import { ALERT_DAYS, awayText, daysBetween, stageLabel, stageOf, upcomingAlerts 
 const TODAY = '2026-12-20';
 
 function calendarItem(id: number, onDate: string, change: Partial<CalendarItem> = {}): CalendarItem {
-  return { id, kind: 'event', title: `Item ${id}`, onDate, atTime: null, note: '', createdAt: 1, doneAt: null, ...change };
+  return { id, kind: 'event', title: `Item ${id}`, onDate, atTime: null, note: '', createdAt: 1, doneAt: null, copiedFrom: '', ...change };
 }
 
 function project(id: number, eventDate: string, change: Partial<ProjectSummary> = {}): ProjectSummary {

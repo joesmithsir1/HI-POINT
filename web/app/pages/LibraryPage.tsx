@@ -40,6 +40,7 @@ export function LibraryPage() {
         <Link class="button button-small project-back" href="/workspace">
           Back to the workspace
         </Link>
+        <span class="arrows-mark" aria-hidden="true" />
         <h1 class="workspace-title">Library</h1>
         <p class="project-goal">Finished and set-aside projects and events are kept here. Open one to read it, to move it back to the workspace, or to start a new one from it.</p>
       </header>
@@ -61,6 +62,9 @@ export function LibraryPage() {
               </ul>
             </section>
           ))}
+        <div class="tailpiece workspace-tailpiece" aria-hidden="true">
+          <span class="tailpiece-arrows" />
+        </div>
       </main>
     </div>
   );

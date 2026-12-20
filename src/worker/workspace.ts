@@ -4,8 +4,8 @@ import { json } from './http';
 import { badRequest, countRows, limitReached, notFound, text } from './input';
 import { JOURNAL_COLUMNS } from './journal';
 
-const PIN_COLUMNS = 'id, item_key AS itemKey, title, detail, path, note, created_at AS createdAt, done_at AS doneAt';
-const TODO_COLUMNS = 'id, text, created_at AS createdAt, done_at AS doneAt';
+const PIN_COLUMNS = 'id, item_key AS itemKey, title, detail, path, note, created_at AS createdAt, done_at AS doneAt, copied_from AS copiedFrom';
+const TODO_COLUMNS = 'id, text, created_at AS createdAt, done_at AS doneAt, copied_from AS copiedFrom';
 
 export function linkTarget(value: unknown): string | null {
   const path = text(value, LIMITS.path);

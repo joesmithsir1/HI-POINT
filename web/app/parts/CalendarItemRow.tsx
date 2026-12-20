@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
 import type { CalendarItem } from '../../../src/shared/api';
+import { centralDate } from '../../shared/central-time';
 import { clockLabel, longDate } from '../dates';
 import { removeCalendarItem, updateCalendarItem } from '../workspace-store';
 import { CalendarItemForm } from './CalendarItemForm';
@@ -42,6 +43,11 @@ export function CalendarItemRow({ item, today, showDate }: CalendarItemRowProps)
         {overdue && ', overdue'}
       </p>
       {item.note !== '' && <p class={`item-note${item.kind === 'reminder' ? '' : ' item-meta-flush'}`}>{item.note}</p>}
+      {item.copiedFrom !== '' && (
+        <p class="copy-mark copy-mark-row">
+          Copy sent by {item.copiedFrom}, {centralDate(item.createdAt)}
+        </p>
+      )}
       <div class="item-actions">
         <button data-hint="Changes or removes this item" class="button button-small" type="button" aria-label={`Edit: ${item.title}`} onClick={() => setEditing(true)}>
           Edit

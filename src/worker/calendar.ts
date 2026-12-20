@@ -3,7 +3,7 @@ import { isClockTime, isIsoDate } from '../shared/dates';
 import { json } from './http';
 import { badRequest, countRows, limitReached, notFound, text } from './input';
 
-export const CALENDAR_COLUMNS = 'id, kind, title, on_date AS onDate, at_time AS atTime, note, created_at AS createdAt, done_at AS doneAt';
+export const CALENDAR_COLUMNS = 'id, kind, title, on_date AS onDate, at_time AS atTime, note, created_at AS createdAt, done_at AS doneAt, copied_from AS copiedFrom';
 
 function kind(value: unknown): 'event' | 'reminder' | null {
   return value === 'event' || value === 'reminder' ? value : null;

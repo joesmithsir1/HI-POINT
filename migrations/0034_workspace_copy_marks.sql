@@ -1,0 +1,7 @@
+ALTER TABLE pins ADD COLUMN copied_from TEXT NOT NULL DEFAULT '';
+
+ALTER TABLE todos ADD COLUMN copied_from TEXT NOT NULL DEFAULT '';
+
+ALTER TABLE calendar_items ADD COLUMN copied_from TEXT NOT NULL DEFAULT '';
+
+ALTER TABLE journal_entries ADD COLUMN copied_from TEXT NOT NULL DEFAULT '';

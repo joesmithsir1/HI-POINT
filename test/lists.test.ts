@@ -3,8 +3,8 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { accountRemovalStatements } from '../scripts/account-removal';
 import { ROOT } from '../scripts/tools';
-import { LIMITS, type AccountName, type Project, type ProjectSummary, type WorkList, type WorkspaceCopy } from '../src/shared/api';
-import { entryCount, filledFields, kindText, libraryShelves, LIST_KINDS, sentText } from '../web/app/lists';
+import { LIMITS, type AccountName, type Project, type ProjectSummary, type WorkList, type Workspace, type WorkspaceCopy } from '../src/shared/api';
+import { entryCount, filledFields, kindText, libraryShelves, LIST_KINDS, sentText, WORKSPACE_EXTRAS } from '../web/app/lists';
 import { matchRoute } from '../web/app/sections';
 import { clearTables, openLocalDatabase, type LocalDatabase } from './support/local-database';
 import { addAccount, createSite, sessionToken, write, type TestSite } from './support/site';
@@ -309,13 +309,14 @@ describe('sending a copy of the workspace', () => {
     await send(gm, 'POST', '/api/pins', { ...PIN, itemKey: 'fact:two', title: 'Pinned two' });
     await send(owner, 'POST', '/api/pins', { ...PIN, title: 'Already pinned by the receiver' });
     await send(gm, 'POST', '/api/todos', { text: 'A to-do that is not sent' });
-    await send(gm, 'POST', '/api/journal', { text: 'A journal entry that is not sent', onDate: '2026-12-20' });
-    const before = { projects: await projects(gm), lists: await lists(gm), workspace: await (await site.signedIn(gm, '/api/workspace')).json() };
+    await send(gm, 'POST', '/api/journal', { text: 'A journal entry that is not sent', entryDate: '2026-12-20' });
+    const before = { projects: await projects(gm), lists: await lists(gm), workspace: (await (await site.signedIn(gm, '/api/workspace')).json()) as Workspace };
+    expect([before.workspace.todos.length, before.workspace.journal.length]).toEqual([1, 1]);
 
     const sent = await send(gm, 'POST', '/api/workspace/send', { accountId: idOf('Name of owner') });
     expect(sent.status).toBe(201);
     const result = (await sent.json()) as WorkspaceCopy;
-    expect(result).toEqual({ to: 'Name of owner', projects: 1, lists: 2, pins: 1 });
+    expect(result).toEqual({ to: 'Name of owner', projects: 1, lists: 2, pins: 1, todos: 0, reminders: 0, events: 0, journal: 0 });
     expect(sentText(result)).toBe('Name of owner received 1 project, 2 lists and 1 pinned item.');
 
     expect((await projects(owner)).map((entry) => [entry.title, entry.copiedFrom, entry.archived])).toEqual([['In use', 'Name of gm', false]]);
@@ -323,11 +324,55 @@ describe('sending a copy of the workspace', () => {
       ['collaborators', 'Renamed list', 'Name of gm', 0],
       ['events', 'Events list', 'Name of gm', 1],
     ]);
-    const received = (await (await site.signedIn(owner, '/api/workspace')).json()) as { pins: Array<{ title: string }>; todos: unknown[]; journal: unknown[] };
-    expect(received.pins.map((pin) => pin.title).sort()).toEqual(['Already pinned by the receiver', 'Pinned two']);
-    expect([received.todos, received.journal]).toEqual([[], []]);
+    const received = (await (await site.signedIn(owner, '/api/workspace')).json()) as Workspace;
+    expect(received.pins.map((pin) => [pin.title, pin.copiedFrom]).sort()).toEqual([
+      ['Already pinned by the receiver', ''],
+      ['Pinned two', 'Name of gm'],
+    ]);
+    expect([received.todos, received.calendar, received.journal]).toEqual([[], [], []]);
 
     expect({ projects: await projects(gm), lists: await lists(gm), workspace: await (await site.signedIn(gm, '/api/workspace')).json() }).toEqual(before);
+  });
+
+  it('also copies to-dos, reminders, the schedule and the journal when they are asked for, each marked with the sender', async () => {
+    await send(gm, 'POST', '/api/todos', { text: 'A second to-do' });
+    const todos = ((await (await site.signedIn(gm, '/api/workspace')).json()) as Workspace).todos;
+    await send(gm, 'PATCH', `/api/todos/${todos[0]!.id}`, { done: true });
+    await send(gm, 'POST', '/api/calendar', { kind: 'reminder', title: 'A reminder', onDate: '2027-01-05', atTime: null, note: 'Reminder note' });
+    await send(gm, 'POST', '/api/calendar', { kind: 'event', title: 'A schedule event', onDate: '2027-02-06', atTime: '18:00', note: '' });
+    const before = (await (await site.signedIn(gm, '/api/workspace')).json()) as Workspace;
+    expect([before.todos.length, before.calendar.length, before.journal.length]).toEqual([2, 2, 1]);
+    site.now += 3600;
+
+    const only = (await (await send(gm, 'POST', '/api/workspace/send', { accountId: idOf('Name of owner'), include: ['reminders'] })).json()) as WorkspaceCopy;
+    expect([only.todos, only.reminders, only.events, only.journal]).toEqual([0, 1, 0, 0]);
+    let received = (await (await site.signedIn(owner, '/api/workspace')).json()) as Workspace;
+    expect(received.calendar.map(({ id: _, ...rest }) => rest)).toEqual([
+      { kind: 'reminder', title: 'A reminder', onDate: '2027-01-05', atTime: null, note: 'Reminder note', createdAt: site.now, doneAt: null, copiedFrom: 'Name of gm' },
+    ]);
+    expect([received.todos, received.journal]).toEqual([[], []]);
+
+    const all = (await (await send(gm, 'POST', '/api/workspace/send', { accountId: idOf('Name of owner'), include: ['journal', 'events', 'todos'] })).json()) as WorkspaceCopy;
+    expect([all.pins, all.todos, all.reminders, all.events, all.journal]).toEqual([0, 2, 0, 1, 1]);
+    expect(sentText(all)).toBe(`Name of owner received ${all.projects} project, ${all.lists} lists, 0 pinned items, 2 to-dos, 1 schedule event and 1 journal entry.`);
+    received = (await (await site.signedIn(owner, '/api/workspace')).json()) as Workspace;
+    expect(received.todos.map((todo) => [todo.text, todo.doneAt !== null, todo.copiedFrom, todo.createdAt])).toEqual([
+      ['A to-do that is not sent', true, 'Name of gm', site.now],
+      ['A second to-do', false, 'Name of gm', site.now],
+    ]);
+    expect(received.calendar.map((item) => [item.kind, item.title, item.atTime, item.copiedFrom])).toEqual([
+      ['reminder', 'A reminder', null, 'Name of gm'],
+      ['event', 'A schedule event', '18:00', 'Name of gm'],
+    ]);
+    expect(received.journal.map((entry) => [entry.entryDate, entry.text, entry.copiedFrom])).toEqual([['2026-12-20', 'A journal entry that is not sent', 'Name of gm']]);
+    expect((await (await site.signedIn(gm, '/api/workspace')).json()) as Workspace).toEqual(before);
+  });
+
+  it.each([
+    ['a word that is not one of the four', ['todos', 'passwords']],
+    ['something that is not a list', 'todos'],
+  ])('is refused when the extra parts are %s', async (_name, include) => {
+    expect((await send(gm, 'POST', '/api/workspace/send', { accountId: idOf('Name of owner'), include })).status).toBe(400);
   });
 
   it('is refused without a receiver, to the sender, and without signing in', async () => {
@@ -373,6 +418,14 @@ describe('list wording', () => {
     ]);
   });
 
+  it('words what a workspace copy sent, leaving out extra parts that sent nothing', () => {
+    const sent = { to: 'Name', projects: 2, lists: 1, pins: 0, todos: 0, reminders: 0, events: 0, journal: 0 };
+    expect(sentText(sent)).toBe('Name received 2 projects, 1 list and 0 pinned items.');
+    expect(sentText({ ...sent, todos: 1, reminders: 2, events: 3, journal: 2 })).toBe(
+      'Name received 2 projects, 1 list, 0 pinned items, 1 to-do, 2 reminders, 3 schedule events and 2 journal entries.',
+    );
+  });
+
   it('has the two kinds the database accepts', () => {
     expect(LIST_KINDS.map((text) => text.kind)).toEqual(['collaborators', 'events']);
     expect(kindText('events').done).toBe('Looked into');
@@ -413,7 +466,7 @@ describe('the workspace pages', () => {
   const read = (path: string): string => readFileSync(join(ROOT, path), 'utf8');
 
   it('show the lists under the projects and the workspace copy at the end', () => {
-    expect(read('web/app/pages/Workspace.tsx')).toMatch(/<ProjectList \/>\s*<WorkLists \/>[\s\S]*<SendWorkspace \/>\s*<\/main>/);
+    expect(read('web/app/pages/Workspace.tsx')).toMatch(/<ProjectList \/>\s*<WorkLists \/>[\s\S]*<SendWorkspace \/>\s*<div class="tailpiece/);
   });
 
   it('link the workspace to the library and open the library at its own address', () => {
@@ -425,6 +478,25 @@ describe('the workspace pages', () => {
   it('offer a copy of a project on its People view and a copy of each list', () => {
     expect(read('web/app/pages/ProjectPage.tsx')).toMatch(/<h2>Send a copy<\/h2>[\s\S]*sendCopy\(`\/api\/projects\/\$\{project\.id\}\/send`, accountId\)/);
     expect(read('web/app/parts/WorkLists.tsx')).toContain('sendCopy(`/api/lists/${list.id}/send`, accountId)');
+  });
+
+  it('offer the four extra parts of a workspace copy, none ticked to start, and keep each tick when several change at once', () => {
+    const part = read('web/app/parts/SendWorkspace.tsx');
+    expect(WORKSPACE_EXTRAS).toEqual([
+      ['todos', 'To-dos'],
+      ['reminders', 'Reminders'],
+      ['events', 'Schedule'],
+      ['journal', 'Journal'],
+    ]);
+    expect(part).toContain('useState<WorkspaceExtra[]>([])');
+    expect(part).toContain('setInclude((current) => (checked ? [...current.filter((entry) => entry !== extra), extra] : current.filter((entry) => entry !== extra)));');
+    expect(part).toContain('sendWorkspace(accountId, include)');
+  });
+
+  it('mark a received pin, to-do, reminder, schedule event and journal entry with who sent it', () => {
+    const page = read('web/app/pages/Workspace.tsx');
+    for (const row of ['pin', 'todo', 'entry']) expect(page).toMatch(new RegExp(`\\{${row}\\.copiedFrom !== '' && [\\s\\S]{0,60}class="copy-mark copy-mark-row"`));
+    expect(read('web/app/parts/CalendarItemRow.tsx')).toMatch(/\{item\.copiedFrom !== '' && [\s\S]{0,60}class="copy-mark copy-mark-row"/);
   });
 
   it('never offer the signed-in account as the receiver', () => {

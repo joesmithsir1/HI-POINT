@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import type { WorkList, WorkspaceCopy } from '../../src/shared/api';
+import type { WorkList, WorkspaceCopy, WorkspaceExtra } from '../../src/shared/api';
 import { api } from './api';
 
 let lists: WorkList[] | null = null;
@@ -43,7 +43,7 @@ export async function sendCopy(path: string, accountId: number): Promise<string 
   return result.ok && result.data !== null ? result.data.to : null;
 }
 
-export async function sendWorkspace(accountId: number): Promise<WorkspaceCopy | null> {
-  const result = await api<WorkspaceCopy>('POST', '/api/workspace/send', { accountId });
+export async function sendWorkspace(accountId: number, include: WorkspaceExtra[]): Promise<WorkspaceCopy | null> {
+  const result = await api<WorkspaceCopy>('POST', '/api/workspace/send', { accountId, include });
   return result.ok ? result.data : null;
 }

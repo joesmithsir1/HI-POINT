@@ -21,6 +21,35 @@
   mask: url('../../shared/art/hi-letters.webp') center / contain no-repeat;
 }
 
+.arrows-mark,
+.tailpiece-arrows {
+  display: block;
+  flex: none;
+  aspect-ratio: 537 / 595;
+  mask: url('../../shared/art/hp-arrows.webp') center / contain no-repeat;
+}
+
+.arrows-mark {
+  width: 84px;
+  margin-top: 18px;
+  background: var(--text);
+}
+
+.arrows-mark + .project-kind,
+.arrows-mark + .workspace-title {
+  margin-top: 12px;
+}
+
+.tailpiece-arrows {
+  width: 60px;
+  background: var(--text-secondary);
+}
+
+.workspace-tailpiece {
+  grid-column: 1 / -1;
+  margin-top: 12px;
+}
+
 .crossword {
   position: relative;
   display: block;

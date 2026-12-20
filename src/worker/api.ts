@@ -16,7 +16,7 @@ import { markRegulationRow, readRegulations, readRuleText } from './regulations'
 import { changePassword } from './password-change';
 import { markWelcomePlayed, type Session } from './sessions';
 import { listAccountNames, projectsRoute } from './projects';
-import { copyWorkspace, findRecipient } from './sharing';
+import { copyWorkspace, findRecipient, readExtras } from './sharing';
 import { readStatus } from './status';
 import { storeRoute } from './stores';
 import { addTodo, readWorkspace, savePin, updatePin, updateTodo } from './workspace';
@@ -87,7 +87,8 @@ export async function apiRoute(request: Request, env: Env, session: Session, now
   if (body === null) return badRequest();
   if (path === '/api/workspace/send') {
     const recipient = await findRecipient(db, account, body.accountId);
-    return recipient === null ? badRequest() : json(await copyWorkspace(db, account, session.displayName, recipient, now), 201);
+    const include = readExtras(body);
+    return recipient === null || include === null ? badRequest() : json(await copyWorkspace(db, account, session.displayName, recipient, include, now), 201);
   }
   if (path === '/api/pins') return savePin(db, account, body, now);
   if (path === '/api/todos') return addTodo(db, account, body, now);

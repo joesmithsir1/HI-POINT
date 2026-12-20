@@ -1,4 +1,4 @@
-import { LIMITS, type WorkspaceCopy } from '../shared/api';
+import { LIMITS, type WorkspaceCopy, type WorkspaceExtra } from '../shared/api';
 
 export interface Recipient {
   id: number;
@@ -80,28 +80,83 @@ export async function copyList(db: D1Database, listId: number, to: Recipient, fr
   return true;
 }
 
-export async function copyWorkspace(db: D1Database, fromAccountId: number, fromName: string, to: Recipient, now: number): Promise<WorkspaceCopy> {
+const EXTRAS: WorkspaceExtra[] = ['todos', 'reminders', 'events', 'journal'];
+
+export function readExtras(body: Record<string, unknown>): WorkspaceExtra[] | null {
+  if (body.include === undefined) return [];
+  if (!Array.isArray(body.include) || body.include.some((entry) => !EXTRAS.includes(entry))) return null;
+  return EXTRAS.filter((extra) => (body.include as unknown[]).includes(extra));
+}
+
+async function copyRows(db: D1Database, sql: string, count: string, limit: number, fromAccountId: number, to: Recipient, fromName: string, now: number): Promise<number> {
+  const room = Math.max(0, limit - (await total(db, count, to.id)));
+  return (await db.prepare(`${sql} ORDER BY id LIMIT ?5`).bind(fromAccountId, to.id, now, fromName, room).run()).meta.changes;
+}
+
+export async function copyWorkspace(db: D1Database, fromAccountId: number, fromName: string, to: Recipient, include: WorkspaceExtra[], now: number): Promise<WorkspaceCopy> {
   const [projects, lists] = await db.batch([
     db.prepare('SELECT id FROM projects WHERE owner_id = ?1 AND archived_at IS NULL ORDER BY id').bind(fromAccountId),
     db.prepare('SELECT id FROM lists WHERE owner_id = ?1 ORDER BY id').bind(fromAccountId),
   ]);
-  const sent: WorkspaceCopy = { to: to.name, projects: 0, lists: 0, pins: 0 };
+  const sent: WorkspaceCopy = { to: to.name, projects: 0, lists: 0, pins: 0, todos: 0, reminders: 0, events: 0, journal: 0 };
   for (const { id } of projects!.results as Array<{ id: number }>) {
     if ((await copyProject(db, id, to.id, fromName, '', now)) !== null) sent.projects += 1;
   }
   for (const { id } of lists!.results as Array<{ id: number }>) {
     if (await copyList(db, id, to, fromName, now)) sent.lists += 1;
   }
-  const room = LIMITS.pinsPerAccount - (await total(db, 'SELECT COUNT(*) AS total FROM pins WHERE account_id = ?1', to.id));
-  const pins = await db
-    .prepare(
-      `INSERT INTO pins (account_id, item_key, title, detail, path, note, created_at)
-       SELECT ?2, item_key, title, detail, path, note, ?3 FROM pins
-       WHERE account_id = ?1 AND item_key NOT IN (SELECT item_key FROM pins WHERE account_id = ?2)
-       ORDER BY id LIMIT ?4`,
-    )
-    .bind(fromAccountId, to.id, now, Math.max(0, room))
-    .run();
-  sent.pins = pins.meta.changes;
+  sent.pins = await copyRows(
+    db,
+    `INSERT INTO pins (account_id, item_key, title, detail, path, note, created_at, copied_from)
+     SELECT ?2, item_key, title, detail, path, note, ?3, ?4 FROM pins
+     WHERE account_id = ?1 AND item_key NOT IN (SELECT item_key FROM pins WHERE account_id = ?2)`,
+    'SELECT COUNT(*) AS total FROM pins WHERE account_id = ?1',
+    LIMITS.pinsPerAccount,
+    fromAccountId,
+    to,
+    fromName,
+    now,
+  );
+  if (include.includes('todos')) {
+    sent.todos = await copyRows(
+      db,
+      'INSERT INTO todos (account_id, text, created_at, done_at, copied_from) SELECT ?2, text, ?3, done_at, ?4 FROM todos WHERE account_id = ?1',
+      'SELECT COUNT(*) AS total FROM todos WHERE account_id = ?1',
+      LIMITS.todosPerAccount,
+      fromAccountId,
+      to,
+      fromName,
+      now,
+    );
+  }
+  for (const [extra, kind] of [
+    ['reminders', 'reminder'],
+    ['events', 'event'],
+  ] as const) {
+    if (!include.includes(extra)) continue;
+    sent[extra] = await copyRows(
+      db,
+      `INSERT INTO calendar_items (account_id, kind, title, on_date, at_time, note, created_at, done_at, copied_from)
+       SELECT ?2, kind, title, on_date, at_time, note, ?3, done_at, ?4 FROM calendar_items WHERE account_id = ?1 AND kind = '${kind}'`,
+      'SELECT COUNT(*) AS total FROM calendar_items WHERE account_id = ?1',
+      LIMITS.calendarItemsPerAccount,
+      fromAccountId,
+      to,
+      fromName,
+      now,
+    );
+  }
+  if (include.includes('journal')) {
+    sent.journal = await copyRows(
+      db,
+      'INSERT INTO journal_entries (account_id, entry_date, text, created_at, copied_from) SELECT ?2, entry_date, text, ?3, ?4 FROM journal_entries WHERE account_id = ?1',
+      'SELECT COUNT(*) AS total FROM journal_entries WHERE account_id = ?1',
+      LIMITS.journalEntriesPerAccount,
+      fromAccountId,
+      to,
+      fromName,
+      now,
+    );
+  }
   return sent;
 }

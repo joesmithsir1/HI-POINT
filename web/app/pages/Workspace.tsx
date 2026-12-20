@@ -51,6 +51,11 @@ function PinItem({ pin }: { pin: Pin }) {
         <span class="item-title">{pin.title}</span>
       </label>
       {pin.detail !== '' && <p class="item-detail">{pin.detail}</p>}
+      {pin.copiedFrom !== '' && (
+        <p class="copy-mark copy-mark-row">
+          Copy sent by {pin.copiedFrom}, {centralDate(pin.createdAt)}
+        </p>
+      )}
       <p class="item-meta">
         Pinned {centralDate(pin.createdAt)}
         {pin.doneAt !== null && `, done ${centralDate(pin.doneAt)}`}
@@ -87,7 +92,10 @@ function TodoItem({ todo }: { todo: Todo }) {
     <li class={`item item-todo${done ? ' is-done' : ''}`}>
       <label class="item-check">
         <input type="checkbox" checked={done} onChange={(event) => void updateTodo(todo.id, { done: event.currentTarget.checked })} />
-        <span class="item-title">{todo.text}</span>
+        <span class="item-title">
+          {todo.text}
+          {todo.copiedFrom !== '' && <span class="copy-mark copy-mark-row">Copy sent by {todo.copiedFrom}, {centralDate(todo.createdAt)}</span>}
+        </span>
       </label>
       <button data-hint="Removes this to-do" class="button button-small" type="button" aria-label={`Remove: ${todo.text}`} onClick={() => void removeTodo(todo.id)}>
         Remove
@@ -123,6 +131,11 @@ function JournalItem({ entry }: { entry: JournalEntry }) {
         </div>
       ) : (
         <p class="journal-text">{entry.text}</p>
+      )}
+      {entry.copiedFrom !== '' && (
+        <p class="copy-mark copy-mark-row">
+          Copy sent by {entry.copiedFrom}, {centralDate(entry.createdAt)}
+        </p>
       )}
       <p class="form-status" role="status">
         {status}
@@ -289,6 +302,9 @@ export function Workspace({ name }: { name: string }) {
           </ul>
         </section>
         <SendWorkspace />
+        <div class="tailpiece workspace-tailpiece" aria-hidden="true">
+          <span class="tailpiece-arrows" />
+        </div>
       </main>
     </div>
   );

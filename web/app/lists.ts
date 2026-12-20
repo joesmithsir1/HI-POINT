@@ -1,4 +1,4 @@
-import type { ListKind, ProjectSummary, WorkListItem } from '../../src/shared/api';
+import type { ListKind, ProjectSummary, WorkListItem, WorkspaceCopy, WorkspaceExtra } from '../../src/shared/api';
 
 export type ListField = 'about' | 'contact' | 'place' | 'held' | 'attendance' | 'audience' | 'link' | 'note';
 
@@ -83,7 +83,19 @@ export function libraryShelves(projects: ProjectSummary[]): Shelf[] {
   ];
 }
 
-export function sentText(sent: { to: string; projects: number; lists: number; pins: number }): string {
-  const count = (total: number, word: string): string => `${total} ${word}${total === 1 ? '' : 's'}`;
-  return `${sent.to} received ${count(sent.projects, 'project')}, ${count(sent.lists, 'list')} and ${count(sent.pins, 'pinned item')}.`;
+export const WORKSPACE_EXTRAS: Array<[WorkspaceExtra, string]> = [
+  ['todos', 'To-dos'],
+  ['reminders', 'Reminders'],
+  ['events', 'Schedule'],
+  ['journal', 'Journal'],
+];
+
+export function sentText(sent: WorkspaceCopy): string {
+  const count = (total: number, word: string, plural = `${word}s`): string => `${total} ${total === 1 ? word : plural}`;
+  const parts = [count(sent.projects, 'project'), count(sent.lists, 'list'), count(sent.pins, 'pinned item')];
+  if (sent.todos > 0) parts.push(count(sent.todos, 'to-do'));
+  if (sent.reminders > 0) parts.push(count(sent.reminders, 'reminder'));
+  if (sent.events > 0) parts.push(count(sent.events, 'schedule event'));
+  if (sent.journal > 0) parts.push(count(sent.journal, 'journal entry', 'journal entries'));
+  return `${sent.to} received ${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}.`;
 }

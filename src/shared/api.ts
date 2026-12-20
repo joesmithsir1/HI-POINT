@@ -34,6 +34,7 @@ export interface Pin {
   note: string;
   createdAt: number;
   doneAt: number | null;
+  copiedFrom: string;
 }
 
 export interface Todo {
@@ -41,6 +42,7 @@ export interface Todo {
   text: string;
   createdAt: number;
   doneAt: number | null;
+  copiedFrom: string;
 }
 
 export type CalendarKind = 'event' | 'reminder';
@@ -54,6 +56,7 @@ export interface CalendarItem {
   note: string;
   createdAt: number;
   doneAt: number | null;
+  copiedFrom: string;
 }
 
 export interface CalendarInput {
@@ -69,6 +72,7 @@ export interface JournalEntry {
   entryDate: string;
   text: string;
   createdAt: number;
+  copiedFrom: string;
 }
 
 export interface Workspace {
@@ -215,11 +219,17 @@ export interface WorkList {
   items: WorkListItem[];
 }
 
+export type WorkspaceExtra = 'todos' | 'reminders' | 'events' | 'journal';
+
 export interface WorkspaceCopy {
   to: string;
   projects: number;
   lists: number;
   pins: number;
+  todos: number;
+  reminders: number;
+  events: number;
+  journal: number;
 }
 
 export interface ProjectSummary {

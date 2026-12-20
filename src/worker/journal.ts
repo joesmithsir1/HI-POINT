@@ -3,7 +3,7 @@ import { isIsoDate } from '../shared/dates';
 import { json } from './http';
 import { badRequest, countRows, limitReached, notFound, text } from './input';
 
-export const JOURNAL_COLUMNS = 'id, entry_date AS entryDate, text, created_at AS createdAt';
+export const JOURNAL_COLUMNS = 'id, entry_date AS entryDate, text, created_at AS createdAt, copied_from AS copiedFrom';
 
 export async function addJournalEntry(db: D1Database, accountId: number, body: Record<string, unknown>, now: number): Promise<Response> {
   const entryText = text(body.text, LIMITS.journalText);

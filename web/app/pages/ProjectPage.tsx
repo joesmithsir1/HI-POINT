@@ -657,6 +657,7 @@ function ProjectHead({ project, onEdit }: { project: ProjectSummary; onEdit?: ()
       <Link class="button button-small project-back" href={project.archived ? '/workspace/library' : '/workspace'}>
         {project.archived ? 'Back to the library' : 'Back to the workspace'}
       </Link>
+      <span class="arrows-mark" aria-hidden="true" />
       <p class="project-kind">
         {KIND_LABEL[project.kind]}
         {project.eventDate !== '' && `, ${longDate(project.eventDate)}`}
@@ -756,6 +757,9 @@ export function ProjectPage({ id }: { id: number }) {
         {shown === 'people' && <People project={project} change={change} />}
         {shown === 'preview' && <Downloads project={project} />}
         {shown === 'preview' && <Preview project={project} />}
+        <div class="tailpiece workspace-tailpiece" aria-hidden="true">
+          <span class="tailpiece-arrows" />
+        </div>
       </main>
     </div>
   );

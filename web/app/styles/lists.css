@@ -160,6 +160,45 @@
   font-weight: 500;
 }
 
+.copy-mark-row {
+  margin: 8px 0 4px;
+  font-size: var(--size-1);
+}
+
+.send-extras {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  margin: 14px 0 0;
+  padding: 12px 14px;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  background: var(--surface-low);
+  max-width: 560px;
+}
+
+.send-extras legend {
+  padding: 0 6px;
+  color: var(--text-secondary);
+  font-size: var(--size-2);
+  font-weight: 500;
+}
+
+.send-extra {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  cursor: pointer;
+}
+
+.send-extra input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--solid);
+}
+
 .project-head .copy-mark {
   margin-top: 12px;
 }
