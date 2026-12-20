@@ -1,22 +1,29 @@
-import { useState } from 'preact/hooks';
-import { LIMITS, type RegulationArea, type RegulationRow, type Regulations, type RegulationTopic } from '../../../src/shared/api';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { LIMITS, type RegulationArea, type RegulationRow, type Regulations, type RegulationTopic, type Rule, type RuleBlock, type RuleSummary, type RuleText } from '../../../src/shared/api';
 import { centralDate } from '../../shared/central-time';
 import { progress } from '../cycle';
 import { longDate } from '../dates';
 import { Exportable } from '../parts/Exportable';
 import { PinButton } from '../parts/PinButton';
-import { markRegulationDone, useRegulations } from '../regulations-store';
+import { focusRuleBlock, markRegulationDone, takeRuleBlockFocus, useRegulations, useRuleText } from '../regulations-store';
 import {
   areaCountText,
   areaPath,
+  citedRules,
   doneCount,
   entriesText,
   entryCount,
+  foundBlockCount,
   foundCount,
   located,
+  neighbors,
+  paragraphsText,
   pieces,
   pinDetail,
+  ruleName,
+  rulePath,
   searchRegulations,
+  searchRuleText,
   topicPath,
   topicTitle,
   wordsOf,
@@ -25,12 +32,24 @@ import { Link } from '../router';
 import { REGULATIONS_PATH } from '../sections';
 
 const SOURCE_COLUMNS = ['Source', 'How it is cited here'];
+const BLOCKS_SHOWN = 6;
+
+function Marked({ text, words }: { text: string; words: string[] }) {
+  return <>{pieces(text, words).map((piece, at) => (piece.hit ? <mark key={at}>{piece.text}</mark> : piece.text))}</>;
+}
+
+function sourceLine(regulations: Regulations): string {
+  const source = regulations.ruleSource;
+  return source === null ? '' : `${source.name}, published ${longDate(source.publishedOn)}, in effect ${longDate(source.effectiveOn)}.`;
+}
 
 function Cell({ text, words }: { text: string; words: string[] }) {
   return (
     <>
       {text.split('\n').map((paragraph, index) => (
-        <p key={index}>{pieces(paragraph, words).map((piece, at) => (piece.hit ? <mark key={at}>{piece.text}</mark> : piece.text))}</p>
+        <p key={index}>
+          <Marked text={paragraph} words={words} />
+        </p>
       ))}
     </>
   );
@@ -117,10 +136,54 @@ function RuleTable({ area, topic, rows, words }: RuleTableProps) {
   );
 }
 
-function Results({ regulations, typed, onOpen }: { regulations: Regulations; typed: string; onOpen: () => void }) {
+function FoundRuleGroup({ rule, whole, blocks, words, onOpen }: { rule: Rule; whole: boolean; blocks: RuleBlock[]; words: string[]; onOpen: () => void }) {
+  const [all, setAll] = useState(false);
+  const shown = all ? blocks : blocks.slice(0, BLOCKS_SHOWN);
+  return (
+    <section class="plate rule-found">
+      <header class="section-plate-head">
+        <h3>
+          <Link href={rulePath(rule.number)} onNavigate={onOpen}>
+            {ruleName(rule.number)} {rule.title}
+          </Link>
+        </h3>
+        <span class="chapter-count">{whole && blocks.length === 0 ? 'The whole rule' : paragraphsText(blocks.length)}</span>
+      </header>
+      {shown.length > 0 && (
+        <ul class="rule-hits">
+          {shown.map((block) => (
+            <li key={block.id}>
+              <Link
+                class="rule-hit"
+                href={rulePath(rule.number)}
+                onNavigate={() => {
+                  focusRuleBlock(block.id);
+                  onOpen();
+                }}
+              >
+                {block.cite !== '' && <span class="rule-hit-cite">{block.cite}</span>}
+                <span class="rule-hit-text">
+                  <Marked text={block.text} words={words} />
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      {blocks.length > BLOCKS_SHOWN && !all && (
+        <button class="button button-small" type="button" onClick={() => setAll(true)}>
+          Show all {blocks.length}
+        </button>
+      )}
+    </section>
+  );
+}
+
+function Results({ regulations, ruleText, typed, onOpen }: { regulations: Regulations; ruleText: RuleText | null; typed: string; onOpen: () => void }) {
   const found = searchRegulations(regulations, typed);
   const words = wordsOf(typed);
   const total = foundCount(found);
+  const inRules = ruleText === null ? null : searchRuleText(ruleText.rules, typed);
   return (
     <section class="rule-results" aria-labelledby="rule-results-title">
       <h2 id="rule-results-title">
@@ -129,7 +192,7 @@ function Results({ regulations, typed, onOpen }: { regulations: Regulations; typ
       <p class="visually-hidden" role="status">
         {entriesText(total)} found
       </p>
-      {found.length === 0 && <p class="empty">Nothing in the regulations matches. Try a different word.</p>}
+      {found.length === 0 && inRules?.length === 0 && <p class="empty">Nothing in the regulations matches. Try a different word.</p>}
       {found.map(({ area, topic, rows }) => (
         <section class="plate rule-found" key={`${area.slug}/${topic.slug}`}>
           <header class="section-plate-head">
@@ -145,7 +208,32 @@ function Results({ regulations, typed, onOpen }: { regulations: Regulations; typ
           <RuleTable area={area} topic={topic} rows={rows} words={words} />
         </section>
       ))}
+      {regulations.rules.length > 0 && (
+        <>
+          <h2 id="rule-text-results-title">
+            {inRules === null ? 'Searching the rule text' : `${paragraphsText(foundBlockCount(inRules))} of the rule text ${foundBlockCount(inRules) === 1 ? 'matches' : 'match'}`}
+          </h2>
+          {inRules?.map((group) => (
+            <FoundRuleGroup key={group.rule.number} rule={group.rule} whole={group.whole} blocks={group.blocks} words={words} onOpen={onOpen} />
+          ))}
+        </>
+      )}
     </section>
+  );
+}
+
+function RuleLinks({ rules }: { rules: RuleSummary[] }) {
+  return (
+    <ul class="rule-list">
+      {rules.map((rule) => (
+        <li key={rule.number}>
+          <Link class="rule-list-link" href={rulePath(rule.number)}>
+            <span class="rule-list-number">{ruleName(rule.number)}</span>
+            <span class="rule-list-title">{rule.title}</span>
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -176,6 +264,15 @@ function Landing({ regulations }: { regulations: Regulations }) {
           ))}
         </ul>
       </section>
+      {regulations.rules.length > 0 && (
+        <section class="plate rule-texts" aria-labelledby="rule-texts-title">
+          <h2 id="rule-texts-title">The rule text</h2>
+          <p class="basis">
+            All {regulations.rules.length} rules of 19 CSR 100-1, to read in full. {sourceLine(regulations)}
+          </p>
+          <RuleLinks rules={regulations.rules} />
+        </section>
+      )}
       <section class="plate rule-terms" aria-labelledby="rule-terms-title">
         <h2 id="rule-terms-title">How rules are cited</h2>
         <p class="basis">{regulations.citing}</p>
@@ -240,9 +337,81 @@ function TopicBody({ regulations, area, topic }: { regulations: Regulations; are
   );
 }
 
+function RulePanel({ regulations, summary, ruleText }: { regulations: Regulations; summary: RuleSummary; ruleText: RuleText | null }) {
+  const body = useRef<HTMLDivElement>(null);
+  const rule = ruleText?.rules.find((candidate) => candidate.number === summary.number);
+  const { previous, next } = neighbors(regulations.rules, summary.number);
+  const url = regulations.ruleSource?.url ?? '';
+
+  useEffect(() => {
+    if (rule === undefined) return;
+    const id = takeRuleBlockFocus();
+    const block = id === null ? null : (body.current?.querySelector(`[data-block="${id}"]`) ?? null);
+    if (block === null) return;
+    block.classList.add('is-found');
+    block.scrollIntoView({ block: 'center' });
+  }, [rule?.number]);
+
+  return (
+    <section class="plate chapter-panel rule-panel" aria-labelledby="rule-area-title">
+      <nav class="chapter-trail" aria-label="Regulation levels">
+        <Link class="button button-small" href={REGULATIONS_PATH}>
+          Back to all areas
+        </Link>
+        <div class="rule-turn">
+          {previous !== null && (
+            <Link class="button button-small" href={rulePath(previous.number)} label={`${ruleName(previous.number)} ${previous.title}`}>
+              Previous rule
+            </Link>
+          )}
+          {next !== null && (
+            <Link class="button button-small" href={rulePath(next.number)} label={`${ruleName(next.number)} ${next.title}`}>
+              Next rule
+            </Link>
+          )}
+        </div>
+      </nav>
+      <header class="chapter-head rule-head">
+        <div>
+          <p class="chapter-count">{ruleName(summary.number)}</p>
+          <h2 id="rule-area-title">{summary.title}</h2>
+          {rule !== undefined && <p class="company-statement">{rule.purpose}</p>}
+          <p class="basis">{sourceLine(regulations)} Tables in the rule are not reproduced here; each is marked with its page.</p>
+        </div>
+        <PinButton
+          item={{ itemKey: `rule-text:${summary.number}`, title: `${ruleName(summary.number)} ${summary.title}`.slice(0, LIMITS.title), detail: (rule?.purpose ?? '').slice(0, LIMITS.detail), path: rulePath(summary.number) }}
+        />
+      </header>
+      {rule === undefined ? (
+        <p class="empty">Loading the rule text.</p>
+      ) : (
+        <div class="rule-text" ref={body}>
+          {rule.blocks.map((block) =>
+            block.kind === 'table' ? (
+              <p key={block.id} class="rule-block rule-block-table" data-block={block.id}>
+                A table appears here in the official rule, on page {block.page}.{' '}
+                <a href={url} target="_blank" rel="noopener noreferrer">
+                  Open the official rule
+                  <span class="visually-hidden"> (opens in a new tab)</span>
+                </a>
+              </p>
+            ) : (
+              <p key={block.id} class={`rule-block rule-level-${block.level}${block.kind === 'note' ? ' rule-block-note' : ''}`} data-block={block.id}>
+                {block.text}
+              </p>
+            ),
+          )}
+          <p class="rule-authority">Authority: {rule.authority}</p>
+        </div>
+      )}
+    </section>
+  );
+}
+
 function AreaPanel({ regulations, area, topic }: { regulations: Regulations; area: RegulationArea; topic: RegulationTopic | null }) {
   const several = area.topics.length > 1;
   const inTopic = several && topic !== null;
+  const cited = citedRules(area, regulations.rules);
   return (
     <section class="plate chapter-panel rule-panel" aria-labelledby="rule-area-title">
       <nav class="chapter-trail" aria-label="Regulation levels">
@@ -286,6 +455,12 @@ function AreaPanel({ regulations, area, topic }: { regulations: Regulations; are
         </nav>
       )}
       {topic !== null && <TopicBody regulations={regulations} area={area} topic={topic} />}
+      {cited.length > 0 && (
+        <section class="rule-cited" aria-labelledby="rule-cited-title">
+          <h3 id="rule-cited-title">Rule text cited in this area</h3>
+          <RuleLinks rules={cited} />
+        </section>
+      )}
     </section>
   );
 }
@@ -297,21 +472,26 @@ export function RegulationsPage({ trail }: { trail: string[] }) {
   if (regulations === null) return <p class="empty">Loading the regulations.</p>;
   if (regulations.areas.length === 0) return <p class="empty">No regulations have been loaded yet.</p>;
 
+  return <Regulated regulations={regulations} trail={trail} typed={typed} setTyped={setTyped} />;
+}
+
+function Regulated({ regulations, trail, typed, setTyped }: { regulations: Regulations; trail: string[]; typed: string; setTyped: (value: string) => void }) {
   const place = located(regulations, trail);
   const searching = wordsOf(typed).length > 0;
+  const ruleText = useRuleText(searching || place.rule !== null);
   const total = regulations.areas.reduce((sum, area) => sum + entryCount(area), 0);
 
   return (
     <div class="regulations">
       <form class="search-row rule-search" role="search" onSubmit={(event) => event.preventDefault()}>
         <label class="visually-hidden" for="rule-search">
-          Search all {total} entries by keyword or topic
+          Search all {total} entries and the rule text by keyword, topic or citation
         </label>
         <input
           id="rule-search"
           type="search"
           maxLength={LIMITS.searchText}
-          placeholder={`Search all ${total} entries by keyword or topic`}
+          placeholder="Keyword, topic or citation"
           value={typed}
           onInput={(event) => setTyped(event.currentTarget.value)}
         />
@@ -322,11 +502,13 @@ export function RegulationsPage({ trail }: { trail: string[] }) {
         )}
       </form>
       {searching ? (
-        <Results regulations={regulations} typed={typed} onOpen={() => setTyped('')} />
+        <Results regulations={regulations} ruleText={ruleText} typed={typed} onOpen={() => setTyped('')} />
       ) : place.missing ? (
         <p class="empty">
           This address is not part of the regulations. <Link href={REGULATIONS_PATH}>See all areas</Link>
         </p>
+      ) : place.rule !== null ? (
+        <RulePanel key={place.rule.number} regulations={regulations} summary={place.rule} ruleText={ruleText} />
       ) : place.area === null ? (
         <Landing regulations={regulations} />
       ) : (

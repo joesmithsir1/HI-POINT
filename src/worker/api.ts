@@ -11,7 +11,7 @@ import { badRequest, notFound, removeRow, type AccountTable } from './input';
 import { addJournalEntry, updateJournalEntry } from './journal';
 import { readMarket } from './market';
 import { readNews, refreshNextSource } from './news';
-import { markRegulationRow, readRegulations } from './regulations';
+import { markRegulationRow, readRegulations, readRuleText } from './regulations';
 import { changePassword } from './password-change';
 import { markWelcomePlayed, type Session } from './sessions';
 import { listAccountNames, projectsRoute } from './projects';
@@ -42,6 +42,7 @@ export async function apiRoute(request: Request, env: Env, session: Session, now
     if (path === '/api/demographics') return readDemographics(db);
     if (path === '/api/market') return readMarket(db);
     if (path === '/api/regulations') return readRegulations(db);
+    if (path === '/api/regulations/rules') return readRuleText(db);
     if (path === '/api/cultivation-strains') return readCultivationStrains(db);
     if (path === '/api/accounts') return listAccountNames(db);
     if (path === '/api/idea-cards') return ideaCardsRoute(request, db, session, now, path);

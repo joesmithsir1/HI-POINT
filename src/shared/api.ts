@@ -446,12 +446,46 @@ export interface RegulationTerm {
   citedAs: string;
 }
 
+export interface RuleSummary {
+  number: string;
+  title: string;
+}
+
+export interface RuleSource {
+  name: string;
+  publishedOn: string;
+  effectiveOn: string;
+  url: string;
+}
+
 export interface Regulations {
   asOf: string;
   overview: string;
   citing: string;
   areas: RegulationArea[];
   terms: RegulationTerm[];
+  rules: RuleSummary[];
+  ruleSource: RuleSource | null;
+}
+
+export interface RuleBlock {
+  id: number;
+  level: number;
+  cite: string;
+  kind: 'text' | 'note' | 'table';
+  text: string;
+  page: number;
+}
+
+export interface Rule extends RuleSummary {
+  purpose: string;
+  authority: string;
+  page: number;
+  blocks: RuleBlock[];
+}
+
+export interface RuleText {
+  rules: Rule[];
 }
 
 export interface PinInput {

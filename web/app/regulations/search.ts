@@ -1,4 +1,4 @@
-import { LIMITS, type RegulationArea, type RegulationRow, type Regulations, type RegulationTopic } from '../../../src/shared/api';
+import { LIMITS, type RegulationArea, type RegulationRow, type Regulations, type RegulationTopic, type Rule, type RuleBlock, type RuleSummary } from '../../../src/shared/api';
 import { REGULATIONS_PATH } from '../sections';
 
 export interface Found {
@@ -15,7 +15,24 @@ export interface Piece {
 export interface Located {
   area: RegulationArea | null;
   topic: RegulationTopic | null;
+  rule: RuleSummary | null;
   missing: boolean;
+}
+
+export interface FoundRule {
+  rule: Rule;
+  whole: boolean;
+  blocks: RuleBlock[];
+}
+
+export const RULE_TEXT = 'rule-text';
+
+export function ruleName(number: string): string {
+  return `19 CSR 100-${number}`;
+}
+
+export function rulePath(number: string): string {
+  return `${REGULATIONS_PATH}/${RULE_TEXT}/${number.replace('.', '-')}`;
 }
 
 export function areaPath(area: RegulationArea): string {
@@ -44,13 +61,52 @@ export function topicTitle(area: RegulationArea, topic: RegulationTopic): string
 }
 
 export function located(regulations: Regulations, trail: string[]): Located {
-  if (trail.length === 0) return { area: null, topic: null, missing: false };
+  if (trail.length === 0) return { area: null, topic: null, rule: null, missing: false };
+  if (trail[0] === RULE_TEXT) {
+    const rule = regulations.rules.find((candidate) => rulePath(candidate.number).endsWith(`/${trail[1]}`)) ?? null;
+    return { area: null, topic: null, rule, missing: trail.length > 1 && rule === null };
+  }
   const area = regulations.areas.find((candidate) => candidate.slug === trail[0]) ?? null;
-  if (area === null) return { area: null, topic: null, missing: true };
-  if (area.topics.length === 1) return { area, topic: area.topics[0]!, missing: trail.length > 1 };
-  if (trail.length === 1) return { area, topic: null, missing: false };
+  if (area === null) return { area: null, topic: null, rule: null, missing: true };
+  if (area.topics.length === 1) return { area, topic: area.topics[0]!, rule: null, missing: trail.length > 1 };
+  if (trail.length === 1) return { area, topic: null, rule: null, missing: false };
   const topic = area.topics.find((candidate) => candidate.slug === trail[1]) ?? null;
-  return { area, topic, missing: topic === null };
+  return { area, topic, rule: null, missing: topic === null };
+}
+
+export function citedRules(area: RegulationArea, rules: RuleSummary[]): RuleSummary[] {
+  const text = [area.basis, ...area.topics.flatMap((topic) => [topic.basis, ...topic.rows.flatMap((row) => row.cells)])].join('\n');
+  const cited = new Set(text.match(/(?<![\d.$])1\.\d{3}(?!\d)/g) ?? []);
+  return rules.filter((rule) => cited.has(rule.number));
+}
+
+export function searchRuleText(rules: Rule[], query: string): FoundRule[] {
+  const words = wordsOf(query);
+  if (words.length === 0) return [];
+  const found: FoundRule[] = [];
+  for (const rule of rules) {
+    const name = `${ruleName(rule.number)} ${rule.title}`.toLowerCase();
+    const whole = words.every((word) => name.includes(word));
+    const blocks = rule.blocks.filter((block) => {
+      const text = `${block.cite}\n${block.text}`.toLowerCase();
+      return block.kind !== 'table' && words.every((word) => text.includes(word));
+    });
+    if (whole || blocks.length > 0) found.push({ rule, whole, blocks });
+  }
+  return found;
+}
+
+export function foundBlockCount(found: FoundRule[]): number {
+  return found.reduce((total, group) => total + group.blocks.length, 0);
+}
+
+export function paragraphsText(count: number): string {
+  return `${count} ${count === 1 ? 'paragraph' : 'paragraphs'}`;
+}
+
+export function neighbors(rules: RuleSummary[], number: string): { previous: RuleSummary | null; next: RuleSummary | null } {
+  const index = rules.findIndex((rule) => rule.number === number);
+  return { previous: rules[index - 1] ?? null, next: index === -1 ? null : (rules[index + 1] ?? null) };
 }
 
 export function wordsOf(query: string): string[] {

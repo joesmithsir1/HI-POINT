@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import type { Regulations } from '../../src/shared/api';
+import type { Regulations, RuleText } from '../../src/shared/api';
 import { api } from './api';
 
 let regulations: Regulations | null = null;
@@ -33,4 +33,42 @@ export async function markRegulationDone(id: number, done: boolean): Promise<boo
   if (!result.ok || result.data === null) return false;
   keep(result.data);
   return true;
+}
+
+let ruleText: RuleText | null = null;
+let ruleTextPending: Promise<void> | null = null;
+const ruleTextListeners = new Set<() => void>();
+let focus: number | null = null;
+
+export function useRuleText(wanted: boolean): RuleText | null {
+  const [value, setValue] = useState(ruleText);
+  useEffect(() => {
+    if (!wanted) return;
+    const update = (): void => setValue(ruleText);
+    ruleTextListeners.add(update);
+    if (ruleText === null) {
+      ruleTextPending ??= api<RuleText>('GET', '/api/regulations/rules').then((result) => {
+        ruleTextPending = null;
+        if (!result.ok || result.data === null) return;
+        ruleText = result.data;
+        for (const listener of ruleTextListeners) listener();
+      });
+    } else {
+      update();
+    }
+    return () => {
+      ruleTextListeners.delete(update);
+    };
+  }, [wanted]);
+  return value;
+}
+
+export function focusRuleBlock(id: number | null): void {
+  focus = id;
+}
+
+export function takeRuleBlockFocus(): number | null {
+  const id = focus;
+  focus = null;
+  return id;
 }

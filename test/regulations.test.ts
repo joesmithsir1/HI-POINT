@@ -1,16 +1,23 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { Regulations } from '../src/shared/api';
+import type { Regulations, RuleText } from '../src/shared/api';
 import {
   areaCountText,
   areaPath,
+  citedRules,
   doneCount,
   entriesText,
   entryCount,
+  foundBlockCount,
   foundCount,
   located,
+  neighbors,
+  paragraphsText,
   pieces,
   pinDetail,
+  ruleName,
+  rulePath,
   searchRegulations,
+  searchRuleText,
   topicPath,
   topicTitle,
   wordsOf,
@@ -24,6 +31,7 @@ let database: LocalDatabase;
 let site: TestSite;
 let gm: string;
 let regulations: Regulations;
+let ruleText: RuleText;
 
 async function read(): Promise<Regulations> {
   const response = await site.signedIn(gm, '/api/regulations');
@@ -43,6 +51,9 @@ beforeAll(async () => {
   await addAccount(database.db, 'gm', PASSWORD);
   gm = sessionToken(await site.signIn('gm', PASSWORD));
   regulations = await read();
+  const rules = await site.signedIn(gm, '/api/regulations/rules');
+  expect(rules.status).toBe(200);
+  ruleText = await rules.json();
 });
 
 afterAll(async () => {
@@ -69,16 +80,15 @@ describe('the regulations', () => {
       'Notification and response deadlines',
       'Changes in 2026 and pending rules',
       'Questions the rules do not answer',
-      'Differences from Illinois',
     ]);
     expect(regulations.asOf).toBe('2026-12-18');
     expect(regulations.overview.startsWith('Missouri regulates cannabis through its state constitution (Article XIV)')).toBe(true);
   });
 
   it('carry every subcategory and every entry of each area', () => {
-    expect(regulations.areas.map((entry) => entry.topics.length)).toEqual([2, 1, 1, 1, 6, 4, 2, 2, 3, 1, 2, 2, 1, 1]);
-    expect(regulations.areas.map(entryCount)).toEqual([19, 9, 7, 9, 26, 33, 14, 11, 31, 8, 33, 10, 9, 6]);
-    expect(regulations.areas.reduce((total, entry) => total + entryCount(entry), 0)).toBe(225);
+    expect(regulations.areas.map((entry) => entry.topics.length)).toEqual([2, 1, 1, 1, 6, 4, 2, 2, 3, 1, 2, 2, 1]);
+    expect(regulations.areas.map(entryCount)).toEqual([19, 9, 7, 9, 26, 34, 14, 11, 31, 8, 33, 10, 11]);
+    expect(regulations.areas.reduce((total, entry) => total + entryCount(entry), 0)).toBe(222);
     expect(area('advertising-and-marketing').topics.map((entry) => entry.title)).toEqual([
       'What counts as advertising',
       'Prohibited content — 19 CSR 100-1.100(5)(B)',
@@ -109,7 +119,7 @@ describe('the regulations', () => {
         }
       }
     }
-    expect(ids.size).toBe(225);
+    expect(ids.size).toBe(222);
   });
 
   it('carry a rule as written, with its source', () => {
@@ -135,25 +145,198 @@ describe('the regulations', () => {
   });
 
   it('define the terms used in citations', () => {
-    expect(regulations.terms).toHaveLength(14);
+    expect(regulations.terms).toHaveLength(13);
     expect(regulations.terms[0]).toEqual({
       term: 'Article XIV',
       meaning: 'Missouri Constitution, Article XIV. Section 1 covers medical use (adopted 2018). Section 2 covers adult use and took effect December 8, 2022.',
       citedAs: 'Art. XIV §2.4(1)(n) = Section 2, subsection 4, subdivision (1), paragraph (n)',
     });
-    expect(regulations.citing.startsWith('Every provision here is cited to the constitution, statute, rule or written state guidance')).toBe(true);
+    expect(regulations.terms.find((entry) => entry.term === 'Agent ID')).toEqual({
+      term: 'Agent ID',
+      meaning: 'The DCR identification card every employee, contractor and volunteer must hold before working at a facility. Holders must be 21 or older, except individuals who held an agent ID before July 30, 2023.',
+      citedAs: '1.070(2)(A)–(B)',
+    });
+    expect(regulations.citing).toBe(
+      'Every provision here is cited to the constitution, statute, rule or written state guidance it comes from. Guidance documents explain how the Division of Cannabis Regulation applies its rules; they are not rules themselves.',
+    );
   });
 
   it('read as a page of the site, not as a document, and name no data supplier', () => {
     const text = everyText();
-    for (const phrase of ['this document', 'see those sections', 'target markets', 'Appendix', '☐', 'MenuIQ', 'Jushi', 'department named']) {
+    for (const phrase of ['this document', 'see those sections', 'target markets', 'Appendix', '☐', 'MenuIQ', 'Jushi', 'department named', 'Illinois', 'CRTA', 'Kansas City']) {
       expect(text).not.toContain(phrase);
     }
     const questions = area('questions-the-rules-do-not-answer');
-    expect(questions.point).toBe('Nine questions are not answered by the constitution, rules or DCR guidance.');
+    expect(questions.point).toBe('Eleven questions are not answered by the constitution, rules or DCR guidance.');
     expect(questions.topics[0]!.columns).toEqual(['Question', 'Why it is open']);
-    expect(questions.topics[0]!.rows).toHaveLength(9);
+    expect(questions.topics[0]!.rows).toHaveLength(11);
+    expect(regulations.overview).toContain('The result is a market that keeps tight control over where product changes hands');
     expect(area('notification-and-response-deadlines').point).toContain('Fixed calendar dates are in Changes in 2026 and pending rules.');
+  });
+});
+
+describe('the corrections of December 20, 2026', () => {
+  const cells = (areaSlug: string, topicSlug: string, subject: string) => topic(areaSlug, topicSlug).rows.find((row) => row.cells[0] === subject)!.cells;
+
+  it('state the medical tax, the one local tax and the hemp tax', () => {
+    const taxes = 'local-government-authority-and-taxes';
+    expect(cells(taxes, taxes, 'State marijuana tax')).toEqual([
+      'State marijuana tax',
+      '6% of the retail price on adult-use sales; 4% on medical sales. Since November 12, 2026, also charged on intoxicating hemp-derived products (RSMo 195.900).',
+      'Art. XIV §1; Art. XIV §2.6(1); Missouri Department of Revenue',
+    ]);
+    expect(cells(taxes, taxes, 'Local marijuana tax')[1]).toContain('the City of St. Louis is in no county, so only a city tax can apply there.');
+    expect(cells('dispensary-operations', 'limits-and-requirements', 'Purchase limit (medical)')[1]).toContain('Medical sales carry a 4% state marijuana tax rather than the 6% adult-use tax (Art. XIV §1).');
+    expect(everyText()).not.toContain('exempt from the 6%');
+  });
+
+  it('give the published ownership caps, the current cultivation fee and the St. Louis hours ordinance', () => {
+    expect(cells('partnerships-between-companies', 'ownership-limits', 'Cap per facility type')[1]).toContain('224 comprehensive and medical dispensary licenses, cap 22; 68 cultivation, cap 6; 91 manufacturing, cap 9');
+    expect(cells('cultivation', 'cultivation', 'Annual license fee')[1]).toContain('$28,920.33 per comprehensive cultivation license and $32,099.67 per medical cultivation license');
+    expect(cells('dispensary-operations', 'sales-channels-and-formats', 'Hours')).toEqual([
+      'Hours',
+      'Not set by state rule. The City of St. Louis sets dispensary hours in City Code 26.70.040(B), last amended by Ordinance 71897 (effective October 11, 2024).',
+      '19 CSR 100-1.180; St. Louis Ord. 71897',
+    ]);
+  });
+
+  it('say an agent must be 21 except one who held a card before the rule took effect', () => {
+    expect(cells('dispensary-operations', 'limits-and-requirements', 'Staff')[1]).toBe(
+      'Agent ID required before work; all agents 21 or older, except individuals who held an agent ID before July 30, 2023; training within one week of hire, including strain effects, methods of use and onset times, and age and limit verification.',
+    );
+  });
+
+  it('add the consent question in its place and keep every other entry its own number', () => {
+    const data = topic('promotions-discounts-and-free-product', 'customer-data');
+    expect(data.point).toContain('consent counts only if the dispensary does not refuse service to customers who decline');
+    expect(data.rows).toHaveLength(11);
+    expect(data.rows[2]!.cells[0]).toBe('Can a dispensary require consent before a sale, an online order or a delivery?');
+    expect(data.rows.map((row) => row.id)).toEqual([94, 95, 226, 96, 97, 98, 99, 100, 101, 102, 103]);
+  });
+
+  it('carry eleven open questions, the two new ones last', () => {
+    const rows = area('questions-the-rules-do-not-answer').topics[0]!.rows;
+    expect(rows.map((row) => row.id)).toEqual([211, 212, 213, 214, 215, 216, 217, 218, 219, 227, 228]);
+    expect(rows[2]!.cells[0]).toBe('Do the City of St. Louis or St. Louis County license public consumption areas or same-day restaurant service, permit consumption lounges, or restrict marijuana on liquor-licensed premises?');
+    expect(rows[9]!.cells[0]).toBe('How does a dispensary take and deliver an order for a customer who declines written consent?');
+    expect(rows[10]!.cells[0]).toContain('Does any Missouri law limit what a cultivator or manufacturer may pay for or provide to a dispensary');
+  });
+});
+
+describe('the rule text', () => {
+  const rule = (number: string) => ruleText.rules.find((candidate) => candidate.number === number)!;
+  const cited = (cite: string) => ruleText.rules.flatMap((candidate) => candidate.blocks).filter((block) => block.cite === cite);
+
+  it('is not served without signing in', async () => {
+    expect((await site.request('/api/regulations/rules')).status).toBe(401);
+  });
+
+  it('holds all twenty rules of 19 CSR 100-1 in order, each with its purpose and authority', () => {
+    expect(ruleText.rules.map((entry) => entry.number)).toEqual(Array.from({ length: 20 }, (_, index) => `1.${String((index + 1) * 10).padStart(3, '0')}`));
+    expect(regulations.rules).toEqual(ruleText.rules.map(({ number, title }) => ({ number, title })));
+    expect(rule('1.030').title).toBe('Complaints, Inspections, and Investigations');
+    expect(rule('1.130').title).toBe('Inventory Control and Seed-to-Sale Tracking');
+    expect(rule('1.180')).toMatchObject({
+      title: 'Dispensary Facilities',
+      page: 40,
+      purpose:
+        'Under Article XIV, Sections 1 and 2 of the Missouri Constitution, the Department of Health and Senior Services has the authority to regulate and control medical and marijuana facilities and licensees. This rule explains what regulations apply to dispensary facilities and licensees.',
+    });
+    for (const entry of ruleText.rules) {
+      expect(entry.purpose).not.toBe('');
+      expect(entry.authority).toContain('Article XIV');
+    }
+    expect(regulations.ruleSource).toEqual({
+      name: 'Code of State Regulations, 19 CSR 100-1, Missouri Secretary of State',
+      publishedOn: '2026-10-31',
+      effectiveOn: '2026-11-30',
+      url: 'https://www.sos.mo.gov/CMSImages/AdRules/csr/current/19csr/19c100-1.pdf',
+    });
+  });
+
+  it('carries every paragraph, numbered as the rule numbers it', () => {
+    expect(ruleText.rules.map((entry) => entry.blocks.length)).toEqual([126, 51, 59, 174, 46, 153, 38, 15, 67, 120, 186, 49, 74, 70, 15, 24, 21, 80, 43, 212]);
+    expect(rule('1.010').blocks.filter((block) => block.level === 0)).toHaveLength(99);
+    const ids = ruleText.rules.flatMap((entry) => entry.blocks.map((block) => block.id));
+    expect(new Set(ids).size).toBe(1623);
+    for (const entry of ruleText.rules) {
+      const sections = entry.blocks.filter((block) => block.level === 0 && block.cite !== '').map((block) => block.cite);
+      expect(sections).toEqual(sections.map((_, index) => `${ruleName(entry.number)}(${index + 1})`));
+    }
+  });
+
+  it('gives the words of a provision exactly, found by its citation', () => {
+    expect(cited('19 CSR 100-1.070(2)(B)').map((block) => block.text)).toEqual([
+      '(B) All facility agents must be twenty-one (21) years of age or older. Individuals under twenty-one (21) who possess a facility agent identification card prior to the effective date of this rule may remain facility agents.',
+    ]);
+    expect(cited('19 CSR 100-1.100(5)(B)4')[0]).toMatchObject({ level: 2, kind: 'text', text: '4. Any statement concerning a brand of marijuana that is inconsistent with any statement on the labeling;' });
+    expect(cited('19 CSR 100-1.010(26)')[0]!.text).toBe(
+      '(26) “Dried, unprocessed marijuana or its equivalent” means the marijuana flower after it has been cured and trimmed, or its equivalent amount of marijuana concentrate or tetrahydrocannabinol (THC) content. For purposes of purchase and possession limitations, one (1) ounce of dried, unprocessed marijuana is equivalent to eight (8) grams of marijuana concentrate or eight hundred (800) milligrams of THC in infused products.',
+    );
+    expect(cited('19 CSR 100-1.180(2)(D)2.E')).toHaveLength(1);
+    expect(cited('19 CSR 100-1.200(9)(L)1.C.(II)(i)I')).toHaveLength(1);
+    expect(cited('19 CSR 100-1.010(49)')[0]!.text).toContain('pursuant to Article XIV, Section 2 of the Missouri Constitution, but shall not include a medical facility or marijuana research facility.');
+  });
+
+  it('joins words broken across lines and keeps real hyphens', () => {
+    const text = ruleText.rules.flatMap((entry) => entry.blocks.map((block) => block.text)).join('\n');
+    for (const word of ['depart-ment', 'twen-ty', 'resi-dency', 'marijuanainfused', 'seedto', 'tosale', ' ,', '  ']) {
+      expect(text).not.toContain(word);
+    }
+    for (const word of ['marijuana-infused', 'seed-to-sale', 'state-wide', 'twenty-four', 'residency', 'CO2;']) {
+      expect(text).toContain(word);
+    }
+  });
+
+  it('marks each table of the rule with its page and leaves its figures out', () => {
+    const tables = ruleText.rules.flatMap((entry) => entry.blocks.filter((block) => block.kind === 'table').map((block) => [entry.number, block.page, block.text]));
+    expect(tables).toEqual([
+      ['1.060', 19, ''],
+      ['1.110', 29, ''],
+      ['1.110', 29, ''],
+      ['1.110', 31, ''],
+      ['1.110', 31, ''],
+      ['1.110', 32, ''],
+    ]);
+    const text = JSON.stringify(ruleText);
+    for (const figure of ['Abamectin', '71751-41-2', 'Process Lot Weight', '63188']) {
+      expect(text).not.toContain(figure);
+    }
+    expect(rule('1.200').blocks[0]).toMatchObject({ kind: 'note', cite: '' });
+  });
+
+  it('is found by keyword, by citation and by the name of a rule', () => {
+    const found = searchRuleText(ruleText.rules, 'pneumatic');
+    expect(found.map((group) => group.rule.number)).toEqual(['1.180']);
+    expect(found[0]!.blocks.map((block) => block.cite)).toEqual(['19 CSR 100-1.180(2)(A)4.A']);
+    expect(foundBlockCount(found)).toBe(1);
+    expect(searchRuleText(ruleText.rules, '1.070(2)(B)')[0]!.blocks.map((block) => block.cite)).toEqual(['19 CSR 100-1.070(2)(B)']);
+    const waste = searchRuleText(ruleText.rules, 'Marijuana Waste Disposal').find((group) => group.rule.number === '1.150')!;
+    expect(waste.whole).toBe(true);
+    const both = searchRuleText(ruleText.rules, 'agent twenty-one');
+    for (const group of both) {
+      for (const block of group.blocks) {
+        expect(block.text.toLowerCase().includes('agent') && block.text.toLowerCase().includes('twenty-one')).toBe(true);
+      }
+    }
+    expect(foundBlockCount(both)).toBeGreaterThan(0);
+    expect(searchRuleText(ruleText.rules, 'zeppelin')).toEqual([]);
+    expect(searchRuleText(ruleText.rules, ' ')).toEqual([]);
+    expect(paragraphsText(1)).toBe('1 paragraph');
+    expect(paragraphsText(3)).toBe('3 paragraphs');
+  });
+
+  it('has an address for each rule, and links an area to the rules it cites', () => {
+    expect(rulePath('1.180')).toBe('/missouri-regulations/rule-text/1-180');
+    expect(matchRoute(rulePath('1.180'))).toMatchObject({ kind: 'section', trail: ['rule-text', '1-180'] });
+    expect(located(regulations, ['rule-text', '1-180'])).toMatchObject({ area: null, rule: { number: '1.180', title: 'Dispensary Facilities' }, missing: false });
+    expect(located(regulations, ['rule-text'])).toEqual({ area: null, topic: null, rule: null, missing: false });
+    expect(located(regulations, ['rule-text', '1-999'])).toMatchObject({ rule: null, missing: true });
+    expect(citedRules(area('cultivation'), regulations.rules).map((entry) => entry.number)).toEqual(['1.090', '1.100', '1.130', '1.160']);
+    expect(citedRules(area('questions-the-rules-do-not-answer'), regulations.rules).map((entry) => entry.number)).toEqual(['1.050', '1.070', '1.100', '1.140', '1.180', '1.190']);
+    expect(neighbors(regulations.rules, '1.010')).toEqual({ previous: null, next: { number: '1.020', title: 'Generally Applicable Provisions' } });
+    expect(neighbors(regulations.rules, '1.200').next).toBeNull();
+    expect(neighbors(regulations.rules, '1.180').previous).toEqual({ number: '1.170', title: 'Manufacturing Facilities' });
   });
 });
 
@@ -173,7 +356,7 @@ describe('marking an open question done', () => {
     regulations = await done.json();
     expect(firstQuestion()).toMatchObject({ doneAt: site.now, doneBy: 'Name of gm' });
     expect(doneCount(area('questions-the-rules-do-not-answer').topics[0]!)).toBe(1);
-    expect((await read()).areas.at(-2)!.topics[0]!.rows[0]).toMatchObject({ doneAt: site.now, doneBy: 'Name of gm' });
+    expect((await read()).areas.at(-1)!.topics[0]!.rows[0]).toMatchObject({ doneAt: site.now, doneBy: 'Name of gm' });
 
     const undone = await mark(id, { done: false });
     expect(undone.status).toBe(200);
@@ -198,7 +381,7 @@ describe('marking an open question done', () => {
     expect((await site.request(`/api/regulations/rows/${id}`, write('PATCH', { done: true }))).status).toBe(401);
     const elsewhere = { method: 'PATCH', headers: { 'Content-Type': 'application/json', Origin: 'https://elsewhere.test' }, body: JSON.stringify({ done: true }) };
     expect((await site.signedIn(gm, `/api/regulations/rows/${id}`, elsewhere)).status).toBe(403);
-    expect((await read()).areas.at(-2)!.topics[0]!.rows[0]!.doneAt).toBeNull();
+    expect((await read()).areas.at(-1)!.topics[0]!.rows[0]!.doneAt).toBeNull();
   });
 });
 
@@ -272,12 +455,12 @@ describe('the address of an area and a subcategory', () => {
     expect(topicPath(promotions, promotions.topics[3]!)).toBe('/missouri-regulations/promotions-discounts-and-free-product/customer-data');
     expect(located(regulations, [promotions.slug, 'customer-data'])).toMatchObject({ topic: { title: 'Customer data' }, missing: false });
     expect(topicTitle(promotions, promotions.topics[3]!)).toBe('Promotions, discounts and free product: Customer data');
-    expect(areaCountText(promotions)).toBe('33 entries in 4 subcategories');
+    expect(areaCountText(promotions)).toBe('34 entries in 4 subcategories');
     expect(entriesText(1)).toBe('1 entry');
   });
 
   it('reports an address that is not in the regulations', () => {
-    expect(located(regulations, [])).toEqual({ area: null, topic: null, missing: false });
+    expect(located(regulations, [])).toEqual({ area: null, topic: null, rule: null, missing: false });
     expect(located(regulations, ['nowhere'])).toMatchObject({ area: null, missing: true });
     expect(located(regulations, ['promotions-discounts-and-free-product', 'nowhere'])).toMatchObject({ topic: null, missing: true });
     expect(located(regulations, ['cultivation', 'cultivation'])).toMatchObject({ missing: true });
