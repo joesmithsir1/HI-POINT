@@ -56,6 +56,23 @@ async function signIn(): Promise<void> {
   submit.textContent = 'Sign in';
 }
 
+const stage = document.querySelector<HTMLDivElement>('#entry-stage')!;
+const LOGO_MS = 2800;
+const LOGO_STILL_MS = 1600;
+const TURN_MS = 900;
+
+function openForm(): void {
+  if (stage.classList.contains('is-open')) return;
+  stage.classList.add('is-open');
+  removeEventListener('keydown', openForm);
+  setTimeout(() => username.focus(), TURN_MS);
+}
+
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+setTimeout(openForm, still ? LOGO_STILL_MS : LOGO_MS);
+stage.addEventListener('click', openForm);
+addEventListener('keydown', openForm);
+
 form.addEventListener('submit', (event) => {
   event.preventDefault();
   void signIn();

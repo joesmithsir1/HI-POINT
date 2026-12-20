@@ -165,7 +165,7 @@ export function CompanyProfile({ path }: { path: string }) {
         <>
           <section class="plate plate-marked company-lead">
             <span class="company-art" aria-hidden="true" />
-            <h2>Hi-Pointe Cannabis</h2>
+            <h2 class="visually-hidden">Hi-Pointe Cannabis</h2>
             <p class="company-statement">{chapters[0]!.point}</p>
             <dl class="fact-tiles company-headlines">
               {headlines.map((item) => (

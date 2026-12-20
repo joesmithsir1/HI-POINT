@@ -1,3 +1,4 @@
+import { HiPointeName } from '../parts/Wordmark';
 import { useState } from 'preact/hooks';
 import type { HeadToHead, PricePair, StoreSummary } from '../../../src/shared/api';
 import { chooseCompetitor, chosenCompetitorName, useHeadToHead } from '../competitors-store';
@@ -52,7 +53,9 @@ function Match({ home, store, match, path }: { home: StoreSummary; store: StoreS
       <section class="plate match-plate">
         <header class="section-plate-head">
           <div>
-            <h2>Hi-Pointe Cannabis and {store.name}</h2>
+            <h2>
+              <HiPointeName /> Cannabis and {store.name}
+            </h2>
             <p class="store-address">
               {store.milesFromHiPointe} miles apart, straight line. Menus as of {longDate(match.capturedOn)}.
             </p>

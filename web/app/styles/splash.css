@@ -15,7 +15,7 @@ html[data-splash='play'] .splash {
   background: #000000;
   transition: clip-path 620ms cubic-bezier(0.7, 0, 0.2, 1);
   clip-path: inset(0);
-  animation: splash-expire 1ms 9s forwards;
+  animation: splash-expire 1ms 12s forwards;
 }
 
 html[data-splash='play'] .splash.is-leaving {

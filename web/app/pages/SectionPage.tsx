@@ -1,15 +1,16 @@
 import { SectionPlate } from '../parts/SectionPlate';
+import { Wordmark } from '../parts/Wordmark';
 import { useStores } from '../stores-store';
 import { CompetitorsOverview } from './CompetitorsOverview';
 import { HeadToHeadPage } from './HeadToHeadPage';
 import { DemographicsPage } from './DemographicsPage';
+import { MarketPage } from './MarketPage';
 import { ReviewsPage } from './ReviewsPage';
 import { StorePage } from './StorePage';
 import { Link } from '../router';
 import { COMPETITOR_VIEWS, viewPath, type Section, type View } from '../sections';
 
 const PLATES: Record<string, string[]> = {
-  'missouri-market-data': ['State reports'],
   'missouri-regulations': ['Dispensary', 'Cultivation', 'Manufacturing', 'Marketing and advertising'],
   organizations: [
     'Nonprofits, charities and community organizations',
@@ -30,7 +31,13 @@ export function SectionPage({ section, view }: { section: Section; view: View | 
 
   return (
     <div class="page">
-      <h1>{section.label}</h1>
+      {section.id === 'hi-pointe' ? (
+        <h1 class="page-wordmark">
+          <Wordmark />
+        </h1>
+      ) : (
+        <h1>{section.label}</h1>
+      )}
       {view !== null && (
         <nav class="views" aria-label="Competitors">
           {COMPETITOR_VIEWS.map((candidate) => (
@@ -46,6 +53,7 @@ export function SectionPage({ section, view }: { section: Section; view: View | 
       {view?.id === 'head-to-head' && <HeadToHeadPage path={path} />}
       {view?.id === 'reviews' && <ReviewsPage path={path} />}
       {section.id === 'local-demographics' && <DemographicsPage path={path} />}
+      {section.id === 'missouri-market-data' && <MarketPage path={path} />}
       {plates.length > 0 && (
         <div class="plate-grid">
           {plates.map((title) => (

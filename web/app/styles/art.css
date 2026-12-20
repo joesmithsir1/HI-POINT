@@ -119,8 +119,11 @@
   mask: url('../../shared/art/hi-woodcut.webp') center / contain no-repeat;
 }
 
-.company-lead h2,
 .company-lead .company-statement {
+  display: flex;
+  align-items: center;
+  min-height: 190px;
+  margin-top: 0;
   margin-right: 190px;
 }
 
@@ -169,15 +172,34 @@
     height: 88px;
   }
 
-  .company-lead h2 {
-    margin-right: 78px;
-  }
-
   .company-lead .company-statement {
-    margin-right: 0;
+    min-height: 92px;
+    margin-right: 84px;
   }
 
   .pointer-art {
     width: 96px;
   }
+}
+
+.wordmark {
+  display: block;
+  width: min(330px, 78%);
+  aspect-ratio: 1780 / 776;
+  background: var(--text);
+  mask: url('../../shared/art/hi-pointe-wordmark.webp') center / contain no-repeat;
+}
+
+
+.page h1.page-wordmark {
+  margin-bottom: 22px;
+}
+
+.hi-pointe-name {
+  font-family: var(--font-text);
+  font-size: 0.82em;
+  font-weight: 800;
+  font-stretch: 106%;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }

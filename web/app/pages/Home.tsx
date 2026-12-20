@@ -41,6 +41,10 @@ export function Home({ name }: { name: string }) {
             if (logoClicks.current(Date.now())) openPlayer();
           }}
         />
+        <p class="letterhead-creed">
+          Independent, St. Louis made
+          <span>Hi-Pointe neighborhood, at the southwest corner of Forest Park</span>
+        </p>
         <p class="letterhead-date">
           {centralWeekday(now)}, {centralDate(now)}
         </p>

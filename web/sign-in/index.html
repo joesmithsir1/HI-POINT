@@ -10,22 +10,26 @@
   <body>
     <button class="button theme-switch" type="button" id="theme-switch"></button>
     <main class="entry">
-      <div class="crest entry-crest">
-        <img src="../shared/hi-pointe-logo.webp" alt="Hi-Pointe Cannabis" width="960" height="484" />
+      <div class="entry-stage" id="entry-stage">
+        <div class="entry-face">
+          <div class="crest entry-crest">
+            <img src="../shared/hi-pointe-logo.webp" alt="Hi-Pointe Cannabis" width="960" height="484" />
+          </div>
+        </div>
+        <form class="plate plate-marked entry-form" id="sign-in" novalidate>
+          <h1>Sign in</h1>
+          <div class="field">
+            <label for="username">Username</label>
+            <input id="username" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required />
+          </div>
+          <div class="field">
+            <label for="password">Password</label>
+            <input id="password" name="password" type="password" autocomplete="current-password" required />
+          </div>
+          <p class="form-message" id="message" role="alert" hidden></p>
+          <button class="button button-solid entry-submit" type="submit" id="submit">Sign in</button>
+        </form>
       </div>
-      <form class="plate plate-marked entry-form" id="sign-in" novalidate>
-        <h1>Sign in</h1>
-        <div class="field">
-          <label for="username">Username</label>
-          <input id="username" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required />
-        </div>
-        <div class="field">
-          <label for="password">Password</label>
-          <input id="password" name="password" type="password" autocomplete="current-password" required />
-        </div>
-        <p class="form-message" id="message" role="alert" hidden></p>
-        <button class="button button-solid entry-submit" type="submit" id="submit">Sign in</button>
-      </form>
       <p class="entry-note">This site is private. Every page requires an account.</p>
       <div class="entry-art" aria-hidden="true"></div>
     </main>

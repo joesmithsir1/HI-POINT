@@ -61,36 +61,115 @@
 }
 
 .letterhead {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'plate creed date'
+    'plate creed time'
+    'plate creed zone';
+  column-gap: 30px;
   align-items: center;
   margin-top: 8px;
-  padding: 34px 20px 30px;
+  padding: 18px 34px 16px;
   background:
-    radial-gradient(ellipse 70% 100% at 50% 32%, transparent 18%, var(--letterhead) 72%),
-    repeating-radial-gradient(ellipse 62% 44% at 50% 30%, transparent 0 11px, var(--engraving) 11px 12px),
+    radial-gradient(ellipse 70% 130% at 30% 40%, transparent 18%, var(--letterhead) 72%),
+    repeating-radial-gradient(ellipse 62% 80% at 30% 40%, transparent 0 11px, var(--engraving) 11px 12px),
     var(--letterhead);
+  text-align: right;
+}
+
+.letterhead .nameplate {
+  grid-area: plate;
+  justify-self: start;
+}
+
+.letterhead .nameplate-crest {
+  width: 170px;
+}
+
+.letterhead .nameplate-rule {
+  width: 190px;
+  margin: 9px 0 5px;
+}
+
+.letterhead .nameplate-name {
+  font-size: var(--size-3);
+}
+
+.letterhead-creed {
+  grid-area: creed;
+  font-family: var(--font-display);
+  font-size: var(--size-5);
+  font-weight: 500;
+  line-height: 1.2;
   text-align: center;
+  text-wrap: balance;
+}
+
+.letterhead-creed span {
+  display: block;
+  margin-top: 6px;
+  color: var(--text-muted);
+  font-family: var(--font-text);
+  font-size: var(--size-2);
+  font-weight: 400;
 }
 
 .letterhead-date {
-  margin-top: 20px;
+  grid-area: date;
+  align-self: end;
   color: var(--text-secondary);
   line-height: 1.35;
 }
 
 .letterhead-time {
-  margin-top: 4px;
+  grid-area: time;
   font-family: var(--font-display);
-  font-size: 2.75rem;
+  font-size: 2.25rem;
   font-weight: 500;
   line-height: 1.1;
 }
 
 .letterhead-zone {
-  margin-top: 2px;
+  grid-area: zone;
+  align-self: start;
   color: var(--text-muted);
   font-size: var(--size-2);
+}
+
+@media (max-width: 699px) {
+  .letterhead {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'plate'
+      'creed'
+      'date'
+      'time'
+      'zone';
+    padding: 18px 16px 16px;
+    text-align: center;
+  }
+
+  .letterhead .nameplate {
+    justify-self: center;
+  }
+
+  .letterhead .nameplate-crest {
+    width: 150px;
+  }
+
+  .letterhead-creed {
+    margin-top: 12px;
+    font-size: var(--size-4);
+  }
+
+  .letterhead-date {
+    margin-top: 12px;
+  }
+
+  .letterhead-time {
+    font-size: 1.875rem;
+  }
 }
 
 .tally {

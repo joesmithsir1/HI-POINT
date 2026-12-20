@@ -23,9 +23,10 @@ afterAll(async () => {
 const chapter = (slug: string): CompanyChapter => chapters.find((candidate) => candidate.slug === slug)!;
 
 describe('the company profile', () => {
-  it('has eight chapters in a fixed order, each with its point and its facts', () => {
+  it('has nine chapters in a fixed order, led by who Hi-Pointe is, each with its point and its facts', () => {
     expect(chapters.map((candidate) => [candidate.slug, candidate.kind, candidate.items.length])).toEqual([
-      ['company', 'facts', 8],
+      ['identity', 'facts', 7],
+      ['company', 'facts', 7],
       ['history', 'timeline', 15],
       ['store', 'facts', 10],
       ['brands', 'facts', 5],
@@ -67,7 +68,6 @@ describe('the company profile', () => {
       'Dispensary license number',
       'Stores',
       'House brands',
-      'Ownership',
       'Chief executive',
       'Cultivation site',
     ]);
@@ -76,12 +76,15 @@ describe('the company profile', () => {
   it('marks five facts for the opening summary', () => {
     const headlines = chapters.flatMap((candidate) => candidate.items.filter((item) => item.headline).map((item) => [item.label, item.value]));
     expect(headlines).toEqual([
-      ['Licenses', 'Three: dispensary, cultivation and manufacturing'],
-      ['Dispensary license number', 'DIS000210'],
-      ['Stores', 'One, at 1015 McCausland Ave'],
-      ['House brands', 'Three: Lush Gardens, Lush Labs and 1st Smoke'],
+      ['Independent', 'Independent and locally operated'],
       ['Ownership', 'St. Louis-area owned'],
+      ['Made here', 'Grows, makes and sells its own'],
+      ['Neighborhood', 'Hi-Pointe, at the southwest corner of Forest Park'],
+      ['Stores', 'One, at 1015 McCausland Ave'],
     ]);
+    expect(chapters[0]!.point).toBe('An independent, locally operated dispensary in the Hi-Pointe neighborhood of St. Louis. It is St. Louis-area owned, and it grows, makes and sells its own.');
+    expect(chapters[0]!.point).not.toMatch(/licen[sc]e|LLC/i);
+    expect(chapter('identity').items.map((item) => item.label)).toEqual(['Independent', 'Ownership', 'Made here', 'Neighborhood', 'Known for', 'The name', 'What it says it cares about']);
   });
 
   it('attaches the 14 dispensaries to the one fact that lists them, and to no other', () => {

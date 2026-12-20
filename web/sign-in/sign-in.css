@@ -16,9 +16,67 @@ body {
   max-width: 400px;
 }
 
+.entry-stage {
+  position: relative;
+  perspective: 1700px;
+}
+
+.entry-face {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  z-index: 1;
+  width: min(600px, 88vw);
+  translate: -50% 0;
+  display: grid;
+  place-items: center;
+  backface-visibility: hidden;
+  cursor: pointer;
+  transition: transform 900ms cubic-bezier(0.3, 0.1, 0.2, 1);
+  animation: entry-face-late 1ms 8s forwards;
+}
+
+.entry-stage .entry-form {
+  backface-visibility: hidden;
+  transform: rotateY(-180deg);
+  transition: transform 900ms cubic-bezier(0.3, 0.1, 0.2, 1);
+  animation: entry-form-late 1ms 8s forwards;
+}
+
+.entry-stage.is-open .entry-face {
+  transform: rotateY(180deg);
+  pointer-events: none;
+  animation: none;
+}
+
+.entry-stage.is-open .entry-form {
+  transform: none;
+  animation: none;
+}
+
+@keyframes entry-face-late {
+  to {
+    transform: rotateY(180deg);
+    visibility: hidden;
+  }
+}
+
+@keyframes entry-form-late {
+  to {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .entry-face,
+  .entry-stage .entry-form {
+    transition: none;
+  }
+}
+
 .entry-crest {
-  width: min(320px, 82%);
-  margin: 0 auto 44px;
+  width: 100%;
 }
 
 :root[data-theme='light'] .entry-crest {

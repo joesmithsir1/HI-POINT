@@ -1,7 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { SessionInfo, VersionInfo } from '../../src/shared/api';
-import logo from '../shared/hi-pointe-logo.webp';
 import { playWelcome } from './music/music-store';
 import { Margin } from './parts/Margin';
 import { MusicPlayer } from './parts/MusicPlayer';
@@ -60,9 +59,13 @@ export function Shell({ current, session, version, rail, crossword, children }: 
         Skip to the page content
       </a>
       <header class="masthead">
-        <Link class="crest masthead-crest" href="/">
-          <img src={logo} alt="Hi-Pointe Cannabis, Home" width="960" height="484" />
-        </Link>
+        {current?.id !== 'home' && (
+          <Link class="neon" href="/" aria-label="Hi-Pointe Cannabis, Home">
+            <span class="neon-word" aria-hidden="true">
+              HI-POINTE
+            </span>
+          </Link>
+        )}
         <div class="masthead-account">
           <p class="signed-in">
             {session !== null && (
