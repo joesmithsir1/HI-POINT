@@ -4,6 +4,7 @@ import { centralDate, centralIsoDate, centralTime, centralWeekday } from '../../
 import { LINK_GROUPS } from '../links';
 import { openPlayer } from '../music/music-store';
 import { quickClicks } from '../music/playlist';
+import { Alerts } from '../parts/Alerts';
 import { Calendar } from '../parts/Calendar';
 import { Deals } from '../parts/Deals';
 import { News } from '../parts/News';
@@ -62,6 +63,7 @@ export function Home({ name }: { name: string }) {
           </div>
         </section>
       </div>
+      <Alerts />
       <div class="home-top">
         <section class="plate home-workspace" aria-labelledby="home-workspace-title">
           <h2 id="home-workspace-title">Workspace</h2>

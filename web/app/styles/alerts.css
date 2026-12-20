@@ -1,0 +1,132 @@
+.alerts {
+  padding: 20px 24px 22px;
+}
+
+.alerts-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 20px;
+}
+
+.alerts h2 {
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.alerts .empty {
+  margin-top: 10px;
+}
+
+.alert-list {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.alert {
+  --alert: var(--cerulean);
+
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr) auto;
+  gap: 16px;
+  align-items: center;
+  padding: 10px 14px 10px 0;
+  border: 1px solid var(--rule);
+  border-left: 3px solid var(--alert);
+  background: var(--well);
+  box-shadow: var(--shadow-well);
+}
+
+.alert-two-days,
+.alert-five-days,
+.alert-two-weeks {
+  --alert: var(--violet);
+}
+
+.alert-today,
+.alert-tomorrow {
+  --alert: var(--magenta);
+}
+
+.alert-stage {
+  padding-left: 14px;
+  color: var(--alert);
+  font-size: var(--size-2);
+  font-weight: 700;
+  font-stretch: 104%;
+  line-height: 1.3;
+}
+
+.alert-today .alert-stage {
+  align-self: stretch;
+  display: grid;
+  align-items: center;
+  margin: -10px 0;
+  background: var(--alert);
+  color: var(--on-solid);
+}
+
+.alert-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.alert-title {
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.alert-when {
+  color: var(--text-secondary);
+  font-size: var(--size-2);
+  line-height: 1.4;
+}
+
+.alert-away {
+  color: var(--text-muted);
+  font-size: var(--size-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.workspace-grid > .alerts {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 699px) {
+  .alerts {
+    padding: 18px 16px 20px;
+  }
+
+  .alert {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3px;
+    padding: 10px 12px 10px 0;
+  }
+
+  .alert-text,
+  .alert-away {
+    padding-left: 14px;
+  }
+
+  .alert-away:empty {
+    display: none;
+  }
+
+  .alert-today {
+    padding-top: 0;
+  }
+
+  .alert-today .alert-stage {
+    margin: 0 -12px 5px 0;
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+}

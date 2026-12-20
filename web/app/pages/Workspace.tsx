@@ -3,6 +3,7 @@ import { LIMITS, type JournalEntry, type Pin, type Todo } from '../../../src/sha
 import { centralDate, centralIsoDate } from '../../shared/central-time';
 import { progress } from '../cycle';
 import { longDate, weekdayName } from '../dates';
+import { Alerts } from '../parts/Alerts';
 import { CalendarItemForm } from '../parts/CalendarItemForm';
 import { CalendarItemRow } from '../parts/CalendarItemRow';
 import { ConfirmButton } from '../parts/ConfirmButton';
@@ -216,6 +217,7 @@ export function Workspace({ name }: { name: string }) {
       </header>
       <main class="workspace-grid" id="content">
         {failed && !loaded && <p class="notice">The workspace did not load. Reload this page.</p>}
+        <Alerts />
         <ProjectList />
         <IdeaRolodex />
         <section class="plate workspace-plate">
