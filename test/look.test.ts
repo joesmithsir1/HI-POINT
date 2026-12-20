@@ -23,8 +23,9 @@ describe('the neon sign in the top bar', () => {
   const shell = read('web/app/Shell.tsx');
   const css = read('web/app/styles/shell.css');
 
-  it('is on every page but Home, links to Home, and reads as the store name', () => {
-    expect(shell).toMatch(/\{current\?\.id !== 'home' && \(\s*<Link class="neon" href="\/" aria-label="Hi-Pointe Cannabis, Home">\s*<span class="neon-word" aria-hidden="true">\s*HI-POINTE\s*<\/span>/);
+  it('is on every page, Home included, links to Home, and reads as the store name', () => {
+    expect(shell).not.toMatch(/current\?\.id !== 'home'/);
+    expect(shell).toMatch(/<header class="masthead">\s*<Link class="neon" href="\/" aria-label="Hi-Pointe Cannabis, Home">\s*<span class="neon-word" aria-hidden="true">\s*HI-POINTE\s*<\/span>/);
     expect(shell).not.toContain('masthead-crest');
   });
 
@@ -172,7 +173,7 @@ describe('the top of every page', () => {
 
   it('puts the tabs in a panel down the left side, each a button with its own icon and its name', () => {
     expect(shell).toMatch(
-      /<div class="frame">\s*<nav class="tabs" aria-label="Sections">\s*<div class="tab-list">\s*\{SECTIONS\.map\(\(section\) => \(\s*<Link key=\{section\.id\} class="tab" href=\{section\.path\} current=\{section\.id === current\?\.id\}>\s*<NavIcon id=\{section\.id\} \/>\s*<span class="tab-label">\{section\.label\}<\/span>/,
+      /<div class="frame">\s*<nav class="tabs" aria-label="Sections">\s*<div class="tab-list">\s*<button\s+class="tabs-fold"[\s\S]*?onClick=\{\(\) => setNarrow\(!narrow\)\}\s*>\s*<span class="tabs-fold-mark" aria-hidden="true" \/>\s*<\/button>\s*\{SECTIONS\.map\(\(section\) => \(\s*<Link key=\{section\.id\} class="tab" href=\{section\.path\} current=\{section\.id === current\?\.id\} hint=\{narrow \? section\.label : undefined\}>\s*<NavIcon id=\{section\.id\} \/>\s*<span class="tab-label">\{section\.label\}<\/span>/,
     );
     expect(shell).toMatch(/<\/nav>\s*<div class="stage">/);
     expect(css).toMatch(/\.frame \{\s*display: flex;/);
@@ -312,5 +313,41 @@ describe('the end of every tab page', () => {
     expect(css).toMatch(/\.tailpiece-pair \{[^}]*align-items: flex-end;/);
     expect(css).toMatch(/\.tailpiece::before,\s*\.tailpiece::after \{[^}]*flex: 1;/);
     expect(statSync(join(ROOT, 'web/shared/art/hand-up.webp')).size).toBeGreaterThan(6000);
+  });
+});
+
+describe('the words on tabs', () => {
+  const tokens = read('web/shared/tokens.css');
+
+  it('are in the site blue on the main tabs, the phone bar, the sub-tabs, the switches and the idea categories', () => {
+    expect(read('web/app/styles/shell.css')).toMatch(/\.tab-label \{\s*color: var\(--tab-ink\);/);
+    expect(read('web/app/styles/shell.css')).toMatch(/\.phone-tab \{[^}]*color: var\(--tab-ink\);/);
+    expect(read('web/app/styles/sheet.css')).toMatch(/\.more-link \{[^}]*color: var\(--tab-ink\);/);
+    expect(read('web/app/styles/pages.css')).toMatch(/\.view-link \{[^}]*color: var\(--tab-ink\);/);
+    expect(read('web/app/styles/panel.css')).toMatch(/\.segment \{[^}]*color: var\(--tab-ink\);/);
+    expect(read('web/app/styles/rolodex.css')).toMatch(/\.rolodex-tab \{[^}]*color: var\(--tab-ink\);/);
+  });
+
+  it('sit on grey, not white or black, when the tab is selected', () => {
+    const selected = /\{[^}]*background: var\(--tab-selected\);[^}]*color: var\(--tab-selected-ink\);/;
+    expect(read('web/app/styles/pages.css')).toMatch(new RegExp(`\\.view-link\\[aria-current='page'\\],\\s*\\.view-link\\[aria-pressed='true'\\] ${selected.source}`));
+    expect(read('web/app/styles/panel.css')).toMatch(new RegExp(`\\.segment\\[aria-pressed='true'\\] ${selected.source}`));
+    expect(read('web/app/styles/rolodex.css')).toMatch(new RegExp(`\\.rolodex-tab\\[aria-pressed='true'\\] ${selected.source}`));
+    expect(read('web/app/styles/sheet.css')).toMatch(new RegExp(`\\.more-link\\[aria-current='page'\\] ${selected.source}`));
+    for (const file of ['pages', 'panel', 'rolodex', 'sheet', 'home']) {
+      expect(read(`web/app/styles/${file}.css`)).not.toMatch(/(view-link|segment|rolodex-tab|more-link)\[aria-(current|pressed)=[^{]*\{[^}]*var\(--(on-)?solid\)/);
+    }
+  });
+
+  it('keep a contrast of at least 4.5 to 1 against the selected grey in dark and light', () => {
+    const channel = (value: number): number => (value / 255 <= 0.03928 ? value / 255 / 12.92 : ((value / 255 + 0.055) / 1.055) ** 2.4);
+    const light = (hex: string): number =>
+      0.2126 * channel(parseInt(hex.slice(1, 3), 16)) + 0.7152 * channel(parseInt(hex.slice(3, 5), 16)) + 0.0722 * channel(parseInt(hex.slice(5, 7), 16));
+    const pairs = [...tokens.matchAll(/--tab-selected: (#[0-9a-f]{6});\s*--tab-selected-ink: (#[0-9a-f]{6});/g)];
+    expect(pairs).toHaveLength(2);
+    for (const [, ground, ink] of pairs) {
+      const [high, low] = [light(ground!), light(ink!)].sort((a, b) => b - a);
+      expect((high! + 0.05) / (low! + 0.05)).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });

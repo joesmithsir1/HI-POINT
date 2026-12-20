@@ -37,29 +37,25 @@
   border-radius: 2px;
   background: linear-gradient(180deg, var(--surface-high), var(--surface-low));
   box-shadow: inset 0 1px 0 var(--bevel-light);
-  color: var(--text-secondary);
+  color: var(--tab-ink);
   font-size: var(--size-2);
-  font-weight: 500;
+  font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
 }
 
-.view-link[aria-current='page'] {
-  border-color: var(--solid);
-  background: var(--solid);
-  box-shadow: none;
-  color: var(--on-solid);
-  font-weight: 650;
+.view-link[aria-current='page'],
+.view-link[aria-pressed='true'] {
+  border-color: var(--rule-strong);
+  background: var(--tab-selected);
+  box-shadow: inset 0 -2px 0 var(--tab-selected-ink);
+  color: var(--tab-selected-ink);
+  font-weight: 700;
 }
 
 @media (hover: hover) {
   .view-link:hover {
     border-color: var(--rule-strong);
-    color: var(--text);
-  }
-
-  .view-link[aria-current='page']:hover {
-    color: var(--on-solid);
   }
 }
 

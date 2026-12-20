@@ -116,7 +116,7 @@ describe('where the alerts show', () => {
   const read = (path: string): string => readFileSync(join(ROOT, path), 'utf8');
 
   it('is on Home under the name panel and at the top of the workspace', () => {
-    expect(read('web/app/pages/Home.tsx')).toMatch(/<\/section>\s*<\/div>\s*<Alerts \/>\s*<div class="home-top">/);
+    expect(read('web/app/pages/Home.tsx')).toMatch(/<\/section>\s*<\/div>\s*<Alerts \/>\s*<HomeWorkspace today=\{today\} \/>/);
     expect(read('web/app/pages/Workspace.tsx')).toMatch(/<Alerts \/>\s*<ProjectList \/>/);
   });
 

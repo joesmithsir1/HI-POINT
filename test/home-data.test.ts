@@ -87,6 +87,106 @@ describe("today's competitor promotions", () => {
       }
     }
   });
+
+  it('counts for each store the products it lists, the products on promotion, its largest discount and the promoted items Hi-Pointe also carries', async () => {
+    expect(report.hiPointe).toEqual({ productsListed: 977, productsOnPromotion: 97 });
+    expect(report.stores.map((store) => [store.productsOnPromotion, store.productsListed, store.deepestPercentOff, store.alsoAtHiPointe])).toEqual([
+      [104, 1401, 50, 26],
+      [369, 817, 33, 14],
+      [262, 1092, 50, 54],
+      [53, 1295, 50, 5],
+      [24, 1311, 30, 6],
+    ]);
+    for (const store of report.stores) {
+      const counted = await database.db
+        .prepare(
+          `SELECT COUNT(*) AS listed, COUNT(promo_cents) AS promoted FROM products
+           WHERE store_id = (SELECT id FROM stores WHERE name = ?1)`,
+        )
+        .bind(store.store)
+        .first<{ listed: number; promoted: number }>();
+      expect([store.productsListed, store.productsOnPromotion]).toEqual([counted!.listed, counted!.promoted]);
+      expect(store.deepestPercentOff).toBe(store.deals[0]!.percentOff);
+    }
+    expect(report.carriedTotal).toBe(report.stores.reduce((total, store) => total + store.alsoAtHiPointe, 0));
+    expect(report.carriedTotal).toBe(105);
+  });
+
+  it('lists the largest discounts across all five competitors, largest first, single items in the five main categories only', async () => {
+    expect(report.largest).toHaveLength(LIMITS.largestDeals);
+    const percents = report.largest.map((deal) => deal.percentOff);
+    expect(percents).toEqual([...percents].sort((a, b) => b - a));
+    const names = report.stores.map((store) => store.store);
+    for (const deal of report.largest) {
+      expect(names).toContain(deal.store);
+      expect(['Flower', 'Vape', 'Pre-Rolls', 'Concentrates', 'Edibles']).toContain(deal.category);
+      expect(deal.promoPrice).toBeLessThan(deal.listPrice);
+      expect(deal.percentOff).toBe(Math.round(((deal.listPrice - deal.promoPrice) / deal.listPrice) * 100));
+      const row = await database.db.prepare('SELECT is_single AS single, category_order AS position FROM products WHERE id = ?1').bind(deal.id).first<{ single: number; position: number }>();
+      expect(row).toEqual({ single: 1, position: expect.any(Number) });
+      expect(row!.position).toBeLessThan(5);
+    }
+    expect(report.largest[0]!.percentOff).toBe(Math.max(...report.stores.map((store) => store.deepestPercentOff)));
+  });
+
+  it('matches a competitor promotion to Hi-Pointe only on the same brand, category, form, weight, extract tier and flower grade', async () => {
+    expect(report.carried).toHaveLength(LIMITS.carriedDeals);
+    for (const deal of report.carried) {
+      const theirs = await database.db
+        .prepare('SELECT category, brand, form, weight_or_size AS weight, extract_tier AS tier, flower_grade AS grade FROM products WHERE id = ?1')
+        .bind(deal.id)
+        .first<{ category: string; brand: string; form: string; weight: string; tier: string; grade: string }>();
+      const ours = await database.db
+        .prepare(
+          `SELECT list_cents AS list, promo_cents AS promo FROM products
+           WHERE store_id = (SELECT id FROM stores WHERE is_hi_pointe = 1) AND is_single = 1 AND category = ?1 AND lower(brand) = lower(?2)
+             AND form = ?3 AND weight_or_size = ?4 AND extract_tier = ?5 AND flower_grade = ?6`,
+        )
+        .bind(theirs!.category, theirs!.brand, theirs!.form, theirs!.weight, theirs!.tier, theirs!.grade)
+        .all<{ list: number; promo: number | null }>();
+      expect(ours.results.length).toBeGreaterThan(0);
+      expect(deal.hiPointeProducts).toBe(ours.results.length);
+      const distinct = (values: Array<number | null>): number[] =>
+        [...new Set(values.filter((value): value is number => value !== null))].sort((a, b) => a - b).map((value) => value / 100);
+      expect(deal.hiPointeListPrices).toEqual(distinct(ours.results.map((row) => row.list)));
+      expect(deal.hiPointePromoPrices).toEqual(distinct(ours.results.map((row) => row.promo)));
+    }
+  });
+
+  it('does not treat two products with no brand as the same product, and never matches a pack to a single item', async () => {
+    const stores = await database.db.prepare('SELECT id, is_hi_pointe AS home FROM stores ORDER BY miles_from_hi_pointe').all<{ id: number; home: number }>();
+    const home = stores.results.find((store) => store.home === 1)!.id;
+    const other = stores.results.find((store) => store.home === 0)!.id;
+    const add = (id: number, store: number, brand: string, single: number, promo: number | null) =>
+      database.db
+        .prepare(
+          `INSERT INTO products (id, store_id, captured_on, category, category_order, form, weight_or_size, extract_tier, flower_grade, brand, product_name,
+             strain_type, thc_unit, is_single, list_cents, promo_cents, list_out_the_door_adult_use_cents, list_out_the_door_medical_cents,
+             promo_out_the_door_adult_use_cents, promo_out_the_door_medical_cents)
+           VALUES (?1, ?2, '2026-12-19', 'Edibles', 4, 'Test form', '7 g', '', '', ?3, 'Test product', '', '', ?4, 10000, ?5, 11000, 10400, ?6, ?7)`,
+        )
+        .bind(id, store, brand, single, promo, promo === null ? null : 1100, promo === null ? null : 1040);
+    try {
+      await database.db.batch([
+        add(9000001, home, '', 1, null),
+        add(9000002, other, '', 1, 1000),
+        add(9000003, home, 'Test brand', 0, null),
+        add(9000004, other, 'Test brand', 1, 2000),
+      ]);
+      const added = (await (await site.signedIn(token, '/api/deals')).json()) as DealsReport;
+      expect(added.largest[0]).toMatchObject({ id: 9000002, percentOff: 90, formWeight: 'Test form, 7 g' });
+      expect(added.largest[1]).toMatchObject({ id: 9000004, percentOff: 80 });
+      expect(added.carriedTotal).toBe(report.carriedTotal);
+      expect(added.carried.map((deal) => deal.id)).not.toContain(9000002);
+      expect(added.carried.map((deal) => deal.id)).not.toContain(9000004);
+      await database.db.prepare(`UPDATE products SET is_single = 1 WHERE id = 9000003`).run();
+      const matched = (await (await site.signedIn(token, '/api/deals')).json()) as DealsReport;
+      expect(matched.carriedTotal).toBe(report.carriedTotal + 1);
+      expect(matched.carried[0]).toMatchObject({ id: 9000004, hiPointeProducts: 1, hiPointeListPrices: [100], hiPointePromoPrices: [] });
+    } finally {
+      await database.db.prepare('DELETE FROM products WHERE id >= 9000001').run();
+    }
+  });
 });
 
 describe('site status', () => {

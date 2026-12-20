@@ -82,7 +82,7 @@ export function PinDialog() {
             <button data-hint="Saves the note on this pin" class="button button-solid" type="button" onClick={() => void saveNote()}>
               Save note
             </button>
-            <button data-hint="Opens your workspace in its own window" class="button" type="button" onClick={openWorkspaceWindow}>
+            <button data-hint="Opens your workspace in its own window" class="button" type="button" onClick={() => openWorkspaceWindow()}>
               Open workspace
             </button>
             <button data-hint="Removes this pin from your workspace" class="button" type="button" onClick={() => void remove()}>

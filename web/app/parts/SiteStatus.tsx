@@ -46,7 +46,7 @@ export function SiteStatus() {
   const passing = list.filter((item) => item.ok).length;
 
   return (
-    <section class="plate home-status" aria-labelledby="status-title">
+    <section class="plate home-status rail-late" aria-labelledby="status-title">
       <h2 id="status-title">Site status</h2>
       {failed && <p class="status-summary is-failing">The status check did not answer.</p>}
       {status !== null && (

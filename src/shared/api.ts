@@ -99,12 +99,30 @@ export interface StoreDeals {
   store: string;
   milesFromHiPointe: number;
   singleItemsOnPromotion: number;
+  productsListed: number;
+  productsOnPromotion: number;
+  deepestPercentOff: number;
+  alsoAtHiPointe: number;
   deals: Deal[];
+}
+
+export interface StoreDeal extends Deal {
+  store: string;
+}
+
+export interface CarriedDeal extends StoreDeal {
+  hiPointeProducts: number;
+  hiPointeListPrices: number[];
+  hiPointePromoPrices: number[];
 }
 
 export interface DealsReport {
   capturedOn: string | null;
   stores: StoreDeals[];
+  hiPointe: { productsListed: number; productsOnPromotion: number } | null;
+  largest: StoreDeal[];
+  carried: CarriedDeal[];
+  carriedTotal: number;
 }
 
 export interface StoreSummary {
@@ -556,6 +574,8 @@ export const LIMITS = {
   journalEntriesPerAccount: 2000,
   journalEntriesShown: 100,
   dealsPerStore: 5,
+  largestDeals: 10,
+  carriedDeals: 12,
   newsShown: 12,
   pageSize: 30,
   exportPageSize: 100,

@@ -18,9 +18,9 @@
   border: 1px solid var(--rule);
   border-radius: 7px 7px 0 0;
   background: var(--surface-low);
-  color: var(--text-secondary);
+  color: var(--tab-ink);
   font-size: var(--size-2);
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
   transition:
     background-color 200ms,
@@ -29,9 +29,11 @@
 }
 
 .rolodex-tab[aria-pressed='true'] {
-  border-color: var(--solid);
-  background: var(--solid);
-  color: var(--on-solid);
+  border-color: var(--rule-strong);
+  background: var(--tab-selected);
+  box-shadow: inset 0 -2px 0 var(--tab-selected-ink);
+  color: var(--tab-selected-ink);
+  font-weight: 700;
   translate: 0 -3px;
 }
 

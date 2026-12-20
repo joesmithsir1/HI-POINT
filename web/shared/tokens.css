@@ -37,6 +37,10 @@
   --solid-hover: #ffffff;
   --on-solid: #000000;
 
+  --tab-ink: #1fb6ff;
+  --tab-selected: #34373d;
+  --tab-selected-ink: #1fb6ff;
+
   --cerulean: #1fb6ff;
   --magenta: #ff3d9e;
   --violet: #a06bff;
@@ -81,6 +85,10 @@
   --solid: #0a0a0a;
   --solid-hover: #000000;
   --on-solid: #ffffff;
+
+  --tab-ink: #00588f;
+  --tab-selected: #c2c5ca;
+  --tab-selected-ink: #00476f;
 
   --cerulean: #00588f;
   --magenta: #a3005a;

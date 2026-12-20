@@ -8,6 +8,9 @@ import { LibraryPage } from './pages/LibraryPage';
 import { ProjectPage } from './pages/ProjectPage';
 import { Crossword } from './parts/Crossword';
 import { CultivationStrains } from './parts/CultivationStrains';
+import { HomeLinks } from './parts/HomeLinks';
+import { PromoSlides } from './parts/PromoSlides';
+import { SiteStatus } from './parts/SiteStatus';
 import { Wordmark } from './parts/Wordmark';
 import { SectionPage } from './pages/SectionPage';
 import { Workspace } from './pages/Workspace';
@@ -47,7 +50,17 @@ function App() {
       current={route.kind === 'section' ? route.section : null}
       session={session}
       version={version}
-      rail={route.kind === 'section' && route.section.id === 'hi-pointe' ? <CultivationStrains /> : undefined}
+      rail={
+        route.kind !== 'section' ? undefined : route.section.id === 'hi-pointe' ? (
+          <CultivationStrains />
+        ) : route.section.id === 'home' ? (
+          <>
+            <PromoSlides />
+            <SiteStatus />
+            <HomeLinks />
+          </>
+        ) : undefined
+      }
       banner={
         route.kind === 'section' && route.section.id === 'hi-pointe' ? (
           <>

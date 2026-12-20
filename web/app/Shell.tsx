@@ -21,6 +21,7 @@ interface ShellProps {
 }
 
 const PANEL_KEY = 'hp-panel';
+const NAV_KEY = 'hp-nav';
 
 const PANEL_BUTTONS: Array<[PanelView, string, string]> = [
   ['settings', 'Settings', 'Appearance, your account and your password'],
@@ -37,13 +38,31 @@ function storedPanel(): PanelView | null {
   }
 }
 
+function storedNarrow(): boolean {
+  try {
+    return localStorage.getItem(NAV_KEY) === 'narrow';
+  } catch {
+    return false;
+  }
+}
+
 export function Shell({ current, session, version, rail, banner, children }: ShellProps) {
   const [panel, setPanelView] = useState(storedPanel);
+  const [narrow, setNarrowNav] = useState(storedNarrow);
   const more = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
     if (session?.welcomeDue === true) playWelcome();
   }, [session?.welcomeDue]);
+
+  function setNarrow(next: boolean): void {
+    setNarrowNav(next);
+    try {
+      localStorage.setItem(NAV_KEY, next ? 'narrow' : 'wide');
+    } catch {
+      return;
+    }
+  }
 
   function setPanel(view: PanelView | null): void {
     setPanelView(view);
@@ -57,18 +76,16 @@ export function Shell({ current, session, version, rail, banner, children }: She
   const inPhoneBar = SECTIONS.slice(0, PHONE_BAR_SECTIONS).some((section) => section.id === current?.id);
 
   return (
-    <div class="shell" data-panel={panel === null ? 'closed' : 'open'}>
+    <div class="shell" data-panel={panel === null ? 'closed' : 'open'} data-nav={narrow ? 'narrow' : 'wide'}>
       <a class="skip-link" href="#content">
         Skip to the page content
       </a>
       <header class="masthead">
-        {current?.id !== 'home' && (
-          <Link class="neon" href="/" aria-label="Hi-Pointe Cannabis, Home">
-            <span class="neon-word" aria-hidden="true">
-              HI-POINTE
-            </span>
-          </Link>
-        )}
+        <Link class="neon" href="/" aria-label="Hi-Pointe Cannabis, Home">
+          <span class="neon-word" aria-hidden="true">
+            HI-POINTE
+          </span>
+        </Link>
         <div class="masthead-account">
           <p class="signed-in">
             {session !== null && (
@@ -90,8 +107,18 @@ export function Shell({ current, session, version, rail, banner, children }: She
       <div class="frame">
         <nav class="tabs" aria-label="Sections">
           <div class="tab-list">
+            <button
+              class="tabs-fold"
+              type="button"
+              aria-expanded={!narrow}
+              aria-label={narrow ? 'Show the tab names' : 'Hide the tab names'}
+              data-hint={narrow ? 'Widens this panel to show the tab names' : 'Shrinks this panel to icons only'}
+              onClick={() => setNarrow(!narrow)}
+            >
+              <span class="tabs-fold-mark" aria-hidden="true" />
+            </button>
             {SECTIONS.map((section) => (
-              <Link key={section.id} class="tab" href={section.path} current={section.id === current?.id}>
+              <Link key={section.id} class="tab" href={section.path} current={section.id === current?.id} hint={narrow ? section.label : undefined}>
                 <NavIcon id={section.id} />
                 <span class="tab-label">{section.label}</span>
               </Link>
