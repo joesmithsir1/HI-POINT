@@ -1,0 +1,205 @@
+.margin-rail {
+  display: none;
+  padding: 24px 22px 20px;
+}
+
+.margin-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.8125rem;
+}
+
+.margin-category {
+  color: var(--text);
+  font-weight: 600;
+  font-stretch: 108%;
+  text-decoration: underline;
+  text-decoration-color: var(--rule-strong);
+  text-underline-offset: 4px;
+}
+
+.margin-count {
+  flex: none;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.margin-fact {
+  min-height: 13rem;
+}
+
+.margin-value {
+  margin-top: 20px;
+  font-family: var(--font-display);
+  font-size: var(--size-7);
+  font-weight: 500;
+  line-height: 1.05;
+}
+
+.margin-label {
+  margin-top: 12px;
+  line-height: 1.4;
+}
+
+.margin-basis {
+  margin-top: 8px;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.margin-timer {
+  position: relative;
+  height: 2px;
+  margin: 16px 0 14px;
+  overflow: hidden;
+  background: var(--rule-faint);
+}
+
+.margin-timer.is-running::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--text-muted);
+  transform-origin: left;
+  animation: margin-run 10s linear forwards;
+}
+
+@keyframes margin-run {
+  from {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .margin-timer.is-running::after {
+    animation: none;
+    transform: scaleX(0);
+  }
+}
+
+.margin-actions {
+  display: grid;
+  gap: 8px;
+}
+
+.margin-controls {
+  display: flex;
+  gap: 6px;
+}
+
+.margin-controls .button {
+  flex: 1;
+}
+
+.margin-actions .pin-button {
+  justify-content: center;
+}
+
+.margin-strip {
+  box-shadow:
+    inset 0 1px 0 var(--bevel-light),
+    0 0 0 5px var(--page),
+    0 0 0 6px var(--rule);
+}
+
+.margin-strip-fact {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  height: 68px;
+  padding: 0 16px;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.margin-strip-fact:focus-visible {
+  outline-offset: -4px;
+}
+
+.margin-strip-value {
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.margin-strip-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.margin-strip-label,
+.margin-strip-basis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.margin-strip-label {
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.margin-strip-basis {
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
+
+.margin-strip-open {
+  width: 9px;
+  height: 9px;
+  border-top: 2px solid var(--text-secondary);
+  border-right: 2px solid var(--text-secondary);
+  transform: rotate(45deg);
+}
+
+.margin-strip .margin-timer {
+  margin: 0;
+}
+
+.margin-sheet .margin-fact {
+  min-height: 0;
+}
+
+@media (min-width: 1100px) {
+  .margin-rail {
+    display: block;
+  }
+
+  .margin-strip {
+    display: none;
+  }
+}
+
+@media (max-width: 699px) {
+  .margin-strip-fact {
+    gap: 12px;
+    height: 64px;
+    padding: 0 12px;
+  }
+
+  .margin-strip-value {
+    font-size: 1.5rem;
+  }
+
+  .margin-strip-label {
+    font-size: 0.875rem;
+  }
+
+  .margin-strip-basis {
+    font-size: 0.75rem;
+  }
+}

@@ -40,7 +40,7 @@ describe('a signed-out visitor', () => {
     },
   );
 
-  it.each(['/api/menu', '/api/accounts'])('gets 401 from %s', async (path) => {
+  it.each(['/api/menu', '/api/accounts', '/api/facts', '/api/workspace', '/api/pins', '/api/todos/1', '/api/password'])('gets 401 from %s', async (path) => {
     const response = await site.request(path);
     expect(response.status).toBe(401);
     expect(site.servedFiles).toEqual([]);
@@ -84,6 +84,7 @@ describe('a signed-in visitor', () => {
 
   it('gets 404 from an address under /api that does not exist', async () => {
     expect((await site.signedIn(token, '/api/nothing-here')).status).toBe(404);
+    expect((await site.signedIn(token, '/api/nothing-here', { method: 'POST', headers: { Origin: 'https://site.test' } })).status).toBe(404);
   });
 
   it('gets private, revalidated files', async () => {

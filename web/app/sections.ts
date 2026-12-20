@@ -1,0 +1,55 @@
+export interface Section {
+  id: string;
+  path: string;
+  label: string;
+}
+
+export interface View {
+  id: string;
+  label: string;
+}
+
+export const SECTIONS: Section[] = [
+  { id: 'home', path: '/', label: 'Home' },
+  { id: 'hi-pointe', path: '/hi-pointe', label: 'Hi-Pointe' },
+  { id: 'competitors', path: '/competitors', label: 'Competitors' },
+  { id: 'local-demographics', path: '/local-demographics', label: 'Local demographics' },
+  { id: 'missouri-market-data', path: '/missouri-market-data', label: 'Missouri market data' },
+  { id: 'missouri-regulations', path: '/missouri-regulations', label: 'Missouri regulations' },
+  { id: 'organizations', path: '/organizations', label: 'Business and community organizations' },
+];
+
+export const COMPETITOR_VIEWS: View[] = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'head-to-head', label: 'Head to head' },
+  { id: 'codes-hampton-avenue', label: 'CODES (Hampton Avenue)' },
+  { id: 'key-missouri-richmond-heights', label: 'Key Missouri (Richmond Heights)' },
+  { id: 'kind-goods-hampton-avenue', label: 'Kind Goods (Hampton Avenue)' },
+  { id: 'good-day-farm-clayton', label: 'Good Day Farm (Clayton)' },
+  { id: 'good-day-farm-central-west-end', label: 'Good Day Farm (Central West End)' },
+  { id: 'reviews', label: 'Reviews' },
+];
+
+export const PHONE_BAR_SECTIONS = 3;
+
+export type Route =
+  | { kind: 'section'; section: Section; view: View | null }
+  | { kind: 'workspace' }
+  | { kind: 'not-found' };
+
+export function matchRoute(path: string): Route {
+  const clean = path.length > 1 && path.endsWith('/') ? path.slice(0, -1) : path;
+  if (clean === '/workspace') return { kind: 'workspace' };
+  if (clean === '/competitors' || clean.startsWith('/competitors/')) {
+    const section = SECTIONS.find((candidate) => candidate.id === 'competitors')!;
+    const viewId = clean === '/competitors' ? 'overview' : clean.slice('/competitors/'.length);
+    const view = COMPETITOR_VIEWS.find((candidate) => candidate.id === viewId);
+    return view === undefined ? { kind: 'not-found' } : { kind: 'section', section, view };
+  }
+  const section = SECTIONS.find((candidate) => candidate.path === clean);
+  return section === undefined ? { kind: 'not-found' } : { kind: 'section', section, view: null };
+}
+
+export function viewPath(view: View): string {
+  return view.id === 'overview' ? '/competitors' : `/competitors/${view.id}`;
+}

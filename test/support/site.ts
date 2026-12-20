@@ -48,6 +48,14 @@ export async function addAccount(db: D1Database, username: string, password: str
     .run();
 }
 
+export function write(method: 'POST' | 'PATCH' | 'DELETE', body?: unknown): RequestInit {
+  return {
+    method,
+    headers: { 'Content-Type': 'application/json', Origin: ORIGIN },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  };
+}
+
 export function sessionToken(response: Response): string {
   const cookie = response.headers.get('Set-Cookie') ?? '';
   const match = new RegExp(`${SESSION_COOKIE}=([^;]+)`).exec(cookie);

@@ -6,6 +6,7 @@ export const SESSION_SECONDS = 7 * 24 * 60 * 60;
 
 export interface Session extends SessionInfo {
   accountId: number;
+  tokenHash: string;
 }
 
 async function hashToken(token: string): Promise<string> {
@@ -50,21 +51,26 @@ export async function createSession(db: D1Database, accountId: number, now: numb
 export async function findSession(db: D1Database, request: Request, now: number): Promise<Session | null> {
   const token = readSessionToken(request);
   if (token === null || token === '') return null;
+  const tokenHash = await hashToken(token);
   const row = await db
     .prepare(
       `SELECT accounts.id AS accountId, accounts.username AS username, accounts.display_name AS displayName, sessions.expires_at AS expiresAt
        FROM sessions JOIN accounts ON accounts.id = sessions.account_id
        WHERE sessions.token_hash = ?1 AND sessions.expires_at > ?2`,
     )
-    .bind(await hashToken(token), now)
-    .first<Session>();
-  return row ?? null;
+    .bind(tokenHash, now)
+    .first<Omit<Session, 'tokenHash'>>();
+  return row === null ? null : { ...row, tokenHash };
 }
 
 export async function endSession(db: D1Database, request: Request): Promise<void> {
   const token = readSessionToken(request);
   if (token === null || token === '') return;
   await db.prepare('DELETE FROM sessions WHERE token_hash = ?1').bind(await hashToken(token)).run();
+}
+
+export async function endOtherSessions(db: D1Database, session: Session): Promise<void> {
+  await db.prepare('DELETE FROM sessions WHERE account_id = ?1 AND token_hash <> ?2').bind(session.accountId, session.tokenHash).run();
 }
 
 export async function deleteExpiredSessions(db: D1Database, now: number): Promise<void> {

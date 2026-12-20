@@ -1,0 +1,61 @@
+import { describe, expect, it } from 'vitest';
+import { nextIndex, previousIndex, progress } from '../web/app/cycle';
+import { COMPETITOR_VIEWS, matchRoute, SECTIONS, viewPath } from '../web/app/sections';
+
+describe('sections', () => {
+  it('are in the agreed order', () => {
+    expect(SECTIONS.map((section) => section.label)).toEqual([
+      'Home',
+      'Hi-Pointe',
+      'Competitors',
+      'Local demographics',
+      'Missouri market data',
+      'Missouri regulations',
+      'Business and community organizations',
+    ]);
+  });
+
+  it('list the competitor views in the agreed order, nearest competitor first', () => {
+    expect(COMPETITOR_VIEWS.map((view) => view.label)).toEqual([
+      'Overview',
+      'Head to head',
+      'CODES (Hampton Avenue)',
+      'Key Missouri (Richmond Heights)',
+      'Kind Goods (Hampton Avenue)',
+      'Good Day Farm (Clayton)',
+      'Good Day Farm (Central West End)',
+      'Reviews',
+    ]);
+  });
+
+  it('match every section and competitor view address, with or without a trailing slash', () => {
+    for (const section of SECTIONS) {
+      expect(matchRoute(section.path)).toMatchObject({ kind: 'section', section });
+    }
+    for (const view of COMPETITOR_VIEWS) {
+      expect(matchRoute(viewPath(view))).toMatchObject({ kind: 'section', view });
+      expect(matchRoute(`${viewPath(view)}/`)).toMatchObject({ kind: 'section', view });
+    }
+    expect(matchRoute('/competitors')).toMatchObject({ view: { id: 'overview' } });
+    expect(matchRoute('/workspace')).toEqual({ kind: 'workspace' });
+  });
+
+  it('report an unknown address as not found', () => {
+    expect(matchRoute('/competitors/nobody')).toEqual({ kind: 'not-found' });
+    expect(matchRoute('/elsewhere')).toEqual({ kind: 'not-found' });
+  });
+});
+
+describe('cycling and progress', () => {
+  it('wrap around at both ends', () => {
+    expect(nextIndex(51, 52)).toBe(0);
+    expect(previousIndex(0, 52)).toBe(51);
+    expect(nextIndex(3, 52)).toBe(4);
+    expect(nextIndex(0, 0)).toBe(0);
+  });
+
+  it('count what is done', () => {
+    expect(progress(1, 3)).toEqual({ label: '1 of 3 done', percent: 33 });
+    expect(progress(0, 0)).toEqual({ label: '0 of 0 done', percent: 0 });
+  });
+});

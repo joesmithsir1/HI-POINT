@@ -1,8 +1,8 @@
-import type { SessionInfo, SignInFailure } from '../shared/api';
+import { LIMITS, type SessionInfo, type SignInFailure } from '../shared/api';
 import { hashPassword, PASSWORD_HASH_ITERATIONS, verifyPassword, type PasswordRecord } from '../shared/password';
 import { normalizeUsername } from '../shared/username';
 import type { Clock, Env } from './env';
-import { isSameOrigin, json } from './http';
+import { isSameOrigin, json, readJsonObject } from './http';
 import {
   ACCOUNT_FAILURE_LIMIT,
   ADDRESS_FAILURE_LIMIT,
@@ -17,7 +17,6 @@ import {
 import { clearedSessionCookie, createSession, deleteExpiredSessions, endSession, findSession, sessionCookie } from './sessions';
 
 const MAX_BODY_CHARACTERS = 2048;
-const MAX_PASSWORD_CHARACTERS = 200;
 const UNKNOWN_ACCOUNT_SALT = 'AAAAAAAAAAAAAAAAAAAAAA==';
 const UNKNOWN_ACCOUNT_HASH = 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=';
 
@@ -35,19 +34,11 @@ function failure(body: SignInFailure, status: number, headers: Record<string, st
 }
 
 async function readCredentials(request: Request): Promise<{ username: string | null; password: string } | null> {
-  if (!(request.headers.get('Content-Type') ?? '').toLowerCase().startsWith('application/json')) return null;
-  const text = await request.text();
-  if (text.length > MAX_BODY_CHARACTERS) return null;
-  let body: unknown;
-  try {
-    body = JSON.parse(text);
-  } catch {
-    return null;
-  }
-  if (typeof body !== 'object' || body === null) return null;
-  const { username, password } = body as Record<string, unknown>;
+  const body = await readJsonObject(request, MAX_BODY_CHARACTERS);
+  if (body === null) return null;
+  const { username, password } = body;
   if (typeof username !== 'string' || typeof password !== 'string') return null;
-  if (password.length === 0 || password.length > MAX_PASSWORD_CHARACTERS) return null;
+  if (password.length === 0 || password.length > LIMITS.passwordMax) return null;
   return { username: normalizeUsername(username), password };
 }
 

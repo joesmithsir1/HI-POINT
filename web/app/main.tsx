@@ -1,68 +1,51 @@
 import { render } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import type { SessionInfo, VersionInfo } from '../../src/shared/api';
-import { centralDateTime } from '../shared/central-time';
-import logo from '../shared/hi-pointe-logo.webp';
-import { currentTheme, otherTheme, setTheme, themeLabel, type Theme } from '../shared/theme';
-import './app.css';
-
-async function read<T>(path: string): Promise<T | null> {
-  const response = await fetch(path);
-  if (response.status === 401) {
-    location.replace('/sign-in');
-    return null;
-  }
-  return response.ok ? ((await response.json()) as T) : null;
-}
-
-async function signOut(): Promise<void> {
-  await fetch('/api/session', { method: 'DELETE' });
-  location.replace('/sign-in');
-}
+import { api } from './api';
+import { Home } from './pages/Home';
+import { SectionPage } from './pages/SectionPage';
+import { Workspace } from './pages/Workspace';
+import { Link, usePath } from './router';
+import { matchRoute } from './sections';
+import { Shell } from './Shell';
+import { loadWorkspace } from './workspace-store';
+import { MAIN_WINDOW } from './workspace-window';
+import './styles/index.css';
 
 function App() {
-  const [theme, setCurrentTheme] = useState<Theme>(currentTheme());
+  const route = matchRoute(usePath());
   const [session, setSession] = useState<SessionInfo | null>(null);
   const [version, setVersion] = useState<VersionInfo | null>(null);
 
   useEffect(() => {
-    void read<SessionInfo>('/api/session').then(setSession);
-    void read<VersionInfo>('/api/version').then(setVersion);
+    void api<SessionInfo>('GET', '/api/session').then((result) => setSession(result.data));
+    void api<VersionInfo>('GET', '/api/version').then((result) => setVersion(result.data));
+    void loadWorkspace();
   }, []);
 
-  function switchTheme(): void {
-    const next = otherTheme(theme);
-    setTheme(next);
-    setCurrentTheme(next);
-  }
+  useEffect(() => {
+    if (route.kind !== 'workspace') window.name = MAIN_WINDOW;
+    const title = route.kind === 'workspace' ? 'Workspace' : route.kind === 'section' ? route.section.label : 'Page not found';
+    document.title = `${title} | Hi-Pointe Cannabis`;
+  }, [route.kind, route.kind === 'section' ? route.section.id : '']);
+
+  if (route.kind === 'workspace') return <Workspace />;
 
   return (
-    <>
-      <header class="masthead">
-        <div class="crest masthead-crest">
-          <img src={logo} alt="Hi-Pointe Cannabis" width="960" height="484" />
+    <Shell current={route.kind === 'section' ? route.section : null} session={session} version={version}>
+      {route.kind === 'not-found' ? (
+        <div class="page">
+          <h1>Page not found</h1>
+          <p class="empty">
+            This address is not part of the site. <Link href="/">Go to Home</Link>
+          </p>
         </div>
-        <div class="masthead-actions">
-          <button class="button theme-switch" type="button" onClick={switchTheme}>
-            Switch to {themeLabel(otherTheme(theme)).toLowerCase()}
-          </button>
-          <button class="button" type="button" onClick={() => void signOut()}>
-            Sign out
-          </button>
-        </div>
-      </header>
-      <main class="plate signed-in">
-        <h1>Signed in</h1>
-        <dl class="facts">
-          <dt>Account</dt>
-          <dd>{session === null ? 'Loading' : `${session.displayName} (${session.username})`}</dd>
-          <dt>Session ends</dt>
-          <dd>{session === null ? 'Loading' : centralDateTime(session.expiresAt)}</dd>
-          <dt>Site version</dt>
-          <dd>{version === null ? 'Loading' : version.version}</dd>
-        </dl>
-      </main>
-    </>
+      ) : route.section.id === 'home' ? (
+        <Home />
+      ) : (
+        <SectionPage section={route.section} view={route.view} />
+      )}
+    </Shell>
   );
 }
 

@@ -1,4 +1,5 @@
 import type { VersionInfo } from '../shared/api';
+import { apiRoute } from './api';
 import type { Clock, Env } from './env';
 import { json, redirect, withSecurityHeaders } from './http';
 import { findSession } from './sessions';
@@ -34,7 +35,7 @@ async function route(request: Request, env: Env, clock: Clock): Promise<Response
   if (session === null) {
     return path.startsWith('/api/') || !isRead(request) ? json({ error: 'signed_out' }, 401) : redirect('/sign-in');
   }
-  if (path.startsWith('/api/')) return json({ error: 'not_found' }, 404);
+  if (path.startsWith('/api/')) return apiRoute(request, env, session, clock(), path);
   if (!isRead(request)) return json({ error: 'method_not_allowed' }, 405, { Allow: 'GET, HEAD' });
   return serveFile(request, env, isFilePath(path) ? path : '/index.html', 'private, no-cache');
 }

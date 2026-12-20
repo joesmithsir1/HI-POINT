@@ -9,7 +9,7 @@
     "gate": "tsx scripts/gate.ts",
     "typecheck": "tsc -p tsconfig.worker.json && tsc -p tsconfig.web.json && tsc -p tsconfig.node.json",
     "test": "vitest run",
-    "build": "vite build --config vite.app.config.ts && vite build --config vite.sign-in.config.ts",
+    "build": "tsx scripts/build.ts",
     "migrate": "tsx scripts/migrate.ts",
     "account": "tsx scripts/account.ts",
     "site": "tsx scripts/site.ts"

@@ -1,0 +1,251 @@
+.shell {
+  display: flex;
+  min-height: 100vh;
+  min-height: 100dvh;
+  flex-direction: column;
+}
+
+.skip-link {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 60;
+  padding: 10px 14px;
+  border: 1px solid var(--rule-strong);
+  background: var(--surface);
+  color: var(--text);
+  transform: translateY(-200%);
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
+.masthead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px max(24px, env(safe-area-inset-right)) 12px max(24px, env(safe-area-inset-left));
+  background: var(--page);
+}
+
+.masthead-crest {
+  flex: none;
+  width: 132px;
+  padding: 4px 8px;
+}
+
+.tabs {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  gap: 2px;
+  padding: 0 max(14px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left));
+  overflow-x: auto;
+  border-top: 1px solid var(--rule-faint);
+  border-bottom: 1px solid var(--rule-strong);
+  background: var(--page);
+  box-shadow:
+    0 4px 0 var(--page),
+    0 5px 0 var(--rule);
+  scrollbar-width: none;
+}
+
+.tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.tab {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  min-height: 50px;
+  padding: 0 13px;
+  color: var(--text-secondary);
+  font-size: var(--size-2);
+  font-weight: 500;
+  font-stretch: 100%;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.tab[aria-current='page'] {
+  color: var(--text);
+  font-weight: 650;
+}
+
+.tab[aria-current='page']::after {
+  content: '';
+  position: absolute;
+  right: 13px;
+  bottom: 0;
+  left: 13px;
+  height: 3px;
+  background: var(--solid);
+}
+
+.tab:focus-visible {
+  outline-offset: -3px;
+}
+
+@media (hover: hover) {
+  .tab:hover {
+    color: var(--text);
+  }
+}
+
+.stage {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 26px;
+  width: 100%;
+  max-width: 1520px;
+  margin: 0 auto;
+  padding: 30px max(24px, env(safe-area-inset-right)) 64px max(24px, env(safe-area-inset-left));
+}
+
+.content {
+  min-width: 0;
+}
+
+.margin {
+  order: -1;
+  min-width: 0;
+}
+
+.phone-bar {
+  display: none;
+}
+
+@media (min-width: 1100px) {
+  .stage {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: 40px;
+    align-items: start;
+    padding-top: 44px;
+    padding-bottom: 80px;
+  }
+
+  .margin {
+    position: sticky;
+    top: 82px;
+    order: 0;
+  }
+
+  .shell[data-panel='open'] .masthead,
+  .shell[data-panel='open'] .tabs,
+  .shell[data-panel='open'] .stage {
+    margin-right: 420px;
+  }
+
+  .shell[data-panel='open'] .stage {
+    grid-template-columns: minmax(0, 1fr);
+    width: auto;
+  }
+
+  .shell[data-panel='open'] .margin {
+    display: none;
+  }
+}
+
+@media (min-width: 1100px) and (max-width: 1279px) {
+  .tab {
+    padding: 0 10px;
+    font-stretch: 92%;
+  }
+
+  .tab[aria-current='page']::after {
+    right: 10px;
+    left: 10px;
+  }
+}
+
+@media (max-width: 699px) {
+  .masthead {
+    padding-top: 10px;
+    padding-bottom: 10px;
+    padding-left: max(14px, env(safe-area-inset-left));
+    padding-right: max(14px, env(safe-area-inset-right));
+    border-bottom: 1px solid var(--rule-strong);
+    box-shadow:
+      0 4px 0 var(--page),
+      0 5px 0 var(--rule);
+  }
+
+  .masthead-crest {
+    width: 104px;
+    padding: 3px 6px;
+  }
+
+  .tabs {
+    display: none;
+  }
+
+  .stage {
+    gap: 20px;
+    padding: 22px max(14px, env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  }
+
+  .phone-bar {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 30;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    border-top: 1px solid var(--rule-strong);
+    background: var(--page);
+    box-shadow:
+      0 -4px 0 var(--page),
+      0 -5px 0 var(--rule);
+  }
+
+  .phone-tab {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 58px;
+    padding: 0 4px;
+    border: 0;
+    background: none;
+    color: var(--text-secondary);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    font-stretch: 96%;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .phone-tab + .phone-tab {
+    border-left: 1px solid var(--rule-faint);
+  }
+
+  .phone-tab[aria-current='page'],
+  .phone-tab.is-current {
+    color: var(--text);
+  }
+
+  .phone-tab[aria-current='page']::before,
+  .phone-tab.is-current::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 14px;
+    left: 14px;
+    height: 3px;
+    background: var(--solid);
+  }
+
+  .phone-tab:focus-visible {
+    outline-offset: -4px;
+  }
+}

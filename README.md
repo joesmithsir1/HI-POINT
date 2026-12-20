@@ -11,6 +11,7 @@ Run each from this folder.
 | `npm run gate` | Runs every check: types, build, tests. Prints four lines when everything passes and the full failure when something does not. |
 | `npm run site` | Builds the site, applies database migrations to the local database, and serves the site at http://localhost:8787. Stays running until Ctrl+C. |
 | `npm run migrate` | Applies database migrations to the local database. |
+| `npm run build` | Builds the pages into `dist`. Safe to run while `npm run site` is running. |
 | `npm run account -- add <username> "<display name>"` | Creates an account and prints its password once. |
 | `npm run account -- reset <username>` | Replaces an account's password, ends its sessions, and prints the new password once. |
 | `npm run account -- remove <username>` | Deletes an account and its sessions. |
@@ -25,7 +26,7 @@ Run each from this folder.
 | `src/worker` | The Worker: routing, sign-in, sessions, lockout, static files |
 | `src/shared` | Code used by the Worker, the pages and the scripts |
 | `web/sign-in` | The sign-in page, the only page served without a session |
-| `web/app` | The site shown after sign-in |
+| `web/app` | The site shown after sign-in: the frame, the pages, the cycling margin, the settings and reference panel, and the workspace window |
 | `web/shared` | Design tokens, base styles, fonts, logo |
 | `migrations` | Numbered database migrations. An applied file is never edited. |
 | `scripts` | The commands above |

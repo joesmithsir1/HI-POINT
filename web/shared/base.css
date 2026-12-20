@@ -23,6 +23,7 @@ body {
 h1,
 h2,
 h3,
+h4,
 p,
 dl,
 dd {
@@ -30,7 +31,8 @@ dd {
 }
 
 button,
-input {
+input,
+textarea {
   font: inherit;
   color: inherit;
 }
@@ -59,8 +61,8 @@ input {
     var(--shadow-deep);
 }
 
-.plate::before,
-.plate::after {
+.plate-marked::before,
+.plate-marked::after {
   content: '';
   position: absolute;
   left: 50%;
@@ -71,11 +73,11 @@ input {
   transform: translateX(-50%) rotate(45deg);
 }
 
-.plate::before {
+.plate-marked::before {
   top: -12px;
 }
 
-.plate::after {
+.plate-marked::after {
   bottom: -12px;
 }
 
@@ -111,8 +113,19 @@ input {
   cursor: pointer;
 }
 
-.button:hover {
-  border-color: var(--text);
+a.button {
+  color: inherit;
+  text-decoration: none;
+}
+
+@media (hover: hover) {
+  .button:hover {
+    border-color: var(--text);
+  }
+
+  .button-solid:hover {
+    background: var(--solid-hover);
+  }
 }
 
 .button:active {
@@ -129,13 +142,78 @@ input {
     0 1px 0 var(--bevel-dark);
 }
 
-.button-solid:hover {
-  background: var(--solid-hover);
-}
-
 .button[disabled] {
   cursor: default;
-  opacity: 0.6;
+  opacity: 0.55;
+}
+
+.button-small {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: var(--size-1);
+}
+
+@media (pointer: coarse) {
+  .button-small {
+    min-height: 44px;
+  }
+}
+
+.field {
+  margin-bottom: 18px;
+}
+
+.field label {
+  display: block;
+  margin-bottom: 7px;
+  color: var(--text-secondary);
+  font-size: var(--size-2);
+  font-weight: 500;
+  font-stretch: 110%;
+}
+
+.field input,
+.field textarea {
+  display: block;
+  width: 100%;
+  padding: 0 14px;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  background: var(--well);
+  box-shadow: var(--shadow-well);
+  font-size: var(--size-3);
+}
+
+.field input {
+  height: 48px;
+}
+
+.field textarea {
+  padding: 12px 14px;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.field input:focus-visible,
+.field textarea:focus-visible {
+  border-color: var(--cerulean);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .field input:hover,
+  .field textarea:hover {
+    border-color: var(--rule-strong);
+  }
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .theme-switch {

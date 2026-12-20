@@ -18,11 +18,11 @@ export interface ToolResult {
 
 const QUIET = { CI: 'true', NO_COLOR: '1', FORCE_COLOR: '0', WRANGLER_HIDE_BANNER: 'true', WRANGLER_SEND_METRICS: 'false' };
 
-export function runTool(tool: keyof typeof TOOLS, args: string[]): ToolResult {
+export function runTool(tool: keyof typeof TOOLS, args: string[], env: Record<string, string> = {}): ToolResult {
   const result = spawnSync(process.execPath, [TOOLS[tool], ...args], {
     cwd: ROOT,
     encoding: 'utf8',
-    env: { ...process.env, ...QUIET },
+    env: { ...process.env, ...QUIET, ...env },
   });
   return { ok: result.status === 0, stdout: result.stdout ?? '', output: `${result.stdout ?? ''}${result.stderr ?? ''}` };
 }

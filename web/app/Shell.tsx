@@ -1,0 +1,107 @@
+import type { ComponentChildren } from 'preact';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import type { SessionInfo, VersionInfo } from '../../src/shared/api';
+import logo from '../shared/hi-pointe-logo.webp';
+import { Margin } from './parts/Margin';
+import { PinDialog } from './parts/PinDialog';
+import { SidePanel } from './parts/SidePanel';
+import { Link } from './router';
+import { PHONE_BAR_SECTIONS, SECTIONS, type Section } from './sections';
+
+interface ShellProps {
+  current: Section | null;
+  session: SessionInfo | null;
+  version: VersionInfo | null;
+  children: ComponentChildren;
+}
+
+const PANEL_KEY = 'hp-panel';
+
+function storedPanel(): boolean {
+  try {
+    return localStorage.getItem(PANEL_KEY) === 'open' && matchMedia('(min-width: 1100px)').matches;
+  } catch {
+    return false;
+  }
+}
+
+export function Shell({ current, session, version, children }: ShellProps) {
+  const [panelOpen, setPanelOpen] = useState(storedPanel);
+  const more = useRef<HTMLDialogElement>(null);
+  const tabs = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    tabs.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+  }, [current?.id]);
+
+  function setPanel(open: boolean): void {
+    setPanelOpen(open);
+    try {
+      localStorage.setItem(PANEL_KEY, open ? 'open' : 'closed');
+    } catch {
+      return;
+    }
+  }
+
+  const inPhoneBar = SECTIONS.slice(0, PHONE_BAR_SECTIONS).some((section) => section.id === current?.id);
+
+  return (
+    <div class="shell" data-panel={panelOpen ? 'open' : 'closed'}>
+      <a class="skip-link" href="#content">
+        Skip to the page content
+      </a>
+      <header class="masthead">
+        <Link class="crest masthead-crest" href="/">
+          <img src={logo} alt="Hi-Pointe Cannabis, Home" width="960" height="484" />
+        </Link>
+        <button class="button" type="button" aria-expanded={panelOpen} aria-controls="side-panel" onClick={() => setPanel(!panelOpen)}>
+          Settings and reference
+        </button>
+      </header>
+      <nav class="tabs" aria-label="Sections" ref={tabs}>
+        {SECTIONS.map((section) => (
+          <Link key={section.id} class="tab" href={section.path} current={section.id === current?.id}>
+            {section.label}
+          </Link>
+        ))}
+      </nav>
+      <div class="stage">
+        <main class="content" id="content">
+          {children}
+        </main>
+        <Margin />
+      </div>
+      <nav class="phone-bar" aria-label="Sections">
+        {SECTIONS.slice(0, PHONE_BAR_SECTIONS).map((section) => (
+          <Link key={section.id} class="phone-tab" href={section.path} current={section.id === current?.id}>
+            {section.label}
+          </Link>
+        ))}
+        <button class={`phone-tab${current !== null && !inPhoneBar ? ' is-current' : ''}`} type="button" onClick={() => more.current?.showModal()}>
+          More
+        </button>
+      </nav>
+      <dialog class="sheet more-sheet" ref={more} aria-labelledby="more-title">
+        <div class="sheet-body">
+          <h2 id="more-title">Sections</h2>
+          <ul class="more-list">
+            {SECTIONS.map((section) => (
+              <li key={section.id}>
+                <Link class="more-link" href={section.path} current={section.id === current?.id} onNavigate={() => more.current?.close()}>
+                  {section.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <div class="sheet-actions">
+            <button class="button" type="button" onClick={() => more.current?.close()}>
+              Close
+            </button>
+          </div>
+        </div>
+      </dialog>
+      <SidePanel open={panelOpen} onClose={() => setPanel(false)} session={session} version={version} />
+      <PinDialog />
+    </div>
+  );
+}

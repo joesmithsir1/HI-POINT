@@ -1,5 +1,6 @@
 import { mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { buildSite } from './build-site';
 import { ROOT, runTool, type ToolResult } from './tools';
 
 interface Step {
@@ -39,7 +40,7 @@ const steps: Step[] = [
   },
   {
     name: 'Build',
-    run: () => all(['vite.app.config.ts', 'vite.sign-in.config.ts'].map((config) => () => runTool('vite', ['build', '--config', config]))),
+    run: buildSite,
     summary: () =>
       `site script ${kilobytes(join(ROOT, 'dist', 'assets'), '.js')}, sign-in script ${kilobytes(join(ROOT, 'dist', 'sign-in', 'assets'), '.js')}`,
   },

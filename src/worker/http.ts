@@ -17,6 +17,19 @@ export function json(body: unknown, status = 200, headers: Record<string, string
   });
 }
 
+export async function readJsonObject(request: Request, maxCharacters: number): Promise<Record<string, unknown> | null> {
+  if (!(request.headers.get('Content-Type') ?? '').toLowerCase().startsWith('application/json')) return null;
+  const text = await request.text();
+  if (text.length > maxCharacters) return null;
+  let body: unknown;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  return typeof body === 'object' && body !== null && !Array.isArray(body) ? (body as Record<string, unknown>) : null;
+}
+
 export function redirect(location: string): Response {
   return new Response(null, { status: 302, headers: { Location: location, 'Cache-Control': 'no-store' } });
 }

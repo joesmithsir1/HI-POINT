@@ -1,0 +1,46 @@
+import type { ComponentChildren } from 'preact';
+import { useEffect, useState } from 'preact/hooks';
+
+const CHANGE = 'hp-navigate';
+
+export function navigate(path: string): void {
+  if (path !== location.pathname) history.pushState(null, '', path);
+  dispatchEvent(new Event(CHANGE));
+  scrollTo(0, 0);
+}
+
+export function usePath(): string {
+  const [path, setPath] = useState(location.pathname);
+  useEffect(() => {
+    const update = (): void => setPath(location.pathname);
+    addEventListener('popstate', update);
+    addEventListener(CHANGE, update);
+    return () => {
+      removeEventListener('popstate', update);
+      removeEventListener(CHANGE, update);
+    };
+  }, []);
+  return path;
+}
+
+interface LinkProps {
+  href: string;
+  class?: string;
+  current?: boolean;
+  onNavigate?: () => void;
+  children: ComponentChildren;
+}
+
+export function Link({ href, class: className, current, onNavigate, children }: LinkProps) {
+  function follow(event: MouseEvent): void {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    navigate(href);
+    onNavigate?.();
+  }
+  return (
+    <a href={href} class={className} aria-current={current ? 'page' : undefined} onClick={follow}>
+      {children}
+    </a>
+  );
+}

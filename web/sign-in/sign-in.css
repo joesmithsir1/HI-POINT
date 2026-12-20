@@ -42,40 +42,6 @@ body {
   letter-spacing: -0.005em;
 }
 
-.field {
-  margin-bottom: 18px;
-}
-
-.field label {
-  display: block;
-  margin-bottom: 7px;
-  color: var(--text-secondary);
-  font-size: var(--size-2);
-  font-weight: 500;
-  font-stretch: 110%;
-}
-
-.field input {
-  display: block;
-  width: 100%;
-  height: 48px;
-  padding: 0 14px;
-  border: 1px solid var(--rule);
-  border-radius: 2px;
-  background: var(--well);
-  box-shadow: var(--shadow-well);
-  font-size: var(--size-3);
-}
-
-.field input:hover {
-  border-color: var(--rule-strong);
-}
-
-.field input:focus-visible {
-  border-color: var(--cerulean);
-  outline-offset: 2px;
-}
-
 .form-message {
   margin: 4px 0 18px;
   padding: 10px 12px;
