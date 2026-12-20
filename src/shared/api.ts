@@ -466,6 +466,86 @@ export const LIMITS = {
   passwordMax: 200,
 } as const;
 
+export interface DistrictYear {
+  year: number;
+  sales: number;
+  dispensaries: number;
+  salesPerDispensary: number;
+  concentration: number;
+}
+
+export interface DistrictCategory {
+  year: number;
+  category: string;
+  salesMillions: number;
+  share: number;
+}
+
+export interface District {
+  district: number;
+  area: string;
+  holdsHiPointe: boolean;
+  zipsOnMap: string[];
+  years: DistrictYear[];
+  categories: DistrictCategory[];
+  factors: Record<string, number>;
+  directJobs: number;
+  supplierJobs: number;
+  householdSpendingJobs: number;
+  allJobs: number;
+  tax2023Millions: number;
+  tax2024Millions: number;
+  tax2025Millions: number;
+}
+
+export interface PurchaseFactor {
+  factor: string;
+  share: number;
+  mostImportant: number | null;
+}
+
+export interface MarketYear {
+  year: number;
+  dispensaries: number | null;
+  dispensarySales: number | null;
+  salesPerDispensary: number | null;
+  cultivationGrams: number;
+  cultivationLicenses: number;
+  manufacturingSales: number;
+  manufacturingLicenses: number;
+  deliverySales: number | null;
+  deliveryLicenses: number | null;
+}
+
+export interface MarketMonth {
+  month: string;
+  totalMillions: number;
+  adultUseMillions: number;
+  medicalMillions: number;
+  basis: string;
+}
+
+export interface ConsumerSpending {
+  category: string;
+  allConsumers: number;
+  adultUse: number | null;
+  patients: number | null;
+}
+
+export interface SurveyAnswer {
+  question: string;
+  answers: string;
+}
+
+export interface Market {
+  districts: District[];
+  factors: PurchaseFactor[];
+  years: MarketYear[];
+  months: MarketMonth[];
+  spending: ConsumerSpending[];
+  survey: SurveyAnswer[];
+}
+
 export const OWN_IDEAS_THEME = 'Our own ideas';
 
 export interface IdeaCard {
