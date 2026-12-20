@@ -38,6 +38,10 @@ describe('sections', () => {
     }
     expect(matchRoute('/competitors')).toMatchObject({ view: { id: 'overview' } });
     expect(matchRoute('/workspace')).toEqual({ kind: 'workspace' });
+    expect(matchRoute('/workspace/projects/12')).toEqual({ kind: 'project', id: 12 });
+    expect(matchRoute('/workspace/projects/12/')).toEqual({ kind: 'project', id: 12 });
+    expect(matchRoute('/workspace/projects/0')).toEqual({ kind: 'not-found' });
+    expect(matchRoute('/workspace/projects/abc')).toEqual({ kind: 'not-found' });
   });
 
   it('report an unknown address as not found', () => {

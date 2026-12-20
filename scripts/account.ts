@@ -2,6 +2,7 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { hashPassword } from '../src/shared/password';
 import { normalizeUsername } from '../src/shared/username';
+import { accountRemovalStatements } from './account-removal';
 import { ROOT, runTool } from './tools';
 
 const PASSWORD_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -11,7 +12,7 @@ const PASSWORD_GROUP_LENGTH = 4;
 const USAGE = `Commands:
   npm run account -- add "<username>" "<display name>"   Creates an account and prints its password once. Without a display name, the username as typed is shown
   npm run account -- reset <username>                  Replaces the password, ends that account's sessions, prints the new password once
-  npm run account -- remove <username>                 Deletes the account and its sessions
+  npm run account -- remove <username>                 Deletes the account, its sessions and its own workspace items. Its shared projects pass to another member
   npm run account -- song <username> on                Plays the first sign-in song once for this account, at its next sign-in
   npm run account -- song <username> off               Turns the first sign-in song off for this account
   npm run account -- list                              Lists accounts
@@ -133,11 +134,17 @@ async function main(): Promise<void> {
   if (command === 'remove') {
     const username = requireUsername(usernameInput);
     if (!exists(username)) fail(`There is no account named ${username}.`);
-    execute(
-      `DELETE FROM sessions WHERE account_id = (SELECT id FROM accounts WHERE username = ${quote(username)});
-       DELETE FROM accounts WHERE username = ${quote(username)};`,
+    const id = Number(execute(`SELECT id FROM accounts WHERE username = ${quote(username)};`)[0]!.id);
+    const owned = execute(
+      `SELECT projects.title, (SELECT accounts.display_name FROM project_members JOIN accounts ON accounts.id = project_members.account_id
+         WHERE project_members.project_id = projects.id AND project_members.account_id <> ${id} ORDER BY project_members.added_at, project_members.account_id LIMIT 1) AS next_owner
+       FROM projects WHERE projects.owner_id = ${id} ORDER BY projects.id;`,
     );
+    execute(`${accountRemovalStatements(String(id)).join(';\n')};`);
     console.log(`Account ${username} removed.`);
+    for (const row of owned) {
+      console.log(row.next_owner === null ? `Project deleted, it had no other member: ${String(row.title)}` : `Project now owned by ${String(row.next_owner)}: ${String(row.title)}`);
+    }
     return;
   }
 

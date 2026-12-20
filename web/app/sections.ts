@@ -35,11 +35,14 @@ export const PHONE_BAR_SECTIONS = 3;
 export type Route =
   | { kind: 'section'; section: Section; view: View | null }
   | { kind: 'workspace' }
+  | { kind: 'project'; id: number }
   | { kind: 'not-found' };
 
 export function matchRoute(path: string): Route {
   const clean = path.length > 1 && path.endsWith('/') ? path.slice(0, -1) : path;
   if (clean === '/workspace') return { kind: 'workspace' };
+  const project = /^\/workspace\/projects\/([1-9][0-9]{0,9})$/.exec(clean);
+  if (project !== null) return { kind: 'project', id: Number(project[1]) };
   if (clean === '/competitors' || clean.startsWith('/competitors/')) {
     const section = SECTIONS.find((candidate) => candidate.id === 'competitors')!;
     const viewId = clean === '/competitors' ? 'overview' : clean.slice('/competitors/'.length);

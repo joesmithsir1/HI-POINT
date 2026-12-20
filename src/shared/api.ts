@@ -179,6 +179,91 @@ export interface PromotionPage {
   promotions: PromotionRow[];
 }
 
+export type ProjectKind = 'event' | 'project';
+export type ProjectStage = 'brainstorm' | 'plan' | 'final';
+export type IdeaStatus = 'open' | 'kept' | 'set_aside';
+
+export interface AccountName {
+  id: number;
+  name: string;
+}
+
+export interface ProjectSummary {
+  id: number;
+  kind: ProjectKind;
+  title: string;
+  goal: string;
+  stage: ProjectStage;
+  eventDate: string;
+  ownerName: string;
+  isOwner: boolean;
+  archived: boolean;
+  updatedAt: number;
+  ideas: number;
+  materials: number;
+  tasksDone: number;
+  tasksTotal: number;
+  memberNames: string[];
+}
+
+export interface ProjectMember {
+  accountId: number;
+  name: string;
+  isOwner: boolean;
+  isSelf: boolean;
+}
+
+export interface ProjectPartner {
+  id: number;
+  name: string;
+  organization: string;
+  role: string;
+  contact: string;
+}
+
+export interface ProjectIdea {
+  id: number;
+  text: string;
+  status: IdeaStatus;
+  createdBy: string;
+  createdAt: number;
+}
+
+export interface ProjectMaterial {
+  id: number;
+  itemKey: string;
+  title: string;
+  detail: string;
+  path: string;
+  note: string;
+  addedBy: string;
+  createdAt: number;
+}
+
+export interface ProjectSection {
+  id: number;
+  heading: string;
+  body: string;
+}
+
+export interface ProjectTask {
+  id: number;
+  text: string;
+  ownerName: string;
+  dueOn: string;
+  doneAt: number | null;
+  createdAt: number;
+}
+
+export interface Project extends ProjectSummary {
+  members: ProjectMember[];
+  partners: ProjectPartner[];
+  ideaList: ProjectIdea[];
+  materialList: ProjectMaterial[];
+  sections: ProjectSection[];
+  tasks: ProjectTask[];
+}
+
 export interface PricePair {
   hiPointe: number;
   competitor: number;
@@ -360,6 +445,19 @@ export const LIMITS = {
   companySource: 400,
   companyPoint: 600,
   companyItemsPerChapter: 200,
+  projectTitle: 160,
+  projectGoal: 2000,
+  ideaText: 1000,
+  sectionHeading: 160,
+  sectionBody: 8000,
+  taskText: 500,
+  partnerField: 200,
+  projectsPerAccount: 200,
+  ideasPerProject: 500,
+  materialsPerProject: 300,
+  sectionsPerProject: 60,
+  tasksPerProject: 300,
+  partnersPerProject: 100,
   passwordMin: 12,
   passwordMax: 200,
 } as const;

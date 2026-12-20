@@ -3,6 +3,7 @@ import { useEffect, useState } from 'preact/hooks';
 import type { SessionInfo, VersionInfo } from '../../src/shared/api';
 import { api } from './api';
 import { Home } from './pages/Home';
+import { ProjectPage } from './pages/ProjectPage';
 import { CultivationStrains } from './parts/CultivationStrains';
 import { SectionPage } from './pages/SectionPage';
 import { Workspace } from './pages/Workspace';
@@ -25,13 +26,15 @@ function App() {
   }, []);
 
   useEffect(() => {
-    if (route.kind !== 'workspace') window.name = MAIN_WINDOW;
-    const title = route.kind === 'workspace' ? 'Workspace' : route.kind === 'section' ? route.section.label : 'Page not found';
+    if (route.kind !== 'workspace' && route.kind !== 'project') window.name = MAIN_WINDOW;
+    const title =
+      route.kind === 'workspace' ? 'Workspace' : route.kind === 'project' ? 'Project' : route.kind === 'section' ? route.section.label : 'Page not found';
     document.title = `${title} | Hi-Pointe Cannabis`;
   }, [route.kind, route.kind === 'section' ? route.section.id : '']);
 
   const name = session?.displayName ?? '';
   if (route.kind === 'workspace') return <Workspace name={name} />;
+  if (route.kind === 'project') return <ProjectPage key={route.id} id={route.id} />;
 
   return (
     <Shell

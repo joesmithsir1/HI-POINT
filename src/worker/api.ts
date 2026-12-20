@@ -10,6 +10,7 @@ import { addJournalEntry, updateJournalEntry } from './journal';
 import { readNews, refreshNextSource } from './news';
 import { changePassword } from './password-change';
 import { markWelcomePlayed, type Session } from './sessions';
+import { listAccountNames, projectsRoute } from './projects';
 import { readStatus } from './status';
 import { storeRoute } from './stores';
 import { addTodo, readWorkspace, savePin, updatePin, updateTodo } from './workspace';
@@ -35,12 +36,15 @@ export async function apiRoute(request: Request, env: Env, session: Session, now
     if (path === '/api/head-to-head') return readHeadToHead(db);
     if (path === '/api/reviews') return readReviews(db);
     if (path === '/api/cultivation-strains') return readCultivationStrains(db);
+    if (path === '/api/accounts') return listAccountNames(db);
+    if (path === '/api/projects' || path.startsWith('/api/projects/')) return projectsRoute(request, db, session, now, path);
     if (path === '/api/stores' || path.startsWith('/api/stores/')) return storeRoute(db, path, new URL(request.url).searchParams);
     return notFound();
   }
   if (!isSameOrigin(request)) return json({ error: 'forbidden' }, 403);
 
   if (path.startsWith('/api/company/')) return writeCompany(request, db, session, now, path);
+  if (path === '/api/projects' || path.startsWith('/api/projects/')) return projectsRoute(request, db, session, now, path);
 
   const item = ITEM_PATH.exec(path);
   if (item !== null) {

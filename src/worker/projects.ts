@@ -1,0 +1,370 @@
+import {
+  LIMITS,
+  type AccountName,
+  type IdeaStatus,
+  type Project,
+  type ProjectIdea,
+  type ProjectKind,
+  type ProjectMaterial,
+  type ProjectMember,
+  type ProjectPartner,
+  type ProjectSection,
+  type ProjectStage,
+  type ProjectSummary,
+  type ProjectTask,
+} from '../shared/api';
+import { isIsoDate } from '../shared/dates';
+import { json, readJsonObject } from './http';
+import { badRequest, limitReached, notFound, text } from './input';
+import type { Session } from './sessions';
+import { linkTarget } from './workspace';
+
+const MAX_BODY_CHARACTERS = 32768;
+const PATH = /^\/api\/projects(?:\/([1-9][0-9]{0,9})(?:\/(ideas|materials|sections|tasks|partners|members)(?:\/([1-9][0-9]{0,9}))?)?)?$/;
+const KINDS: ProjectKind[] = ['event', 'project'];
+const STAGES: ProjectStage[] = ['brainstorm', 'plan', 'final'];
+const IDEA_STATUSES: IdeaStatus[] = ['open', 'kept', 'set_aside'];
+const CHILD_TABLES = {
+  ideas: 'project_ideas',
+  materials: 'project_materials',
+  sections: 'project_sections',
+  tasks: 'project_tasks',
+  partners: 'project_partners',
+} as const;
+const CHILD_LIMITS = {
+  ideas: LIMITS.ideasPerProject,
+  materials: LIMITS.materialsPerProject,
+  sections: LIMITS.sectionsPerProject,
+  tasks: LIMITS.tasksPerProject,
+  partners: LIMITS.partnersPerProject,
+} as const;
+
+type Collection = keyof typeof CHILD_TABLES;
+type Body = Record<string, unknown>;
+
+interface SummaryRow extends Omit<ProjectSummary, 'isOwner' | 'archived' | 'memberNames'> {
+  ownerId: number;
+  archivedAt: number | null;
+}
+
+const SUMMARY = `SELECT projects.id AS id, kind, title, goal, stage, event_date AS eventDate, owner.display_name AS ownerName, projects.owner_id AS ownerId,
+    projects.archived_at AS archivedAt, projects.updated_at AS updatedAt,
+    (SELECT COUNT(*) FROM project_ideas WHERE project_id = projects.id AND status <> 'set_aside') AS ideas,
+    (SELECT COUNT(*) FROM project_materials WHERE project_id = projects.id) AS materials,
+    (SELECT COUNT(*) FROM project_tasks WHERE project_id = projects.id AND done_at IS NOT NULL) AS tasksDone,
+    (SELECT COUNT(*) FROM project_tasks WHERE project_id = projects.id) AS tasksTotal
+  FROM projects
+  JOIN accounts AS owner ON owner.id = projects.owner_id
+  JOIN project_members AS mine ON mine.project_id = projects.id AND mine.account_id = ?1`;
+
+const MEMBERS = `SELECT project_members.project_id AS projectId, accounts.id AS accountId, accounts.display_name AS name
+  FROM project_members
+  JOIN accounts ON accounts.id = project_members.account_id
+  JOIN projects ON projects.id = project_members.project_id`;
+const MEMBER_ORDER = 'ORDER BY accounts.id = projects.owner_id DESC, accounts.display_name COLLATE NOCASE';
+
+function summarize(row: SummaryRow, session: Session, memberNames: string[]): ProjectSummary {
+  const { ownerId, archivedAt, ...rest } = row;
+  return { ...rest, isOwner: ownerId === session.accountId, archived: archivedAt !== null, memberNames };
+}
+
+export async function listAccountNames(db: D1Database): Promise<Response> {
+  const { results } = await db.prepare('SELECT id, display_name AS name FROM accounts ORDER BY display_name COLLATE NOCASE').all<AccountName>();
+  return json(results);
+}
+
+async function listProjects(db: D1Database, session: Session): Promise<Response> {
+  const [projects, members] = await db.batch([
+    db.prepare(`${SUMMARY} ORDER BY projects.archived_at IS NOT NULL, projects.updated_at DESC, projects.id DESC`).bind(session.accountId),
+    db
+      .prepare(`${MEMBERS} WHERE project_members.project_id IN (SELECT project_id FROM project_members WHERE account_id = ?1) ${MEMBER_ORDER}`)
+      .bind(session.accountId),
+  ]);
+  const names = new Map<number, string[]>();
+  for (const row of (members?.results ?? []) as Array<{ projectId: number; name: string }>) names.set(row.projectId, [...(names.get(row.projectId) ?? []), row.name]);
+  return json(((projects?.results ?? []) as unknown as SummaryRow[]).map((row) => summarize(row, session, names.get(row.id) ?? [])));
+}
+
+async function findSummary(db: D1Database, session: Session, id: number): Promise<SummaryRow | null> {
+  return db.prepare(`${SUMMARY} WHERE projects.id = ?2`).bind(session.accountId, id).first<SummaryRow>();
+}
+
+async function readProject(db: D1Database, session: Session, id: number, status = 200): Promise<Response> {
+  const summary = await findSummary(db, session, id);
+  if (summary === null) return notFound();
+  const [members, partners, ideas, materials, sections, tasks] = await db.batch([
+    db.prepare(`${MEMBERS} WHERE project_members.project_id = ?1 ${MEMBER_ORDER}`).bind(id),
+    db.prepare('SELECT id, name, organization, role, contact FROM project_partners WHERE project_id = ?1 ORDER BY name COLLATE NOCASE, id').bind(id),
+    db.prepare('SELECT id, text, status, created_by AS createdBy, created_at AS createdAt FROM project_ideas WHERE project_id = ?1 ORDER BY created_at, id').bind(id),
+    db
+      .prepare(
+        `SELECT id, item_key AS itemKey, title, detail, path, note, added_by AS addedBy, created_at AS createdAt
+         FROM project_materials WHERE project_id = ?1 ORDER BY created_at, id`,
+      )
+      .bind(id),
+    db.prepare('SELECT id, heading, body FROM project_sections WHERE project_id = ?1 ORDER BY position, id').bind(id),
+    db
+      .prepare('SELECT id, text, owner_name AS ownerName, due_on AS dueOn, done_at AS doneAt, created_at AS createdAt FROM project_tasks WHERE project_id = ?1 ORDER BY created_at, id')
+      .bind(id),
+  ]);
+  const people = ((members?.results ?? []) as Array<{ accountId: number; name: string }>).map(
+    (row): ProjectMember => ({ accountId: row.accountId, name: row.name, isOwner: row.accountId === summary.ownerId, isSelf: row.accountId === session.accountId }),
+  );
+  const project: Project = {
+    ...summarize(
+      summary,
+      session,
+      people.map((person) => person.name),
+    ),
+    members: people,
+    partners: (partners?.results ?? []) as ProjectPartner[],
+    ideaList: (ideas?.results ?? []) as ProjectIdea[],
+    materialList: (materials?.results ?? []) as ProjectMaterial[],
+    sections: (sections?.results ?? []) as ProjectSection[],
+    tasks: (tasks?.results ?? []) as ProjectTask[],
+  };
+  return json(project, status);
+}
+
+function oneOf<T extends string>(value: unknown, allowed: T[]): T | null {
+  return typeof value === 'string' && (allowed as string[]).includes(value) ? (value as T) : null;
+}
+
+function dateOrEmpty(value: unknown): string | null {
+  if (value === '') return '';
+  return typeof value === 'string' && isIsoDate(value) ? value : null;
+}
+
+function optional<T>(body: Body, key: string, read: (value: unknown) => T | null): T | null | undefined {
+  return body[key] === undefined ? undefined : read(body[key]);
+}
+
+async function createProject(db: D1Database, session: Session, body: Body, now: number): Promise<Response> {
+  const kind = oneOf(body.kind, KINDS);
+  const title = text(body.title, LIMITS.projectTitle);
+  const goal = text(body.goal, LIMITS.projectGoal, 0);
+  const eventDate = dateOrEmpty(body.eventDate ?? '');
+  if (kind === null || title === null || goal === null || eventDate === null) return badRequest();
+  const owned = await db.prepare('SELECT COUNT(*) AS total FROM projects WHERE owner_id = ?1').bind(session.accountId).first<{ total: number }>();
+  if ((owned?.total ?? 0) >= LIMITS.projectsPerAccount) return limitReached();
+  const created = await db
+    .prepare(
+      `INSERT INTO projects (owner_id, kind, title, goal, stage, event_date, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, 'brainstorm', ?5, ?6, ?6) RETURNING id`,
+    )
+    .bind(session.accountId, kind, title, goal, eventDate, now)
+    .first<{ id: number }>();
+  await db.prepare('INSERT INTO project_members (project_id, account_id, added_at) VALUES (?1, ?2, ?3)').bind(created!.id, session.accountId, now).run();
+  return readProject(db, session, created!.id, 201);
+}
+
+async function updateProject(db: D1Database, session: Session, project: SummaryRow, body: Body, now: number): Promise<Response> {
+  const kind = optional(body, 'kind', (value) => oneOf(value, KINDS));
+  const stage = optional(body, 'stage', (value) => oneOf(value, STAGES));
+  const title = optional(body, 'title', (value) => text(value, LIMITS.projectTitle));
+  const goal = optional(body, 'goal', (value) => text(value, LIMITS.projectGoal, 0));
+  const eventDate = optional(body, 'eventDate', dateOrEmpty);
+  const archived = body.archived;
+  if ([kind, stage, title, goal, eventDate].includes(null) || (archived !== undefined && typeof archived !== 'boolean')) return badRequest();
+  if ([kind, stage, title, goal, eventDate, archived].every((value) => value === undefined)) return badRequest();
+  if (archived !== undefined && project.ownerId !== session.accountId) return json({ error: 'forbidden' }, 403);
+  await db
+    .prepare(
+      `UPDATE projects SET kind = ?2, stage = ?3, title = ?4, goal = ?5, event_date = ?6, archived_at = ?7, updated_at = ?8 WHERE id = ?1`,
+    )
+    .bind(
+      project.id,
+      kind ?? project.kind,
+      stage ?? project.stage,
+      title ?? project.title,
+      goal ?? project.goal,
+      eventDate ?? project.eventDate,
+      archived === undefined ? project.archivedAt : archived ? now : null,
+      now,
+    )
+    .run();
+  return readProject(db, session, project.id);
+}
+
+async function childCount(db: D1Database, collection: Collection, projectId: number): Promise<number> {
+  const row = await db.prepare(`SELECT COUNT(*) AS total FROM ${CHILD_TABLES[collection]} WHERE project_id = ?1`).bind(projectId).first<{ total: number }>();
+  return row?.total ?? 0;
+}
+
+async function addChild(db: D1Database, session: Session, projectId: number, collection: Collection, body: Body, now: number): Promise<Response | null> {
+  if (collection === 'materials') {
+    const itemKey = text(body.itemKey, LIMITS.itemKey);
+    const title = text(body.title, LIMITS.title);
+    const detail = text(body.detail, LIMITS.detail, 0);
+    const path = linkTarget(body.path);
+    const note = text(body.note ?? '', LIMITS.note, 0);
+    if (itemKey === null || title === null || detail === null || path === null || note === null) return badRequest();
+    const existing = await db.prepare('SELECT id FROM project_materials WHERE project_id = ?1 AND item_key = ?2').bind(projectId, itemKey).first();
+    if (existing === null && (await childCount(db, collection, projectId)) >= CHILD_LIMITS[collection]) return limitReached();
+    await db
+      .prepare(
+        `INSERT INTO project_materials (project_id, item_key, title, detail, path, note, added_by, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+         ON CONFLICT (project_id, item_key) DO UPDATE SET title = excluded.title, detail = excluded.detail, path = excluded.path`,
+      )
+      .bind(projectId, itemKey, title, detail, path, note, session.displayName, now)
+      .run();
+    return null;
+  }
+  if ((await childCount(db, collection, projectId)) >= CHILD_LIMITS[collection]) return limitReached();
+  if (collection === 'ideas') {
+    const idea = text(body.text, LIMITS.ideaText);
+    if (idea === null) return badRequest();
+    await db
+      .prepare(`INSERT INTO project_ideas (project_id, text, status, created_by, created_at) VALUES (?1, ?2, 'open', ?3, ?4)`)
+      .bind(projectId, idea, session.displayName, now)
+      .run();
+    return null;
+  }
+  if (collection === 'sections') {
+    const heading = text(body.heading, LIMITS.sectionHeading);
+    const content = text(body.body ?? '', LIMITS.sectionBody, 0);
+    if (heading === null || content === null) return badRequest();
+    await db
+      .prepare(
+        `INSERT INTO project_sections (project_id, position, heading, body, created_at)
+         VALUES (?1, (SELECT COALESCE(MAX(position), 0) + 1 FROM project_sections WHERE project_id = ?1), ?2, ?3, ?4)`,
+      )
+      .bind(projectId, heading, content, now)
+      .run();
+    return null;
+  }
+  if (collection === 'tasks') {
+    const task = text(body.text, LIMITS.taskText);
+    const ownerName = text(body.ownerName ?? '', LIMITS.partnerField, 0);
+    const dueOn = dateOrEmpty(body.dueOn ?? '');
+    if (task === null || ownerName === null || dueOn === null) return badRequest();
+    await db
+      .prepare('INSERT INTO project_tasks (project_id, text, owner_name, due_on, created_at) VALUES (?1, ?2, ?3, ?4, ?5)')
+      .bind(projectId, task, ownerName, dueOn, now)
+      .run();
+    return null;
+  }
+  const name = text(body.name, LIMITS.partnerField);
+  const fields = [body.organization, body.role, body.contact].map((value) => text(value ?? '', LIMITS.partnerField, 0));
+  if (name === null || fields.includes(null)) return badRequest();
+  await db
+    .prepare('INSERT INTO project_partners (project_id, name, organization, role, contact, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)')
+    .bind(projectId, name, fields[0], fields[1], fields[2], now)
+    .run();
+  return null;
+}
+
+async function moveSection(db: D1Database, projectId: number, id: number, direction: 'up' | 'down'): Promise<void> {
+  const { results } = await db.prepare('SELECT id, position FROM project_sections WHERE project_id = ?1 ORDER BY position, id').bind(projectId).all<{ id: number; position: number }>();
+  const index = results.findIndex((row) => row.id === id);
+  const other = results[direction === 'up' ? index - 1 : index + 1];
+  if (index === -1 || other === undefined) return;
+  await db.batch([
+    db.prepare('UPDATE project_sections SET position = ?2 WHERE id = ?1').bind(id, other.position),
+    db.prepare('UPDATE project_sections SET position = ?2 WHERE id = ?1').bind(other.id, results[index]!.position),
+  ]);
+}
+
+async function updateChild(db: D1Database, projectId: number, collection: Collection, id: number, body: Body, now: number): Promise<Response | null> {
+  const table = CHILD_TABLES[collection];
+  const exists = await db.prepare(`SELECT id FROM ${table} WHERE id = ?1 AND project_id = ?2`).bind(id, projectId).first();
+  if (exists === null) return notFound();
+  const set = async (columns: Record<string, string | number | null | undefined>): Promise<Response | null> => {
+    const entries = Object.entries(columns).filter(([, value]) => value !== undefined);
+    if (entries.length === 0) return badRequest();
+    await db
+      .prepare(`UPDATE ${table} SET ${entries.map(([column], index) => `${column} = ?${index + 2}`).join(', ')} WHERE id = ?1`)
+      .bind(id, ...entries.map(([, value]) => value))
+      .run();
+    return null;
+  };
+  if (collection === 'ideas') {
+    const idea = optional(body, 'text', (value) => text(value, LIMITS.ideaText));
+    const status = optional(body, 'status', (value) => oneOf(value, IDEA_STATUSES));
+    if (idea === null || status === null) return badRequest();
+    return set({ text: idea, status });
+  }
+  if (collection === 'materials') {
+    const note = text(body.note, LIMITS.note, 0);
+    return note === null ? badRequest() : set({ note });
+  }
+  if (collection === 'sections') {
+    const move = optional(body, 'move', (value) => oneOf<'up' | 'down'>(value, ['up', 'down']));
+    const heading = optional(body, 'heading', (value) => text(value, LIMITS.sectionHeading));
+    const content = optional(body, 'body', (value) => text(value, LIMITS.sectionBody, 0));
+    if (move === null || heading === null || content === null) return badRequest();
+    if (move !== undefined) {
+      await moveSection(db, projectId, id, move);
+      if (heading === undefined && content === undefined) return null;
+    }
+    return set({ heading, body: content });
+  }
+  if (collection === 'tasks') {
+    const task = optional(body, 'text', (value) => text(value, LIMITS.taskText));
+    const ownerName = optional(body, 'ownerName', (value) => text(value, LIMITS.partnerField, 0));
+    const dueOn = optional(body, 'dueOn', dateOrEmpty);
+    const done = body.done;
+    if (task === null || ownerName === null || dueOn === null || (done !== undefined && typeof done !== 'boolean')) return badRequest();
+    return set({ text: task, owner_name: ownerName, due_on: dueOn, done_at: done === undefined ? undefined : done ? now : null });
+  }
+  const name = optional(body, 'name', (value) => text(value, LIMITS.partnerField));
+  const [organization, role, contact] = ['organization', 'role', 'contact'].map((key) => optional(body, key, (value) => text(value, LIMITS.partnerField, 0)));
+  if ([name, organization, role, contact].includes(null)) return badRequest();
+  return set({ name, organization, role, contact });
+}
+
+async function changeMembers(db: D1Database, session: Session, project: SummaryRow, method: string, accountId: number | null, body: Body | null, now: number): Promise<Response | null> {
+  if (method === 'POST') {
+    const id = body?.accountId;
+    if (typeof id !== 'number' || !Number.isInteger(id)) return badRequest();
+    const account = await db.prepare('SELECT id FROM accounts WHERE id = ?1').bind(id).first();
+    if (account === null) return notFound();
+    await db.prepare('INSERT OR IGNORE INTO project_members (project_id, account_id, added_at) VALUES (?1, ?2, ?3)').bind(project.id, id, now).run();
+    return null;
+  }
+  if (accountId === null) return badRequest();
+  if (accountId === project.ownerId) return json({ error: 'forbidden' }, 403);
+  if (accountId !== session.accountId && project.ownerId !== session.accountId) return json({ error: 'forbidden' }, 403);
+  const result = await db.prepare('DELETE FROM project_members WHERE project_id = ?1 AND account_id = ?2').bind(project.id, accountId).run();
+  return result.meta.changes === 1 ? null : notFound();
+}
+
+export async function projectsRoute(request: Request, db: D1Database, session: Session, now: number, path: string): Promise<Response> {
+  const match = PATH.exec(path);
+  if (match === null) return notFound();
+  const method = request.method;
+  const projectId = match[1] === undefined ? null : Number(match[1]);
+  const collection = match[2] as Collection | 'members' | undefined;
+  const itemId = match[3] === undefined ? null : Number(match[3]);
+  const reading = method === 'GET' || method === 'HEAD';
+
+  if (projectId === null) {
+    if (reading) return listProjects(db, session);
+    if (method !== 'POST') return json({ error: 'method_not_allowed' }, 405, { Allow: 'GET, POST' });
+    const body = await readJsonObject(request, MAX_BODY_CHARACTERS);
+    return body === null ? badRequest() : createProject(db, session, body, now);
+  }
+
+  const project = await findSummary(db, session, projectId);
+  if (project === null) return notFound();
+  if (reading) return collection === undefined ? readProject(db, session, projectId) : notFound();
+
+  const allowed = collection === undefined ? ['PATCH'] : itemId === null ? ['POST'] : collection === 'members' ? ['DELETE'] : ['PATCH', 'DELETE'];
+  if (!allowed.includes(method)) return json({ error: 'method_not_allowed' }, 405, { Allow: allowed.join(', ') });
+  const body = method === 'DELETE' ? null : await readJsonObject(request, MAX_BODY_CHARACTERS);
+  if (method !== 'DELETE' && body === null) return badRequest();
+
+  if (collection === undefined) return updateProject(db, session, project, body!, now);
+
+  let refused: Response | null;
+  if (collection === 'members') refused = await changeMembers(db, session, project, method, itemId, body, now);
+  else if (method === 'POST') refused = await addChild(db, session, projectId, collection, body!, now);
+  else if (method === 'PATCH') refused = await updateChild(db, projectId, collection, itemId!, body!, now);
+  else {
+    const result = await db.prepare(`DELETE FROM ${CHILD_TABLES[collection]} WHERE id = ?1 AND project_id = ?2`).bind(itemId, projectId).run();
+    refused = result.meta.changes === 1 ? null : notFound();
+  }
+  if (refused !== null) return refused;
+  await db.prepare('UPDATE projects SET updated_at = ?2 WHERE id = ?1').bind(projectId, now).run();
+  const stillMember = await findSummary(db, session, projectId);
+  return stillMember === null ? json({ left: true }) : readProject(db, session, projectId);
+}

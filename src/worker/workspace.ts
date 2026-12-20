@@ -7,7 +7,7 @@ import { JOURNAL_COLUMNS } from './journal';
 const PIN_COLUMNS = 'id, item_key AS itemKey, title, detail, path, note, created_at AS createdAt, done_at AS doneAt';
 const TODO_COLUMNS = 'id, text, created_at AS createdAt, done_at AS doneAt';
 
-function linkTarget(value: unknown): string | null {
+export function linkTarget(value: unknown): string | null {
   const path = text(value, LIMITS.path);
   if (path === null) return null;
   if (path.startsWith('/') && !path.startsWith('//')) return path;

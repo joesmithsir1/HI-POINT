@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { LIMITS } from '../../../src/shared/api';
 import { showPinDialog, usePinDialogItem } from '../pin-dialog-store';
+import { addMaterial, useProjects } from '../projects-store';
 import { findPin, removePin, updatePin, useWorkspace } from '../workspace-store';
 import { openWorkspaceWindow } from '../workspace-window';
 
@@ -11,6 +12,8 @@ export function PinDialog() {
   const dialog = useRef<HTMLDialogElement>(null);
   const [note, setNote] = useState('');
   const [status, setStatus] = useState('');
+  const [projectId, setProjectId] = useState('');
+  const projects = (useProjects() ?? []).filter((project) => !project.archived);
 
   useEffect(() => {
     const element = dialog.current;
@@ -26,6 +29,13 @@ export function PinDialog() {
   async function saveNote(): Promise<void> {
     if (pin === undefined) return;
     setStatus((await updatePin(pin.id, { note })) ? 'Note saved.' : 'The note was not saved. Try again.');
+  }
+
+  async function addToProject(): Promise<void> {
+    const project = projects.find((candidate) => String(candidate.id) === projectId);
+    if (pin === undefined || project === undefined) return setStatus('Choose a project first.');
+    const added = await addMaterial(project.id, { itemKey: pin.itemKey, title: pin.title, detail: pin.detail, path: pin.path });
+    setStatus(added ? `Added to ${project.title}.` : 'This was not added to the project. Try again.');
   }
 
   async function remove(): Promise<void> {
@@ -47,6 +57,24 @@ export function PinDialog() {
             <label for="pin-note">Note (optional)</label>
             <textarea id="pin-note" rows={4} maxLength={LIMITS.note} value={note} onInput={(event) => setNote(event.currentTarget.value)} />
           </div>
+          {projects.length > 0 && (
+            <div class="field pin-project">
+              <label for="pin-project">Use in a project or event</label>
+              <div class="add-row">
+                <select id="pin-project" value={projectId} onChange={(event) => setProjectId(event.currentTarget.value)}>
+                  <option value="">Choose a project</option>
+                  {projects.map((project) => (
+                    <option key={project.id} value={project.id}>
+                      {project.title}
+                    </option>
+                  ))}
+                </select>
+                <button class="button" type="button" onClick={() => void addToProject()}>
+                  Add to project
+                </button>
+              </div>
+            </div>
+          )}
           <p class="form-status" role="status">
             {status}
           </p>
