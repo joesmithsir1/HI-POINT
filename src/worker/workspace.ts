@@ -7,9 +7,11 @@ import { JOURNAL_COLUMNS } from './journal';
 const PIN_COLUMNS = 'id, item_key AS itemKey, title, detail, path, note, created_at AS createdAt, done_at AS doneAt';
 const TODO_COLUMNS = 'id, text, created_at AS createdAt, done_at AS doneAt';
 
-function sitePath(value: unknown): string | null {
+function linkTarget(value: unknown): string | null {
   const path = text(value, LIMITS.path);
-  return path !== null && path.startsWith('/') && !path.startsWith('//') ? path : null;
+  if (path === null) return null;
+  if (path.startsWith('/') && !path.startsWith('//')) return path;
+  return /^https:\/\/[^\s]+$/.test(path) ? path : null;
 }
 
 export async function readWorkspace(db: D1Database, accountId: number): Promise<Response> {
@@ -34,7 +36,7 @@ export async function savePin(db: D1Database, accountId: number, body: Record<st
   const itemKey = text(body.itemKey, LIMITS.itemKey);
   const title = text(body.title, LIMITS.title);
   const detail = text(body.detail, LIMITS.detail, 0);
-  const path = sitePath(body.path);
+  const path = linkTarget(body.path);
   if (itemKey === null || title === null || detail === null || path === null) return badRequest();
   const existing = await db.prepare('SELECT id FROM pins WHERE account_id = ?1 AND item_key = ?2').bind(accountId, itemKey).first();
   if (existing === null && (await countRows(db, 'pins', accountId)) >= LIMITS.pinsPerAccount) return limitReached();

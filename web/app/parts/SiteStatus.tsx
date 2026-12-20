@@ -11,7 +11,7 @@ interface Check {
 }
 
 function checks(status: Status): Check[] {
-  const { database, menus, facts } = status;
+  const { database, menus, facts, news } = status;
   return [
     { name: 'Database', ok: database.ok, detail: database.ok ? 'Answering' : 'Not answering' },
     {
@@ -20,6 +20,11 @@ function checks(status: Status): Check[] {
       detail: `${menus.storesCaptured} of ${menus.stores} stores${menus.capturedOn === null ? '' : `, captured ${longDate(menus.capturedOn)}`}`,
     },
     { name: 'Margin facts', ok: facts.ok, detail: `${facts.count} loaded` },
+    {
+      name: 'Industry news',
+      ok: news.ok,
+      detail: `${news.sourcesRead} of ${news.sources} sources read${news.lastCheckedAt === null ? '' : `, last checked at ${centralTime(news.lastCheckedAt)} Central`}`,
+    },
   ];
 }
 

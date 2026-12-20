@@ -102,11 +102,35 @@ export interface DealsReport {
   stores: StoreDeals[];
 }
 
+export type NewsScope = 'national' | 'missouri';
+
+export interface NewsItem {
+  id: number;
+  source: string;
+  title: string;
+  url: string;
+  publishedAt: number;
+}
+
+export interface NewsSourceState {
+  name: string;
+  attemptedAt: number | null;
+  ok: boolean;
+}
+
+export interface NewsReport {
+  national: NewsItem[];
+  missouri: NewsItem[];
+  sources: NewsSourceState[];
+  stale: boolean;
+}
+
 export interface SiteStatus {
   checkedAt: number;
   database: { ok: boolean };
   menus: { ok: boolean; stores: number; storesCaptured: number; capturedOn: string | null };
   facts: { ok: boolean; count: number };
+  news: { ok: boolean; sources: number; sourcesRead: number; lastCheckedAt: number | null };
 }
 
 export interface PinInput {
@@ -120,7 +144,7 @@ export const LIMITS = {
   itemKey: 200,
   title: 200,
   detail: 1000,
-  path: 300,
+  path: 600,
   note: 4000,
   todoText: 500,
   pinsPerAccount: 500,
@@ -131,6 +155,7 @@ export const LIMITS = {
   journalEntriesPerAccount: 2000,
   journalEntriesShown: 100,
   dealsPerStore: 5,
+  newsShown: 12,
   passwordMin: 12,
   passwordMax: 200,
 } as const;

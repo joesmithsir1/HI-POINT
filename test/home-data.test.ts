@@ -90,13 +90,14 @@ describe("today's competitor promotions", () => {
 });
 
 describe('site status', () => {
-  it('reports every check passing, with what each one covers', async () => {
+  it('reports each check with what it covers; news is not passing before any source has been read', async () => {
     const status = (await (await site.signedIn(token, '/api/status')).json()) as SiteStatus;
     expect(status).toEqual({
       checkedAt: site.now,
       database: { ok: true },
       menus: { ok: true, stores: 6, storesCaptured: 6, capturedOn: '2026-12-19' },
       facts: { ok: true, count: 52 },
+      news: { ok: false, sources: 3, sourcesRead: 0, lastCheckedAt: null },
     });
   });
 
@@ -123,6 +124,7 @@ describe('site status', () => {
       database: { ok: false },
       menus: { ok: false, stores: 0, storesCaptured: 0, capturedOn: null },
       facts: { ok: false, count: 0 },
+      news: { ok: false, sources: 3, sourcesRead: 0, lastCheckedAt: null },
     });
   });
 });

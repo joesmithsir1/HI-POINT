@@ -5,6 +5,7 @@ import { listFacts } from './facts';
 import { isSameOrigin, json, readJsonObject } from './http';
 import { badRequest, notFound, removeRow, type AccountTable } from './input';
 import { addJournalEntry, updateJournalEntry } from './journal';
+import { readNews, refreshNextSource } from './news';
 import { changePassword } from './password-change';
 import type { Session } from './sessions';
 import { readStatus } from './status';
@@ -26,6 +27,7 @@ export async function apiRoute(request: Request, env: Env, session: Session, now
     if (path === '/api/workspace') return readWorkspace(db, account);
     if (path === '/api/deals') return listDeals(db);
     if (path === '/api/status') return readStatus(db, now);
+    if (path === '/api/news') return json(await readNews(db, now));
     return notFound();
   }
   if (!isSameOrigin(request)) return json({ error: 'forbidden' }, 403);
@@ -42,6 +44,12 @@ export async function apiRoute(request: Request, env: Env, session: Session, now
     if (collection === 'todos') return updateTodo(db, account, id, body, now);
     if (collection === 'calendar') return updateCalendarItem(db, account, id, body, now);
     return updateJournalEntry(db, account, id, body);
+  }
+
+  if (path === '/api/news/refresh') {
+    if (method !== 'POST') return notAllowed('POST');
+    await refreshNextSource(db, now, env.FETCH ?? ((url, init) => fetch(url, init)));
+    return json(await readNews(db, now));
   }
 
   if (!['/api/pins', '/api/todos', '/api/calendar', '/api/journal', '/api/password'].includes(path)) return notFound();

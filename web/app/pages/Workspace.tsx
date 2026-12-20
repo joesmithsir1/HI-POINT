@@ -61,9 +61,15 @@ function PinItem({ pin }: { pin: Pin }) {
         <button class="button button-small" type="button" disabled={note === pin.note} onClick={() => void saveNote()}>
           Save note
         </button>
-        <a class="button button-small" href={pin.path} target={MAIN_WINDOW}>
-          Open in the site
-        </a>
+        {pin.path.startsWith('/') ? (
+          <a class="button button-small" href={pin.path} target={MAIN_WINDOW}>
+            Open in the site
+          </a>
+        ) : (
+          <a class="button button-small" href={pin.path} target="_blank" rel="noopener noreferrer">
+            Open the article
+          </a>
+        )}
         <ConfirmButton label="Remove" confirmLabel="Confirm remove" describes={pin.title} onConfirm={() => void removePin(pin.id)} />
       </div>
     </li>

@@ -106,13 +106,21 @@ describe('pins', () => {
   it.each([
     { ...PIN, title: '' },
     { ...PIN, title: 'x'.repeat(LIMITS.title + 1) },
-    { ...PIN, path: 'https://elsewhere.test/' },
+    { ...PIN, path: 'http://elsewhere.test/' },
+    { ...PIN, path: 'javascript:alert(1)' },
+    { ...PIN, path: 'competitors' },
     { ...PIN, path: '//elsewhere.test/' },
     { ...PIN, itemKey: 5 },
     { title: 'No key' },
   ])('refuse input that is not a valid pin: %j', async (body) => {
     expect((await site.signedIn(gm, '/api/pins', write('POST', body))).status).toBe(400);
     expect((await workspace(gm)).pins).toEqual([]);
+  });
+
+  it('accept a secure link to an article as well as a page of the site', async () => {
+    const response = await site.signedIn(gm, '/api/pins', write('POST', { ...PIN, itemKey: 'news:1', path: 'https://news.test/article' }));
+    expect(response.status).toBe(201);
+    expect(((await response.json()) as Pin).path).toBe('https://news.test/article');
   });
 
   it('refuse a note that is too long and an update with nothing in it', async () => {

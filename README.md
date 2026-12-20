@@ -31,3 +31,13 @@ Run each from this folder.
 | `migrations` | Numbered database migrations. An applied file is never edited. |
 | `scripts` | The commands above |
 | `test` | Tests run by the gate |
+
+## Scheduled work
+
+Cloudflare allows 5 scheduled triggers on the free plan. The site uses 1.
+
+| Trigger | What runs | Use per day |
+|---|---|---|
+| Every 30 minutes | Reads one news feed, taking the three feeds in turn, so each is read every 90 minutes | 48 runs, 48 outside requests, and one database row written per new article |
+
+Before the Cloudflare account is connected nothing runs on a schedule. The Home page reads the feeds itself when the news is more than 2 hours old.

@@ -18,5 +18,6 @@
       "migrations_dir": "migrations"
     }
   ],
-  "version_metadata": { "binding": "VERSION" }
+  "version_metadata": { "binding": "VERSION" },
+  "triggers": { "crons": ["*/30 * * * *"] }
 }

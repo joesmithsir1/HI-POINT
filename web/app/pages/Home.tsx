@@ -4,6 +4,7 @@ import { LINK_GROUPS } from '../links';
 import { Calendar } from '../parts/Calendar';
 import { Deals } from '../parts/Deals';
 import { Nameplate } from '../parts/Nameplate';
+import { News } from '../parts/News';
 import { SiteStatus } from '../parts/SiteStatus';
 import { remindersDue, useWorkspace } from '../workspace-store';
 import { openWorkspaceWindow } from '../workspace-window';
@@ -75,6 +76,7 @@ export function Home({ name }: { name: string }) {
         </section>
       </div>
       <Calendar key={today} today={today} />
+      <News />
       <Deals />
     </div>
   );

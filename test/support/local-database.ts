@@ -25,6 +25,8 @@ export async function openLocalDatabase(): Promise<LocalDatabase> {
 export async function clearTables(db: D1Database): Promise<void> {
   await db.batch([
     db.prepare('DELETE FROM pins'),
+    db.prepare('DELETE FROM news_items'),
+    db.prepare('DELETE FROM news_checks'),
     db.prepare('DELETE FROM calendar_items'),
     db.prepare('DELETE FROM journal_entries'),
     db.prepare('DELETE FROM todos'),
