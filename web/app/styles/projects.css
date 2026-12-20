@@ -455,3 +455,12 @@
 .project-preview-part .empty {
   margin-top: 10px;
 }
+
+.project-downloads .item-actions {
+  margin-top: 16px;
+}
+
+.project-downloads .form-status {
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+}

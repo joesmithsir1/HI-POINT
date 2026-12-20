@@ -13,6 +13,7 @@ import {
 import { centralDate } from '../../shared/central-time';
 import { progress } from '../cycle';
 import { longDate } from '../dates';
+import { downloadProject, type ExportKind } from '../export/download';
 import { withTransition } from '../motion';
 import { ConfirmButton } from '../parts/ConfirmButton';
 import { changeProject, useAccounts, useProject, useProjectSummary } from '../projects-store';
@@ -461,6 +462,37 @@ function People({ project, change }: { project: Project; change: Change }) {
   );
 }
 
+function Downloads({ project }: { project: Project }) {
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState('');
+
+  async function download(kind: ExportKind): Promise<void> {
+    setBusy(true);
+    setStatus('');
+    const name = await downloadProject(project, kind);
+    setBusy(false);
+    setStatus(name === null ? 'The file was not made. Try again.' : `Downloaded: ${name}`);
+  }
+
+  return (
+    <section class="plate workspace-plate project-downloads">
+      <h2>Finished files</h2>
+      <p class="basis">The plan as a Word document and as a PowerPoint presentation, made from what is in this project now.</p>
+      <div class="item-actions">
+        <button class="button button-solid" type="button" disabled={busy} onClick={() => void download('word')}>
+          Download Word document
+        </button>
+        <button class="button button-solid" type="button" disabled={busy} onClick={() => void download('powerpoint')}>
+          Download PowerPoint presentation
+        </button>
+      </div>
+      <p class="form-status" role="status">
+        {status}
+      </p>
+    </section>
+  );
+}
+
 function Preview({ project }: { project: Project }) {
   const open = project.tasks.filter((task) => task.doneAt === null);
   const done = project.tasks.filter((task) => task.doneAt !== null);
@@ -695,6 +727,7 @@ export function ProjectPage({ id }: { id: number }) {
         {shown === 'material' && <Material project={project} change={change} />}
         {shown === 'plan' && <Plan project={project} change={change} />}
         {shown === 'people' && <People project={project} change={change} />}
+        {shown === 'preview' && <Downloads project={project} />}
         {shown === 'preview' && <Preview project={project} />}
       </main>
     </div>
