@@ -6,8 +6,9 @@ import { startHints } from './hints';
 import { Home } from './pages/Home';
 import { LibraryPage } from './pages/LibraryPage';
 import { ProjectPage } from './pages/ProjectPage';
-import type { CrosswordName } from './parts/Crossword';
+import { Crossword } from './parts/Crossword';
 import { CultivationStrains } from './parts/CultivationStrains';
+import { Wordmark } from './parts/Wordmark';
 import { SectionPage } from './pages/SectionPage';
 import { Workspace } from './pages/Workspace';
 import { Link, usePath } from './router';
@@ -17,8 +18,6 @@ import { startSplash } from './splash';
 import { loadWorkspace } from './workspace-store';
 import { MAIN_WINDOW } from './workspace-window';
 import './styles/index.css';
-
-const SECTION_CROSSWORD: Record<string, CrosswordName | undefined> = { competitors: 'contest' };
 
 function App() {
   const route = matchRoute(usePath());
@@ -49,7 +48,17 @@ function App() {
       session={session}
       version={version}
       rail={route.kind === 'section' && route.section.id === 'hi-pointe' ? <CultivationStrains /> : undefined}
-      crossword={route.kind === 'section' ? SECTION_CROSSWORD[route.section.id] : undefined}
+      banner={
+        route.kind === 'section' && route.section.id === 'hi-pointe' ? (
+          <>
+            <h1 class="page-wordmark">
+              <Wordmark />
+            </h1>
+            <span class="skyline" aria-hidden="true" />
+            <Crossword />
+          </>
+        ) : undefined
+      }
     >
       {route.kind === 'not-found' ? (
         <div class="page not-found">

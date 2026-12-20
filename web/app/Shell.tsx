@@ -4,7 +4,7 @@ import type { SessionInfo, VersionInfo } from '../../src/shared/api';
 import { playWelcome } from './music/music-store';
 import { Margin } from './parts/Margin';
 import { MusicPlayer } from './parts/MusicPlayer';
-import { Crossword, type CrosswordName } from './parts/Crossword';
+import { NavIcon } from './parts/NavIcon';
 import { PinDialog } from './parts/PinDialog';
 import { SidePanel, type PanelView } from './parts/SidePanel';
 import { Link } from './router';
@@ -15,7 +15,7 @@ interface ShellProps {
   session: SessionInfo | null;
   version: VersionInfo | null;
   rail?: ComponentChildren;
-  crossword?: CrosswordName;
+  banner?: ComponentChildren;
   children: ComponentChildren;
 }
 
@@ -36,14 +36,9 @@ function storedPanel(): PanelView | null {
   }
 }
 
-export function Shell({ current, session, version, rail, crossword, children }: ShellProps) {
+export function Shell({ current, session, version, rail, banner, children }: ShellProps) {
   const [panel, setPanelView] = useState(storedPanel);
   const more = useRef<HTMLDialogElement>(null);
-  const tabs = useRef<HTMLElement>(null);
-
-  useEffect(() => {
-    tabs.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
-  }, [current?.id]);
 
   useEffect(() => {
     if (session?.welcomeDue === true) playWelcome();
@@ -91,38 +86,44 @@ export function Shell({ current, session, version, rail, crossword, children }: 
           </div>
         </div>
       </header>
-      <nav class="tabs" aria-label="Sections" ref={tabs}>
-        {SECTIONS.map((section) => (
-          <Link key={section.id} class="tab" href={section.path} current={section.id === current?.id}>
-            {section.label}
-          </Link>
-        ))}
-      </nav>
-      <div class="stage">
-        <main class="content" id="content">
-          {children}
-          {crossword === undefined ? (
+      <div class="frame">
+        <nav class="tabs" aria-label="Sections">
+          <div class="tab-list">
+            {SECTIONS.map((section) => (
+              <Link key={section.id} class="tab" href={section.path} current={section.id === current?.id}>
+                <NavIcon id={section.id} />
+                <span class="tab-label">{section.label}</span>
+              </Link>
+            ))}
+          </div>
+        </nav>
+        <div class="stage">
+          {banner !== undefined && <header class="stage-banner">{banner}</header>}
+          <main class="content" id="content">
+            {children}
             <div class="tailpiece" aria-hidden="true">
-              <span class="tailpiece-mark" />
+              <span class="tailpiece-pair">
+                <span class="tailpiece-mark" />
+                <span class="tailpiece-hand" />
+              </span>
             </div>
-          ) : (
-            <div class="tailpiece tailpiece-wide">
-              <Crossword name={crossword} />
-            </div>
-          )}
-        </main>
-        <div class="rail">
-          <Margin />
-          {rail}
+          </main>
+          <div class="rail">
+            <Margin />
+            <span class="rail-heart" aria-hidden="true" />
+            {rail}
+          </div>
         </div>
       </div>
       <nav class="phone-bar" aria-label="Sections">
         {SECTIONS.slice(0, PHONE_BAR_SECTIONS).map((section) => (
           <Link key={section.id} class="phone-tab" href={section.path} current={section.id === current?.id}>
+            <NavIcon id={section.id} />
             {section.label}
           </Link>
         ))}
         <button class={`phone-tab${current !== null && !inPhoneBar ? ' is-current' : ''}`} type="button" onClick={() => more.current?.showModal()}>
+          <NavIcon id="more" />
           More
         </button>
       </nav>
@@ -133,6 +134,7 @@ export function Shell({ current, session, version, rail, crossword, children }: 
             {SECTIONS.map((section) => (
               <li key={section.id}>
                 <Link class="more-link" href={section.path} current={section.id === current?.id} onNavigate={() => more.current?.close()}>
+                  <NavIcon id={section.id} />
                   {section.label}
                 </Link>
               </li>

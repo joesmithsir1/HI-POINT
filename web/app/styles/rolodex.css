@@ -296,3 +296,66 @@
     transition: none;
   }
 }
+
+.rolodex-search {
+  margin: 14px 0 10px;
+}
+
+.rolodex-found {
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--rule);
+  border-left: 2px solid var(--cerulean);
+  border-radius: 2px;
+  background: var(--surface-low);
+}
+
+.rolodex-found-count {
+  color: var(--text-secondary);
+  font-size: var(--size-2);
+}
+
+.rolodex-found ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 8px;
+  max-height: 264px;
+  margin: 10px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.rolodex-found ul:empty {
+  display: none;
+}
+
+.rolodex-found-card {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  background: var(--well);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--size-2);
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+}
+
+.rolodex-found-theme {
+  color: var(--text-muted);
+  font-size: var(--size-1);
+  font-weight: 400;
+}
+
+@media (hover: hover) {
+  .rolodex-found-card:hover {
+    border-color: var(--cerulean);
+  }
+}

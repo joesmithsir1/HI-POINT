@@ -3,7 +3,6 @@ import { useCultivationStrains } from '../competitors-store';
 import { longDate } from '../dates';
 import { money } from '../format';
 import { strainGrid } from '../export/rows';
-import { Crossword } from './Crossword';
 import { Exportable } from './Exportable';
 import { PinButton } from './PinButton';
 
@@ -79,9 +78,6 @@ export function CultivationStrains() {
               path: '/hi-pointe',
             }}
           />
-        </div>
-        <div class="strain-panel-art">
-          <Crossword name="show-me" />
         </div>
       </details>
     </aside>

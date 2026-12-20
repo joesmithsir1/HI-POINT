@@ -1,6 +1,9 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { ROOT } from '../scripts/tools';
 import { LIMITS, OWN_IDEAS_THEME, type IdeaCard, type IdeaDeck } from '../src/shared/api';
-import { anotherCard, cardsBehind, ideasOnHand, SET_ASIDE_TAB, tabsOf, turn } from '../web/app/rolodex';
+import { anotherCard, cardsBehind, ideasOnHand, placeOf, searchCards, SET_ASIDE_TAB, tabsOf, turn } from '../web/app/rolodex';
 import { clearTables, openLocalDatabase, type LocalDatabase } from './support/local-database';
 import { addAccount, createSite, sessionToken, write, type TestSite } from './support/site';
 
@@ -179,5 +182,37 @@ describe('turning the rolodex', () => {
     }
     expect(new Set([0, 0.3, 0.6, 0.9].map((random) => anotherCard(2, 5, random))).size).toBe(4);
     expect([anotherCard(0, 1, 0.5), anotherCard(0, 0, 0.5), anotherCard(0, 2, 0.9)]).toEqual([0, 0, 1]);
+  });
+
+  it('finds cards by every word typed, in the title, the idea, what it rests on, the rule or the subject, set-aside cards included', () => {
+    const deck: IdeaDeck = {
+      themes: ['First', 'Second', OWN_IDEAS_THEME],
+      cards: [
+        { ...card(1, 'First'), title: 'Alpha plan', idea: 'About bravo and charlie.' },
+        { ...card(2, 'First', true), title: 'Delta', basis: 'Rests on BRAVO figures.' },
+        { ...card(3, 'Second'), title: 'Echo', rule: 'Rule text with foxtrot.' },
+        { ...card(4, 'First'), title: 'Golf' },
+      ],
+    };
+    expect(searchCards(deck, 'bravo').map((entry) => entry.id)).toEqual([1, 2]);
+    expect(searchCards(deck, '  Bravo   ALPHA ').map((entry) => entry.id)).toEqual([1]);
+    expect(searchCards(deck, 'foxtrot').map((entry) => entry.id)).toEqual([3]);
+    expect(searchCards(deck, 'second').map((entry) => entry.id)).toEqual([3]);
+    expect(searchCards(deck, 'bravo zulu')).toEqual([]);
+    expect(searchCards(deck, '   ')).toEqual([]);
+  });
+
+  it('knows which tab and which place a found card is at', () => {
+    expect(placeOf(sample, sample.cards[3]!)).toEqual({ theme: 'First', index: 1 });
+    expect(placeOf(sample, sample.cards[1]!)).toEqual({ theme: SET_ASIDE_TAB, index: 0 });
+    expect(placeOf(sample, sample.cards[2]!)).toEqual({ theme: 'Second', index: 0 });
+  });
+
+  it('has a search box on the rolodex that turns to the card chosen', () => {
+    const part = readFileSync(join(ROOT, 'web/app/parts/IdeaRolodex.tsx'), 'utf8');
+    expect(part).toContain('<input id="rolodex-search" type="search"');
+    expect(part).toContain('const found = searchCards(deck, typed);');
+    expect(part).toMatch(/function openCard\(wanted: IdeaCard\): void \{\s*const place = placeOf\(deck!, wanted\);\s*setTheme\(place\.theme\);\s*show\(place\.index, 'forward'\);/);
+    expect(part).toContain('onClick={() => openCard(match)}');
   });
 });

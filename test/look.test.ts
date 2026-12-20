@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ROOT } from '../scripts/tools';
@@ -7,8 +7,7 @@ const read = (path: string): string => readFileSync(join(ROOT, path), 'utf8');
 
 describe('the Hi-Pointe name as a header', () => {
   it('is their own wordmark on the Hi-Pointe page, with the name still read out', () => {
-    const page = read('web/app/pages/SectionPage.tsx');
-    expect(page).toMatch(/section\.id === 'hi-pointe' \? \(\s*<h1 class="page-wordmark">\s*<Wordmark \/>\s*<\/h1>/);
+    expect(read('web/app/main.tsx')).toMatch(/route\.section\.id === 'hi-pointe' \? \(\s*<>\s*<h1 class="page-wordmark">\s*<Wordmark \/>\s*<\/h1>/);
     expect(read('web/app/parts/Wordmark.tsx')).toContain('<span class="wordmark" role="img" aria-label="Hi-Pointe Cannabis" />');
     expect(read('web/app/styles/art.css')).toMatch(/\.wordmark \{[^}]*mask: url\('\.\.\/\.\.\/shared\/art\/hi-pointe-wordmark\.webp'\) center \/ contain no-repeat;/);
     expect(statSync(join(ROOT, 'web/shared/art/hi-pointe-wordmark.webp')).size).toBeGreaterThan(8000);
@@ -138,11 +137,9 @@ describe('the leaf background', () => {
     expect(read('web/app/styles/splash.css')).toMatch(/html\[data-splash='play'\] \.splash::before \{\s*position: absolute;\s*inset: 0;\s*z-index: -1;[^}]*leaf-field\.webp[^}]*opacity: 0\.12;/);
   });
 
-  it('sits inside the Home name panel, behind the logo, the line and the clock', () => {
-    expect(read('web/app/pages/Home.tsx')).toMatch(/<section class="plate plate-marked letterhead"[^>]*>\s*<span class="letterhead-leaves" aria-hidden="true" \/>/);
-    const css = read('web/app/styles/art.css');
-    expect(css).toMatch(/\.letterhead \{\s*isolation: isolate;/);
-    expect(css).toMatch(/\.letterhead-leaves \{\s*position: absolute;\s*inset: 0;\s*z-index: -1;[^}]*leaf-field\.webp[^}]*opacity: 0\.09;\s*pointer-events: none;/);
+  it('sits behind every page of the site, under all panels, and no longer inside the Home name panel alone', () => {
+    expect(read('web/app/styles/art.css')).toMatch(/body::before \{\s*content: '';\s*position: fixed;\s*inset: 0;\s*z-index: -1;[^}]*leaf-field\.webp'\) center \/ cover no-repeat;\s*opacity: 0\.08;\s*pointer-events: none;/);
+    for (const path of ['web/app/pages/Home.tsx', 'web/app/styles/art.css', 'web/app/styles/home.css']) expect(read(path)).not.toContain('letterhead-leaves');
   });
 });
 
@@ -170,14 +167,46 @@ describe('the top of every page', () => {
     expect(panel).toContain('<h4>St. Louis cannabis companies</h4>');
   });
 
-  it('borders each tab and marks the open one with a bright line', () => {
-    expect(css).toMatch(/\.tab \{[^}]*border-left: 1px solid var\(--rule\);/);
-    expect(css).toMatch(/\.tab:last-child \{\s*border-right: 1px solid var\(--rule\);/);
-    expect(css).toMatch(/\.tab\[aria-current='page'\]::after \{[^}]*top: 0;[^}]*height: 2px;\s*background: var\(--cerulean\);/);
+  it('puts the tabs in a panel down the left side, each a button with its own icon and its name', () => {
+    expect(shell).toMatch(
+      /<div class="frame">\s*<nav class="tabs" aria-label="Sections">\s*<div class="tab-list">\s*\{SECTIONS\.map\(\(section\) => \(\s*<Link key=\{section\.id\} class="tab" href=\{section\.path\} current=\{section\.id === current\?\.id\}>\s*<NavIcon id=\{section\.id\} \/>\s*<span class="tab-label">\{section\.label\}<\/span>/,
+    );
+    expect(shell).toMatch(/<\/nav>\s*<div class="stage">/);
+    expect(css).toMatch(/\.frame \{\s*display: flex;/);
+    expect(css).toMatch(/\.tab-list \{\s*position: sticky;\s*top: 0;\s*display: flex;\s*flex-direction: column;/);
+    expect(css).toMatch(/\.tab \{[^}]*border: 1px solid var\(--rule\);[^}]*0 3px 0 var\(--bevel-dark\);/);
+    expect(css).toMatch(/\.tab:active \{\s*translate: 0 3px;/);
+    expect(css).toMatch(/\.tab\[aria-current='page'\] \{[^}]*background: var\(--well\);\s*box-shadow: var\(--shadow-well\);/);
+    expect(css).toMatch(/\.tab\[aria-current='page'\]::before \{[^}]*width: 3px;\s*background: var\(--cerulean\);/);
+    expect(css).toMatch(/@media \(min-width: 1280px\) \{\s*\.tabs \{\s*width: 216px;/);
   });
 
-  it('carries one fine line of the three accent colors across the very top', () => {
-    expect(css).toMatch(/\.masthead \{[^}]*linear-gradient\(90deg, var\(--cerulean\), var\(--violet\) 50%, var\(--magenta\)\) top \/ 100% 2px no-repeat,/);
+  it('draws an icon for every tab and for More, as lines with one accent part', () => {
+    const icons = read('web/app/parts/NavIcon.tsx');
+    const ids = [...read('web/app/sections.ts').matchAll(/\{ id: '([a-z-]+)', path: '/g)].map((match) => match[1]!);
+    expect(ids).toHaveLength(6);
+    for (const id of [...ids, 'more']) {
+      const drawn = new RegExp(`\\n  '?${id}'?: \\(\\s*<>([\\s\\S]*?)<\\/>\\s*\\),`).exec(icons);
+      expect([id, drawn !== null]).toEqual([id, true]);
+      expect([id, (drawn![1]!.match(/<(?:path|circle) /g) ?? []).length >= 2]).toEqual([id, true]);
+      expect([id, (drawn![1]!.match(/class="nav-icon-accent"/g) ?? []).length >= 1]).toEqual([id, true]);
+    }
+    expect(icons).not.toMatch(/<image|<text|href=|fill="/);
+    expect(icons).toContain('<svg class="nav-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false">');
+    expect(css).toMatch(/\.nav-icon \{[^}]*fill: none;\s*stroke: currentColor;\s*stroke-width: 1\.5;/);
+    expect(css).toMatch(/\.tab\[aria-current='page'\] \.nav-icon-accent,[^{]*\{\s*stroke: var\(--cerulean\);/);
+    expect(shell).toMatch(/class="phone-tab" href=\{section\.path\} current=\{section\.id === current\?\.id\}>\s*<NavIcon id=\{section\.id\} \/>/);
+    expect(shell).toContain('<NavIcon id="more" />');
+  });
+
+  it('draws the line under the top bar and the border of the left panel in the three accent colors', () => {
+    expect(css).toMatch(/\.masthead \{[^}]*linear-gradient\(90deg, var\(--cerulean\), var\(--violet\) 50%, var\(--magenta\)\) bottom \/ 100% 2px no-repeat,/);
+    expect(css).toMatch(/\.tabs::after \{[^}]*top: 0;\s*right: 0;\s*bottom: 0;\s*width: 2px;\s*background: linear-gradient\(180deg, var\(--cerulean\), var\(--violet\) 50%, var\(--magenta\)\);/);
+    expect(css).not.toMatch(/top \/ 100% 2px no-repeat/);
+  });
+
+  it('keeps the frame beside an open Settings or Reference panel', () => {
+    expect(css).toMatch(/\.shell\[data-panel='open'\] \.masthead,\s*\.shell\[data-panel='open'\] \.frame \{\s*margin-right: 420px;/);
   });
 
   it('gives the facts in the margin a narrower column and a shorter card', () => {
@@ -219,5 +248,79 @@ describe('the arrows logo', () => {
 
   it('is not added to the top of the tabs, the sign-in page or the opening screen', () => {
     for (const path of ['web/app/Shell.tsx', 'web/sign-in/index.html', 'web/app/index.html', 'web/app/pages/Home.tsx']) expect(read(path)).not.toMatch(/arrows/);
+  });
+});
+
+describe('the top of the Hi-Pointe page', () => {
+  const css = read('web/app/styles/art.css');
+  const shell = read('web/app/styles/shell.css');
+
+  it('is one row across the page: the wordmark, the St. Louis skyline, then the crossword', () => {
+    expect(read('web/app/main.tsx')).toMatch(
+      /banner=\{\s*route\.kind === 'section' && route\.section\.id === 'hi-pointe' \? \(\s*<>\s*<h1 class="page-wordmark">\s*<Wordmark \/>\s*<\/h1>\s*<span class="skyline" aria-hidden="true" \/>\s*<Crossword \/>\s*<\/>\s*\) : undefined\s*\}/,
+    );
+    expect(read('web/app/Shell.tsx')).toMatch(/<div class="stage">\s*\{banner !== undefined && <header class="stage-banner">\{banner\}<\/header>\}\s*<main class="content" id="content">/);
+    expect(shell).toMatch(/\.stage-banner \{\s*order: -2;\s*display: flex;[^}]*grid-column: 1 \/ -1;/);
+    expect(read('web/app/pages/SectionPage.tsx')).toContain("{section.id !== 'hi-pointe' && <h1>{section.label}</h1>}");
+  });
+
+  it('sits close under the top bar and close above the page', () => {
+    expect(shell).toMatch(/\.stage:has\(\.stage-banner\) \{\s*row-gap: 14px;\s*padding-top: 18px;/);
+  });
+
+  it('shows the skyline as the picture itself', () => {
+    expect(css).toMatch(/\.skyline \{[^}]*aspect-ratio: 1500 \/ 519;\s*background: url\('\.\.\/\.\.\/shared\/art\/stl-skyline\.webp'\) center bottom \/ contain no-repeat;/);
+    const size = statSync(join(ROOT, 'web/shared/art/stl-skyline.webp')).size;
+    expect(size).toBeGreaterThan(60000);
+    expect(size).toBeLessThan(260000);
+  });
+
+  it('shows one crossword, as white squares with black letters, wide enough to read', () => {
+    expect(read('web/app/parts/Crossword.tsx')).toContain('<span class="crossword" role="img" aria-label="Technically the highest Pointe in St. Louis. It\\u2019s not a contest. But we win." />');
+    expect(css).toMatch(/\.crossword \{[^}]*aspect-ratio: 1356 \/ 726;\s*background: url\('\.\.\/\.\.\/shared\/art\/crossword-contest\.webp'\) center \/ contain no-repeat;/);
+    expect(css).toMatch(/\.stage-banner \.crossword \{\s*flex: 0 1 clamp\(360px, 33%, 540px\);/);
+    expect(css).not.toMatch(/crossword-ink|crossword-letters|show-me/);
+    expect(statSync(join(ROOT, 'web/shared/art/crossword-contest.webp')).size).toBeGreaterThan(20000);
+  });
+
+  it('has no second crossword anywhere: not under the strain list and not at the end of a tab', () => {
+    for (const name of ['crossword-show-me-ink', 'crossword-show-me-letters', 'crossword-contest-ink', 'crossword-contest-letters']) {
+      expect([name, existsSync(join(ROOT, `web/shared/art/${name}.webp`))]).toEqual([name, false]);
+    }
+    expect(read('web/app/parts/CultivationStrains.tsx')).not.toMatch(/Crossword|strain-panel-art/);
+    expect(read('web/app/Shell.tsx')).not.toMatch(/Crossword|tailpiece-wide/);
+  });
+
+  it('borders the hi. box with a thin line of the accent colors and keeps the hand under the letters', () => {
+    expect(css).toMatch(/\.company-lead \{\s*border-image: linear-gradient\(120deg, var\(--cerulean\), var\(--violet\) 50%, var\(--magenta\)\) 1;/);
+    expect(css).toMatch(/\.company-art \{[^}]*aspect-ratio: 552 \/ 760;[^}]*hi-woodcut\.webp/);
+  });
+});
+
+describe('the end of every tab page', () => {
+  it('is the hi. in the text color with the hand pointing up beside it, centered between two rules', () => {
+    const css = read('web/app/styles/art.css');
+    expect(read('web/app/Shell.tsx')).toMatch(
+      /\{children\}\s*<div class="tailpiece" aria-hidden="true">\s*<span class="tailpiece-pair">\s*<span class="tailpiece-mark" \/>\s*<span class="tailpiece-hand" \/>\s*<\/span>\s*<\/div>\s*<\/main>/,
+    );
+    expect(css).toMatch(/\.tailpiece-mark \{[^}]*background: var\(--text\);\s*mask: url\('\.\.\/\.\.\/shared\/art\/hi-letters\.webp'\) center \/ contain no-repeat;/);
+    expect(css).toMatch(/\.tailpiece-hand \{[^}]*aspect-ratio: 264 \/ 520;\s*background: url\('\.\.\/\.\.\/shared\/art\/hand-up\.webp'\) center \/ contain no-repeat;/);
+    expect(css).not.toMatch(/\.tailpiece-hand \{[^}]*mask/);
+    expect(css).toMatch(/\.tailpiece-pair \{[^}]*align-items: flex-end;/);
+    expect(css).toMatch(/\.tailpiece::before,\s*\.tailpiece::after \{[^}]*flex: 1;/);
+    expect(statSync(join(ROOT, 'web/shared/art/hand-up.webp')).size).toBeGreaterThan(6000);
+  });
+});
+
+describe('the St. Louis heart', () => {
+  it('sits in the margin directly under the stats card, on screens wide enough to have a margin', () => {
+    const css = read('web/app/styles/art.css');
+    expect(read('web/app/Shell.tsx')).toMatch(/<div class="rail">\s*<Margin \/>\s*<span class="rail-heart" aria-hidden="true" \/>\s*\{rail\}\s*<\/div>/);
+    expect(css).toMatch(/\.rail-heart \{\s*display: none;[^}]*aspect-ratio: 560 \/ 504;\s*background: url\('\.\.\/\.\.\/shared\/art\/stl-heart\.webp'\) center \/ contain no-repeat;/);
+    expect(css).toMatch(/@media \(min-width: 1100px\) \{\s*\.rail-heart \{\s*display: block;/);
+    expect(css).not.toMatch(/\.rail-heart \{[^}]*mask/);
+    const size = statSync(join(ROOT, 'web/shared/art/stl-heart.webp')).size;
+    expect(size).toBeGreaterThan(30000);
+    expect(size).toBeLessThan(160000);
   });
 });

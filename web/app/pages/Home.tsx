@@ -41,7 +41,6 @@ export function Home({ name }: { name: string }) {
           <span>Hi-Pointe neighborhood, at the southwest corner of Forest Park</span>
         </p>
         <section class="plate plate-marked letterhead" aria-label="Signed-in account, date and time">
-          <span class="letterhead-leaves" aria-hidden="true" />
           <p class="name-frame">
             <span class="name-frame-art" aria-hidden="true" />
             <span class="name-frame-name">{name}</span>

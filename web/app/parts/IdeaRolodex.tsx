@@ -2,7 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { LIMITS, OWN_IDEAS_THEME, type IdeaCard, type IdeaDeck, type PinInput } from '../../../src/shared/api';
 import { addIdeaCard, removeIdeaCard, setIdeaCardAside, useIdeaDeck } from '../idea-cards-store';
 import { addMaterial, useProjects } from '../projects-store';
-import { anotherCard, cardsBehind, ideasOnHand, SET_ASIDE_TAB, tabsOf, turn } from '../rolodex';
+import { anotherCard, cardsBehind, ideasOnHand, placeOf, searchCards, SET_ASIDE_TAB, tabsOf, turn } from '../rolodex';
 import { findPin, savePin, useWorkspace } from '../workspace-store';
 import { MAIN_WINDOW } from '../workspace-window';
 import { ConfirmButton } from './ConfirmButton';
@@ -165,6 +165,7 @@ export function IdeaRolodex() {
   const [theme, setTheme] = useState('');
   const [index, setIndex] = useState(0);
   const [turned, setTurned] = useState<Turn>('still');
+  const [typed, setTyped] = useState('');
 
   const tabs = deck === null ? [] : tabsOf(deck);
   const open = tabs.find((tab) => tab.theme === theme) ?? tabs.find((tab) => tab.cards > 0) ?? tabs[0];
@@ -188,6 +189,14 @@ export function IdeaRolodex() {
     show(0, 'forward');
   }
 
+  const found = searchCards(deck, typed);
+
+  function openCard(wanted: IdeaCard): void {
+    const place = placeOf(deck!, wanted);
+    setTheme(place.theme);
+    show(place.index, 'forward');
+  }
+
   function onKey(event: KeyboardEvent): void {
     if ((event.target as HTMLElement).closest('input, textarea, select') !== null) return;
     if (event.key === 'ArrowRight') show(turn(at, cards.length, 1), 'forward');
@@ -201,6 +210,34 @@ export function IdeaRolodex() {
         {ideasOnHand(deck)} ideas, each with the figures or the rule it rests on. They come from the menus, the census figures, the state studies, the state rules and
         the shelved ideas list. A card is an idea, not a plan. Pin one, add it to a project, set it aside, or add your own.
       </p>
+      <form class="search-row rolodex-search" role="search" onSubmit={(event) => event.preventDefault()}>
+        <label class="visually-hidden" for="rolodex-search">
+          Search every idea card by word
+        </label>
+        <input id="rolodex-search" type="search" maxLength={LIMITS.searchText} placeholder="Search the idea cards" value={typed} onInput={(event) => setTyped(event.currentTarget.value)} />
+        {typed !== '' && (
+          <button data-hint="Clears the search" class="button" type="button" onClick={() => setTyped('')}>
+            Clear
+          </button>
+        )}
+      </form>
+      {typed.trim() !== '' && (
+        <div class="rolodex-found">
+          <p class="rolodex-found-count" role="status">
+            {found.length === 0 ? 'No card has these words.' : `${found.length} ${found.length === 1 ? 'card has' : 'cards have'} these words. Choose one to turn to it.`}
+          </p>
+          <ul>
+            {found.map((match) => (
+              <li key={match.id}>
+                <button data-hint="Turns the rolodex to this card" class="rolodex-found-card" type="button" onClick={() => openCard(match)}>
+                  <span>{match.title}</span>
+                  <span class="rolodex-found-theme">{match.setAside ? SET_ASIDE_TAB : match.theme}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <div class="rolodex-tabs" role="group" aria-label="Idea cards by subject">
         {tabs.map((tab) => (
           <button key={tab.theme} type="button" class="rolodex-tab" aria-pressed={tab.theme === open.theme} onClick={() => openTab(tab.theme)}>

@@ -1,4 +1,3 @@
-import { Wordmark } from '../parts/Wordmark';
 import { useStores } from '../stores-store';
 import { CompetitorsOverview } from './CompetitorsOverview';
 import { HeadToHeadPage } from './HeadToHeadPage';
@@ -19,13 +18,7 @@ export function SectionPage({ section, view, trail }: { section: Section; view: 
 
   return (
     <div class="page">
-      {section.id === 'hi-pointe' ? (
-        <h1 class="page-wordmark">
-          <Wordmark />
-        </h1>
-      ) : (
-        <h1>{section.label}</h1>
-      )}
+      {section.id !== 'hi-pointe' && <h1>{section.label}</h1>}
       {view !== null && (
         <nav class="views" aria-label="Competitors">
           {COMPETITOR_VIEWS.map((candidate) => (

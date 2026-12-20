@@ -13,12 +13,26 @@
   background: var(--rule);
 }
 
+.tailpiece-pair {
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  gap: 9px;
+}
+
 .tailpiece-mark {
   flex: none;
-  width: 58px;
+  width: 96px;
   aspect-ratio: 265 / 200;
-  background: var(--text-secondary);
+  background: var(--text);
   mask: url('../../shared/art/hi-letters.webp') center / contain no-repeat;
+}
+
+.tailpiece-hand {
+  flex: none;
+  height: 76px;
+  aspect-ratio: 264 / 520;
+  background: url('../../shared/art/hand-up.webp') center / contain no-repeat;
 }
 
 .arrows-mark,
@@ -51,87 +65,10 @@
 }
 
 .crossword {
-  position: relative;
   display: block;
   flex: 0 1 auto;
-  width: min(100%, 480px);
-}
-
-.crossword-contest {
-  width: min(100%, 400px);
-  aspect-ratio: 1808 / 968;
-}
-
-.crossword-show-me {
-  width: min(100%, 350px);
-  aspect-ratio: 2048 / 968;
-}
-
-.crossword-ink,
-.crossword-letters {
-  position: absolute;
-  inset: 0;
-  mask: center / contain no-repeat;
-}
-
-.crossword-ink {
-  background: var(--text-muted);
-}
-
-.crossword-letters {
-  background: var(--cerulean);
-}
-
-.crossword-contest .crossword-ink {
-  mask-image: url('../../shared/art/crossword-contest-ink.webp');
-}
-
-.crossword-contest .crossword-letters {
-  mask-image: url('../../shared/art/crossword-contest-letters.webp');
-}
-
-.crossword-show-me .crossword-ink {
-  mask-image: url('../../shared/art/crossword-show-me-ink.webp');
-}
-
-.crossword-show-me .crossword-letters {
-  mask-image: url('../../shared/art/crossword-show-me-letters.webp');
-}
-
-.tailpiece-wide {
-  gap: 26px;
-}
-
-.strain-panel-art {
-  display: flex;
-  justify-content: center;
-  margin-top: 18px;
-  padding-top: 18px;
-  border-top: 1px solid var(--rule-faint);
-}
-
-.strain-panel-art .crossword {
-  width: min(100%, 300px);
-}
-
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .crossword-letters {
-      animation: crossword-spell linear both;
-      animation-timeline: view();
-      animation-range: entry 10% entry 100%;
-    }
-  }
-}
-
-@keyframes crossword-spell {
-  from {
-    clip-path: inset(0 0 100% 0);
-  }
-
-  to {
-    clip-path: inset(0);
-  }
+  aspect-ratio: 1356 / 726;
+  background: url('../../shared/art/crossword-contest.webp') center / contain no-repeat;
 }
 
 .company-lead {
@@ -143,7 +80,7 @@
   top: 26px;
   right: 40px;
   height: 196px;
-  aspect-ratio: 532 / 760;
+  aspect-ratio: 552 / 760;
   background: var(--text);
   mask: url('../../shared/art/hi-woodcut.webp') center / contain no-repeat;
 }
@@ -184,17 +121,6 @@
     margin-top: 44px;
   }
 
-  .tailpiece-wide {
-    justify-content: center;
-    margin-right: 0;
-    margin-left: 0;
-  }
-
-  .tailpiece-wide::before,
-  .tailpiece-wide::after {
-    display: none;
-  }
-
   .company-art {
     top: 20px;
     right: 14px;
@@ -219,10 +145,6 @@
   mask: url('../../shared/art/hi-pointe-wordmark.webp') center / contain no-repeat;
 }
 
-
-.page h1.page-wordmark {
-  margin-bottom: 22px;
-}
 
 .hi-pointe-name {
   font-family: var(--font-text);
@@ -268,16 +190,64 @@
   content: '';
 }
 
-.letterhead {
-  isolation: isolate;
-}
-
-.letterhead-leaves {
-  position: absolute;
+body::before {
+  content: '';
+  position: fixed;
   inset: 0;
   z-index: -1;
   background: var(--text);
-  mask: url('../../shared/art/leaf-field.webp') center 38% / cover no-repeat;
-  opacity: 0.09;
+  mask: url('../../shared/art/leaf-field.webp') center / cover no-repeat;
+  opacity: 0.08;
   pointer-events: none;
+}
+
+.company-lead {
+  border-image: linear-gradient(120deg, var(--cerulean), var(--violet) 50%, var(--magenta)) 1;
+}
+
+.stage-banner h1.page-wordmark {
+  flex: 1 1 300px;
+  min-width: 200px;
+  max-width: 440px;
+  margin: 0;
+}
+
+.stage-banner .wordmark {
+  width: 100%;
+}
+
+.rail-heart {
+  display: none;
+  flex: none;
+  width: 72%;
+  margin: -10px auto;
+  aspect-ratio: 560 / 504;
+  background: url('../../shared/art/stl-heart.webp') center / contain no-repeat;
+}
+
+@media (min-width: 1100px) {
+  .rail-heart {
+    display: block;
+  }
+}
+
+.skyline {
+  flex: 1.4 1 320px;
+  min-width: 0;
+  max-width: 700px;
+  aspect-ratio: 1500 / 519;
+  background: url('../../shared/art/stl-skyline.webp') center bottom / contain no-repeat;
+}
+
+.stage-banner .crossword {
+  flex: 0 1 clamp(360px, 33%, 540px);
+  margin-left: auto;
+}
+
+@media (max-width: 699px) {
+  .stage-banner .crossword,
+  .skyline {
+    flex-basis: 100%;
+    max-width: none;
+  }
 }
