@@ -11,6 +11,7 @@ import { Workspace } from './pages/Workspace';
 import { Link, usePath } from './router';
 import { matchRoute } from './sections';
 import { Shell } from './Shell';
+import { startSplash } from './splash';
 import { loadWorkspace } from './workspace-store';
 import { MAIN_WINDOW } from './workspace-window';
 import './styles/index.css';
@@ -66,4 +67,5 @@ function App() {
   );
 }
 
+startSplash();
 render(<App />, document.querySelector('#app')!);

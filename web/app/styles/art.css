@@ -29,7 +29,8 @@
 }
 
 .crossword-contest {
-  aspect-ratio: 2528 / 968;
+  width: min(100%, 400px);
+  aspect-ratio: 1808 / 968;
 }
 
 .crossword-show-me {

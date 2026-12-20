@@ -1,5 +1,5 @@
 const WORDING = {
-  contest: 'Technically the highest Pointe in St. Louis. It\u2019s not a contest. Enjoy the view.',
+  contest: 'Technically the highest Pointe in St. Louis. It\u2019s not a contest. But we win.',
   'show-me': 'Show me? Fine. Point made. Come see it. Not a photo, the real thing.',
 } as const;
 

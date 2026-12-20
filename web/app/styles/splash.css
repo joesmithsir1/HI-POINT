@@ -1,0 +1,215 @@
+.splash {
+  display: none;
+}
+
+html[data-splash='play'] .splash {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(28px, 6vh, 64px);
+  padding: 24px max(16px, env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  background: #000000;
+  transition: clip-path 620ms cubic-bezier(0.7, 0, 0.2, 1);
+  clip-path: inset(0);
+  animation: splash-expire 1ms 9s forwards;
+}
+
+html[data-splash='play'] .splash.is-leaving {
+  clip-path: inset(0 0 100% 0);
+  pointer-events: none;
+}
+
+.splash-logo {
+  width: min(64vw, 400px);
+  height: auto;
+  animation: splash-logo 520ms ease-out both;
+}
+
+.splash-crossword {
+  position: relative;
+  width: min(100%, 660px);
+  aspect-ratio: 1808 / 968;
+}
+
+.splash-row {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 12.5%;
+  background: url('../../shared/art/crossword-win.webp') no-repeat;
+  background-size: 100% 800%;
+}
+
+.splash-row:nth-child(1) {
+  top: 0%;
+  background-position: 0 0.0000%;
+  animation: splash-row-1 286ms steps(11, start) 450ms both, splash-show 1ms linear 450ms both;
+}
+
+.splash-row:nth-child(2) {
+  top: 12.5%;
+  background-position: 0 14.2857%;
+  animation: splash-row-2 286ms steps(11, start) 806ms both, splash-show 1ms linear 806ms both;
+}
+
+.splash-row:nth-child(3) {
+  top: 25%;
+  background-position: 0 28.5714%;
+  animation: splash-row-3 156ms steps(6, start) 1162ms both, splash-show 1ms linear 1162ms both;
+}
+
+.splash-row:nth-child(4) {
+  top: 37.5%;
+  background-position: 0 42.8571%;
+  animation: splash-row-4 364ms steps(14, start) 1388ms both, splash-show 1ms linear 1388ms both;
+}
+
+.splash-row:nth-child(5) {
+  top: 50%;
+  background-position: 0 57.1429%;
+  animation: splash-row-5 78ms steps(3, start) 1822ms both, splash-show 1ms linear 1822ms both;
+}
+
+.splash-row:nth-child(6) {
+  top: 62.5%;
+  background-position: 0 71.4286%;
+  animation: splash-row-6 78ms steps(3, start) 1970ms both, splash-show 1ms linear 1970ms both;
+}
+
+.splash-row:nth-child(7) {
+  top: 75%;
+  background-position: 0 85.7143%;
+  animation: splash-row-7 312ms steps(12, start) 2118ms both, splash-show 1ms linear 2118ms both;
+}
+
+.splash-row:nth-child(8) {
+  top: 87.5%;
+  background-position: 0 100.0000%;
+  animation: splash-row-8 260ms steps(10, start) 2770ms both, splash-show 1ms linear 2770ms both;
+}
+
+@keyframes splash-row-1 {
+  from {
+    clip-path: inset(0 73.3333% 0 26.6667%);
+  }
+
+  to {
+    clip-path: inset(0 0.0000% 0 26.6667%);
+  }
+}
+
+@keyframes splash-row-2 {
+  from {
+    clip-path: inset(0 86.6667% 0 13.3333%);
+  }
+
+  to {
+    clip-path: inset(0 13.3333% 0 13.3333%);
+  }
+}
+
+@keyframes splash-row-3 {
+  from {
+    clip-path: inset(0 53.3333% 0 46.6667%);
+  }
+
+  to {
+    clip-path: inset(0 13.3333% 0 46.6667%);
+  }
+}
+
+@keyframes splash-row-4 {
+  from {
+    clip-path: inset(0 100.0000% 0 0.0000%);
+  }
+
+  to {
+    clip-path: inset(0 6.6667% 0 0.0000%);
+  }
+}
+
+@keyframes splash-row-5 {
+  from {
+    clip-path: inset(0 53.3333% 0 46.6667%);
+  }
+
+  to {
+    clip-path: inset(0 33.3333% 0 46.6667%);
+  }
+}
+
+@keyframes splash-row-6 {
+  from {
+    clip-path: inset(0 53.3333% 0 46.6667%);
+  }
+
+  to {
+    clip-path: inset(0 33.3333% 0 46.6667%);
+  }
+}
+
+@keyframes splash-row-7 {
+  from {
+    clip-path: inset(0 86.6667% 0 13.3333%);
+  }
+
+  to {
+    clip-path: inset(0 6.6667% 0 13.3333%);
+  }
+}
+
+@keyframes splash-row-8 {
+  from {
+    clip-path: inset(0 86.6667% 0 13.3333%);
+  }
+
+  to {
+    clip-path: inset(0 20.0000% 0 13.3333%);
+  }
+}
+
+@keyframes splash-show {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes splash-logo {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes splash-expire {
+  to {
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-splash='play'] .splash {
+    transition: opacity 300ms linear;
+  }
+
+  html[data-splash='play'] .splash.is-leaving {
+    opacity: 0;
+    clip-path: inset(0);
+  }
+
+  .splash-logo,
+  .splash-row:nth-child(n) {
+    animation: none;
+  }
+}
