@@ -1,0 +1,29 @@
+{
+  "name": "hi-pointe-site",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "gate": "tsx scripts/gate.ts",
+    "typecheck": "tsc -p tsconfig.worker.json && tsc -p tsconfig.web.json && tsc -p tsconfig.node.json",
+    "test": "vitest run",
+    "build": "vite build --config vite.app.config.ts && vite build --config vite.sign-in.config.ts",
+    "migrate": "tsx scripts/migrate.ts",
+    "account": "tsx scripts/account.ts",
+    "site": "tsx scripts/site.ts"
+  },
+  "dependencies": {
+    "preact": "11.3.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261217.1",
+    "@types/node": "24.19.5",
+    "tsx": "4.23.16",
+    "typescript": "7.1.2",
+    "vite": "8.4.4",
+    "vitest": "5.1.2",
+    "wrangler": "4.176.0"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2022"],
+    "types": ["node", "@cloudflare/workers-types"]
+  },
+  "include": ["scripts", "test", "src/worker", "src/shared", "web/shared/central-time.ts", "vite.app.config.ts", "vite.sign-in.config.ts", "vitest.config.ts"]
+}

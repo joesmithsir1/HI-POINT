@@ -1,0 +1,93 @@
+@font-face {
+  font-family: 'Bodoni Moda Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 900;
+  src: url('./fonts/bodoni-moda-latin-opsz-normal.woff2') format('woff2-variations');
+}
+
+@font-face {
+  font-family: 'Archivo Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  src: url('./fonts/archivo-latin-wdth-normal.woff2') format('woff2-variations');
+}
+
+:root {
+  color-scheme: dark;
+
+  --page: #000000;
+  --surface-low: #0d0d0d;
+  --surface: #151515;
+  --surface-high: #1e1e1e;
+  --well: #050505;
+
+  --rule-strong: #5a5a5a;
+  --rule: #323232;
+  --rule-faint: #1f1f1f;
+
+  --text: #f5f5f5;
+  --text-secondary: #b9b9b9;
+  --text-muted: #8c8c8c;
+
+  --solid: #f5f5f5;
+  --solid-hover: #ffffff;
+  --on-solid: #000000;
+
+  --cerulean: #1fb6ff;
+  --magenta: #ff3d9e;
+  --violet: #a06bff;
+
+  --bevel-light: rgba(255, 255, 255, 0.09);
+  --bevel-dark: rgba(0, 0, 0, 0.7);
+  --engraving: rgba(255, 255, 255, 0.055);
+  --hatch: rgba(255, 255, 255, 0.022);
+  --shadow-deep: 0 34px 70px -28px rgba(0, 0, 0, 0.95), 0 2px 0 rgba(0, 0, 0, 0.8);
+  --shadow-well: inset 0 2px 4px rgba(0, 0, 0, 0.75);
+
+  --font-display: 'Bodoni Moda Variable', 'Bodoni 72', Didot, 'Times New Roman', serif;
+  --font-text: 'Archivo Variable', 'Helvetica Neue', Arial, sans-serif;
+
+  --size-1: 0.75rem;
+  --size-2: 0.875rem;
+  --size-3: 1rem;
+  --size-4: 1.125rem;
+  --size-5: 1.5rem;
+  --size-6: 2.25rem;
+  --size-7: 3rem;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --page: #e7e7e7;
+  --surface-low: #f3f3f3;
+  --surface: #ffffff;
+  --surface-high: #ffffff;
+  --well: #fafafa;
+
+  --rule-strong: #1a1a1a;
+  --rule: #9d9d9d;
+  --rule-faint: #d2d2d2;
+
+  --text: #0a0a0a;
+  --text-secondary: #3c3c3c;
+  --text-muted: #636363;
+
+  --solid: #0a0a0a;
+  --solid-hover: #000000;
+  --on-solid: #ffffff;
+
+  --cerulean: #0072b8;
+  --magenta: #c4006b;
+  --violet: #6a24d9;
+
+  --bevel-light: rgba(255, 255, 255, 0.9);
+  --bevel-dark: rgba(0, 0, 0, 0.12);
+  --engraving: rgba(0, 0, 0, 0.07);
+  --hatch: rgba(0, 0, 0, 0.025);
+  --shadow-deep: 0 30px 60px -30px rgba(0, 0, 0, 0.45), 0 1px 0 rgba(0, 0, 0, 0.25);
+  --shadow-well: inset 0 2px 3px rgba(0, 0, 0, 0.1);
+}

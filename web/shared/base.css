@@ -1,0 +1,148 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--page);
+  color: var(--text);
+  font-family: var(--font-text);
+  font-size: var(--size-3);
+  font-stretch: 100%;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+p,
+dl,
+dd {
+  margin: 0;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+:focus-visible {
+  outline: 2px solid var(--cerulean);
+  outline-offset: 3px;
+}
+
+.plate {
+  position: relative;
+  border: 1px solid var(--rule-strong);
+  border-radius: 2px;
+  background:
+    repeating-linear-gradient(0deg, var(--hatch) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, var(--surface-high), var(--surface) 38%, var(--surface-low));
+  box-shadow:
+    inset 0 1px 0 var(--bevel-light),
+    inset 0 -1px 0 var(--bevel-dark),
+    0 0 0 5px var(--page),
+    0 0 0 6px var(--rule),
+    var(--shadow-deep);
+}
+
+.plate::before,
+.plate::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  width: 11px;
+  height: 11px;
+  border: 1px solid var(--rule-strong);
+  background: var(--page);
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.plate::before {
+  top: -12px;
+}
+
+.plate::after {
+  bottom: -12px;
+}
+
+.crest {
+  display: block;
+  border-radius: 2px;
+  background: #000000;
+}
+
+.crest img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 2px;
+  background: linear-gradient(180deg, var(--surface-high), var(--surface-low));
+  box-shadow:
+    inset 0 1px 0 var(--bevel-light),
+    0 1px 0 var(--bevel-dark);
+  font-size: var(--size-2);
+  font-weight: 600;
+  font-stretch: 108%;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.button:hover {
+  border-color: var(--text);
+}
+
+.button:active {
+  box-shadow: var(--shadow-well);
+  transform: translateY(1px);
+}
+
+.button-solid {
+  border-color: var(--solid-hover);
+  background: var(--solid);
+  color: var(--on-solid);
+  box-shadow:
+    inset 0 -3px 0 rgba(128, 128, 128, 0.35),
+    0 1px 0 var(--bevel-dark);
+}
+
+.button-solid:hover {
+  background: var(--solid-hover);
+}
+
+.button[disabled] {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.theme-switch {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: var(--size-1);
+}

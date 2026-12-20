@@ -1,0 +1,70 @@
+import type { SignInFailure } from '../../src/shared/api';
+import { currentTheme, otherTheme, setTheme, themeLabel } from '../shared/theme';
+import './sign-in.css';
+
+const form = document.querySelector<HTMLFormElement>('#sign-in')!;
+const username = document.querySelector<HTMLInputElement>('#username')!;
+const password = document.querySelector<HTMLInputElement>('#password')!;
+const message = document.querySelector<HTMLParagraphElement>('#message')!;
+const submit = document.querySelector<HTMLButtonElement>('#submit')!;
+const themeSwitch = document.querySelector<HTMLButtonElement>('#theme-switch')!;
+
+function showThemeSwitch(): void {
+  themeSwitch.textContent = `Switch to ${themeLabel(otherTheme(currentTheme())).toLowerCase()}`;
+}
+
+function show(text: string): void {
+  message.textContent = text;
+  message.hidden = false;
+}
+
+function failureText(status: number, failure: SignInFailure | null): string {
+  if (status === 401) return 'That username and password do not match.';
+  if (status === 429) {
+    const minutes = Math.max(1, Math.ceil((failure?.retryAfterSeconds ?? 60) / 60));
+    return `Too many wrong passwords. Sign-in is locked for ${minutes} more ${minutes === 1 ? 'minute' : 'minutes'}.`;
+  }
+  return 'Sign-in is not working right now. Try again in a minute.';
+}
+
+async function signIn(): Promise<void> {
+  if (username.value.trim() === '' || password.value === '') {
+    show('Enter your username and your password.');
+    return;
+  }
+  submit.disabled = true;
+  submit.textContent = 'Signing in';
+  message.hidden = true;
+  try {
+    const response = await fetch('/api/session', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: username.value, password: password.value }),
+    });
+    if (response.ok) {
+      location.replace('/');
+      return;
+    }
+    const failure = (await response.json().catch(() => null)) as SignInFailure | null;
+    show(failureText(response.status, failure));
+    password.value = '';
+    password.focus();
+  } catch {
+    show('Sign-in is not working right now. Try again in a minute.');
+  }
+  submit.disabled = false;
+  submit.textContent = 'Sign in';
+}
+
+form.addEventListener('submit', (event) => {
+  event.preventDefault();
+  void signIn();
+});
+
+themeSwitch.addEventListener('click', () => {
+  setTheme(otherTheme(currentTheme()));
+  showThemeSwitch();
+});
+
+showThemeSwitch();
+username.focus();

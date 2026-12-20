@@ -1,0 +1,72 @@
+import type { SessionInfo } from '../shared/api';
+import { toBase64 } from '../shared/password';
+
+export const SESSION_COOKIE = '__Host-hp_session';
+export const SESSION_SECONDS = 7 * 24 * 60 * 60;
+
+export interface Session extends SessionInfo {
+  accountId: number;
+}
+
+async function hashToken(token: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
+  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+function newToken(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  return toBase64(bytes).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
+}
+
+export function readSessionToken(request: Request): string | null {
+  const header = request.headers.get('Cookie');
+  if (header === null) return null;
+  for (const part of header.split(';')) {
+    const separator = part.indexOf('=');
+    if (separator === -1) continue;
+    if (part.slice(0, separator).trim() === SESSION_COOKIE) return part.slice(separator + 1).trim();
+  }
+  return null;
+}
+
+export function sessionCookie(token: string): string {
+  return `${SESSION_COOKIE}=${token}; Path=/; Max-Age=${SESSION_SECONDS}; Secure; HttpOnly; SameSite=Strict`;
+}
+
+export function clearedSessionCookie(): string {
+  return `${SESSION_COOKIE}=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Strict`;
+}
+
+export async function createSession(db: D1Database, accountId: number, now: number): Promise<{ token: string; expiresAt: number }> {
+  const token = newToken();
+  const expiresAt = now + SESSION_SECONDS;
+  await db
+    .prepare('INSERT INTO sessions (token_hash, account_id, created_at, expires_at) VALUES (?1, ?2, ?3, ?4)')
+    .bind(await hashToken(token), accountId, now, expiresAt)
+    .run();
+  return { token, expiresAt };
+}
+
+export async function findSession(db: D1Database, request: Request, now: number): Promise<Session | null> {
+  const token = readSessionToken(request);
+  if (token === null || token === '') return null;
+  const row = await db
+    .prepare(
+      `SELECT accounts.id AS accountId, accounts.username AS username, accounts.display_name AS displayName, sessions.expires_at AS expiresAt
+       FROM sessions JOIN accounts ON accounts.id = sessions.account_id
+       WHERE sessions.token_hash = ?1 AND sessions.expires_at > ?2`,
+    )
+    .bind(await hashToken(token), now)
+    .first<Session>();
+  return row ?? null;
+}
+
+export async function endSession(db: D1Database, request: Request): Promise<void> {
+  const token = readSessionToken(request);
+  if (token === null || token === '') return;
+  await db.prepare('DELETE FROM sessions WHERE token_hash = ?1').bind(await hashToken(token)).run();
+}
+
+export async function deleteExpiredSessions(db: D1Database, now: number): Promise<void> {
+  await db.prepare('DELETE FROM sessions WHERE expires_at <= ?1').bind(now).run();
+}

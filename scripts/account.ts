@@ -1,0 +1,131 @@
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { hashPassword } from '../src/shared/password';
+import { normalizeUsername } from '../src/shared/username';
+import { ROOT, runTool } from './tools';
+
+const PASSWORD_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const PASSWORD_GROUPS = 4;
+const PASSWORD_GROUP_LENGTH = 4;
+
+const USAGE = `Commands:
+  npm run account -- add <username> "<display name>"   Creates an account and prints its password once
+  npm run account -- reset <username>                  Replaces the password, ends that account's sessions, prints the new password once
+  npm run account -- remove <username>                 Deletes the account and its sessions
+  npm run account -- list                              Lists accounts
+Add --remote at the end to act on the live Cloudflare database instead of the local one.`;
+
+function generatePassword(): string {
+  const groups: string[] = [];
+  for (let group = 0; group < PASSWORD_GROUPS; group += 1) {
+    let text = '';
+    while (text.length < PASSWORD_GROUP_LENGTH) {
+      const byte = crypto.getRandomValues(new Uint8Array(1))[0]!;
+      if (byte < 248) text += PASSWORD_ALPHABET[byte % PASSWORD_ALPHABET.length];
+    }
+    groups.push(text);
+  }
+  return groups.join('-');
+}
+
+function quote(text: string): string {
+  return `'${text.replaceAll("'", "''")}'`;
+}
+
+function fail(message: string): never {
+  console.error(message);
+  process.exit(1);
+}
+
+const args = process.argv.slice(2);
+const target: string[] = [];
+const positional: string[] = [];
+for (let i = 0; i < args.length; i += 1) {
+  const arg = args[i]!;
+  if (arg === '--remote') target.push('--remote');
+  else if (arg === '--persist-to') target.push('--local', '--persist-to', args[(i += 1)] ?? fail(USAGE));
+  else positional.push(arg);
+}
+if (target.length === 0) target.push('--local');
+
+function execute(sql: string): Array<Record<string, unknown>> {
+  const directory = join(ROOT, '.tmp');
+  mkdirSync(directory, { recursive: true });
+  const file = join(directory, `account-${process.pid}.sql`);
+  writeFileSync(file, sql);
+  const result = runTool('wrangler', ['d1', 'execute', 'DB', ...target, '--json', '--file', file]);
+  rmSync(file, { force: true });
+  if (!result.ok) {
+    if (result.output.includes('no such table')) fail('The database has no tables yet. Run: npm run migrate');
+    fail(result.output.trim());
+  }
+  const parsed = JSON.parse(result.stdout.slice(result.stdout.indexOf('['))) as Array<{ results?: Array<Record<string, unknown>> }>;
+  return parsed.at(-1)?.results ?? [];
+}
+
+function requireUsername(input: string | undefined): string {
+  const username = normalizeUsername(input ?? '');
+  if (username === null) fail('A username is 2 to 32 characters: lowercase letters, numbers, dot, dash or underscore.');
+  return username;
+}
+
+function exists(username: string): boolean {
+  return execute(`SELECT id FROM accounts WHERE username = ${quote(username)};`).length === 1;
+}
+
+async function main(): Promise<void> {
+  const [command, usernameInput, displayNameInput] = positional;
+
+  if (command === 'list') {
+    const rows = execute('SELECT username, display_name, created_at FROM accounts ORDER BY username;');
+    if (rows.length === 0) console.log('No accounts.');
+    for (const row of rows) console.log(`${String(row.username)}  ${String(row.display_name)}`);
+    return;
+  }
+
+  if (command === 'add') {
+    const username = requireUsername(usernameInput);
+    const displayName = (displayNameInput ?? '').trim();
+    if (displayName === '' || displayName.length > 80 || /[\u0000-\u001f]/.test(displayName)) fail('Give a display name in quotes, up to 80 characters.');
+    if (exists(username)) fail(`An account named ${username} already exists.`);
+    const password = generatePassword();
+    const record = await hashPassword(password);
+    const now = Math.floor(Date.now() / 1000);
+    execute(
+      `INSERT INTO accounts (username, display_name, password_hash, password_salt, password_iterations, created_at)
+       VALUES (${quote(username)}, ${quote(displayName)}, ${quote(record.hash)}, ${quote(record.salt)}, ${record.iterations}, ${now});`,
+    );
+    console.log(`Account created.\nUsername: ${username}\nPassword: ${password}\nThis password is shown once and is not stored anywhere readable.`);
+    return;
+  }
+
+  if (command === 'reset') {
+    const username = requireUsername(usernameInput);
+    if (!exists(username)) fail(`There is no account named ${username}.`);
+    const password = generatePassword();
+    const record = await hashPassword(password);
+    execute(
+      `UPDATE accounts SET password_hash = ${quote(record.hash)}, password_salt = ${quote(record.salt)}, password_iterations = ${record.iterations}
+       WHERE username = ${quote(username)};
+       DELETE FROM sessions WHERE account_id = (SELECT id FROM accounts WHERE username = ${quote(username)});
+       DELETE FROM sign_in_failures WHERE subject = ${quote(`account:${username}`)};`,
+    );
+    console.log(`Password replaced and existing sessions ended.\nUsername: ${username}\nPassword: ${password}\nThis password is shown once and is not stored anywhere readable.`);
+    return;
+  }
+
+  if (command === 'remove') {
+    const username = requireUsername(usernameInput);
+    if (!exists(username)) fail(`There is no account named ${username}.`);
+    execute(
+      `DELETE FROM sessions WHERE account_id = (SELECT id FROM accounts WHERE username = ${quote(username)});
+       DELETE FROM accounts WHERE username = ${quote(username)};`,
+    );
+    console.log(`Account ${username} removed.`);
+    return;
+  }
+
+  fail(USAGE);
+}
+
+await main();
