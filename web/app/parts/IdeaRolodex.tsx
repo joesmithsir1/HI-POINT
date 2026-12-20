@@ -35,7 +35,7 @@ function CardActions({ card, onStatus }: { card: IdeaCard; onStatus: (status: st
 
   return (
     <div class="idea-card-actions">
-      <button class={`pin-button${pinned ? ' is-pinned' : ''}`} type="button" disabled={pinned} onClick={() => void pin()}>
+      <button data-hint={pinned ? 'This idea is in your workspace' : 'Saves this idea to your workspace'} class={`pin-button${pinned ? ' is-pinned' : ''}`} type="button" disabled={pinned} onClick={() => void pin()}>
         <span class="pin-mark" aria-hidden="true" />
         {pinned ? 'Pinned' : 'Pin'}
       </button>
@@ -51,12 +51,12 @@ function CardActions({ card, onStatus }: { card: IdeaCard; onStatus: (status: st
               </option>
             ))}
           </select>
-          <button class="button button-small" type="button" onClick={() => void addToProject()}>
+          <button data-hint="Adds this idea to the project chosen" class="button button-small" type="button" onClick={() => void addToProject()}>
             Add to project
           </button>
         </div>
       )}
-      <button class="button button-small" type="button" onClick={() => void aside(!card.setAside)}>
+      <button data-hint={card.setAside ? 'Returns this card to the deck' : 'Moves this card out of the deck without removing it'} class="button button-small" type="button" onClick={() => void aside(!card.setAside)}>
         {card.setAside ? 'Bring back' : 'Set aside'}
       </button>
       {card.addedBy !== null && (
@@ -152,7 +152,7 @@ function AddCard({ deck, onAdded }: { deck: IdeaDeck; onAdded: (theme: string) =
         <p class="form-status" role="status">
           {status}
         </p>
-        <button class="button button-solid" type="submit">
+        <button data-hint="Adds your own idea to the deck" class="button button-solid" type="submit">
           Add the card
         </button>
       </form>
@@ -219,13 +219,13 @@ export function IdeaRolodex() {
         )}
       </div>
       <div class="rolodex-turn">
-        <button class="button" type="button" disabled={cards.length < 2} onClick={() => show(turn(at, cards.length, -1), 'back')}>
+        <button data-hint="Turns to the card before" class="button" type="button" disabled={cards.length < 2} onClick={() => show(turn(at, cards.length, -1), 'back')}>
           Previous card
         </button>
-        <button class="button" type="button" disabled={cards.length < 2} onClick={() => show(anotherCard(at, cards.length, Math.random()), 'forward')}>
+        <button data-hint="Turns to a card picked at random" class="button" type="button" disabled={cards.length < 2} onClick={() => show(anotherCard(at, cards.length, Math.random()), 'forward')}>
           Any card
         </button>
-        <button class="button" type="button" disabled={cards.length < 2} onClick={() => show(turn(at, cards.length, 1), 'forward')}>
+        <button data-hint="Turns to the card after" class="button" type="button" disabled={cards.length < 2} onClick={() => show(turn(at, cards.length, 1), 'forward')}>
           Next card
         </button>
       </div>

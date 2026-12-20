@@ -37,10 +37,10 @@ function PointForm({ chapter, onClose }: { chapter: CompanyChapter; onClose: () 
         {status}
       </p>
       <div class="sheet-actions">
-        <button class="button button-solid" type="submit" disabled={busy}>
+        <button data-hint="Saves the change with your name and the date" class="button button-solid" type="submit" disabled={busy}>
           Save
         </button>
-        <button class="button" type="button" onClick={onClose}>
+        <button data-hint="Closes without saving" class="button" type="button" onClick={onClose}>
           Cancel
         </button>
       </div>
@@ -120,10 +120,10 @@ function ItemForm({ chapter, item, onClose }: { chapter: CompanyChapter; item?: 
         {status}
       </p>
       <div class="sheet-actions">
-        <button class="button button-solid" type="submit" disabled={busy}>
+        <button data-hint="Saves the change with your name and the date" class="button button-solid" type="submit" disabled={busy}>
           Save
         </button>
-        <button class="button" type="button" onClick={onClose}>
+        <button data-hint="Closes without saving" class="button" type="button" onClick={onClose}>
           Cancel
         </button>
         {item !== undefined && (

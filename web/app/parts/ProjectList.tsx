@@ -83,7 +83,7 @@ export function ProjectList() {
       <p class="form-status" role="status">
         {status}
       </p>
-      <button class="button button-solid" type="submit">
+      <button data-hint="Starts a project or event with this title" class="button button-solid" type="submit">
         Start
       </button>
     </form>

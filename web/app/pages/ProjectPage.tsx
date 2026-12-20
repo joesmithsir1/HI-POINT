@@ -63,7 +63,7 @@ function AddRow({ id, label, max, button, onAdd }: { id: string; label: string; 
           {label}
         </label>
         <input id={id} type="text" maxLength={max} placeholder={label} value={text} onInput={(event) => setText(event.currentTarget.value)} />
-        <button class="button button-solid" type="submit">
+        <button data-hint="Adds what you typed to this list" class="button button-solid" type="submit">
           {button}
         </button>
       </form>
@@ -84,17 +84,17 @@ function IdeaRow({ idea, change }: { idea: ProjectIdea; change: Change }) {
       </p>
       <div class="item-actions">
         {idea.status !== 'kept' && (
-          <button class="button button-small" type="button" onClick={() => set('kept')}>
+          <button data-hint="Marks this idea as part of the plan" class="button button-small" type="button" onClick={() => set('kept')}>
             Keep for the plan
           </button>
         )}
         {idea.status !== 'open' && (
-          <button class="button button-small" type="button" onClick={() => set('open')}>
+          <button data-hint="Returns this idea to the open ideas" class="button button-small" type="button" onClick={() => set('open')}>
             Put back with the open ideas
           </button>
         )}
         {idea.status !== 'set_aside' && (
-          <button class="button button-small" type="button" onClick={() => set('set_aside')}>
+          <button data-hint="Moves this idea out of the way without removing it" class="button button-small" type="button" onClick={() => set('set_aside')}>
             Set aside
           </button>
         )}
@@ -148,7 +148,7 @@ function NoteField({ id, note, onSave }: { id: string; note: string; onSave: (no
       <p class="form-status" role="status">
         {status}
       </p>
-      <button
+      <button data-hint="Saves this note"
         class="button button-small"
         type="button"
         disabled={text === note}
@@ -203,7 +203,7 @@ function Material({ project, change }: { project: Project; change: Change }) {
                   <p class="item-title">{pin.title}</p>
                   {pin.detail !== '' && <p class="item-detail">{pin.detail}</p>}
                 </div>
-                <button
+                <button data-hint="Adds this pin to the project"
                   class="button button-small"
                   type="button"
                   aria-label={`Add to this project: ${pin.title}`}
@@ -245,13 +245,13 @@ function SectionEditor({ section, first, last, change }: { section: ProjectSecti
         {status}
       </p>
       <div class="item-actions">
-        <button class="button button-small" type="button" disabled={!changed} onClick={() => void save()}>
+        <button data-hint="Saves this section" class="button button-small" type="button" disabled={!changed} onClick={() => void save()}>
           Save section
         </button>
-        <button class="button button-small" type="button" disabled={first} onClick={() => void change('PATCH', `/sections/${section.id}`, { move: 'up' })}>
+        <button data-hint="Moves this section earlier" class="button button-small" type="button" disabled={first} onClick={() => void change('PATCH', `/sections/${section.id}`, { move: 'up' })}>
           Move up
         </button>
-        <button class="button button-small" type="button" disabled={last} onClick={() => void change('PATCH', `/sections/${section.id}`, { move: 'down' })}>
+        <button data-hint="Moves this section later" class="button button-small" type="button" disabled={last} onClick={() => void change('PATCH', `/sections/${section.id}`, { move: 'down' })}>
           Move down
         </button>
         <ConfirmButton label="Remove" confirmLabel="Confirm remove" describes={section.heading} onConfirm={() => void change('DELETE', `/sections/${section.id}`)} />
@@ -412,7 +412,7 @@ function People({ project, change }: { project: Project; change: Change }) {
                 </option>
               ))}
             </select>
-            <button class="button button-solid" type="submit">
+            <button data-hint="Lets this person open and change this project" class="button button-solid" type="submit">
               Give access
             </button>
           </form>
@@ -453,7 +453,7 @@ function People({ project, change }: { project: Project; change: Change }) {
           <p class="form-status" role="status">
             {status}
           </p>
-          <button class="button button-solid" type="submit">
+          <button data-hint="Adds this person or organization to the list" class="button button-solid" type="submit">
             Add partner
           </button>
         </form>
@@ -479,10 +479,10 @@ function Downloads({ project }: { project: Project }) {
       <h2>Finished files</h2>
       <p class="basis">The plan as a Word document and as a PowerPoint presentation, made from what is in this project now.</p>
       <div class="item-actions">
-        <button class="button button-solid" type="button" disabled={busy} onClick={() => void download('word')}>
+        <button data-hint="Builds a Word document from this project" class="button button-solid" type="button" disabled={busy} onClick={() => void download('word')}>
           Download Word document
         </button>
-        <button class="button button-solid" type="button" disabled={busy} onClick={() => void download('powerpoint')}>
+        <button data-hint="Builds a PowerPoint presentation from this project" class="button button-solid" type="button" disabled={busy} onClick={() => void download('powerpoint')}>
           Download PowerPoint presentation
         </button>
       </div>
@@ -610,10 +610,10 @@ function Details({ project, change, onDone }: { project: Project; change: Change
         {status}
       </p>
       <div class="item-actions">
-        <button class="button button-solid" type="submit">
+        <button data-hint="Saves the details of this project" class="button button-solid" type="submit">
           Save details
         </button>
-        <button class="button" type="button" onClick={onDone}>
+        <button data-hint="Closes without saving" class="button" type="button" onClick={onDone}>
           Cancel
         </button>
         {project.isOwner && (
@@ -654,7 +654,7 @@ function ProjectHead({ project, onEdit }: { project: ProjectSummary; onEdit?: ()
       {project.goal !== '' && <p class="project-goal">{project.goal}</p>}
       <p class="project-people">{project.memberNames.join(', ')}</p>
       {onEdit !== undefined && (
-        <button class="button button-small" type="button" onClick={onEdit}>
+        <button data-hint="Changes the title, goal, dates and place" class="button button-small" type="button" onClick={onEdit}>
           Edit details
         </button>
       )}

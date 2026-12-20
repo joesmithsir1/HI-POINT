@@ -34,7 +34,7 @@ function Changed({ by, at }: { by: string; at: number | null }) {
 function ItemActions({ item, title, path, onEdit }: { item: CompanyItem; title: string; path: string; onEdit: (item: CompanyItem) => void }) {
   return (
     <div class="company-actions">
-      <button class="button button-small" type="button" aria-label={`Edit: ${item.label}`} onClick={() => onEdit(item)}>
+      <button data-hint="Changes this fact. The change is recorded with your name and the date" class="button button-small" type="button" aria-label={`Edit: ${item.label}`} onClick={() => onEdit(item)}>
         Edit
       </button>
       <PinButton item={{ itemKey: `company:${item.id}`, title: title.slice(0, 200), detail: item.value.slice(0, 1000), path }} />
@@ -53,7 +53,7 @@ function ItemDetail({ item, onShowRows }: { item: CompanyItem; onShowRows: (item
       <div class="company-more-body">
         {item.detail !== '' && <p>{item.detail}</p>}
         {item.rows.length > 0 && (
-          <button class="button button-small" type="button" onClick={() => onShowRows(item)}>
+          <button data-hint="Opens the full list" class="button button-small" type="button" onClick={() => onShowRows(item)}>
             Show the list of {item.rows.length}
           </button>
         )}
@@ -199,7 +199,7 @@ export function CompanyProfile({ path }: { path: string }) {
       ) : (
         <section class="plate chapter-panel" aria-labelledby="chapter-title">
           <nav class="chapter-trail" aria-label="Company profile levels">
-            <button class="button button-small" type="button" onClick={closeChapter}>
+            <button data-hint="Returns to the list of chapters" class="button button-small" type="button" onClick={closeChapter}>
               Back to all chapters
             </button>
             <div class="chapter-steps">
@@ -223,7 +223,7 @@ export function CompanyProfile({ path }: { path: string }) {
             <p class="company-statement">{chapter.point}</p>
             <Changed by={chapter.updatedBy} at={chapter.updatedAt} />
             <p class="basis">Loaded as of {longDate(chapter.asOf)}. Anything changed since then shows who changed it and when.</p>
-            <button class="button button-small chapter-edit" type="button" onClick={() => setEdit({ kind: 'point', chapter })}>
+            <button data-hint="Changes the summary of this chapter" class="button button-small chapter-edit" type="button" onClick={() => setEdit({ kind: 'point', chapter })}>
               Edit summary
             </button>
           </header>
@@ -233,7 +233,7 @@ export function CompanyProfile({ path }: { path: string }) {
             <Facts chapter={chapter} path={path} onShowRows={setList} onEdit={(item) => setEdit({ kind: 'item', chapter, item })} />
           )}
           <div class="chapter-add">
-            <button class="button" type="button" onClick={() => setEdit({ kind: 'new', chapter })}>
+            <button data-hint={chapter.kind === 'timeline' ? 'Adds a dated event to this chapter' : 'Adds a fact to this chapter'} class="button" type="button" onClick={() => setEdit({ kind: 'new', chapter })}>
               {chapter.kind === 'timeline' ? 'Add an event' : 'Add a fact'}
             </button>
           </div>
@@ -244,7 +244,7 @@ export function CompanyProfile({ path }: { path: string }) {
           <div class="sheet-body">
             <header class="company-list-head">
               <h2 id="company-list-title">{list.rowsTitle}</h2>
-              <button class="button button-small" type="button" onClick={() => setList(null)}>
+              <button data-hint="Closes this list" class="button button-small" type="button" onClick={() => setList(null)}>
                 Close
               </button>
             </header>

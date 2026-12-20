@@ -69,7 +69,7 @@ export function SiteStatus() {
           <p class="status-checked">Checked at {centralTime(status.checkedAt)} Central</p>
         </>
       )}
-      <button class="button button-small" type="button" onClick={() => void check()}>
+      <button data-hint="Runs the checks again now" class="button button-small" type="button" onClick={() => void check()}>
         Check again
       </button>
     </section>

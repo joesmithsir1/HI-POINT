@@ -33,7 +33,7 @@ function NewsList({ title, items }: { title: string; items: NewsItem[] }) {
         </ul>
       )}
       {items.length > SHOWN_AT_FIRST && (
-        <button class="button button-small" type="button" aria-expanded={all} onClick={() => setAll(!all)}>
+        <button data-hint={all ? 'Shows only the latest stories' : 'Shows every story loaded'} class="button button-small" type="button" aria-expanded={all} onClick={() => setAll(!all)}>
           {all ? `Show the latest ${SHOWN_AT_FIRST}` : `Show all ${items.length}`}
         </button>
       )}
@@ -80,7 +80,7 @@ export function News() {
     <section class="plate news" aria-labelledby="news-title">
       <header class="news-head">
         <h2 id="news-title">Industry news</h2>
-        <button class="button button-small" type="button" disabled={busy || report === null} onClick={() => void refresh(report)}>
+        <button data-hint="Looks for new stories now" class="button button-small" type="button" disabled={busy || report === null} onClick={() => void refresh(report)}>
           {busy ? 'Checking' : 'Check for news'}
         </button>
       </header>

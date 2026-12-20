@@ -27,7 +27,9 @@
   justify-content: space-between;
   gap: 16px;
   padding: 12px max(24px, env(safe-area-inset-right)) 12px max(24px, env(safe-area-inset-left));
-  background: var(--page);
+  background:
+    linear-gradient(90deg, var(--cerulean), var(--violet) 50%, var(--magenta)) top / 100% 2px no-repeat,
+    var(--page);
 }
 
 .neon {
@@ -126,6 +128,12 @@
   margin-left: auto;
 }
 
+.masthead-buttons {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+
 .signed-in {
   min-width: 0;
   overflow: hidden;
@@ -145,8 +153,7 @@
   top: 0;
   z-index: 20;
   display: flex;
-  gap: 2px;
-  padding: 0 max(14px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left));
+  padding: 0 max(24px, env(safe-area-inset-right)) 0 max(24px, env(safe-area-inset-left));
   overflow-x: auto;
   border-top: 1px solid var(--rule-faint);
   border-bottom: 1px solid var(--rule-strong);
@@ -167,7 +174,8 @@
   flex: none;
   align-items: center;
   min-height: 50px;
-  padding: 0 13px;
+  padding: 0 20px;
+  border-left: 1px solid var(--rule);
   color: var(--text-secondary);
   font-size: var(--size-2);
   font-weight: 500;
@@ -176,7 +184,15 @@
   white-space: nowrap;
 }
 
+.tab:last-child {
+  border-right: 1px solid var(--rule);
+}
+
 .tab[aria-current='page'] {
+  background: linear-gradient(180deg, var(--surface-high), var(--surface-low));
+  box-shadow:
+    inset 1px 0 0 var(--bevel-light),
+    inset -1px 0 0 var(--bevel-dark);
   color: var(--text);
   font-weight: 650;
 }
@@ -184,11 +200,11 @@
 .tab[aria-current='page']::after {
   content: '';
   position: absolute;
-  right: 13px;
-  bottom: 0;
-  left: 13px;
-  height: 3px;
-  background: var(--solid);
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 2px;
+  background: var(--cerulean);
 }
 
 .tab:focus-visible {
@@ -231,7 +247,7 @@
 
 @media (min-width: 1100px) {
   .stage {
-    grid-template-columns: minmax(0, 1fr) 320px;
+    grid-template-columns: minmax(0, 1fr) 272px;
     gap: 40px;
     align-items: start;
     padding-top: 44px;
@@ -271,13 +287,7 @@
 
 @media (min-width: 1100px) and (max-width: 1279px) {
   .tab {
-    padding: 0 10px;
-    font-stretch: 92%;
-  }
-
-  .tab[aria-current='page']::after {
-    right: 10px;
-    left: 10px;
+    padding: 0 14px;
   }
 }
 
@@ -305,6 +315,12 @@
     flex-direction: column;
     align-items: flex-end;
     gap: 6px;
+  }
+
+  .masthead-buttons .button {
+    min-height: 40px;
+    padding: 0 12px;
+    font-size: var(--size-2);
   }
 
   .signed-in {
@@ -371,8 +387,8 @@
     top: 0;
     right: 14px;
     left: 14px;
-    height: 3px;
-    background: var(--solid);
+    height: 2px;
+    background: var(--cerulean);
   }
 
   .phone-tab:focus-visible {

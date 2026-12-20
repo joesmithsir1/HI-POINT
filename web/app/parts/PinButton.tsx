@@ -22,7 +22,7 @@ export function PinButton({ item }: { item: PinInput }) {
   }
 
   return (
-    <button
+    <button data-hint={pinned ? 'Opens this pin to add a note or add it to a project' : 'Saves this to your workspace'}
       class={`pin-button${pinned ? ' is-pinned' : ''}`}
       type="button"
       disabled={busy}

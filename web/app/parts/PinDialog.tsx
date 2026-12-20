@@ -69,7 +69,7 @@ export function PinDialog() {
                     </option>
                   ))}
                 </select>
-                <button class="button" type="button" onClick={() => void addToProject()}>
+                <button data-hint="Adds this pin to the project chosen" class="button" type="button" onClick={() => void addToProject()}>
                   Add to project
                 </button>
               </div>
@@ -79,16 +79,16 @@ export function PinDialog() {
             {status}
           </p>
           <div class="sheet-actions">
-            <button class="button button-solid" type="button" onClick={() => void saveNote()}>
+            <button data-hint="Saves the note on this pin" class="button button-solid" type="button" onClick={() => void saveNote()}>
               Save note
             </button>
-            <button class="button" type="button" onClick={openWorkspaceWindow}>
+            <button data-hint="Opens your workspace in its own window" class="button" type="button" onClick={openWorkspaceWindow}>
               Open workspace
             </button>
-            <button class="button" type="button" onClick={() => void remove()}>
+            <button data-hint="Removes this pin from your workspace" class="button" type="button" onClick={() => void remove()}>
               Remove pin
             </button>
-            <button class="button" type="button" onClick={() => showPinDialog(null)}>
+            <button data-hint="Closes this pin" class="button" type="button" onClick={() => showPinDialog(null)}>
               Close
             </button>
           </div>

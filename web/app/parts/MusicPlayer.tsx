@@ -48,7 +48,7 @@ export function MusicPlayer() {
   if (!music.open) {
     if (!music.playing) return null;
     return (
-      <button class="button button-small music-stop" type="button" onClick={stopMusic}>
+      <button data-hint="Stops the song" class="button button-small music-stop" type="button" onClick={stopMusic}>
         Stop music
       </button>
     );
@@ -59,7 +59,7 @@ export function MusicPlayer() {
     <section class="plate music-player" role="dialog" aria-label="Music player">
       <header class="music-head">
         <h2>Music</h2>
-        <button class="button button-small" type="button" onClick={closePlayer}>
+        <button data-hint="Closes the player" class="button button-small" type="button" onClick={closePlayer}>
           Close
         </button>
       </header>

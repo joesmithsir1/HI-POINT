@@ -6,7 +6,7 @@ import { Margin } from './parts/Margin';
 import { MusicPlayer } from './parts/MusicPlayer';
 import { Crossword, type CrosswordName } from './parts/Crossword';
 import { PinDialog } from './parts/PinDialog';
-import { SidePanel } from './parts/SidePanel';
+import { SidePanel, type PanelView } from './parts/SidePanel';
 import { Link } from './router';
 import { PHONE_BAR_SECTIONS, SECTIONS, type Section } from './sections';
 
@@ -21,16 +21,23 @@ interface ShellProps {
 
 const PANEL_KEY = 'hp-panel';
 
-function storedPanel(): boolean {
+const PANEL_BUTTONS: Array<[PanelView, string, string]> = [
+  ['settings', 'Settings', 'Appearance, your account and your password'],
+  ['reference', 'Reference', 'St. Louis events, St. Louis cannabis companies, and business and community organizations'],
+];
+
+function storedPanel(): PanelView | null {
   try {
-    return localStorage.getItem(PANEL_KEY) === 'open' && matchMedia('(min-width: 1100px)').matches;
+    const stored = localStorage.getItem(PANEL_KEY);
+    if (!matchMedia('(min-width: 1100px)').matches) return null;
+    return stored === 'reference' ? 'reference' : stored === 'settings' || stored === 'open' ? 'settings' : null;
   } catch {
-    return false;
+    return null;
   }
 }
 
 export function Shell({ current, session, version, rail, crossword, children }: ShellProps) {
-  const [panelOpen, setPanelOpen] = useState(storedPanel);
+  const [panel, setPanelView] = useState(storedPanel);
   const more = useRef<HTMLDialogElement>(null);
   const tabs = useRef<HTMLElement>(null);
 
@@ -42,10 +49,10 @@ export function Shell({ current, session, version, rail, crossword, children }: 
     if (session?.welcomeDue === true) playWelcome();
   }, [session?.welcomeDue]);
 
-  function setPanel(open: boolean): void {
-    setPanelOpen(open);
+  function setPanel(view: PanelView | null): void {
+    setPanelView(view);
     try {
-      localStorage.setItem(PANEL_KEY, open ? 'open' : 'closed');
+      localStorage.setItem(PANEL_KEY, view ?? 'closed');
     } catch {
       return;
     }
@@ -54,7 +61,7 @@ export function Shell({ current, session, version, rail, crossword, children }: 
   const inPhoneBar = SECTIONS.slice(0, PHONE_BAR_SECTIONS).some((section) => section.id === current?.id);
 
   return (
-    <div class="shell" data-panel={panelOpen ? 'open' : 'closed'}>
+    <div class="shell" data-panel={panel === null ? 'closed' : 'open'}>
       <a class="skip-link" href="#content">
         Skip to the page content
       </a>
@@ -75,9 +82,13 @@ export function Shell({ current, session, version, rail, crossword, children }: 
               </>
             )}
           </p>
-          <button class="button" type="button" aria-expanded={panelOpen} aria-controls="side-panel" onClick={() => setPanel(!panelOpen)}>
-            Settings and reference
-          </button>
+          <div class="masthead-buttons">
+            {PANEL_BUTTONS.map(([view, label, hint]) => (
+              <button key={view} class="button" type="button" data-hint={hint} aria-expanded={panel === view} aria-controls="side-panel" onClick={() => setPanel(panel === view ? null : view)}>
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
       </header>
       <nav class="tabs" aria-label="Sections" ref={tabs}>
@@ -128,13 +139,13 @@ export function Shell({ current, session, version, rail, crossword, children }: 
             ))}
           </ul>
           <div class="sheet-actions">
-            <button class="button" type="button" onClick={() => more.current?.close()}>
+            <button data-hint="Closes this list" class="button" type="button" onClick={() => more.current?.close()}>
               Close
             </button>
           </div>
         </div>
       </dialog>
-      <SidePanel open={panelOpen} onClose={() => setPanel(false)} session={session} version={version} />
+      <SidePanel view={panel} onClose={() => setPanel(null)} session={session} version={version} />
       <PinDialog />
       <MusicPlayer />
     </div>

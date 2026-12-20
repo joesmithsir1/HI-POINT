@@ -1,6 +1,6 @@
 .margin-rail {
   display: none;
-  padding: 24px 22px 20px;
+  padding: 16px 16px 14px;
 }
 
 .margin-head {
@@ -12,11 +12,11 @@
 }
 
 .margin-category {
-  color: var(--text);
+  color: var(--cerulean);
   font-weight: 600;
   font-stretch: 108%;
   text-decoration: underline;
-  text-decoration-color: var(--rule-strong);
+  text-decoration-color: currentcolor;
   text-underline-offset: 4px;
 }
 
@@ -27,33 +27,41 @@
 }
 
 .margin-fact {
-  min-height: 13rem;
+  min-height: 8.75rem;
 }
 
 .margin-value {
-  margin-top: 20px;
+  margin-top: 10px;
   font-family: var(--font-display);
-  font-size: var(--size-7);
+  font-size: 2rem;
   font-weight: 500;
   line-height: 1.05;
 }
 
 .margin-label {
-  margin-top: 12px;
-  line-height: 1.4;
+  margin-top: 6px;
+  font-size: var(--size-2);
+  line-height: 1.35;
 }
 
 .margin-basis {
-  margin-top: 8px;
+  margin-top: 4px;
   color: var(--text-muted);
-  font-size: 0.8125rem;
-  line-height: 1.4;
+  font-size: var(--size-1);
+  line-height: 1.35;
+}
+
+.margin-rail .button-small,
+.margin-rail .pin-button {
+  min-height: 30px;
+  padding: 0 6px;
+  font-size: var(--size-1);
 }
 
 .margin-timer {
   position: relative;
   height: 2px;
-  margin: 16px 0 14px;
+  margin: 10px 0;
   overflow: hidden;
   background: var(--rule-faint);
 }
@@ -62,7 +70,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: var(--text-muted);
+  background: var(--violet);
   transform-origin: left;
   animation: margin-run 10s linear forwards;
 }
@@ -86,12 +94,12 @@
 
 .margin-actions {
   display: grid;
-  gap: 8px;
+  gap: 6px;
 }
 
 .margin-controls {
   display: flex;
-  gap: 6px;
+  gap: 4px;
 }
 
 .margin-controls .button {
@@ -172,6 +180,10 @@
 
 .margin-sheet .margin-fact {
   min-height: 0;
+}
+
+.margin-sheet .margin-value {
+  font-size: var(--size-6);
 }
 
 @media (min-width: 1100px) {

@@ -11,7 +11,6 @@ describe('sections', () => {
       'Local demographics',
       'Missouri market data',
       'Missouri regulations',
-      'Business and community organizations',
     ]);
   });
 
@@ -53,6 +52,7 @@ describe('sections', () => {
   it('report an unknown address as not found', () => {
     expect(matchRoute('/competitors/nobody')).toEqual({ kind: 'not-found' });
     expect(matchRoute('/elsewhere')).toEqual({ kind: 'not-found' });
+    expect(matchRoute('/organizations')).toEqual({ kind: 'not-found' });
     expect(matchRoute('/missouri-regulations/a/b/c')).toEqual({ kind: 'not-found' });
     expect(matchRoute('/missouri-regulations/Not_A_Slug')).toEqual({ kind: 'not-found' });
     expect(matchRoute('/local-demographics/cultivation')).toEqual({ kind: 'not-found' });

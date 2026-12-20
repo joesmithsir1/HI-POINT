@@ -50,18 +50,18 @@ export function Exportable({ title, note = '', rows, picture, children }: Export
       <div class="export-tools" role="group" aria-label={`Export: ${title}`}>
         {picture !== undefined && (
           <>
-            <button class="export-button" type="button" disabled={busy} onClick={() => void withPicture('copy')}>
+            <button data-hint="Copies this chart as a picture to paste into an email, document or slide" class="export-button" type="button" disabled={busy} onClick={() => void withPicture('copy')}>
               Copy chart
             </button>
-            <button class="export-button" type="button" disabled={busy} onClick={() => void withPicture('save')}>
+            <button data-hint="Saves this chart as a picture file" class="export-button" type="button" disabled={busy} onClick={() => void withPicture('save')}>
               Download picture
             </button>
           </>
         )}
-        <button class="export-button" type="button" disabled={busy} onClick={() => void withTable('copy')}>
+        <button data-hint="Copies this table to paste into an email, document or slide" class="export-button" type="button" disabled={busy} onClick={() => void withTable('copy')}>
           Copy table
         </button>
-        <button class="export-button" type="button" disabled={busy} onClick={() => void withTable('save')}>
+        <button data-hint="Saves this table as an Excel file" class="export-button" type="button" disabled={busy} onClick={() => void withTable('save')}>
           Download for Excel
         </button>
       </div>

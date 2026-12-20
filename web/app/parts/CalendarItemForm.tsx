@@ -84,11 +84,11 @@ export function CalendarItemForm({ name, defaultDate, fixedDate, fixedKind, item
         {status}
       </p>
       <div class="item-actions">
-        <button class="button button-solid" type="submit" disabled={busy}>
+        <button data-hint="Saves this to your calendar" class="button button-solid" type="submit" disabled={busy}>
           {item === undefined ? (kind === 'reminder' ? 'Add reminder' : 'Add event') : 'Save changes'}
         </button>
         {item !== undefined && (
-          <button class="button" type="button" onClick={onDone}>
+          <button data-hint="Closes the form without saving" class="button" type="button" onClick={onDone}>
             Cancel
           </button>
         )}

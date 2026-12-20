@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import logo from '../../shared/hi-pointe-logo.webp';
 import { centralDate, centralIsoDate, centralTime, centralWeekday } from '../../shared/central-time';
 import { LINK_GROUPS } from '../links';
 import { openPlayer } from '../music/music-store';
 import { quickClicks } from '../music/playlist';
 import { Calendar } from '../parts/Calendar';
 import { Deals } from '../parts/Deals';
-import { Nameplate } from '../parts/Nameplate';
 import { News } from '../parts/News';
 import { SiteStatus } from '../parts/SiteStatus';
 import { remindersDue, useWorkspace } from '../workspace-store';
@@ -34,24 +34,34 @@ export function Home({ name }: { name: string }) {
   return (
     <div class="page home">
       <h1 class="visually-hidden">Home</h1>
-      <section class="plate plate-marked letterhead" aria-label="Signed-in account, date and time">
-        <span class="letterhead-leaves" aria-hidden="true" />
-        <Nameplate
-          name={name}
-          onCrestClick={() => {
-            if (logoClicks.current(Date.now())) openPlayer();
-          }}
-        />
+      <div class="home-head">
         <p class="letterhead-creed">
           Independent, St. Louis made
           <span>Hi-Pointe neighborhood, at the southwest corner of Forest Park</span>
         </p>
-        <p class="letterhead-date">
-          {centralWeekday(now)}, {centralDate(now)}
-        </p>
-        <p class="letterhead-time">{centralTime(now)}</p>
-        <p class="letterhead-zone">Central time</p>
-      </section>
+        <section class="plate plate-marked letterhead" aria-label="Signed-in account, date and time">
+          <span class="letterhead-leaves" aria-hidden="true" />
+          <p class="name-frame">
+            <span class="name-frame-art" aria-hidden="true" />
+            <span class="name-frame-name">{name}</span>
+          </p>
+          <div
+            class="crest letterhead-crest"
+            onClick={() => {
+              if (logoClicks.current(Date.now())) openPlayer();
+            }}
+          >
+            <img src={logo} alt="Hi-Pointe Cannabis" width="960" height="484" draggable={false} />
+          </div>
+          <div class="letterhead-clock">
+            <p class="letterhead-date">
+              {centralWeekday(now)}, {centralDate(now)}
+            </p>
+            <p class="letterhead-time">{centralTime(now)}</p>
+            <p class="letterhead-zone">Central time</p>
+          </div>
+        </section>
+      </div>
       <div class="home-top">
         <section class="plate home-workspace" aria-labelledby="home-workspace-title">
           <h2 id="home-workspace-title">Workspace</h2>
@@ -63,7 +73,7 @@ export function Home({ name }: { name: string }) {
               </div>
             ))}
           </dl>
-          <button class="button button-solid" type="button" onClick={openWorkspaceWindow}>
+          <button data-hint="Opens your workspace in its own window" class="button button-solid" type="button" onClick={openWorkspaceWindow}>
             Open workspace
           </button>
         </section>

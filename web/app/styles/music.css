@@ -1,4 +1,5 @@
-.nameplate-crest {
+.nameplate-crest,
+.letterhead-crest {
   touch-action: manipulation;
   user-select: none;
   -webkit-tap-highlight-color: transparent;

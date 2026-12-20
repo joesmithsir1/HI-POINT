@@ -60,7 +60,7 @@ function PinItem({ pin }: { pin: Pin }) {
         {status}
       </p>
       <div class="item-actions">
-        <button class="button button-small" type="button" disabled={note === pin.note} onClick={() => void saveNote()}>
+        <button data-hint="Saves the note on this pin" class="button button-small" type="button" disabled={note === pin.note} onClick={() => void saveNote()}>
           Save note
         </button>
         {pin.path.startsWith('/') ? (
@@ -86,7 +86,7 @@ function TodoItem({ todo }: { todo: Todo }) {
         <input type="checkbox" checked={done} onChange={(event) => void updateTodo(todo.id, { done: event.currentTarget.checked })} />
         <span class="item-title">{todo.text}</span>
       </label>
-      <button class="button button-small" type="button" aria-label={`Remove: ${todo.text}`} onClick={() => void removeTodo(todo.id)}>
+      <button data-hint="Removes this to-do" class="button button-small" type="button" aria-label={`Remove: ${todo.text}`} onClick={() => void removeTodo(todo.id)}>
         Remove
       </button>
     </li>
@@ -127,10 +127,10 @@ function JournalItem({ entry }: { entry: JournalEntry }) {
       <div class="item-actions">
         {editing ? (
           <>
-            <button class="button button-small" type="button" onClick={() => void save()}>
+            <button data-hint="Saves the change to this entry" class="button button-small" type="button" onClick={() => void save()}>
               Save entry
             </button>
-            <button
+            <button data-hint="Closes without saving"
               class="button button-small"
               type="button"
               onClick={() => {
@@ -142,7 +142,7 @@ function JournalItem({ entry }: { entry: JournalEntry }) {
             </button>
           </>
         ) : (
-          <button class="button button-small" type="button" aria-label={`Edit the entry for ${longDate(entry.entryDate)}`} onClick={() => setEditing(true)}>
+          <button data-hint="Changes this journal entry" class="button button-small" type="button" aria-label={`Edit the entry for ${longDate(entry.entryDate)}`} onClick={() => setEditing(true)}>
             Edit
           </button>
         )}
@@ -182,7 +182,7 @@ function JournalForm({ today }: { today: string }) {
       <p class="form-status" role="status">
         {status}
       </p>
-      <button class="button button-solid" type="submit">
+      <button data-hint="Adds this to your journal" class="button button-solid" type="submit">
         Add entry
       </button>
     </form>
@@ -235,7 +235,7 @@ export function Workspace({ name }: { name: string }) {
               New to-do
             </label>
             <input id="todo-text" type="text" maxLength={LIMITS.todoText} placeholder="New to-do" value={text} onInput={(event) => setText(event.currentTarget.value)} />
-            <button class="button button-solid" type="submit">
+            <button data-hint="Adds this to your to-do list" class="button button-solid" type="submit">
               Add
             </button>
           </form>

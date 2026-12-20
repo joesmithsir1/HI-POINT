@@ -2,6 +2,7 @@ import { render } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import type { SessionInfo, VersionInfo } from '../../src/shared/api';
 import { api } from './api';
+import { startHints } from './hints';
 import { Home } from './pages/Home';
 import { ProjectPage } from './pages/ProjectPage';
 import type { CrosswordName } from './parts/Crossword';
@@ -68,4 +69,5 @@ function App() {
 }
 
 startSplash();
+startHints();
 render(<App />, document.querySelector('#app')!);

@@ -1,0 +1,20 @@
+.hint {
+  position: fixed;
+  inset: auto;
+  z-index: 2000;
+  width: max-content;
+  max-width: min(280px, calc(100vw - 12px));
+  margin: 0;
+  padding: 7px 11px;
+  overflow: visible;
+  border: 1px solid var(--rule-strong);
+  border-left: 2px solid var(--cerulean);
+  border-radius: 2px;
+  background: var(--surface-high);
+  box-shadow: var(--shadow-deep);
+  color: var(--text);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.4;
+  pointer-events: none;
+}

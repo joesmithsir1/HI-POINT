@@ -43,7 +43,7 @@ export function CalendarItemRow({ item, today, showDate }: CalendarItemRowProps)
       </p>
       {item.note !== '' && <p class={`item-note${item.kind === 'reminder' ? '' : ' item-meta-flush'}`}>{item.note}</p>}
       <div class="item-actions">
-        <button class="button button-small" type="button" aria-label={`Edit: ${item.title}`} onClick={() => setEditing(true)}>
+        <button data-hint="Changes or removes this item" class="button button-small" type="button" aria-label={`Edit: ${item.title}`} onClick={() => setEditing(true)}>
           Edit
         </button>
         <ConfirmButton label="Remove" confirmLabel="Confirm remove" describes={item.title} onConfirm={() => void removeCalendarItem(item.id)} />

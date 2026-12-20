@@ -65,11 +65,11 @@ export function MenuBrowser({ store }: { store: StoreSummary }) {
           value={typed}
           onInput={(event) => setTyped(event.currentTarget.value)}
         />
-        <button class="button" type="submit">
+        <button data-hint="Finds products on this menu by brand or name" class="button" type="submit">
           Search
         </button>
         {search !== '' && (
-          <button class="button" type="button" onClick={clear}>
+          <button data-hint="Clears the search and shows the whole menu" class="button" type="button" onClick={clear}>
             Clear
           </button>
         )}

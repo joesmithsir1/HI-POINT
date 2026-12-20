@@ -68,11 +68,32 @@ describe('the opening screen', () => {
 });
 
 describe('the Home name panel', () => {
-  it('keeps the panel to one compact band with the logo, the name and a quiet line on who the store is', () => {
-    const home = read('web/app/styles/home.css');
-    expect(home).toMatch(/\.letterhead \{\s*display: grid;\s*grid-template-columns: auto minmax\(0, 1fr\) auto;/);
-    expect(read('web/app/pages/Home.tsx')).toMatch(/<p class="letterhead-creed">\s*Independent, St\. Louis made/);
-    expect(home).toMatch(/\.letterhead \.nameplate-crest \{\s*width: 170px;/);
+  const home = read('web/app/styles/home.css');
+  const page = read('web/app/pages/Home.tsx');
+
+  it('puts the line on who the store is above the panel, centered', () => {
+    expect(page).toMatch(/<div class="home-head">\s*<p class="letterhead-creed">\s*Independent, St\. Louis made\s*<span>Hi-Pointe neighborhood, at the southwest corner of Forest Park<\/span>\s*<\/p>\s*<section class="plate plate-marked letterhead"/);
+    expect(home).toMatch(/\.letterhead-creed \{[^}]*text-align: center;/);
+  });
+
+  it('centers a larger logo with the name on the left and the date and time on the right', () => {
+    expect(home).toMatch(/\.letterhead \{\s*display: grid;\s*grid-template-columns: minmax\(0, 1fr\) auto minmax\(0, 1fr\);/);
+    expect(page).toMatch(/<p class="name-frame">[\s\S]*<div\s+class="crest letterhead-crest"[\s\S]*<div class="letterhead-clock">/);
+    expect(home).toMatch(/\.letterhead-crest \{\s*width: clamp\(200px, 26vw, 300px\);/);
+    expect(home).toMatch(/\.name-frame \{[^}]*justify-self: start;/);
+    expect(home).toMatch(/\.letterhead-clock \{\s*justify-self: end;\s*text-align: right;/);
+  });
+
+  it('sets the name inside the deco frame from their sign', () => {
+    expect(page).toMatch(/<p class="name-frame">\s*<span class="name-frame-art" aria-hidden="true" \/>\s*<span class="name-frame-name">\{name\}<\/span>/);
+    expect(home).toMatch(/\.name-frame-art \{[^}]*mask: url\('\.\.\/\.\.\/shared\/art\/deco-frame\.webp'\) center \/ contain no-repeat;/);
+    expect(home).toMatch(/\.name-frame-name \{\s*position: absolute;\s*inset: 37% 11% 12%;/);
+    expect(statSync(join(ROOT, 'web/shared/art/deco-frame.webp')).size).toBeGreaterThan(4000);
+  });
+
+  it('still opens the music player from the logo', () => {
+    expect(page).toMatch(/class="crest letterhead-crest"\s*onClick=\{\(\) => \{\s*if \(logoClicks\.current\(Date\.now\(\)\)\) openPlayer\(\);/);
+    expect(read('web/app/styles/music.css')).toMatch(/\.nameplate-crest,\s*\.letterhead-crest \{/);
   });
 });
 
@@ -122,5 +143,48 @@ describe('the leaf background', () => {
     const css = read('web/app/styles/art.css');
     expect(css).toMatch(/\.letterhead \{\s*isolation: isolate;/);
     expect(css).toMatch(/\.letterhead-leaves \{\s*position: absolute;\s*inset: 0;\s*z-index: -1;[^}]*leaf-field\.webp[^}]*opacity: 0\.09;\s*pointer-events: none;/);
+  });
+});
+
+describe('the top of every page', () => {
+  const shell = read('web/app/Shell.tsx');
+  const css = read('web/app/styles/shell.css');
+  const panel = read('web/app/parts/SidePanel.tsx');
+
+  it('has Settings and Reference as two buttons, each opening its own panel', () => {
+    expect(shell).toMatch(/\['settings', 'Settings', '[^']+'\],\s*\['reference', 'Reference', '[^']+'\],/);
+    expect(shell).toContain('aria-expanded={panel === view} aria-controls="side-panel" onClick={() => setPanel(panel === view ? null : view)}');
+    expect(shell).not.toContain('Settings and reference');
+    expect(panel).not.toContain('Settings and reference');
+    expect(panel).toContain("{view === 'reference' ? 'Reference' : 'Settings'}");
+    expect(panel).toMatch(/\{view === 'settings' && \(\s*<>\s*<section class="panel-section">\s*<h4>Appearance<\/h4>/);
+  });
+
+  it('keeps business and community organizations in Reference, not in the tabs', () => {
+    expect(read('web/app/sections.ts')).not.toContain('organizations');
+    expect(panel).toMatch(/\{view === 'reference' && \(\s*<>\s*<section class="panel-section">\s*<h4>Business and community organizations<\/h4>/);
+    for (const kind of ['Nonprofits, charities and community organizations', 'Cannabis-friendly businesses', 'Local publications', 'Cannabis organizations', 'Government offices and authorities']) {
+      expect(panel).toContain(`'${kind}'`);
+    }
+    expect(panel).toContain('<h4>St. Louis events</h4>');
+    expect(panel).toContain('<h4>St. Louis cannabis companies</h4>');
+  });
+
+  it('borders each tab and marks the open one with a bright line', () => {
+    expect(css).toMatch(/\.tab \{[^}]*border-left: 1px solid var\(--rule\);/);
+    expect(css).toMatch(/\.tab:last-child \{\s*border-right: 1px solid var\(--rule\);/);
+    expect(css).toMatch(/\.tab\[aria-current='page'\]::after \{[^}]*top: 0;[^}]*height: 2px;\s*background: var\(--cerulean\);/);
+  });
+
+  it('carries one fine line of the three accent colors across the very top', () => {
+    expect(css).toMatch(/\.masthead \{[^}]*linear-gradient\(90deg, var\(--cerulean\), var\(--violet\) 50%, var\(--magenta\)\) top \/ 100% 2px no-repeat,/);
+  });
+
+  it('gives the facts in the margin a narrower column and a shorter card', () => {
+    expect(css).toMatch(/grid-template-columns: minmax\(0, 1fr\) 272px;/);
+    const margin = read('web/app/styles/margin.css');
+    expect(margin).toMatch(/\.margin-fact \{\s*min-height: 8\.75rem;/);
+    expect(margin).toMatch(/\.margin-value \{[^}]*font-size: 2rem;/);
+    expect(margin).toMatch(/\.margin-category \{\s*color: var\(--cerulean\);/);
   });
 });

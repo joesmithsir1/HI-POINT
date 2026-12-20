@@ -17,7 +17,7 @@ export function ConfirmButton({ label, confirmLabel, describes, onConfirm }: Con
   }, [armed]);
 
   return (
-    <button
+    <button data-hint={armed ? 'Click again to confirm' : 'Asks you to confirm before it acts'}
       class={`button button-small${armed ? ' is-armed' : ''}`}
       type="button"
       aria-label={`${armed ? confirmLabel : label}: ${describes}`}

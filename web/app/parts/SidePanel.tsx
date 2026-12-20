@@ -4,8 +4,18 @@ import { centralDateTime } from '../../shared/central-time';
 import { currentTheme, setTheme, themeLabel, type Theme } from '../../shared/theme';
 import { api } from '../api';
 
+export type PanelView = 'settings' | 'reference';
+
+const ORGANIZATION_KINDS = [
+  'Nonprofits, charities and community organizations',
+  'Cannabis-friendly businesses',
+  'Local publications',
+  'Cannabis organizations',
+  'Government offices and authorities',
+];
+
 interface SidePanelProps {
-  open: boolean;
+  view: PanelView | null;
   onClose: () => void;
   session: SessionInfo | null;
   version: VersionInfo | null;
@@ -65,14 +75,15 @@ function PasswordForm({ username }: { username: string }) {
       <p class="form-status" role="status">
         {status}
       </p>
-      <button class="button" type="submit" disabled={busy}>
+      <button data-hint="Changes your password and signs out your other devices" class="button" type="submit" disabled={busy}>
         Change password
       </button>
     </form>
   );
 }
 
-export function SidePanel({ open, onClose, session, version }: SidePanelProps) {
+export function SidePanel({ view, onClose, session, version }: SidePanelProps) {
+  const open = view !== null;
   const [theme, setCurrentTheme] = useState<Theme>(currentTheme());
   const heading = useRef<HTMLHeadingElement>(null);
 
@@ -84,7 +95,7 @@ export function SidePanel({ open, onClose, session, version }: SidePanelProps) {
     };
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
-  }, [open]);
+  }, [view]);
 
   function choose(next: Theme): void {
     setTheme(next);
@@ -97,51 +108,66 @@ export function SidePanel({ open, onClose, session, version }: SidePanelProps) {
       <aside class="panel" id="side-panel" aria-labelledby="panel-title" hidden={!open}>
         <header class="panel-head">
           <h2 id="panel-title" tabIndex={-1} ref={heading}>
-            Settings and reference
+            {view === 'reference' ? 'Reference' : 'Settings'}
           </h2>
-          <button class="button button-small" type="button" onClick={onClose}>
+          <button data-hint="Closes this panel" class="button button-small" type="button" onClick={onClose}>
             Close
           </button>
         </header>
         <div class="panel-body">
-          <h3 class="panel-group">Settings</h3>
-          <section class="panel-section">
-            <h4>Appearance</h4>
-            <div class="segmented" role="group" aria-label="Appearance">
-              {(['dark', 'light'] as const).map((option) => (
-                <button key={option} type="button" class="segment" aria-pressed={theme === option} onClick={() => choose(option)}>
-                  {themeLabel(option)}
+          {view === 'settings' && (
+            <>
+              <section class="panel-section">
+                <h4>Appearance</h4>
+                <div class="segmented" role="group" aria-label="Appearance">
+                  {(['dark', 'light'] as const).map((option) => (
+                    <button key={option} type="button" class="segment" aria-pressed={theme === option} onClick={() => choose(option)}>
+                      {themeLabel(option)}
+                    </button>
+                  ))}
+                </div>
+              </section>
+              <section class="panel-section">
+                <h4>Account</h4>
+                <dl class="panel-facts">
+                  <dt>Signed in as</dt>
+                  <dd>{session === null ? '' : `${session.displayName} (${session.username})`}</dd>
+                  <dt>Session ends</dt>
+                  <dd>{session === null ? '' : centralDateTime(session.expiresAt)}</dd>
+                  <dt>Site version</dt>
+                  <dd class="panel-version">{version?.version ?? ''}</dd>
+                </dl>
+                <button data-hint="Signs you out on this device" class="button" type="button" onClick={() => void signOut()}>
+                  Sign out
                 </button>
-              ))}
-            </div>
-          </section>
-          <section class="panel-section">
-            <h4>Account</h4>
-            <dl class="panel-facts">
-              <dt>Signed in as</dt>
-              <dd>{session === null ? '' : `${session.displayName} (${session.username})`}</dd>
-              <dt>Session ends</dt>
-              <dd>{session === null ? '' : centralDateTime(session.expiresAt)}</dd>
-              <dt>Site version</dt>
-              <dd class="panel-version">{version?.version ?? ''}</dd>
-            </dl>
-            <button class="button" type="button" onClick={() => void signOut()}>
-              Sign out
-            </button>
-          </section>
-          <section class="panel-section">
-            <h4>Password</h4>
-            <PasswordForm username={session?.username ?? ''} />
-          </section>
-          <h3 class="panel-group">Reference</h3>
-          <section class="panel-section">
-            <h4>St. Louis events</h4>
-            <p class="empty">No events have been loaded yet.</p>
-          </section>
-          <section class="panel-section">
-            <h4>St. Louis cannabis companies</h4>
-            <p class="empty">No companies have been loaded yet.</p>
-          </section>
+              </section>
+              <section class="panel-section">
+                <h4>Password</h4>
+                <PasswordForm username={session?.username ?? ''} />
+              </section>
+            </>
+          )}
+          {view === 'reference' && (
+            <>
+              <section class="panel-section">
+                <h4>Business and community organizations</h4>
+                {ORGANIZATION_KINDS.map((kind) => (
+                  <div class="panel-kind" key={kind}>
+                    <h5>{kind}</h5>
+                    <p class="empty">None loaded yet.</p>
+                  </div>
+                ))}
+              </section>
+              <section class="panel-section">
+                <h4>St. Louis events</h4>
+                <p class="empty">No events have been loaded yet.</p>
+              </section>
+              <section class="panel-section">
+                <h4>St. Louis cannabis companies</h4>
+                <p class="empty">No companies have been loaded yet.</p>
+              </section>
+            </>
+          )}
         </div>
       </aside>
     </>

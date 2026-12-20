@@ -16,7 +16,6 @@ export const SECTIONS: Section[] = [
   { id: 'local-demographics', path: '/local-demographics', label: 'Local demographics' },
   { id: 'missouri-market-data', path: '/missouri-market-data', label: 'Missouri market data' },
   { id: 'missouri-regulations', path: '/missouri-regulations', label: 'Missouri regulations' },
-  { id: 'organizations', path: '/organizations', label: 'Business and community organizations' },
 ];
 
 export const COMPETITOR_VIEWS: View[] = [

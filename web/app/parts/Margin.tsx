@@ -35,13 +35,13 @@ function FactCard({ fact, position, paused, running, onPrevious, onNext, onPause
       <div class={`margin-timer${running ? ' is-running' : ''}`} key={`${fact.slug}-${running}`} aria-hidden="true" />
       <div class="margin-actions">
         <div class="margin-controls">
-          <button class="button button-small" type="button" onClick={onPrevious}>
+          <button data-hint="Shows the fact before" class="button button-small" type="button" onClick={onPrevious}>
             Previous
           </button>
-          <button class="button button-small" type="button" aria-pressed={paused} onClick={onPause}>
+          <button data-hint={paused ? 'Lets the facts change again' : 'Stops the facts from changing'} class="button button-small" type="button" aria-pressed={paused} onClick={onPause}>
             {paused ? 'Resume' : 'Pause'}
           </button>
-          <button class="button button-small" type="button" onClick={onNext}>
+          <button data-hint="Shows the fact after" class="button button-small" type="button" onClick={onNext}>
             Next
           </button>
         </div>
@@ -115,7 +115,7 @@ export function Margin() {
         <div class="sheet-body">
           <FactCard {...card} running={false} onNavigate={() => sheet.current?.close()} />
           <div class="sheet-actions">
-            <button class="button" type="button" onClick={() => sheet.current?.close()}>
+            <button data-hint="Closes this fact" class="button" type="button" onClick={() => sheet.current?.close()}>
               Close
             </button>
           </div>

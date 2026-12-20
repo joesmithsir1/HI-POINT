@@ -171,7 +171,7 @@ function FoundRuleGroup({ rule, whole, blocks, words, onOpen }: { rule: Rule; wh
         </ul>
       )}
       {blocks.length > BLOCKS_SHOWN && !all && (
-        <button class="button button-small" type="button" onClick={() => setAll(true)}>
+        <button data-hint="Shows every matching paragraph of this rule" class="button button-small" type="button" onClick={() => setAll(true)}>
           Show all {blocks.length}
         </button>
       )}
@@ -496,7 +496,7 @@ function Regulated({ regulations, trail, typed, setTyped }: { regulations: Regul
           onInput={(event) => setTyped(event.currentTarget.value)}
         />
         {typed !== '' && (
-          <button class="button" type="button" onClick={() => setTyped('')}>
+          <button data-hint="Clears the search" class="button" type="button" onClick={() => setTyped('')}>
             Clear
           </button>
         )}

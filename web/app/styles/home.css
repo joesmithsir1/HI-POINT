@@ -60,44 +60,13 @@
   text-transform: uppercase;
 }
 
-.letterhead {
+.home-head {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  grid-template-areas:
-    'plate creed date'
-    'plate creed time'
-    'plate creed zone';
-  column-gap: 30px;
-  align-items: center;
-  margin-top: 8px;
-  padding: 18px 34px 16px;
-  background:
-    radial-gradient(ellipse 70% 130% at 30% 40%, transparent 18%, var(--letterhead) 72%),
-    repeating-radial-gradient(ellipse 62% 80% at 30% 40%, transparent 0 11px, var(--engraving) 11px 12px),
-    var(--letterhead);
-  text-align: right;
-}
-
-.letterhead .nameplate {
-  grid-area: plate;
-  justify-self: start;
-}
-
-.letterhead .nameplate-crest {
-  width: 170px;
-}
-
-.letterhead .nameplate-rule {
-  width: 190px;
-  margin: 9px 0 5px;
-}
-
-.letterhead .nameplate-name {
-  font-size: var(--size-3);
+  gap: 18px;
+  margin-top: 4px;
 }
 
 .letterhead-creed {
-  grid-area: creed;
   font-family: var(--font-display);
   font-size: var(--size-5);
   font-weight: 500;
@@ -115,15 +84,62 @@
   font-weight: 400;
 }
 
+.letterhead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  column-gap: 26px;
+  align-items: center;
+  padding: 12px 34px;
+  background:
+    radial-gradient(ellipse 70% 130% at 50% 50%, transparent 18%, var(--letterhead) 72%),
+    repeating-radial-gradient(ellipse 62% 80% at 50% 50%, transparent 0 11px, var(--engraving) 11px 12px),
+    var(--letterhead);
+}
+
+.name-frame {
+  position: relative;
+  justify-self: start;
+  width: min(100%, 300px);
+  aspect-ratio: 900 / 299;
+  container-type: inline-size;
+}
+
+.name-frame-art {
+  position: absolute;
+  inset: 0;
+  background: var(--text);
+  mask: url('../../shared/art/deco-frame.webp') center / contain no-repeat;
+}
+
+.name-frame-name {
+  position: absolute;
+  inset: 37% 11% 12%;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: clamp(0.6875rem, 5.4cqw, 1rem);
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: 0.16em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.letterhead-crest {
+  width: clamp(200px, 26vw, 300px);
+}
+
+.letterhead-clock {
+  justify-self: end;
+  text-align: right;
+}
+
 .letterhead-date {
-  grid-area: date;
-  align-self: end;
   color: var(--text-secondary);
   line-height: 1.35;
 }
 
 .letterhead-time {
-  grid-area: time;
   font-family: var(--font-display);
   font-size: 2.25rem;
   font-weight: 500;
@@ -131,40 +147,35 @@
 }
 
 .letterhead-zone {
-  grid-area: zone;
-  align-self: start;
   color: var(--text-muted);
   font-size: var(--size-2);
 }
 
 @media (max-width: 699px) {
-  .letterhead {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      'plate'
-      'creed'
-      'date'
-      'time'
-      'zone';
-    padding: 18px 16px 16px;
-    text-align: center;
-  }
-
-  .letterhead .nameplate {
-    justify-self: center;
-  }
-
-  .letterhead .nameplate-crest {
-    width: 150px;
-  }
-
   .letterhead-creed {
-    margin-top: 12px;
     font-size: var(--size-4);
   }
 
-  .letterhead-date {
-    margin-top: 12px;
+  .letterhead {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 14px;
+    padding: 18px 16px 16px;
+  }
+
+  .letterhead-crest {
+    order: -1;
+    justify-self: center;
+    width: min(100%, 260px);
+  }
+
+  .name-frame {
+    justify-self: center;
+    width: min(100%, 250px);
+  }
+
+  .letterhead-clock {
+    justify-self: center;
+    text-align: center;
   }
 
   .letterhead-time {

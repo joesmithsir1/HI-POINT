@@ -34,13 +34,13 @@ export function Calendar({ today }: { today: string }) {
           {monthTitle(view.year, view.month)}
         </p>
         <div class="calendar-nav">
-          <button class="button button-small" type="button" onClick={() => setView(shiftMonth(view.year, view.month, -1))}>
+          <button data-hint="Shows the month before" class="button button-small" type="button" onClick={() => setView(shiftMonth(view.year, view.month, -1))}>
             Previous month
           </button>
-          <button class="button button-small" type="button" onClick={goToToday}>
+          <button data-hint="Returns to this month and selects today" class="button button-small" type="button" onClick={goToToday}>
             Today
           </button>
-          <button class="button button-small" type="button" onClick={() => setView(shiftMonth(view.year, view.month, 1))}>
+          <button data-hint="Shows the month after" class="button button-small" type="button" onClick={() => setView(shiftMonth(view.year, view.month, 1))}>
             Next month
           </button>
         </div>
@@ -105,7 +105,7 @@ export function Calendar({ today }: { today: string }) {
           )}
         </div>
         <div class="day-add">
-          <button class="button" type="button" aria-expanded={adding} onClick={() => setAdding(!adding)}>
+          <button data-hint={adding ? 'Closes the form without saving' : 'Opens the form to add an event or a reminder on this day'} class="button" type="button" aria-expanded={adding} onClick={() => setAdding(!adding)}>
             {adding ? 'Close the form' : `Add an event or reminder to ${longDate(selected)}`}
           </button>
           {adding && <CalendarItemForm key={selected} name="day" defaultDate={selected} fixedDate onDone={() => setAdding(false)} />}
