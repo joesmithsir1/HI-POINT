@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { useCultivationStrains } from '../competitors-store';
 import { longDate } from '../dates';
 import { money } from '../format';
+import { Crossword } from './Crossword';
 import { PinButton } from './PinButton';
 
 const WIDE = '(min-width: 1100px)';
@@ -69,6 +70,9 @@ export function CultivationStrains() {
               path: '/hi-pointe',
             }}
           />
+        </div>
+        <div class="strain-panel-art">
+          <Crossword name="show-me" />
         </div>
       </details>
     </aside>

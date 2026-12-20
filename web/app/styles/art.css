@@ -13,12 +13,95 @@
   background: var(--rule);
 }
 
-.tailpiece span {
+.tailpiece-mark {
   flex: none;
   width: 58px;
   aspect-ratio: 265 / 200;
   background: var(--text-secondary);
   mask: url('../../shared/art/hi-letters.webp') center / contain no-repeat;
+}
+
+.crossword {
+  position: relative;
+  display: block;
+  flex: 0 1 auto;
+  width: min(100%, 480px);
+}
+
+.crossword-contest {
+  aspect-ratio: 2528 / 968;
+}
+
+.crossword-show-me {
+  width: min(100%, 350px);
+  aspect-ratio: 2048 / 968;
+}
+
+.crossword-ink,
+.crossword-letters {
+  position: absolute;
+  inset: 0;
+  mask: center / contain no-repeat;
+}
+
+.crossword-ink {
+  background: var(--text-muted);
+}
+
+.crossword-letters {
+  background: var(--cerulean);
+}
+
+.crossword-contest .crossword-ink {
+  mask-image: url('../../shared/art/crossword-contest-ink.webp');
+}
+
+.crossword-contest .crossword-letters {
+  mask-image: url('../../shared/art/crossword-contest-letters.webp');
+}
+
+.crossword-show-me .crossword-ink {
+  mask-image: url('../../shared/art/crossword-show-me-ink.webp');
+}
+
+.crossword-show-me .crossword-letters {
+  mask-image: url('../../shared/art/crossword-show-me-letters.webp');
+}
+
+.tailpiece-wide {
+  gap: 26px;
+}
+
+.strain-panel-art {
+  display: flex;
+  justify-content: center;
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid var(--rule-faint);
+}
+
+.strain-panel-art .crossword {
+  width: min(100%, 300px);
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .crossword-letters {
+      animation: crossword-spell linear both;
+      animation-timeline: view();
+      animation-range: entry 10% entry 100%;
+    }
+  }
+}
+
+@keyframes crossword-spell {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+
+  to {
+    clip-path: inset(0);
+  }
 }
 
 .company-lead {
@@ -66,6 +149,17 @@
 @media (max-width: 699px) {
   .tailpiece {
     margin-top: 44px;
+  }
+
+  .tailpiece-wide {
+    justify-content: center;
+    margin-right: 0;
+    margin-left: 0;
+  }
+
+  .tailpiece-wide::before,
+  .tailpiece-wide::after {
+    display: none;
   }
 
   .company-art {

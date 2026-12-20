@@ -5,6 +5,7 @@ import logo from '../shared/hi-pointe-logo.webp';
 import { playWelcome } from './music/music-store';
 import { Margin } from './parts/Margin';
 import { MusicPlayer } from './parts/MusicPlayer';
+import { Crossword, type CrosswordName } from './parts/Crossword';
 import { PinDialog } from './parts/PinDialog';
 import { SidePanel } from './parts/SidePanel';
 import { Link } from './router';
@@ -15,6 +16,7 @@ interface ShellProps {
   session: SessionInfo | null;
   version: VersionInfo | null;
   rail?: ComponentChildren;
+  crossword?: CrosswordName;
   children: ComponentChildren;
 }
 
@@ -28,7 +30,7 @@ function storedPanel(): boolean {
   }
 }
 
-export function Shell({ current, session, version, rail, children }: ShellProps) {
+export function Shell({ current, session, version, rail, crossword, children }: ShellProps) {
   const [panelOpen, setPanelOpen] = useState(storedPanel);
   const more = useRef<HTMLDialogElement>(null);
   const tabs = useRef<HTMLElement>(null);
@@ -85,9 +87,15 @@ export function Shell({ current, session, version, rail, children }: ShellProps)
       <div class="stage">
         <main class="content" id="content">
           {children}
-          <div class="tailpiece" aria-hidden="true">
-            <span />
-          </div>
+          {crossword === undefined ? (
+            <div class="tailpiece" aria-hidden="true">
+              <span class="tailpiece-mark" />
+            </div>
+          ) : (
+            <div class="tailpiece tailpiece-wide">
+              <Crossword name={crossword} />
+            </div>
+          )}
         </main>
         <div class="rail">
           <Margin />

@@ -34,7 +34,7 @@ beforeAll(async () => {
   owner = sessionToken(await site.signIn('owner', 'correct-horse-battery'));
   outsider = sessionToken(await site.signIn('outsider', 'correct-horse-battery'));
   accounts = await (await site.signedIn(gm, '/api/accounts')).json();
-  const created = await send(gm, 'POST', '/api/projects', { kind: 'event', title: 'Spring block party', goal: 'A neighborhood event in April.', eventDate: '2027-04-17' });
+  const created = await send(gm, 'POST', '/api/projects', { kind: 'event', title: 'Test event', goal: 'Goal text.', eventDate: '2027-04-17' });
   expect(created.status).toBe(201);
   project = await created.json();
 });
@@ -47,8 +47,8 @@ describe('a new project', () => {
   it('starts in brainstorming, owned by the account that made it, with that account as its only member', () => {
     expect(project).toMatchObject({
       kind: 'event',
-      title: 'Spring block party',
-      goal: 'A neighborhood event in April.',
+      title: 'Test event',
+      goal: 'Goal text.',
       stage: 'brainstorm',
       eventDate: '2027-04-17',
       ownerName: 'Name of gm',
@@ -92,13 +92,13 @@ describe('who can open a project', () => {
     await change('POST', '/members', { accountId: idOf('Name of owner') });
     expect(project.memberNames).toEqual(['Name of gm', 'Name of owner']);
     const seen = (await (await site.signedIn(owner, `/api/projects/${project.id}`)).json()) as Project;
-    expect(seen).toMatchObject({ title: 'Spring block party', isOwner: false, ownerName: 'Name of gm' });
+    expect(seen).toMatchObject({ title: 'Test event', isOwner: false, ownerName: 'Name of gm' });
     expect(seen.members.map((member) => [member.name, member.isOwner, member.isSelf])).toEqual([
       ['Name of gm', true, false],
       ['Name of owner', false, true],
     ]);
-    await change('POST', '/ideas', { text: 'Live music from a local band' }, owner);
-    expect(project.ideaList.at(-1)).toMatchObject({ text: 'Live music from a local band', status: 'open', createdBy: 'Name of owner' });
+    await change('POST', '/ideas', { text: 'First idea' }, owner);
+    expect(project.ideaList.at(-1)).toMatchObject({ text: 'First idea', status: 'open', createdBy: 'Name of owner' });
     expect((await send(gm, 'POST', `/api/projects/${project.id}/members`, { accountId: 999999 })).status).toBe(404);
   });
 
@@ -140,35 +140,35 @@ describe('the people on a project', () => {
 
 describe('brainstorming', () => {
   it('keeps ideas in the order they were added, and marks them kept or set aside without deleting them', async () => {
-    await change('POST', '/ideas', { text: 'Food trucks' });
-    const [music, trucks] = project.ideaList.map((idea) => idea.id);
-    await change('PATCH', `/ideas/${music}`, { status: 'kept' });
-    await change('PATCH', `/ideas/${trucks}`, { status: 'set_aside', text: 'Two food trucks' });
+    await change('POST', '/ideas', { text: 'Second idea' });
+    const [first, second] = project.ideaList.map((idea) => idea.id);
+    await change('PATCH', `/ideas/${first}`, { status: 'kept' });
+    await change('PATCH', `/ideas/${second}`, { status: 'set_aside', text: 'Second idea, reworded' });
     expect(project.ideaList.map((idea) => [idea.text, idea.status])).toEqual([
-      ['Live music from a local band', 'kept'],
-      ['Two food trucks', 'set_aside'],
+      ['First idea', 'kept'],
+      ['Second idea, reworded', 'set_aside'],
     ]);
     expect(project.ideas).toBe(1);
-    expect((await send(gm, 'PATCH', `/api/projects/${project.id}/ideas/${music}`, { status: 'lost' })).status).toBe(400);
-    expect((await send(gm, 'PATCH', `/api/projects/${project.id}/ideas/${music}`, {})).status).toBe(400);
+    expect((await send(gm, 'PATCH', `/api/projects/${project.id}/ideas/${first}`, { status: 'lost' })).status).toBe(400);
+    expect((await send(gm, 'PATCH', `/api/projects/${project.id}/ideas/${first}`, {})).status).toBe(400);
     expect((await send(gm, 'POST', `/api/projects/${project.id}/ideas`, { text: '' })).status).toBe(400);
   });
 });
 
 describe('material from the site', () => {
-  const fact = { itemKey: 'fact:residents', title: '2,010 residents', detail: 'Hi-Pointe neighborhood', path: '/local-demographics' };
+  const fact = { itemKey: 'fact:residents', title: 'Fact title', detail: 'Fact detail', path: '/local-demographics' };
 
   it('is copied into the project with who added it, once per item, and keeps its note when added again', async () => {
     await change('POST', '/materials', fact);
-    await change('PATCH', `/materials/${project.materialList[0]!.id}`, { note: 'Use on the flyer.' });
-    await change('POST', '/materials', { ...fact, detail: 'Residents of the Hi-Pointe neighborhood' }, owner);
+    await change('PATCH', `/materials/${project.materialList[0]!.id}`, { note: 'Note text.' });
+    await change('POST', '/materials', { ...fact, detail: 'Fact detail, updated' }, owner);
     expect(project.materialList).toHaveLength(1);
     expect(project.materialList[0]).toMatchObject({
       itemKey: 'fact:residents',
-      title: '2,010 residents',
-      detail: 'Residents of the Hi-Pointe neighborhood',
+      title: 'Fact title',
+      detail: 'Fact detail, updated',
       path: '/local-demographics',
-      note: 'Use on the flyer.',
+      note: 'Note text.',
       addedBy: 'Name of gm',
     });
     expect(project.materials).toBe(1);
@@ -182,28 +182,28 @@ describe('material from the site', () => {
 
 describe('the plan', () => {
   it('holds sections in an order that can be changed', async () => {
-    await change('POST', '/sections', { heading: 'What we are doing', body: 'A block party.' });
-    await change('POST', '/sections', { heading: 'Budget' });
-    await change('POST', '/sections', { heading: 'Schedule', body: '' });
+    await change('POST', '/sections', { heading: 'First heading', body: 'Section text.' });
+    await change('POST', '/sections', { heading: 'Second heading' });
+    await change('POST', '/sections', { heading: 'Third heading', body: '' });
     const [what, budget, schedule] = project.sections.map((section) => section.id);
     await change('PATCH', `/sections/${schedule}`, { move: 'up' });
     await change('PATCH', `/sections/${what}`, { move: 'up' });
-    await change('PATCH', `/sections/${what}`, { move: 'down', body: 'A block party on McCausland Ave.' });
-    expect(project.sections.map((section) => section.heading)).toEqual(['Schedule', 'What we are doing', 'Budget']);
-    expect(project.sections[1]!.body).toBe('A block party on McCausland Ave.');
+    await change('PATCH', `/sections/${what}`, { move: 'down', body: 'Section text, updated.' });
+    expect(project.sections.map((section) => section.heading)).toEqual(['Third heading', 'First heading', 'Second heading']);
+    expect(project.sections[1]!.body).toBe('Section text, updated.');
     await change('DELETE', `/sections/${budget}`);
-    expect(project.sections.map((section) => section.heading)).toEqual(['Schedule', 'What we are doing']);
+    expect(project.sections.map((section) => section.heading)).toEqual(['Third heading', 'First heading']);
     expect((await send(gm, 'PATCH', `/api/projects/${project.id}/sections/${what}`, { move: 'sideways' })).status).toBe(400);
   });
 
   it('tracks tasks with an owner, a due date and whether they are done', async () => {
-    await change('POST', '/tasks', { text: 'Book the band', ownerName: 'Name of owner', dueOn: '2027-03-01' });
-    await change('POST', '/tasks', { text: 'Order tables' });
+    await change('POST', '/tasks', { text: 'First task', ownerName: 'Name of owner', dueOn: '2027-03-01' });
+    await change('POST', '/tasks', { text: 'Second task' });
     const [band] = project.tasks.map((task) => task.id);
     await change('PATCH', `/tasks/${band}`, { done: true });
     expect(project.tasks.map((task) => [task.text, task.ownerName, task.dueOn, task.doneAt])).toEqual([
-      ['Book the band', 'Name of owner', '2027-03-01', site.now],
-      ['Order tables', '', '', null],
+      ['First task', 'Name of owner', '2027-03-01', site.now],
+      ['Second task', '', '', null],
     ]);
     expect([project.tasksDone, project.tasksTotal]).toEqual([1, 2]);
     await change('PATCH', `/tasks/${band}`, { done: false, dueOn: '' });
@@ -215,11 +215,11 @@ describe('the plan', () => {
 
 describe('outside partners', () => {
   it('are names on the project with no access to the site', async () => {
-    await change('POST', '/partners', { name: 'Forest Park Forever', role: 'Charity partner' });
+    await change('POST', '/partners', { name: 'Partner name', role: 'Partner role' });
     const partner = project.partners[0]!;
-    expect(partner).toMatchObject({ name: 'Forest Park Forever', organization: '', role: 'Charity partner', contact: '' });
-    await change('PATCH', `/partners/${partner.id}`, { contact: 'events@example.org' });
-    expect(project.partners[0]!.contact).toBe('events@example.org');
+    expect(partner).toMatchObject({ name: 'Partner name', organization: '', role: 'Partner role', contact: '' });
+    await change('PATCH', `/partners/${partner.id}`, { contact: 'partner@example.org' });
+    expect(project.partners[0]!.contact).toBe('partner@example.org');
     expect(project.memberNames).toEqual(['Name of gm', 'Name of owner']);
     expect((await send(gm, 'POST', `/api/projects/${project.id}/partners`, { name: '' })).status).toBe(400);
     await change('DELETE', `/partners/${partner.id}`);
@@ -230,8 +230,8 @@ describe('outside partners', () => {
 describe('moving a project along', () => {
   it('changes its stage, title, goal and date, and refuses values that are not allowed', async () => {
     site.now += 100;
-    await change('PATCH', '', { stage: 'plan', title: 'Spring block party 2027', eventDate: '' });
-    expect(project).toMatchObject({ stage: 'plan', title: 'Spring block party 2027', eventDate: '', goal: 'A neighborhood event in April.', updatedAt: site.now });
+    await change('PATCH', '', { stage: 'plan', title: 'Test event, renamed', eventDate: '' });
+    expect(project).toMatchObject({ stage: 'plan', title: 'Test event, renamed', eventDate: '', goal: 'Goal text.', updatedAt: site.now });
     expect((await send(gm, 'PATCH', `/api/projects/${project.id}`, { stage: 'done' })).status).toBe(400);
     expect((await send(gm, 'PATCH', `/api/projects/${project.id}`, {})).status).toBe(400);
     expect((await send(gm, 'PATCH', `/api/projects/${project.id}`, { title: '' })).status).toBe(400);
@@ -243,7 +243,7 @@ describe('moving a project along', () => {
     expect(project.archived).toBe(true);
     const list = (await (await site.signedIn(owner, '/api/projects')).json()) as ProjectSummary[];
     expect(list.map((entry) => [entry.title, entry.archived, entry.isOwner, entry.tasksDone, entry.tasksTotal, entry.memberNames])).toEqual([
-      ['Spring block party 2027', true, false, 0, 2, ['Name of gm', 'Name of owner']],
+      ['Test event, renamed', true, false, 0, 2, ['Name of gm', 'Name of owner']],
     ]);
     await change('PATCH', '', { archived: false });
     expect(project.archived).toBe(false);
@@ -255,7 +255,7 @@ describe('moving a project along', () => {
     const list = (await (await site.signedIn(gm, '/api/projects')).json()) as ProjectSummary[];
     expect(list.map((entry) => [entry.title, entry.archived])).toEqual([
       ['Still in use', false],
-      ['Spring block party 2027', true],
+      ['Test event, renamed', true],
     ]);
     await change('PATCH', '', { archived: false });
   });

@@ -4,6 +4,7 @@ import type { SessionInfo, VersionInfo } from '../../src/shared/api';
 import { api } from './api';
 import { Home } from './pages/Home';
 import { ProjectPage } from './pages/ProjectPage';
+import type { CrosswordName } from './parts/Crossword';
 import { CultivationStrains } from './parts/CultivationStrains';
 import { SectionPage } from './pages/SectionPage';
 import { Workspace } from './pages/Workspace';
@@ -13,6 +14,8 @@ import { Shell } from './Shell';
 import { loadWorkspace } from './workspace-store';
 import { MAIN_WINDOW } from './workspace-window';
 import './styles/index.css';
+
+const SECTION_CROSSWORD: Record<string, CrosswordName | undefined> = { competitors: 'contest' };
 
 function App() {
   const route = matchRoute(usePath());
@@ -42,6 +45,7 @@ function App() {
       session={session}
       version={version}
       rail={route.kind === 'section' && route.section.id === 'hi-pointe' ? <CultivationStrains /> : undefined}
+      crossword={route.kind === 'section' ? SECTION_CROSSWORD[route.section.id] : undefined}
     >
       {route.kind === 'not-found' ? (
         <div class="page not-found">
