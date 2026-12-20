@@ -7,11 +7,11 @@
   }
   var theme = stored === 'light' || stored === 'dark' ? stored : matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
   document.documentElement.setAttribute('data-theme', theme);
-  var seen = '1';
+  var splash = null;
   try {
-    seen = sessionStorage.getItem('hp-splash');
+    splash = sessionStorage.getItem('hp-splash');
   } catch (error) {
-    seen = '1';
+    splash = null;
   }
-  if (seen === null) document.documentElement.setAttribute('data-splash', 'play');
+  if (splash === 'play') document.documentElement.setAttribute('data-splash', 'play');
 })();

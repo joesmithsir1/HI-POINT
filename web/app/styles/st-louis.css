@@ -1,0 +1,324 @@
+.st-louis-market {
+  display: grid;
+  gap: 26px;
+}
+
+.st-louis-market > .fact-tiles {
+  margin: 0;
+}
+
+.st-louis-market .plate {
+  padding: 26px 24px 22px;
+}
+
+.st-louis-market h3 {
+  margin-bottom: 10px;
+  color: var(--text-secondary);
+  font-size: var(--size-2);
+  font-weight: 600;
+}
+
+.market-rank-home {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 6px;
+  font-size: var(--size-3);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.market-rank .market-rank-measures {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-bottom: 12px;
+}
+
+.market-rank-measures .segment {
+  padding: 8px 10px;
+  line-height: 1.25;
+}
+
+.market-rank-scope {
+  margin-bottom: 14px;
+}
+
+.market-rank-scope .view-link {
+  cursor: pointer;
+}
+
+.rank-list {
+  display: grid;
+  gap: 2px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+
+.rank-row {
+  display: grid;
+  grid-template-columns: 2.4ch minmax(0, 17rem) minmax(60px, 1fr) 5.5ch;
+  align-items: center;
+  gap: 2px 14px;
+  padding: 7px 10px;
+  border: 1px solid transparent;
+  font-size: var(--size-2);
+}
+
+.rank-row.is-home {
+  border-color: var(--rule-strong);
+  background: var(--well);
+  box-shadow: var(--shadow-well);
+}
+
+.rank-place {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.rank-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 9px;
+  min-width: 0;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.rank-tag {
+  padding: 1px 7px;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  color: var(--text-secondary);
+  font-size: var(--size-1);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+th .rank-tag {
+  margin-left: 8px;
+}
+
+.rank-track {
+  display: block;
+  height: 12px;
+  background: var(--well);
+  box-shadow: var(--shadow-well);
+}
+
+.rank-fill {
+  display: block;
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+  background: var(--text-muted);
+  transition: width 420ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.rank-row.is-home .rank-fill {
+  background: var(--cerulean);
+}
+
+.rank-value {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  text-align: right;
+}
+
+.rank-note {
+  grid-column: 2 / -1;
+  color: var(--text-muted);
+  font-size: var(--size-1);
+}
+
+.market-rank-table tr.is-home th,
+.market-rank-table tr.is-home td {
+  box-shadow: inset 0 -2px 0 var(--cerulean);
+  font-weight: 700;
+}
+
+.market-owner-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 22px 34px;
+}
+
+.market-owner-columns > div {
+  min-width: 0;
+}
+
+.market-price-table thead th,
+.market-price-table tbody th,
+.market-price-table td {
+  text-align: left;
+  white-space: normal;
+}
+
+.market-bars th {
+  white-space: normal;
+  width: 46%;
+}
+
+.market-bars .bar span {
+  border-radius: 0 4px 4px 0;
+}
+
+.market-brands {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.market-brands li {
+  padding: 6px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  background: var(--well);
+  box-shadow: var(--shadow-well);
+  font-size: var(--size-2);
+  font-weight: 600;
+}
+
+.directory-basis {
+  margin: 0 0 12px;
+}
+
+.panel-section h5 {
+  margin-bottom: 8px;
+  color: var(--text-secondary);
+  font-size: var(--size-1);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.directory-groups {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 14px;
+}
+
+.directory-group-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 10px;
+  padding: 7px 10px;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  background: var(--surface-low);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--size-2);
+  text-align: left;
+  cursor: pointer;
+}
+
+.directory-group-row .rank-track {
+  grid-column: 1 / -1;
+  height: 6px;
+}
+
+.directory-group-row[aria-pressed='true'] {
+  border-color: var(--rule-strong);
+  background: var(--tab-selected);
+}
+
+.directory-group-row[aria-pressed='true'] .rank-fill {
+  background: var(--cerulean);
+}
+
+.directory-group-count {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.directory-views {
+  margin-bottom: 10px;
+}
+
+.directory-views .segment {
+  padding: 6px 8px;
+  line-height: 1.25;
+}
+
+.directory-views .segment:nth-child(n + 3) {
+  border-top: 1px solid var(--rule-strong);
+}
+
+.directory-views .segment:nth-child(odd) {
+  border-left: 0;
+}
+
+.directory-search {
+  margin: 0 0 8px;
+}
+
+.directory-entry {
+  margin-top: 0;
+  border-top: 1px solid var(--rule-faint);
+}
+
+.directory-entry summary {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 0;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.directory-name {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.directory-group {
+  color: var(--text-muted);
+  font-size: var(--size-1);
+  font-weight: 400;
+}
+
+.directory-facts {
+  grid-template-columns: minmax(0, 9.5rem) minmax(0, 1fr);
+  margin: 4px 0 12px 18px;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 699px) {
+  .st-louis-market .plate {
+    padding: 22px 16px;
+  }
+
+  .market-rank .market-rank-measures {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .market-rank-measures .segment + .segment {
+    border-top: 1px solid var(--rule-strong);
+    border-left: 0;
+  }
+
+  .rank-row {
+    grid-template-columns: 2.4ch minmax(0, 1fr) 5.5ch;
+  }
+
+  .rank-name {
+    grid-column: 2 / -1;
+  }
+
+  .rank-track {
+    grid-column: 2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rank-fill {
+    transition: none;
+  }
+}

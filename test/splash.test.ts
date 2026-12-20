@@ -21,11 +21,16 @@ function attributesAfterBoot(session: { getItem(key: string): string | null } | 
 }
 
 describe('the opening screen', () => {
-  it('plays the first time the site is opened in a tab, and not again in that tab', () => {
+  it('plays once after each sign-in: when the sign-in page asked for it, and not again once it has played', () => {
     const asked: string[] = [];
-    expect(attributesAfterBoot({ getItem: (key) => (asked.push(key), null) })).toEqual({ 'data-theme': 'dark', 'data-splash': 'play' });
+    expect(attributesAfterBoot({ getItem: (key) => (asked.push(key), 'play') })).toEqual({ 'data-theme': 'dark', 'data-splash': 'play' });
     expect(asked).toEqual(['hp-splash']);
     expect(attributesAfterBoot({ getItem: () => '1' })).toEqual({ 'data-theme': 'dark' });
+    expect(attributesAfterBoot({ getItem: () => null })).toEqual({ 'data-theme': 'dark' });
+    expect(readFileSync(join(ROOT, 'web/sign-in/main.ts'), 'utf8')).toMatch(
+      /if \(response\.ok\) \{\s*try \{\s*sessionStorage\.setItem\('hp-splash', 'play'\);\s*\} catch \{\}\s*location\.replace\('\/'\);/,
+    );
+    expect(readFileSync(join(ROOT, 'web/app/splash.ts'), 'utf8')).toMatch(/sessionStorage\.setItem\(SEEN, '1'\);/);
   });
 
   it('does not play when the browser will not let the site remember that it played', () => {

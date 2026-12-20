@@ -782,3 +782,101 @@ export interface Demographics {
   dispensaries: MapDispensary[];
   dispensariesOnStateList: number;
 }
+
+export interface MarketDispensary {
+  name: string;
+  storeName: string;
+  ownershipGroup: string | null;
+  isHiPointe: boolean;
+  nearest: boolean;
+  promotionPercent: number;
+  discountLowPercent: number | null;
+  discountHighPercent: number | null;
+  flowerStrains: number;
+  listings: number;
+}
+
+export interface MarketCategory {
+  category: string;
+  percent: number;
+  listings: number | null;
+}
+
+export interface MarketFlowerPrice {
+  weight: string;
+  price: number;
+  product: string;
+  soldAt: string;
+  standing: 'lowest' | 'between' | 'highest';
+}
+
+export interface MarketReviewCount {
+  name: string;
+  reviews: number;
+  rounded: boolean;
+}
+
+export interface StLouisMarket {
+  capturedOn: string;
+  listings: number;
+  brands: number;
+  commonBrandCount: number;
+  commonBrandDispensaries: number;
+  commonBrands: string[];
+  ratingLow: number;
+  ratingHigh: number;
+  dispensaries: MarketDispensary[];
+  categories: MarketCategory[];
+  flowerPrices: MarketFlowerPrice[];
+  reviewCounts: MarketReviewCount[];
+}
+
+export interface Company {
+  id: number;
+  company: string;
+  tradesAs: string[];
+  ownershipGroup: string;
+  homeBase: string;
+  brands: string[];
+  cultivation: string;
+  cultivationLocation: string;
+  basis: string;
+}
+
+export interface AreaDispensary {
+  id: number;
+  license: string;
+  nameOnStateRecord: string;
+  tradesAs: string;
+  ownershipGroup: string;
+  operator: string;
+  growsOwnFlower: string;
+  address: string;
+  city: string;
+  county: string;
+  phone: string;
+}
+
+export interface CultivationLicense {
+  id: number;
+  originalLicensee: string;
+  address: string;
+  operatorToday: string;
+  brandGrown: string;
+}
+
+export interface AreaBrand {
+  id: number;
+  brand: string;
+  maker: string;
+  ownershipGroup: string;
+  makerGrowsInMissouri: string;
+}
+
+export interface CompanyDirectory {
+  stateMapUpdatedOn: string | null;
+  companies: Company[];
+  dispensaries: AreaDispensary[];
+  licenses: CultivationLicense[];
+  brands: AreaBrand[];
+}

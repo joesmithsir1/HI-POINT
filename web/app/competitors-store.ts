@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import type { CultivationStrains, HeadToHead, ReviewHistory } from '../../src/shared/api';
+import type { CompanyDirectory, CultivationStrains, HeadToHead, ReviewHistory, StLouisMarket } from '../../src/shared/api';
 import { api } from './api';
 
 function cachedResource<T>(path: string): () => T | null {
@@ -23,6 +23,8 @@ function cachedResource<T>(path: string): () => T | null {
 export const useHeadToHead = cachedResource<HeadToHead[]>('/api/head-to-head');
 export const useReviews = cachedResource<ReviewHistory[]>('/api/reviews');
 export const useCultivationStrains = cachedResource<CultivationStrains>('/api/cultivation-strains');
+export const useStLouisMarket = cachedResource<StLouisMarket>('/api/st-louis-market');
+export const useCompanyDirectory = cachedResource<CompanyDirectory>('/api/companies');
 
 let chosenCompetitor: string | null = null;
 

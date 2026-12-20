@@ -42,6 +42,9 @@ async function signIn(): Promise<void> {
       body: JSON.stringify({ username: username.value, password: password.value }),
     });
     if (response.ok) {
+      try {
+        sessionStorage.setItem('hp-splash', 'play');
+      } catch {}
       location.replace('/');
       return;
     }

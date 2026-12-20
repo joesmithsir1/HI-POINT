@@ -33,6 +33,7 @@ Run each from this folder.
 | `migrations` | Numbered database migrations. An applied file is never edited. |
 | `scripts` | The commands above |
 | `test` | Tests run by the gate |
+| `docs` | `Open_Work.md`: everything asked for that is not finished, in the order it will be built |
 
 ## Scheduled work
 
