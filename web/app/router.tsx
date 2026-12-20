@@ -30,11 +30,12 @@ interface LinkProps {
   href: string;
   class?: string;
   current?: boolean;
+  label?: string;
   onNavigate?: () => void;
   children: ComponentChildren;
 }
 
-export function Link({ href, class: className, current, onNavigate, children }: LinkProps) {
+export function Link({ href, class: className, current, label, onNavigate, children }: LinkProps) {
   function follow(event: MouseEvent): void {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
@@ -42,7 +43,7 @@ export function Link({ href, class: className, current, onNavigate, children }: 
     onNavigate?.();
   }
   return (
-    <a href={href} class={className} aria-current={current ? 'page' : undefined} onClick={follow}>
+    <a href={href} class={className} aria-current={current ? 'page' : undefined} aria-label={label} title={label} onClick={follow}>
       {children}
     </a>
   );

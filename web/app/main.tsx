@@ -61,7 +61,7 @@ function App() {
       ) : route.section.id === 'home' ? (
         <Home name={name} />
       ) : (
-        <SectionPage section={route.section} view={route.view} />
+        <SectionPage section={route.section} view={route.view} trail={route.trail} />
       )}
     </Shell>
   );

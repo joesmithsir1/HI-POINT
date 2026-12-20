@@ -9,7 +9,9 @@ import { listFacts } from './facts';
 import { isSameOrigin, json, readJsonObject } from './http';
 import { badRequest, notFound, removeRow, type AccountTable } from './input';
 import { addJournalEntry, updateJournalEntry } from './journal';
+import { readMarket } from './market';
 import { readNews, refreshNextSource } from './news';
+import { markRegulationRow, readRegulations } from './regulations';
 import { changePassword } from './password-change';
 import { markWelcomePlayed, type Session } from './sessions';
 import { listAccountNames, projectsRoute } from './projects';
@@ -38,6 +40,8 @@ export async function apiRoute(request: Request, env: Env, session: Session, now
     if (path === '/api/head-to-head') return readHeadToHead(db);
     if (path === '/api/reviews') return readReviews(db);
     if (path === '/api/demographics') return readDemographics(db);
+    if (path === '/api/market') return readMarket(db);
+    if (path === '/api/regulations') return readRegulations(db);
     if (path === '/api/cultivation-strains') return readCultivationStrains(db);
     if (path === '/api/accounts') return listAccountNames(db);
     if (path === '/api/idea-cards') return ideaCardsRoute(request, db, session, now, path);
@@ -50,6 +54,7 @@ export async function apiRoute(request: Request, env: Env, session: Session, now
   if (path.startsWith('/api/company/')) return writeCompany(request, db, session, now, path);
   if (path === '/api/projects' || path.startsWith('/api/projects/')) return projectsRoute(request, db, session, now, path);
   if (path === '/api/idea-cards' || path.startsWith('/api/idea-cards/')) return ideaCardsRoute(request, db, session, now, path);
+  if (path.startsWith('/api/regulations/')) return markRegulationRow(request, db, session, now, path);
 
   const item = ITEM_PATH.exec(path);
   if (item !== null) {

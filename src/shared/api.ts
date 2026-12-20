@@ -414,6 +414,46 @@ export interface SiteStatus {
   news: { ok: boolean; sources: number; sourcesRead: number; lastCheckedAt: number | null };
 }
 
+export interface RegulationRow {
+  id: number;
+  cells: string[];
+  doneAt: number | null;
+  doneBy: string;
+}
+
+export interface RegulationTopic {
+  slug: string;
+  title: string;
+  point: string;
+  basis: string;
+  notes: string[];
+  columns: string[];
+  checkable: boolean;
+  rows: RegulationRow[];
+}
+
+export interface RegulationArea {
+  slug: string;
+  title: string;
+  point: string;
+  basis: string;
+  topics: RegulationTopic[];
+}
+
+export interface RegulationTerm {
+  term: string;
+  meaning: string;
+  citedAs: string;
+}
+
+export interface Regulations {
+  asOf: string;
+  overview: string;
+  citing: string;
+  areas: RegulationArea[];
+  terms: RegulationTerm[];
+}
+
 export interface PinInput {
   itemKey: string;
   title: string;

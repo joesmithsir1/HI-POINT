@@ -37,6 +37,12 @@ describe('sections', () => {
       expect(matchRoute(`${viewPath(view)}/`)).toMatchObject({ kind: 'section', view });
     }
     expect(matchRoute('/competitors')).toMatchObject({ view: { id: 'overview' } });
+    expect(matchRoute('/missouri-regulations')).toMatchObject({ section: { id: 'missouri-regulations' }, trail: [] });
+    expect(matchRoute('/missouri-regulations/cultivation')).toMatchObject({ section: { id: 'missouri-regulations' }, view: null, trail: ['cultivation'] });
+    expect(matchRoute('/missouri-regulations/advertising-and-marketing/prohibited-content/')).toMatchObject({
+      section: { id: 'missouri-regulations' },
+      trail: ['advertising-and-marketing', 'prohibited-content'],
+    });
     expect(matchRoute('/workspace')).toEqual({ kind: 'workspace' });
     expect(matchRoute('/workspace/projects/12')).toEqual({ kind: 'project', id: 12 });
     expect(matchRoute('/workspace/projects/12/')).toEqual({ kind: 'project', id: 12 });
@@ -47,6 +53,9 @@ describe('sections', () => {
   it('report an unknown address as not found', () => {
     expect(matchRoute('/competitors/nobody')).toEqual({ kind: 'not-found' });
     expect(matchRoute('/elsewhere')).toEqual({ kind: 'not-found' });
+    expect(matchRoute('/missouri-regulations/a/b/c')).toEqual({ kind: 'not-found' });
+    expect(matchRoute('/missouri-regulations/Not_A_Slug')).toEqual({ kind: 'not-found' });
+    expect(matchRoute('/local-demographics/cultivation')).toEqual({ kind: 'not-found' });
   });
 });
 

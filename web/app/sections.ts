@@ -32,8 +32,10 @@ export const COMPETITOR_VIEWS: View[] = [
 
 export const PHONE_BAR_SECTIONS = 3;
 
+export const REGULATIONS_PATH = '/missouri-regulations';
+
 export type Route =
-  | { kind: 'section'; section: Section; view: View | null }
+  | { kind: 'section'; section: Section; view: View | null; trail: string[] }
   | { kind: 'workspace' }
   | { kind: 'project'; id: number }
   | { kind: 'not-found' };
@@ -47,10 +49,15 @@ export function matchRoute(path: string): Route {
     const section = SECTIONS.find((candidate) => candidate.id === 'competitors')!;
     const viewId = clean === '/competitors' ? 'overview' : clean.slice('/competitors/'.length);
     const view = COMPETITOR_VIEWS.find((candidate) => candidate.id === viewId);
-    return view === undefined ? { kind: 'not-found' } : { kind: 'section', section, view };
+    return view === undefined ? { kind: 'not-found' } : { kind: 'section', section, view, trail: [] };
+  }
+  const rules = /^\/missouri-regulations\/([a-z0-9-]{1,80})(?:\/([a-z0-9-]{1,80}))?$/.exec(clean);
+  if (rules !== null) {
+    const section = SECTIONS.find((candidate) => candidate.path === REGULATIONS_PATH)!;
+    return { kind: 'section', section, view: null, trail: rules[2] === undefined ? [rules[1]!] : [rules[1]!, rules[2]] };
   }
   const section = SECTIONS.find((candidate) => candidate.path === clean);
-  return section === undefined ? { kind: 'not-found' } : { kind: 'section', section, view: null };
+  return section === undefined ? { kind: 'not-found' } : { kind: 'section', section, view: null, trail: [] };
 }
 
 export function viewPath(view: View): string {

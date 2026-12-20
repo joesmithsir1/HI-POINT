@@ -5,13 +5,13 @@ import { CompetitorsOverview } from './CompetitorsOverview';
 import { HeadToHeadPage } from './HeadToHeadPage';
 import { DemographicsPage } from './DemographicsPage';
 import { MarketPage } from './MarketPage';
+import { RegulationsPage } from './RegulationsPage';
 import { ReviewsPage } from './ReviewsPage';
 import { StorePage } from './StorePage';
 import { Link } from '../router';
 import { COMPETITOR_VIEWS, viewPath, type Section, type View } from '../sections';
 
 const PLATES: Record<string, string[]> = {
-  'missouri-regulations': ['Dispensary', 'Cultivation', 'Manufacturing', 'Marketing and advertising'],
   organizations: [
     'Nonprofits, charities and community organizations',
     'Cannabis-friendly businesses',
@@ -21,7 +21,7 @@ const PLATES: Record<string, string[]> = {
   ],
 };
 
-export function SectionPage({ section, view }: { section: Section; view: View | null }) {
+export function SectionPage({ section, view, trail }: { section: Section; view: View | null; trail: string[] }) {
   const path = view === null ? section.path : viewPath(view);
   const stores = useStores();
   const storeName = section.id === 'hi-pointe' ? 'Hi-Pointe Cannabis' : (view?.label ?? '');
@@ -54,6 +54,7 @@ export function SectionPage({ section, view }: { section: Section; view: View | 
       {view?.id === 'reviews' && <ReviewsPage path={path} />}
       {section.id === 'local-demographics' && <DemographicsPage path={path} />}
       {section.id === 'missouri-market-data' && <MarketPage path={path} />}
+      {section.id === 'missouri-regulations' && <RegulationsPage trail={trail} />}
       {plates.length > 0 && (
         <div class="plate-grid">
           {plates.map((title) => (
