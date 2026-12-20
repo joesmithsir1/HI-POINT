@@ -54,13 +54,18 @@ export async function findSession(db: D1Database, request: Request, now: number)
   const tokenHash = await hashToken(token);
   const row = await db
     .prepare(
-      `SELECT accounts.id AS accountId, accounts.username AS username, accounts.display_name AS displayName, sessions.expires_at AS expiresAt
+      `SELECT accounts.id AS accountId, accounts.username AS username, accounts.display_name AS displayName, sessions.expires_at AS expiresAt,
+              accounts.welcome_song = 1 AND accounts.welcome_played_at IS NULL AS welcomeDue
        FROM sessions JOIN accounts ON accounts.id = sessions.account_id
        WHERE sessions.token_hash = ?1 AND sessions.expires_at > ?2`,
     )
     .bind(tokenHash, now)
-    .first<Omit<Session, 'tokenHash'>>();
-  return row === null ? null : { ...row, tokenHash };
+    .first<Omit<Session, 'tokenHash' | 'welcomeDue'> & { welcomeDue: number }>();
+  return row === null ? null : { ...row, welcomeDue: row.welcomeDue === 1, tokenHash };
+}
+
+export async function markWelcomePlayed(db: D1Database, session: Session, now: number): Promise<void> {
+  await db.prepare('UPDATE accounts SET welcome_played_at = ?1 WHERE id = ?2 AND welcome_song = 1 AND welcome_played_at IS NULL').bind(now, session.accountId).run();
 }
 
 export async function endSession(db: D1Database, request: Request): Promise<void> {

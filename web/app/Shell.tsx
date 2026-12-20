@@ -2,7 +2,9 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { SessionInfo, VersionInfo } from '../../src/shared/api';
 import logo from '../shared/hi-pointe-logo.webp';
+import { playWelcome } from './music/music-store';
 import { Margin } from './parts/Margin';
+import { MusicPlayer } from './parts/MusicPlayer';
 import { PinDialog } from './parts/PinDialog';
 import { SidePanel } from './parts/SidePanel';
 import { Link } from './router';
@@ -33,6 +35,10 @@ export function Shell({ current, session, version, children }: ShellProps) {
   useEffect(() => {
     tabs.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   }, [current?.id]);
+
+  useEffect(() => {
+    if (session?.welcomeDue === true) playWelcome();
+  }, [session?.welcomeDue]);
 
   function setPanel(open: boolean): void {
     setPanelOpen(open);
@@ -112,6 +118,7 @@ export function Shell({ current, session, version, children }: ShellProps) {
       </dialog>
       <SidePanel open={panelOpen} onClose={() => setPanel(false)} session={session} version={version} />
       <PinDialog />
+      <MusicPlayer />
     </div>
   );
 }

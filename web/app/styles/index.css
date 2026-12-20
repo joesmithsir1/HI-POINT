@@ -6,6 +6,9 @@
 @import './home.css';
 @import './calendar.css';
 @import './news.css';
+@import './store.css';
+@import './music.css';
+@import './company.css';
 @import './panel.css';
 @import './sheet.css';
 @import './workspace.css';

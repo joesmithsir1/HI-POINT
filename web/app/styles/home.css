@@ -286,7 +286,7 @@
   text-underline-offset: 4px;
 }
 
-.deals-table {
+.data-table {
   width: 100%;
   border: 1px solid var(--rule);
   border-collapse: collapse;
@@ -296,7 +296,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.deals-table thead th {
+.data-table thead th {
   padding: 10px 12px;
   border-bottom: 1px solid var(--rule-strong);
   color: var(--text-secondary);
@@ -308,23 +308,23 @@
   vertical-align: bottom;
 }
 
-.deals-table thead th:first-child {
+.data-table thead th:first-child {
   text-align: left;
 }
 
-.deals-table tbody th,
-.deals-table td {
+.data-table tbody th,
+.data-table td {
   padding: 12px;
   border-top: 1px solid var(--rule-faint);
   vertical-align: top;
 }
 
-.deals-table td {
+.data-table td {
   text-align: right;
   white-space: nowrap;
 }
 
-.deals-table tbody th {
+.data-table tbody th {
   font-weight: 400;
   text-align: left;
 }
@@ -346,13 +346,13 @@
 }
 
 @media (max-width: 699px) {
-  .deals-table,
-  .deals-table tbody,
-  .deals-table th {
+  .data-table,
+  .data-table tbody,
+  .data-table th {
     display: block;
   }
 
-  .deals-table thead {
+  .data-table thead {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -360,23 +360,23 @@
     clip-path: inset(50%);
   }
 
-  .deals-table tbody tr {
+  .data-table tbody tr {
     display: grid;
     grid-template-columns: 1fr 1fr;
     padding-bottom: 12px;
   }
 
-  .deals-table tbody tr + tr {
+  .data-table tbody tr + tr {
     border-top: 1px solid var(--rule-strong);
   }
 
-  .deals-table tbody th {
+  .data-table tbody th {
     grid-column: 1 / -1;
     border-top: 0;
     padding-bottom: 6px;
   }
 
-  .deals-table td {
+  .data-table td {
     display: flex;
     flex-direction: column;
     gap: 2px;
@@ -386,7 +386,7 @@
     white-space: normal;
   }
 
-  .deals-table td::before {
+  .data-table td::before {
     content: attr(data-label);
     color: var(--text-secondary);
     font-size: var(--size-1);
@@ -398,12 +398,12 @@
     margin-left: 8px;
   }
 
-  .deals-table td.deal-pin {
+  .data-table td.deal-pin {
     justify-content: flex-end;
     align-items: flex-start;
   }
 
-  .deals-table td.deal-pin::before {
+  .data-table td.deal-pin::before {
     content: none;
   }
 }

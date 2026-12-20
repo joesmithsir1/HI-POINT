@@ -1,0 +1,1 @@
+ALTER TABLE accounts ADD COLUMN welcome_song INTEGER NOT NULL DEFAULT 0;

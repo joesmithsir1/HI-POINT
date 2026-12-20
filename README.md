@@ -15,6 +15,7 @@ Run each from this folder.
 | `npm run account -- add "<username>" "<display name>"` | Creates an account and prints a temporary password once. The display name is what the site shows; without one, the username as typed is shown. |
 | `npm run account -- reset <username>` | Replaces an account's password, ends its sessions, and prints the new password once. |
 | `npm run account -- remove <username>` | Deletes an account and its sessions. |
+| `npm run account -- song <username> on` | Plays the first sign-in song once for that account, at its next sign-in. `off` turns it off. New accounts start with it off. |
 | `npm run account -- list` | Lists accounts. |
 
 `npm run migrate` and `npm run account` act on the local database. Add `-- --remote` (for `account`, `--remote` at the end) to act on the live Cloudflare database once the account is connected.
@@ -26,6 +27,7 @@ Run each from this folder.
 | `src/worker` | The Worker: routing, sign-in, sessions, lockout, static files |
 | `src/shared` | Code used by the Worker, the pages and the scripts |
 | `web/sign-in` | The sign-in page, the only page served without a session |
+| `web/app/music/tracks` | The songs in the music player. Every mp3 in this folder is a track; its title is the file name |
 | `web/app` | The site shown after sign-in: the frame, Home, the section pages, the cycling margin, the settings and reference panel, and the workspace window |
 | `web/shared` | Design tokens, base styles, fonts, logo |
 | `migrations` | Numbered database migrations. An applied file is never edited. |

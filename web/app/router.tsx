@@ -1,12 +1,15 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
+import { withTransition } from './motion';
 
 const CHANGE = 'hp-navigate';
 
 export function navigate(path: string): void {
-  if (path !== location.pathname) history.pushState(null, '', path);
-  dispatchEvent(new Event(CHANGE));
-  scrollTo(0, 0);
+  void withTransition(() => {
+    if (path !== location.pathname) history.pushState(null, '', path);
+    dispatchEvent(new Event(CHANGE));
+    scrollTo(0, 0);
+  });
 }
 
 export function usePath(): string {

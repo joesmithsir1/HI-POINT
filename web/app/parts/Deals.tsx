@@ -2,11 +2,10 @@ import { useEffect, useState } from 'preact/hooks';
 import type { Deal, DealsReport } from '../../../src/shared/api';
 import { api } from '../api';
 import { longDate } from '../dates';
+import { money, productTitle } from '../format';
 import { Link } from '../router';
 import { COMPETITOR_VIEWS, viewPath } from '../sections';
 import { PinButton } from './PinButton';
-
-const MONEY = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 
 function storePath(store: string): string {
   const view = COMPETITOR_VIEWS.find((candidate) => candidate.label === store);
@@ -14,8 +13,7 @@ function storePath(store: string): string {
 }
 
 function productLine(deal: Deal): string {
-  if (deal.brand === '' || deal.productName.toLowerCase().startsWith(deal.brand.toLowerCase())) return deal.productName;
-  return `${deal.brand}, ${deal.productName}`;
+  return productTitle(deal.brand, deal.productName);
 }
 
 export function Deals() {
@@ -51,7 +49,7 @@ export function Deals() {
             {store.milesFromHiPointe} miles from Hi-Pointe. {store.singleItemsOnPromotion} single items on promotion.{' '}
             <Link href={storePath(store.store)}>Open {store.store}</Link>
           </p>
-          <table class="deals-table">
+          <table class="data-table">
             <thead>
               <tr>
                 <th scope="col">Product</th>
@@ -73,22 +71,22 @@ export function Deals() {
                     <span class="deal-product">{productLine(deal)}</span>
                     {deal.formWeight !== '' && <span class="deal-form">{deal.formWeight}</span>}
                   </th>
-                  <td data-label="List price">{MONEY.format(deal.listPrice)}</td>
+                  <td data-label="List price">{money(deal.listPrice)}</td>
                   <td data-label="Promotional price">
                     <span>
-                      {MONEY.format(deal.promoPrice)}
+                      {money(deal.promoPrice)}
                       <span class="deal-off">{deal.percentOff}% off</span>
                     </span>
                   </td>
-                  <td data-label="Out the door, adult-use">{MONEY.format(deal.outTheDoorAdultUse)}</td>
-                  <td data-label="Out the door, medical">{MONEY.format(deal.outTheDoorMedical)}</td>
-                  <td data-label="Tax gap, adult-use over medical">{MONEY.format(deal.outTheDoorAdultUse - deal.outTheDoorMedical)}</td>
+                  <td data-label="Out the door, adult-use">{money(deal.outTheDoorAdultUse)}</td>
+                  <td data-label="Out the door, medical">{money(deal.outTheDoorMedical)}</td>
+                  <td data-label="Tax gap, adult-use over medical">{money(deal.outTheDoorAdultUse - deal.outTheDoorMedical)}</td>
                   <td class="deal-pin">
                     <PinButton
                       item={{
                         itemKey: `promotion:${store.store}:${deal.brand}:${deal.productName}:${deal.formWeight}`.slice(0, 200),
                         title: `${store.store}: ${productLine(deal)}`.slice(0, 200),
-                        detail: `${deal.formWeight === '' ? deal.category : deal.formWeight}. List price ${MONEY.format(deal.listPrice)}, promotional price ${MONEY.format(deal.promoPrice)}${report.capturedOn === null ? '' : `, ${longDate(report.capturedOn)}`}`,
+                        detail: `${deal.formWeight === '' ? deal.category : deal.formWeight}. List price ${money(deal.listPrice)}, promotional price ${money(deal.promoPrice)}${report.capturedOn === null ? '' : `, ${longDate(report.capturedOn)}`}`,
                         path: storePath(store.store),
                       }}
                     />

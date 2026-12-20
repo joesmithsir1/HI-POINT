@@ -12,6 +12,8 @@ const USAGE = `Commands:
   npm run account -- add "<username>" "<display name>"   Creates an account and prints its password once. Without a display name, the username as typed is shown
   npm run account -- reset <username>                  Replaces the password, ends that account's sessions, prints the new password once
   npm run account -- remove <username>                 Deletes the account and its sessions
+  npm run account -- song <username> on                Plays the first sign-in song once for this account, at its next sign-in
+  npm run account -- song <username> off               Turns the first sign-in song off for this account
   npm run account -- list                              Lists accounts
 Add --remote at the end to act on the live Cloudflare database instead of the local one.`;
 
@@ -77,9 +79,12 @@ async function main(): Promise<void> {
   const [command, usernameInput, displayNameInput] = positional;
 
   if (command === 'list') {
-    const rows = execute('SELECT username, display_name, created_at FROM accounts ORDER BY username;');
+    const rows = execute('SELECT username, display_name, welcome_song, welcome_played_at FROM accounts ORDER BY username;');
     if (rows.length === 0) console.log('No accounts.');
-    for (const row of rows) console.log(`${String(row.username)}  ${String(row.display_name)}`);
+    for (const row of rows) {
+      const song = row.welcome_song === 1 ? `  First sign-in song: ${row.welcome_played_at === null ? 'due' : 'played'}` : '';
+      console.log(`${String(row.username)}  ${String(row.display_name)}${song}`);
+    }
     return;
   }
 
@@ -113,6 +118,15 @@ async function main(): Promise<void> {
        DELETE FROM sign_in_failures WHERE subject = ${quote(`account:${username}`)};`,
     );
     console.log(`Password replaced and existing sessions ended.\nUsername: ${username}\nPassword: ${password}\nThis password is shown once and is not stored anywhere readable.`);
+    return;
+  }
+
+  if (command === 'song') {
+    const username = requireUsername(usernameInput);
+    if (displayNameInput !== 'on' && displayNameInput !== 'off') fail(USAGE);
+    if (!exists(username)) fail(`There is no account named ${username}.`);
+    execute(`UPDATE accounts SET welcome_song = ${displayNameInput === 'on' ? 1 : 0}, welcome_played_at = NULL WHERE username = ${quote(username)};`);
+    console.log(displayNameInput === 'on' ? `The first sign-in song will play once for ${username}, at the next sign-in.` : `The first sign-in song is off for ${username}.`);
     return;
   }
 

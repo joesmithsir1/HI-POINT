@@ -92,12 +92,52 @@ describe('a signed-in visitor', () => {
   });
 });
 
+describe('part of a file', () => {
+  const file = 'file /assets/song.mp3';
+  let token: string;
+
+  beforeEach(async () => {
+    token = sessionToken(await site.signIn('gm', PASSWORD));
+  });
+  const ask = (range: string): Promise<Response> => site.signedIn(token, '/assets/song.mp3', { headers: { Range: range } });
+
+  it.each([
+    ['bytes=0-3', 'bytes 0-3/21', 'file'],
+    ['bytes=5-', 'bytes 5-20/21', '/assets/song.mp3'],
+    ['bytes=-4', 'bytes 17-20/21', '.mp3'],
+    ['bytes=10-999', 'bytes 10-20/21', 'ts/song.mp3'],
+  ])('%s is answered with exactly those bytes', async (range, contentRange, text) => {
+    const response = await ask(range);
+    expect([response.status, response.headers.get('Content-Range'), response.headers.get('Content-Length'), await response.text()]).toEqual([
+      206,
+      contentRange,
+      String(text.length),
+      text,
+    ]);
+    expect(file).toContain(text);
+    expect(response.headers.get('Cache-Control')).toBe('private, no-cache');
+  });
+
+  it.each(['bytes=21-', 'bytes=9-2', 'bytes=-', 'bytes=-99', 'lines=0-3', 'bytes=0-1,4-5'])('%s cannot be satisfied', async (range) => {
+    const response = await ask(range);
+    expect([response.status, response.headers.get('Content-Range'), await response.text()]).toEqual([416, 'bytes */21', '']);
+  });
+
+  it('is offered on a whole file, and never given to a signed-out visitor', async () => {
+    const whole = await site.signedIn(token, '/assets/song.mp3');
+    expect([whole.status, whole.headers.get('Accept-Ranges'), await whole.text()]).toEqual([200, 'bytes', file]);
+    const signedOut = await site.request('/assets/song.mp3', { headers: { Range: 'bytes=0-3' } });
+    expect([signedOut.status, signedOut.headers.get('Location'), await signedOut.text()]).toEqual([302, '/sign-in', '']);
+  });
+});
+
 describe('every response', () => {
   it.each(['/', '/sign-in', '/api/version', '/api/session', '/robots.txt'])('from %s tells search engines not to index and sets the security headers', async (path) => {
     const response = await site.request(path);
     expect(response.headers.get('X-Robots-Tag')).toBe('noindex, nofollow, noarchive');
     expect(response.headers.get('Content-Security-Policy')).toContain("default-src 'none'");
     expect(response.headers.get('Content-Security-Policy')).toContain("frame-ancestors 'none'");
+    expect(response.headers.get('Content-Security-Policy')).toContain("media-src 'self'");
     expect(response.headers.get('X-Content-Type-Options')).toBe('nosniff');
     expect(response.headers.get('Referrer-Policy')).toBe('no-referrer');
   });

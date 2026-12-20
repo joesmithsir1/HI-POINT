@@ -1,4 +1,5 @@
 import { addCalendarItem, updateCalendarItem } from './calendar';
+import { readCompany, writeCompany } from './company';
 import { listDeals } from './deals';
 import type { Env } from './env';
 import { listFacts } from './facts';
@@ -7,8 +8,9 @@ import { badRequest, notFound, removeRow, type AccountTable } from './input';
 import { addJournalEntry, updateJournalEntry } from './journal';
 import { readNews, refreshNextSource } from './news';
 import { changePassword } from './password-change';
-import type { Session } from './sessions';
+import { markWelcomePlayed, type Session } from './sessions';
 import { readStatus } from './status';
+import { storeRoute } from './stores';
 import { addTodo, readWorkspace, savePin, updatePin, updateTodo } from './workspace';
 
 const MAX_BODY_CHARACTERS = 16384;
@@ -28,9 +30,13 @@ export async function apiRoute(request: Request, env: Env, session: Session, now
     if (path === '/api/deals') return listDeals(db);
     if (path === '/api/status') return readStatus(db, now);
     if (path === '/api/news') return json(await readNews(db, now));
+    if (path === '/api/company') return readCompany(db);
+    if (path === '/api/stores' || path.startsWith('/api/stores/')) return storeRoute(db, path, new URL(request.url).searchParams);
     return notFound();
   }
   if (!isSameOrigin(request)) return json({ error: 'forbidden' }, 403);
+
+  if (path.startsWith('/api/company/')) return writeCompany(request, db, session, now, path);
 
   const item = ITEM_PATH.exec(path);
   if (item !== null) {
@@ -52,7 +58,7 @@ export async function apiRoute(request: Request, env: Env, session: Session, now
     return json(await readNews(db, now));
   }
 
-  if (!['/api/pins', '/api/todos', '/api/calendar', '/api/journal', '/api/password'].includes(path)) return notFound();
+  if (!['/api/pins', '/api/todos', '/api/calendar', '/api/journal', '/api/password', '/api/welcome'].includes(path)) return notFound();
   if (method !== 'POST') return notAllowed('POST');
   const body = await readJsonObject(request, MAX_BODY_CHARACTERS);
   if (body === null) return badRequest();
@@ -60,5 +66,9 @@ export async function apiRoute(request: Request, env: Env, session: Session, now
   if (path === '/api/todos') return addTodo(db, account, body, now);
   if (path === '/api/calendar') return addCalendarItem(db, account, body, now);
   if (path === '/api/journal') return addJournalEntry(db, account, body, now);
+  if (path === '/api/welcome') {
+    await markWelcomePlayed(db, session, now);
+    return json({ welcomeDue: false });
+  }
   return changePassword(db, session, body, now);
 }

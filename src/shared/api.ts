@@ -2,6 +2,7 @@ export interface SessionInfo {
   username: string;
   displayName: string;
   expiresAt: number;
+  welcomeDue: boolean;
 }
 
 export interface VersionInfo {
@@ -102,6 +103,121 @@ export interface DealsReport {
   stores: StoreDeals[];
 }
 
+export interface StoreSummary {
+  id: number;
+  name: string;
+  isHiPointe: boolean;
+  address: string;
+  milesFromHiPointe: number;
+  servesMedical: boolean;
+  hasPickup: boolean;
+  hasDelivery: boolean;
+  googleRating: number | null;
+  googleReviewCount: number | null;
+  menuCapturedOn: string | null;
+  taxArea: string;
+  adultUseTaxRate: number;
+  medicalTaxRate: number;
+  productsListed: number;
+  productsOnPromotion: number;
+  categories: Array<{ category: string; products: number }>;
+}
+
+export interface PricePoint {
+  price: number;
+  outTheDoorAdultUse: number;
+  outTheDoorMedical: number;
+  products: number;
+}
+
+export interface PricePointGroup {
+  formWeight: string;
+  list: PricePoint[];
+  promotional: PricePoint[];
+}
+
+export interface PricePointCategory {
+  category: string;
+  groups: PricePointGroup[];
+}
+
+export interface MenuProduct {
+  id: number;
+  category: string;
+  brand: string;
+  productName: string;
+  form: string;
+  weightOrSize: string;
+  extractTier: string;
+  flowerGrade: string;
+  strainType: string;
+  thc: number | null;
+  thcUnit: string;
+  isSingle: boolean;
+  packCount: number | null;
+  listPrice: number;
+  promoPrice: number | null;
+  listOutTheDoorAdultUse: number;
+  listOutTheDoorMedical: number;
+}
+
+export interface MenuPage {
+  total: number;
+  page: number;
+  pageSize: number;
+  products: MenuProduct[];
+}
+
+export interface PromotionRow extends Deal {
+  isSingle: boolean;
+}
+
+export interface PromotionPage {
+  total: number;
+  page: number;
+  pageSize: number;
+  promotions: PromotionRow[];
+}
+
+export interface CompanyRow {
+  name: string;
+  place: string;
+  note: string;
+}
+
+export interface CompanyItem {
+  id: number;
+  label: string;
+  value: string;
+  detail: string;
+  source: string;
+  happenedOn: string;
+  headline: boolean;
+  rowsTitle: string;
+  rows: CompanyRow[];
+  updatedAt: number | null;
+  updatedBy: string;
+}
+
+export interface CompanyItemInput {
+  label: string;
+  value: string;
+  detail: string;
+  source: string;
+  happenedOn: string;
+}
+
+export interface CompanyChapter {
+  slug: string;
+  title: string;
+  point: string;
+  kind: 'facts' | 'timeline';
+  asOf: string;
+  updatedAt: number | null;
+  updatedBy: string;
+  items: CompanyItem[];
+}
+
 export type NewsScope = 'national' | 'missouri';
 
 export interface NewsItem {
@@ -156,6 +272,14 @@ export const LIMITS = {
   journalEntriesShown: 100,
   dealsPerStore: 5,
   newsShown: 12,
+  pageSize: 30,
+  searchText: 80,
+  companyLabel: 120,
+  companyValue: 600,
+  companyDetail: 3000,
+  companySource: 400,
+  companyPoint: 600,
+  companyItemsPerChapter: 200,
   passwordMin: 12,
   passwordMax: 200,
 } as const;

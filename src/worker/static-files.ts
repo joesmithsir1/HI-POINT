@@ -15,7 +15,30 @@ export async function serveFile(request: Request, env: Env, path: string, cacheC
   url.pathname = path;
   url.search = '';
   const found = await env.ASSETS.fetch(new Request(url, { method: request.method, headers: request.headers }));
-  const response = new Response(found.body, found);
+  const range = request.headers.get('Range');
+  const response = found.status === 200 && request.method === 'GET' && range !== null ? await partOfFile(found, range) : new Response(found.body, found);
+  if (found.status === 200) response.headers.set('Accept-Ranges', 'bytes');
   response.headers.set('Cache-Control', found.ok || found.status === 304 ? cacheControl : 'no-store');
   return response;
+}
+
+const BYTE_RANGE = /^bytes=([0-9]{0,15})-([0-9]{0,15})$/;
+
+async function partOfFile(found: Response, range: string): Promise<Response> {
+  const bytes = await found.arrayBuffer();
+  const size = bytes.byteLength;
+  const headers = new Headers(found.headers);
+  headers.delete('Content-Encoding');
+  const match = BYTE_RANGE.exec(range.trim());
+  const [from, to] = match === null ? ['', ''] : [match[1]!, match[2]!];
+  const start = from === '' ? size - Number(to) : Number(from);
+  const end = from === '' || to === '' ? size - 1 : Math.min(Number(to), size - 1);
+  if (match === null || (from === '' && to === '') || start < 0 || start > end) {
+    headers.set('Content-Range', `bytes */${size}`);
+    headers.delete('Content-Length');
+    return new Response(null, { status: 416, headers });
+  }
+  headers.set('Content-Range', `bytes ${start}-${end}/${size}`);
+  headers.set('Content-Length', String(end - start + 1));
+  return new Response(bytes.slice(start, end + 1), { status: 206, headers });
 }

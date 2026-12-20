@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { centralDate, centralIsoDate, centralTime, centralWeekday } from '../../shared/central-time';
 import { LINK_GROUPS } from '../links';
+import { openPlayer } from '../music/music-store';
+import { quickClicks } from '../music/playlist';
 import { Calendar } from '../parts/Calendar';
 import { Deals } from '../parts/Deals';
 import { Nameplate } from '../parts/Nameplate';
@@ -20,6 +22,7 @@ function useNow(): number {
 
 export function Home({ name }: { name: string }) {
   const now = useNow();
+  const logoClicks = useRef(quickClicks(5, 2000));
   const today = centralIsoDate(now);
   const { loaded, pins, todos, calendar } = useWorkspace();
   const tally: Array<[string, number]> = [
@@ -32,7 +35,12 @@ export function Home({ name }: { name: string }) {
     <div class="page home">
       <h1 class="visually-hidden">Home</h1>
       <section class="plate plate-marked letterhead" aria-label="Signed-in account, date and time">
-        <Nameplate name={name} />
+        <Nameplate
+          name={name}
+          onCrestClick={() => {
+            if (logoClicks.current(Date.now())) openPlayer();
+          }}
+        />
         <p class="letterhead-date">
           {centralWeekday(now)}, {centralDate(now)}
         </p>

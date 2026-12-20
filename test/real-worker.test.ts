@@ -104,6 +104,15 @@ describe('the Worker as Wrangler runs it, with the built files', () => {
       expect([file, response.status]).toEqual([file, 200]);
       expect(Buffer.from(await response.arrayBuffer()).equals(readFileSync(join(DIST, file)))).toBe(true);
     }
+    const songs = builtFiles().filter((file) => file.endsWith('.mp3'));
+    expect(songs).toHaveLength(1);
+    const song = await get(songs[0]!, cookie);
+    expect(song.headers.get('Content-Type')).toBe('audio/mpeg');
+    expect(song.headers.get('Content-Security-Policy')).toContain("media-src 'self'");
+    await song.arrayBuffer();
+    const part = (await worker.fetch(`http://site.test${songs[0]!}`, { headers: { Cookie: cookie, Range: 'bytes=0-99' } })) as unknown as Response;
+    expect([part.status, part.headers.get('Content-Range'), (await part.arrayBuffer()).byteLength]).toEqual([206, `bytes 0-99/${statSync(join(DIST, songs[0]!)).size}`, 100]);
+
     const home = await get('/competitors/overview', cookie);
     expect(await home.text()).toBe(readFileSync(join(DIST, 'index.html'), 'utf8'));
     expect(home.headers.get('X-Robots-Tag')).toBe('noindex, nofollow, noarchive');

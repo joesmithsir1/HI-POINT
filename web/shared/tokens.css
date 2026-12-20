@@ -63,33 +63,33 @@
 :root[data-theme='light'] {
   color-scheme: light;
 
-  --page: #e7e7e7;
-  --surface-low: #f3f3f3;
-  --surface: #ffffff;
-  --surface-high: #ffffff;
-  --well: #fafafa;
-  --letterhead: #ffffff;
+  --page: #bcbcbc;
+  --surface-low: #c4c4c4;
+  --surface: #cdcdcd;
+  --surface-high: #d6d6d6;
+  --well: #ebebeb;
+  --letterhead: #dcdcdc;
 
   --rule-strong: #1a1a1a;
-  --rule: #9d9d9d;
-  --rule-faint: #d2d2d2;
+  --rule: #6e6e6e;
+  --rule-faint: #a8a8a8;
 
   --text: #0a0a0a;
-  --text-secondary: #3c3c3c;
-  --text-muted: #636363;
+  --text-secondary: #2b2b2b;
+  --text-muted: #474747;
 
   --solid: #0a0a0a;
   --solid-hover: #000000;
   --on-solid: #ffffff;
 
-  --cerulean: #0072b8;
-  --magenta: #c4006b;
-  --violet: #6a24d9;
+  --cerulean: #00588f;
+  --magenta: #a3005a;
+  --violet: #5320b8;
 
-  --bevel-light: rgba(255, 255, 255, 0.9);
-  --bevel-dark: rgba(0, 0, 0, 0.12);
-  --engraving: rgba(0, 0, 0, 0.07);
-  --hatch: rgba(0, 0, 0, 0.025);
-  --shadow-deep: 0 30px 60px -30px rgba(0, 0, 0, 0.45), 0 1px 0 rgba(0, 0, 0, 0.25);
-  --shadow-well: inset 0 2px 3px rgba(0, 0, 0, 0.1);
+  --bevel-light: rgba(255, 255, 255, 0.8);
+  --bevel-dark: rgba(0, 0, 0, 0.24);
+  --engraving: rgba(0, 0, 0, 0.09);
+  --hatch: rgba(0, 0, 0, 0.035);
+  --shadow-deep: 0 30px 60px -30px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(0, 0, 0, 0.3);
+  --shadow-well: inset 0 2px 3px rgba(0, 0, 0, 0.2);
 }
