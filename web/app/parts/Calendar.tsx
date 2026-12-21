@@ -1,22 +1,35 @@
 import { useState } from 'preact/hooks';
-import type { CalendarItem } from '../../../src/shared/api';
+import type { CalendarItem, Deadline } from '../../../src/shared/api';
 import { longDate, monthGrid, monthOf, monthTitle, shiftMonth, WEEKDAYS, weekdayName } from '../dates';
 import { AWAY_LABEL, gameResult, gamesByDate, gameTime, gameTitle, HOME_LABEL, type TeamGameOn } from '../teams';
+import { deadlineKind, deadlinesByDate } from '../planning';
+import { useDeadlines } from '../projects-store';
 import { useTeams } from '../teams-store';
 import { useWorkspace } from '../workspace-store';
+import { openWorkspaceWindow } from '../workspace-window';
 import { CalendarItemForm } from './CalendarItemForm';
 import { CalendarItemRow } from './CalendarItemRow';
 import { TeamSymbol } from './TeamSymbol';
 
 const MARKS_SHOWN = 3;
 
+const KEY: Array<[string, string]> = [
+  ['mark-event', 'Event'],
+  ['mark-reminder', 'Reminder'],
+  ['mark-reminder is-due', 'Reminder due'],
+  ['mark-task', 'Task due'],
+  ['mark-milestone', 'Milestone'],
+  ['mark-task is-due', 'Due today or late'],
+];
+
 const GAMES_SHOWN = 2;
 const GAMES_KEY = 'hp-calendar-games';
 
-function dayLabel(iso: string, items: CalendarItem[], games: TeamGameOn[]): string {
+function dayLabel(iso: string, items: CalendarItem[], games: TeamGameOn[], due: Deadline[]): string {
   const parts = [longDate(iso)];
-  if (items.length === 0 && games.length === 0) parts.push('nothing scheduled');
+  if (items.length === 0 && games.length === 0 && due.length === 0) parts.push('nothing scheduled');
   if (items.length > 0) parts.push(`${items.length} ${items.length === 1 ? 'item' : 'items'}`);
+  if (due.length > 0) parts.push(`${due.length} due in your projects`);
   for (const { team, game } of games) parts.push(`${gameTitle(team, game)}, ${game.home ? HOME_LABEL : AWAY_LABEL}`);
   return parts.join(', ');
 }
@@ -32,6 +45,7 @@ function storedGames(): boolean {
 export function Calendar({ today }: { today: string }) {
   const { calendar } = useWorkspace();
   const { teams } = useTeams();
+  const dueDays = deadlinesByDate(useDeadlines() ?? []);
   const [showGames, setShowGames] = useState(storedGames);
   const gameDays = showGames && teams !== null ? gamesByDate(teams) : new Map<string, TeamGameOn[]>();
   const [selected, setSelected] = useState(today);
@@ -41,6 +55,7 @@ export function Calendar({ today }: { today: string }) {
   for (const item of calendar) byDate.set(item.onDate, [...(byDate.get(item.onDate) ?? []), item]);
   const selectedItems = byDate.get(selected) ?? [];
   const selectedGames = gameDays.get(selected) ?? [];
+  const selectedDue = dueDays.get(selected) ?? [];
 
   function toggleGames(): void {
     const next = !showGames;
@@ -88,13 +103,21 @@ export function Calendar({ today }: { today: string }) {
               {week.map((cell) => {
                 const items = byDate.get(cell.iso) ?? [];
                 const games = gameDays.get(cell.iso) ?? [];
+                const due = dueDays.get(cell.iso) ?? [];
+                const marks = [
+                  ...items.map((item) => ({
+                    key: `item:${item.id}`,
+                    name: `mark mark-${item.kind}${item.doneAt !== null ? ' is-done' : ''}${item.kind === 'reminder' && item.doneAt === null && item.onDate <= today ? ' is-due' : ''}`,
+                  })),
+                  ...due.map((deadline) => ({ key: `${deadline.kind}:${deadline.id}`, name: `mark mark-${deadline.kind}${deadline.onDate <= today ? ' is-due' : ''}` })),
+                ];
                 const classes = ['day', cell.inMonth ? '' : 'is-outside', cell.iso === today ? 'is-today' : '', cell.iso === selected ? 'is-selected' : ''];
                 return (
                   <button
                     key={cell.iso}
                     type="button"
                     class={classes.filter((name) => name !== '').join(' ')}
-                    aria-label={dayLabel(cell.iso, items, games)}
+                    aria-label={dayLabel(cell.iso, items, games, due)}
                     aria-pressed={cell.iso === selected}
                     onClick={() => {
                       setSelected(cell.iso);
@@ -111,13 +134,10 @@ export function Calendar({ today }: { today: string }) {
                       </span>
                     )}
                     <span class="day-marks" aria-hidden="true">
-                      {items.slice(0, MARKS_SHOWN).map((item) => (
-                        <span
-                          key={item.id}
-                          class={`mark mark-${item.kind}${item.doneAt !== null ? ' is-done' : ''}${item.kind === 'reminder' && item.doneAt === null && item.onDate <= today ? ' is-due' : ''}`}
-                        />
+                      {marks.slice(0, MARKS_SHOWN).map((mark) => (
+                        <span key={mark.key} class={mark.name} />
                       ))}
-                      {items.length > MARKS_SHOWN && <span class="mark-more">+{items.length - MARKS_SHOWN}</span>}
+                      {marks.length > MARKS_SHOWN && <span class="mark-more">+{marks.length - MARKS_SHOWN}</span>}
                     </span>
                   </button>
                 );
@@ -125,9 +145,11 @@ export function Calendar({ today }: { today: string }) {
             </div>
           ))}
           <p class="month-key">
-            <span class="mark mark-event" aria-hidden="true" /> Event
-            <span class="mark mark-reminder" aria-hidden="true" /> Reminder
-            <span class="mark mark-reminder is-due" aria-hidden="true" /> Reminder due
+            {KEY.map(([mark, label]) => (
+              <span class="month-key-item" key={label}>
+                <span class={`mark ${mark}`} aria-hidden="true" /> {label}
+              </span>
+            ))}
           </p>
           {teams !== null && teams.length > 0 && (
             <div class="month-games">
@@ -161,15 +183,35 @@ export function Calendar({ today }: { today: string }) {
                 <li class="day-game" key={team.key}>
                   <TeamSymbol sport={team.sport} home={game.home} />
                   <span class="day-game-title">{gameTitle(team, game)}</span>
-                  <span class="day-game-detail">
+                  <span class="day-due-detail">
                     {gameResult(game) ?? gameTime(game)} <span class={`game-side ${game.home ? 'is-home' : 'is-away'}`}>{game.home ? HOME_LABEL : AWAY_LABEL}</span>
                   </span>
                 </li>
               ))}
             </ul>
           )}
+          {selectedDue.length > 0 && (
+            <ul class="day-due-list">
+              {selectedDue.map((deadline) => (
+                <li class="day-due" key={`${deadline.kind}:${deadline.id}`}>
+                  <span class={`mark mark-${deadline.kind}${deadline.onDate <= today ? ' is-due' : ''}`} aria-hidden="true" />
+                  <span class="day-due-text">
+                    <span class="day-due-title">{deadline.title}</span>
+                    <span class="day-due-detail">
+                      {deadlineKind(deadline)} in {deadline.projectTitle}
+                      {deadline.ownerName !== '' && `, ${deadline.ownerName}`}
+                      {deadline.onDate < today && ', late'}
+                    </span>
+                  </span>
+                  <button data-hint="Opens the project in the workspace window" class="button button-small" type="button" onClick={() => openWorkspaceWindow(`/workspace/projects/${deadline.projectId}`)}>
+                    Open
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
           {selectedItems.length === 0 ? (
-            <p class="empty">{selectedGames.length === 0 ? 'Nothing is scheduled for this day.' : 'Nothing of yours is scheduled for this day.'}</p>
+            <p class="empty">{selectedGames.length === 0 && selectedDue.length === 0 ? 'Nothing is scheduled for this day.' : 'No event or reminder of yours is on this day.'}</p>
           ) : (
             <ul class="items">
               {selectedItems.map((item) => (

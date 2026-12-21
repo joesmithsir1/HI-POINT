@@ -18,8 +18,8 @@ export async function copyProject(db: D1Database, projectId: number, toAccountId
   if ((await total(db, 'SELECT COUNT(*) AS total FROM projects WHERE owner_id = ?1', toAccountId)) >= LIMITS.projectsPerAccount) return null;
   const copy = await db
     .prepare(
-      `INSERT INTO projects (owner_id, kind, title, goal, stage, event_date, created_at, updated_at, copied_from)
-       SELECT ?2, kind, substr(?5 || title, 1, ?6), goal, stage, event_date, ?3, ?3, ?4 FROM projects WHERE id = ?1 RETURNING id`,
+      `INSERT INTO projects (owner_id, kind, title, goal, stage, event_date, created_at, updated_at, copied_from, budget_cents)
+       SELECT ?2, kind, substr(?5 || title, 1, ?6), goal, stage, event_date, ?3, ?3, ?4, budget_cents FROM projects WHERE id = ?1 RETURNING id`,
     )
     .bind(projectId, toAccountId, now, copiedFrom, titleStart, LIMITS.projectTitle)
     .first<{ id: number }>();
@@ -52,8 +52,17 @@ export async function copyProject(db: D1Database, projectId: number, toAccountId
       .bind(projectId, copy.id),
     db
       .prepare(
-        `INSERT INTO project_tasks (project_id, text, owner_name, due_on, done_at, created_at)
-         SELECT ?2, text, owner_name, due_on, done_at, created_at FROM project_tasks WHERE project_id = ?1 ORDER BY id`,
+        `INSERT INTO project_tasks (project_id, text, owner_name, due_on, state, done_at, created_at)
+         SELECT ?2, text, owner_name, due_on, state, done_at, created_at FROM project_tasks WHERE project_id = ?1 ORDER BY id`,
+      )
+      .bind(projectId, copy.id),
+    db
+      .prepare('INSERT INTO project_milestones (project_id, title, on_date, done_at, created_at) SELECT ?2, title, on_date, done_at, created_at FROM project_milestones WHERE project_id = ?1 ORDER BY id')
+      .bind(projectId, copy.id),
+    db
+      .prepare(
+        `INSERT INTO project_costs (project_id, name, amount_cents, paid_at, note, added_by, created_at)
+         SELECT ?2, name, amount_cents, paid_at, note, added_by, created_at FROM project_costs WHERE project_id = ?1 ORDER BY id`,
       )
       .bind(projectId, copy.id),
     db

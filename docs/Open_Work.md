@@ -2,45 +2,45 @@
 
 Everything asked for that is not finished, in the order it will be built. Each numbered heading is one patch. An item is removed from this file by the patch that finishes it.
 
-Last updated December 21, 2026, after patch 45.
+Last updated December 21, 2026, after patch 46.
 
-## Patch 46. The workspace as the centerpiece: notes and planning
+## Patch 47. The workspace as the centerpiece: search and exports
 
-- [ ] Search across everything saved, tasks with a status beyond done or not done, a timeline with milestones, a budget. Task due dates show on the calendar and in the upcoming alerts. Export for workspace lists and for company facts.
-- [ ] The shopping list is not yet in a project's finished Word and PowerPoint files.
+- [ ] Search across everything saved in the workspace: pinned items, links, notes, lists, contacts, ideas and projects.
+- [ ] Export for workspace lists and for company facts.
 - [ ] A picture cannot yet be put into a project's finished files or onto an idea card. It goes on a board only.
 
-## Patches 47 and 48. Scenario mode for the regulations, without AI
+## Patches 48 and 49. Scenario mode for the regulations, without AI
 
-- [ ] Patch 47. A form for a situation: category, situation type and the factors present. Each of the 222 rule rows is filed under the factors it belongs to, and the filing can be edited. The answer is one sheet: the rules filed under the chosen factors with their citations, the matching open questions, the matching deadlines, and rule text that mentions the scenario's words.
-- [ ] Patch 48. Empty lists for best practice, documentation and questions to answer first. Items can be ticked off. A scenario is saved to the workspace, reopened, and exported to Word.
+- [ ] Patch 48. A form for a situation: category, situation type and the factors present. Each of the 222 rule rows is filed under the factors it belongs to, and the filing can be edited. The answer is one sheet: the rules filed under the chosen factors with their citations, the matching open questions, the matching deadlines, and rule text that mentions the scenario's words.
+- [ ] Patch 49. Empty lists for best practice, documentation and questions to answer first. Items can be ticked off. A scenario is saved to the workspace, reopened, and exported to Word.
 
-## Patch 49. St. Louis cannabis company details and more organizations
+## Patch 50. St. Louis cannabis company details and more organizations
 
 - [ ] For each St. Louis cannabis company, still missing: days and hours, drive-through or delivery, partnerships and events, and the owners of the smaller local companies.
 - [ ] Organizations: 29 are loaded. St. Louis Public Radio and the Riverfront Times are left out because their contact pages could not be read. Greater St. Louis NORML is left out because the national NORML chapter list does not show it.
 - [ ] Organizations: no neighborhood association for Hi-Pointe is listed on the city's neighborhood page. Ask Jordan which one the store deals with.
 
-## Patch 50. Visuals first
+## Patch 51. Visuals first
 
 - [ ] Every section that is sentences and numbers opens with a picture that tells the main point, with the full data one press away. Not on Home.
 - [ ] Save the three-part price bar as a picture.
 - [ ] Save the map as a picture.
 - [ ] A pin from a market data section opens that section, not the first one, the way a pinned promotion opens Deals and rewards.
 
-## Patch 51. Regulations: the constitution text
+## Patch 52. Regulations: the constitution text
 
 - [ ] Article XIV of the Missouri Constitution, readable and searchable in the regulations tab. About 50 places cite it and none can open it.
 - [ ] Rule tables, only if a clean source is found.
 
-## Patches 52 and 53. AI mode
+## Patches 53 and 54. AI mode
 
 - [ ] Settings section to add a key and turn AI mode on. Nothing shows until both are done.
 - [ ] OpenAI, xAI, Anthropic, Google and Meta. Keys stored encrypted; every call goes through the server.
 - [ ] Chat connected to the site's data and the web. Chat history private to each person.
-- [ ] Patch 53. Scenario mode with AI: the same form sends the filed rows and the matching rule text to the model as its only source, and the answer comes back in six sections with citations. The send must send, the instructions must hold for the whole session, and ending the session must end it.
+- [ ] Patch 54. Scenario mode with AI: the same form sends the filed rows and the matching rule text to the model as its only source, and the answer comes back in six sections with citations. The send must send, the instructions must hold for the whole session, and ending the session must end it.
 
-## Patch 54. Daily data and scheduled updates
+## Patch 55. Daily data and scheduled updates
 
 - [ ] What customers say in reviews is refreshed when the reviews are read again. The figures in the site end on November 8, 2026.
 - [ ] The daily update covers all 24 St. Louis dispensaries, so the St. Louis market view stays on the same day as the six-store pages.
@@ -50,7 +50,7 @@ Last updated December 21, 2026, after patch 45.
 - [ ] Team standings and scores: read each day from the leagues. Until then the standings and the Blues scores are as read December 21, 2026, and each shows that date.
 - [ ] St. Louis CITY SC's 2027 to 2028 schedule, when the league announces it. Cardinals game times, when the team announces them.
 
-## Patch 55. Cloudflare
+## Patch 56. Cloudflare
 
 - [ ] Written checklist for connecting the new Cloudflare account.
 - [ ] Measure the password hash on Cloudflare against the 10 ms limit.
@@ -79,6 +79,10 @@ Last updated December 21, 2026, after patch 45.
 
 ## Decided
 
+- A task has one of four statuses: Not started, In progress, Waiting, Done. Ticking a task done and choosing Done are the same thing.
+- A project's timeline is drawn from its milestones, its tasks that have a due date, and the event day. Undated tasks are not on it.
+- A project's budget counts its costs and its shopping list together. A shopping item with no price is not counted, and the budget says how many are left out.
+- Open tasks with a due date and open milestones show on the Home calendar and in the upcoming alerts for everyone on the project. A late one stays in the alerts until it is done. Archived projects are left out.
 - A saved link is a pinned item that opens the address in a new tab. It goes into a project or onto a board like any other pinned item. Only https addresses are kept.
 - A shopping list belongs to a project. It shows on the project page under Plan and as a board panel, and it travels with a copy of the project. The store buttons open a search on Amazon or Google Shopping; the site does not read prices from stores.
 - Pictures are private to the person who added them. A picture put on a board is seen by the people on that project. Each is saved as a JPEG of at most 1,600 pixels on its long side and 300 KB, 100 per person, which is about 30 MB per person at the limit, inside the free database storage. Pictures do not travel with a whole-workspace copy. A format the browser cannot open, such as HEIC on Windows, is refused with a message.

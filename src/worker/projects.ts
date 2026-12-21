@@ -1,21 +1,27 @@
 import {
   BOARD,
   LIMITS,
-  PANEL_KINDS, pictureIdOf,
+  PANEL_KINDS,
+  pictureIdOf,
+  TASK_STATUSES,
   type AccountName,
+  type Deadline,
   type IdeaStatus,
   type Project,
   type ProjectIdea,
   type ProjectKind,
   type ProjectMaterial,
   type PanelRect,
+  type ProjectCost,
   type ProjectMember,
+  type ProjectMilestone,
   type ProjectPanel,
   type ProjectPartner,
   type ProjectSection,
   type ProjectStage,
   type ProjectSummary,
-  type ProjectTask, type ShoppingItem,
+  type ProjectTask,
+  type ShoppingItem,
 } from '../shared/api';
 import { firstFree } from '../shared/board';
 import { isIsoDate } from '../shared/dates';
@@ -26,7 +32,7 @@ import { copyProject, findRecipient } from './sharing';
 import { linkTarget } from './workspace';
 
 const MAX_BODY_CHARACTERS = 32768;
-const PATH = /^\/api\/projects(?:\/([1-9][0-9]{0,9})(?:\/(ideas|materials|sections|tasks|partners|panels|shopping|members|send|copy|layout|seen)(?:\/([1-9][0-9]{0,9}))?)?)?$/;
+const PATH = /^\/api\/projects(?:\/([1-9][0-9]{0,9})(?:\/(ideas|materials|sections|tasks|partners|panels|shopping|milestones|costs|members|send|copy|layout|seen)(?:\/([1-9][0-9]{0,9}))?)?)?$/;
 const KINDS: ProjectKind[] = ['event', 'project'];
 const STAGES: ProjectStage[] = ['brainstorm', 'plan', 'final'];
 const IDEA_STATUSES: IdeaStatus[] = ['open', 'kept', 'set_aside'];
@@ -39,7 +45,10 @@ const PANEL_SIZES: Record<(typeof PANEL_KINDS)[number], [number, number]> = {
   partners: [4, 4],
   shopping: [4, 6],
   picture: [4, 5],
+  timeline: [8, 5],
+  budget: [4, 6],
 };
+const SINGLE_PANELS: Array<(typeof PANEL_KINDS)[number]> = ['timeline', 'budget'];
 const CHILD_TABLES = {
   ideas: 'project_ideas',
   materials: 'project_materials',
@@ -48,6 +57,8 @@ const CHILD_TABLES = {
   partners: 'project_partners',
   panels: 'project_panels',
   shopping: 'project_shopping',
+  milestones: 'project_milestones',
+  costs: 'project_costs',
 } as const;
 const CHILD_LIMITS = {
   ideas: LIMITS.ideasPerProject,
@@ -57,6 +68,8 @@ const CHILD_LIMITS = {
   partners: LIMITS.partnersPerProject,
   panels: LIMITS.panelsPerProject,
   shopping: LIMITS.shoppingPerProject,
+  milestones: LIMITS.milestonesPerProject,
+  costs: LIMITS.costsPerProject,
 } as const;
 
 type Collection = keyof typeof CHILD_TABLES;
@@ -69,7 +82,7 @@ interface SummaryRow extends Omit<ProjectSummary, 'isOwner' | 'archived' | 'memb
 }
 
 const SUMMARY = `SELECT projects.id AS id, kind, title, goal, stage, event_date AS eventDate, projects.copied_from AS copiedFrom, projects.copy_seen_at AS copySeenAt, owner.display_name AS ownerName, projects.owner_id AS ownerId,
-    projects.archived_at AS archivedAt, projects.created_at AS createdAt, projects.updated_at AS updatedAt,
+    projects.archived_at AS archivedAt, projects.created_at AS createdAt, projects.updated_at AS updatedAt, projects.budget_cents AS budgetCents,
     (SELECT COUNT(*) FROM project_ideas WHERE project_id = projects.id AND status <> 'set_aside') AS ideas,
     (SELECT COUNT(*) FROM project_materials WHERE project_id = projects.id) AS materials,
     (SELECT COUNT(*) FROM project_tasks WHERE project_id = projects.id AND done_at IS NOT NULL) AS tasksDone,
@@ -88,6 +101,24 @@ function summarize(row: SummaryRow, session: Session, memberNames: string[]): Pr
   const { ownerId, archivedAt, copySeenAt, ...rest } = row;
   const isOwner = ownerId === session.accountId;
   return { ...rest, isOwner, copyUnseen: isOwner && rest.copiedFrom !== '' && copySeenAt === null, archived: archivedAt !== null, memberNames };
+}
+
+export async function readDeadlines(db: D1Database, session: Session): Promise<Response> {
+  const mine = (table: string): string =>
+    `FROM ${table} AS item JOIN projects ON projects.id = item.project_id JOIN project_members AS mine ON mine.project_id = projects.id AND mine.account_id = ?1
+     WHERE projects.archived_at IS NULL AND item.done_at IS NULL`;
+  const { results } = await db
+    .prepare(
+      `SELECT 'task' AS kind, item.id AS id, projects.id AS projectId, projects.title AS projectTitle, item.text AS title, item.due_on AS onDate, item.owner_name AS ownerName
+       ${mine('project_tasks')} AND item.due_on <> ''
+       UNION ALL
+       SELECT 'milestone', item.id, projects.id, projects.title, item.title, item.on_date, ''
+       ${mine('project_milestones')}
+       ORDER BY onDate, projectTitle COLLATE NOCASE, kind, id`,
+    )
+    .bind(session.accountId)
+    .all<Deadline>();
+  return json(results);
 }
 
 export async function listAccountNames(db: D1Database, session: Session): Promise<Response> {
@@ -114,7 +145,7 @@ async function findSummary(db: D1Database, session: Session, id: number): Promis
 async function readProject(db: D1Database, session: Session, id: number, status = 200): Promise<Response> {
   const summary = await findSummary(db, session, id);
   if (summary === null) return notFound();
-  const [members, partners, ideas, materials, sections, tasks, panels, shopping] = await db.batch([
+  const [members, partners, ideas, materials, sections, tasks, panels, shopping, milestones, costs] = await db.batch([
     db.prepare(`${MEMBERS} WHERE project_members.project_id = ?1 ${MEMBER_ORDER}`).bind(id),
     db.prepare('SELECT id, name, organization, role, contact FROM project_partners WHERE project_id = ?1 ORDER BY name COLLATE NOCASE, id').bind(id),
     db.prepare('SELECT id, text, status, created_by AS createdBy, created_at AS createdAt FROM project_ideas WHERE project_id = ?1 ORDER BY created_at, id').bind(id),
@@ -126,7 +157,10 @@ async function readProject(db: D1Database, session: Session, id: number, status 
       .bind(id),
     db.prepare('SELECT id, heading, body FROM project_sections WHERE project_id = ?1 ORDER BY position, id').bind(id),
     db
-      .prepare('SELECT id, text, owner_name AS ownerName, due_on AS dueOn, done_at AS doneAt, created_at AS createdAt FROM project_tasks WHERE project_id = ?1 ORDER BY created_at, id')
+      .prepare(
+        `SELECT id, text, owner_name AS ownerName, due_on AS dueOn, CASE WHEN done_at IS NULL THEN state ELSE 'done' END AS status, done_at AS doneAt, created_at AS createdAt
+         FROM project_tasks WHERE project_id = ?1 ORDER BY created_at, id`,
+      )
       .bind(id),
     db.prepare('SELECT id, kind, ref_key AS refKey, title, body, col, row, width, height FROM project_panels WHERE project_id = ?1 ORDER BY row, col, id').bind(id),
     db
@@ -134,6 +168,10 @@ async function readProject(db: D1Database, session: Session, id: number, status 
         `SELECT id, name, url, price_cents AS priceCents, quantity, note, bought_at AS boughtAt, added_by AS addedBy, created_at AS createdAt
          FROM project_shopping WHERE project_id = ?1 ORDER BY created_at, id`,
       )
+      .bind(id),
+    db.prepare('SELECT id, title, on_date AS onDate, done_at AS doneAt, created_at AS createdAt FROM project_milestones WHERE project_id = ?1 ORDER BY on_date, id').bind(id),
+    db
+      .prepare('SELECT id, name, amount_cents AS amountCents, paid_at AS paidAt, note, added_by AS addedBy, created_at AS createdAt FROM project_costs WHERE project_id = ?1 ORDER BY created_at, id')
       .bind(id),
   ]);
   const people = ((members?.results ?? []) as Array<{ accountId: number; name: string }>).map(
@@ -153,6 +191,8 @@ async function readProject(db: D1Database, session: Session, id: number, status 
     sections: (sections?.results ?? []) as ProjectSection[],
     tasks: (tasks?.results ?? []) as ProjectTask[],
     shopping: (shopping?.results ?? []) as ShoppingItem[],
+    milestones: (milestones?.results ?? []) as ProjectMilestone[],
+    costs: (costs?.results ?? []) as ProjectCost[],
   };
   return json(project, status);
 }
@@ -234,12 +274,13 @@ async function updateProject(db: D1Database, session: Session, project: SummaryR
   const goal = optional(body, 'goal', (value) => text(value, LIMITS.projectGoal, 0));
   const eventDate = optional(body, 'eventDate', dateOrEmpty);
   const archived = body.archived;
-  if ([kind, stage, title, goal, eventDate].includes(null) || (archived !== undefined && typeof archived !== 'boolean')) return badRequest();
-  if ([kind, stage, title, goal, eventDate, archived].every((value) => value === undefined)) return badRequest();
+  const budget = body.budgetCents === undefined ? undefined : body.budgetCents === null ? 'none' : whole(body.budgetCents, 0, LIMITS.priceCents);
+  if ([kind, stage, title, goal, eventDate, budget].includes(null) || (archived !== undefined && typeof archived !== 'boolean')) return badRequest();
+  if ([kind, stage, title, goal, eventDate, archived, budget].every((value) => value === undefined)) return badRequest();
   if (archived !== undefined && project.ownerId !== session.accountId) return json({ error: 'forbidden' }, 403);
   await db
     .prepare(
-      `UPDATE projects SET kind = ?2, stage = ?3, title = ?4, goal = ?5, event_date = ?6, archived_at = ?7, updated_at = ?8 WHERE id = ?1`,
+      `UPDATE projects SET kind = ?2, stage = ?3, title = ?4, goal = ?5, event_date = ?6, archived_at = ?7, updated_at = ?8, budget_cents = ?9 WHERE id = ?1`,
     )
     .bind(
       project.id,
@@ -250,6 +291,7 @@ async function updateProject(db: D1Database, session: Session, project: SummaryR
       eventDate ?? project.eventDate,
       archived === undefined ? project.archivedAt : archived ? now : null,
       now,
+      budget === undefined ? project.budgetCents : budget === 'none' ? null : budget,
     )
     .run();
   return readProject(db, session, project.id);
@@ -287,6 +329,7 @@ async function addChild(db: D1Database, session: Session, projectId: number, col
     const refKey = text(body.refKey ?? '', LIMITS.itemKey, 0);
     if (kind === null || title === null || content === null || refKey === null) return badRequest();
     if ((kind === 'material' || kind === 'picture') !== (refKey !== '')) return badRequest();
+    if (SINGLE_PANELS.includes(kind) && (await db.prepare('SELECT id FROM project_panels WHERE project_id = ?1 AND kind = ?2').bind(projectId, kind).first()) !== null) return null;
     if (kind === 'material' || kind === 'picture') {
       const pictureId = pictureIdOf(refKey);
       if (kind === 'picture' && pictureId === null) return badRequest();
@@ -317,6 +360,24 @@ async function addChild(db: D1Database, session: Session, projectId: number, col
     await db
       .prepare('INSERT INTO project_shopping (project_id, name, url, price_cents, quantity, note, added_by, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)')
       .bind(projectId, name, url, priceCents ?? null, quantity, note, session.displayName, now)
+      .run();
+    return null;
+  }
+  if (collection === 'milestones') {
+    const title = text(body.title, LIMITS.taskText);
+    const onDate = typeof body.onDate === 'string' && isIsoDate(body.onDate) ? body.onDate : null;
+    if (title === null || onDate === null) return badRequest();
+    await db.prepare('INSERT INTO project_milestones (project_id, title, on_date, created_at) VALUES (?1, ?2, ?3, ?4)').bind(projectId, title, onDate, now).run();
+    return null;
+  }
+  if (collection === 'costs') {
+    const name = text(body.name, LIMITS.partnerField);
+    const amountCents = whole(body.amountCents, 0, LIMITS.priceCents);
+    const note = text(body.note ?? '', LIMITS.note, 0);
+    if (name === null || amountCents === null || note === null) return badRequest();
+    await db
+      .prepare('INSERT INTO project_costs (project_id, name, amount_cents, note, added_by, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)')
+      .bind(projectId, name, amountCents, note, session.displayName, now)
       .run();
     return null;
   }
@@ -403,6 +464,21 @@ async function updateChild(db: D1Database, projectId: number, collection: Collec
     if (name === null || url === null || priceCents === null || quantity === null || note === null || (bought !== undefined && typeof bought !== 'boolean')) return badRequest();
     return set({ name, url, price_cents: priceCents === 'none' ? null : priceCents, quantity, note, bought_at: bought === undefined ? undefined : bought ? now : null });
   }
+  if (collection === 'milestones') {
+    const title = optional(body, 'title', (value) => text(value, LIMITS.taskText));
+    const onDate = optional(body, 'onDate', (value) => (typeof value === 'string' && isIsoDate(value) ? value : null));
+    const done = body.done;
+    if (title === null || onDate === null || (done !== undefined && typeof done !== 'boolean')) return badRequest();
+    return set({ title, on_date: onDate, done_at: done === undefined ? undefined : done ? now : null });
+  }
+  if (collection === 'costs') {
+    const name = optional(body, 'name', (value) => text(value, LIMITS.partnerField));
+    const amountCents = optional(body, 'amountCents', (value) => whole(value, 0, LIMITS.priceCents));
+    const note = optional(body, 'note', (value) => text(value, LIMITS.note, 0));
+    const paid = body.paid;
+    if (name === null || amountCents === null || note === null || (paid !== undefined && typeof paid !== 'boolean')) return badRequest();
+    return set({ name, amount_cents: amountCents, note, paid_at: paid === undefined ? undefined : paid ? now : null });
+  }
   if (collection === 'ideas') {
     const idea = optional(body, 'text', (value) => text(value, LIMITS.ideaText));
     const status = optional(body, 'status', (value) => oneOf(value, IDEA_STATUSES));
@@ -429,8 +505,16 @@ async function updateChild(db: D1Database, projectId: number, collection: Collec
     const ownerName = optional(body, 'ownerName', (value) => text(value, LIMITS.partnerField, 0));
     const dueOn = optional(body, 'dueOn', dateOrEmpty);
     const done = body.done;
-    if (task === null || ownerName === null || dueOn === null || (done !== undefined && typeof done !== 'boolean')) return badRequest();
-    return set({ text: task, owner_name: ownerName, due_on: dueOn, done_at: done === undefined ? undefined : done ? now : null });
+    const status = optional(body, 'status', (value) => oneOf(value, [...TASK_STATUSES]));
+    if (task === null || ownerName === null || dueOn === null || status === null || (done !== undefined && (typeof done !== 'boolean' || status !== undefined))) return badRequest();
+    const finished = status === undefined ? done : status === 'done';
+    return set({
+      text: task,
+      owner_name: ownerName,
+      due_on: dueOn,
+      state: status === undefined || status === 'done' ? undefined : status,
+      done_at: finished === undefined ? undefined : finished ? now : null,
+    });
   }
   const name = optional(body, 'name', (value) => text(value, LIMITS.partnerField));
   const [organization, role, contact] = ['organization', 'role', 'contact'].map((key) => optional(body, key, (value) => text(value, LIMITS.partnerField, 0)));

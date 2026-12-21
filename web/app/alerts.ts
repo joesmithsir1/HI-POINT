@@ -1,6 +1,6 @@
-import type { CalendarItem, ProjectSummary } from '../../src/shared/api';
+import type { CalendarItem, Deadline, ProjectSummary } from '../../src/shared/api';
 
-export type AlertStage = 'today' | 'tomorrow' | 'two-days' | 'five-days' | 'two-weeks' | 'one-month' | 'three-months';
+export type AlertStage = 'overdue' | 'today' | 'tomorrow' | 'two-days' | 'five-days' | 'two-weeks' | 'one-month' | 'three-months';
 
 export interface EventAlert {
   key: string;
@@ -10,6 +10,9 @@ export interface EventAlert {
   days: number;
   stage: AlertStage;
   project: boolean;
+  deadline: Deadline['kind'] | null;
+  projectId: number | null;
+  projectTitle: string;
 }
 
 export const ALERT_DAYS = 92;
@@ -35,26 +38,38 @@ export function stageOf(days: number): AlertStage | null {
 }
 
 export function stageLabel(stage: AlertStage): string {
-  return STAGES.find((entry) => entry[1] === stage)![2];
+  return stage === 'overdue' ? 'Late' : STAGES.find((entry) => entry[1] === stage)![2];
 }
 
 export function awayText(days: number): string {
+  if (days < 0) return `${-days} ${days === -1 ? 'day' : 'days'} late`;
   return days <= 2 ? '' : `${days} days away`;
 }
 
-export function upcomingAlerts(calendar: CalendarItem[], projects: ProjectSummary[], today: string): EventAlert[] {
-  const dated = [
+export function upcomingAlerts(calendar: CalendarItem[], projects: ProjectSummary[], today: string, deadlines: Deadline[] = []): EventAlert[] {
+  const none = { deadline: null, projectId: null, projectTitle: '' };
+  const dated: Array<Omit<EventAlert, 'days' | 'stage'>> = [
     ...calendar
       .filter((item) => item.kind === 'event' && item.doneAt === null)
-      .map((item) => ({ key: `calendar:${item.id}`, title: item.title, onDate: item.onDate, atTime: item.atTime, project: false })),
+      .map((item) => ({ ...none, key: `calendar:${item.id}`, title: item.title, onDate: item.onDate, atTime: item.atTime, project: false })),
     ...projects
       .filter((project) => project.kind === 'event' && !project.archived && project.eventDate !== '')
-      .map((project) => ({ key: `project:${project.id}`, title: project.title, onDate: project.eventDate, atTime: null, project: true })),
+      .map((project) => ({ ...none, key: `project:${project.id}`, title: project.title, onDate: project.eventDate, atTime: null, project: true, projectId: project.id })),
+    ...deadlines.map((deadline) => ({
+      key: `${deadline.kind}:${deadline.id}`,
+      title: deadline.title,
+      onDate: deadline.onDate,
+      atTime: null,
+      project: false,
+      deadline: deadline.kind,
+      projectId: deadline.projectId,
+      projectTitle: deadline.projectTitle,
+    })),
   ];
   const alerts: EventAlert[] = [];
   for (const entry of dated) {
     const days = daysBetween(today, entry.onDate);
-    const stage = stageOf(days);
+    const stage = days < 0 && entry.deadline !== null ? 'overdue' : stageOf(days);
     if (stage !== null) alerts.push({ ...entry, days, stage });
   }
   return alerts.sort((a, b) => a.days - b.days || (a.atTime ?? '').localeCompare(b.atTime ?? '') || a.title.localeCompare(b.title));

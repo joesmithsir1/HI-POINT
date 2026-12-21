@@ -130,12 +130,12 @@ describe('arranging panels on a board', () => {
 
   it('offers a note any number of times and each list once', () => {
     const panel = (kind: ProjectPanel['kind']): ProjectPanel => ({ id: 1, kind, refKey: '', title: '', body: '', col: 1, row: 1, width: 4, height: 4 });
-    expect(ADDABLE).toEqual(['note', 'tasks', 'ideas', 'materials', 'partners', 'shopping']);
+    expect(ADDABLE).toEqual(['note', 'tasks', 'ideas', 'materials', 'partners', 'shopping', 'timeline', 'budget']);
     expect(canAdd('shopping', [panel('shopping')])).toBe(false);
     expect(canAdd('note', [panel('note')])).toBe(true);
     expect(canAdd('tasks', [panel('tasks')])).toBe(false);
     expect(canAdd('tasks', [panel('note')])).toBe(true);
-    expect(Object.keys(PANEL_TITLES)).toHaveLength(8);
+    expect(Object.keys(PANEL_TITLES)).toHaveLength(10);
   });
 });
 

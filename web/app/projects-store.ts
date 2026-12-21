@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'preact/hooks';
-import { LIMITS, type AccountName, type PinInput, type Project, type ProjectKind, type ProjectSummary } from '../../src/shared/api';
+import { LIMITS, type AccountName, type Deadline, type PinInput, type Project, type ProjectKind, type ProjectSummary } from '../../src/shared/api';
 import { api } from './api';
 
 let list: ProjectSummary[] | null = null;
 let current: Project | null = null;
 let missing = false;
 let accounts: AccountName[] | null = null;
+let deadlines: Deadline[] | null = null;
+let deadlinesWanted = false;
 const listeners = new Set<() => void>();
 const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('hp-projects');
 
@@ -14,7 +16,16 @@ function announce(elsewhere: boolean): void {
   if (elsewhere) channel?.postMessage('changed');
 }
 
+async function loadDeadlines(): Promise<void> {
+  const result = await api<Deadline[]>('GET', '/api/deadlines');
+  if (result.ok && result.data !== null) {
+    deadlines = result.data;
+    announce(false);
+  }
+}
+
 export async function loadProjects(): Promise<void> {
+  if (deadlinesWanted) void loadDeadlines();
   const result = await api<ProjectSummary[]>('GET', '/api/projects');
   if (result.ok && result.data !== null) {
     list = result.data;
@@ -52,6 +63,14 @@ export function useProjects(): ProjectSummary[] | null {
     void loadProjects();
   }, []);
   return useStore(() => list);
+}
+
+export function useDeadlines(): Deadline[] | null {
+  useEffect(() => {
+    deadlinesWanted = true;
+    void loadDeadlines();
+  }, []);
+  return useStore(() => deadlines);
 }
 
 export function useProject(id: number): { project: Project | null; missing: boolean } {

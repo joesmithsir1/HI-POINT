@@ -1,6 +1,8 @@
 import type { Project } from '../../../src/shared/api';
-import { centralDate } from '../../shared/central-time';
+import { centralDate, centralIsoDate } from '../../shared/central-time';
 import { longDate } from '../dates';
+import { lineCents, priceText, shoppingSummary, shoppingTotals } from '../outside';
+import { budgetSummary, budgetTotals, KIND_LABEL, STATUS_LABEL, timelineEntries, timelineSummary } from '../planning';
 
 export interface OutlineSection {
   heading: string;
@@ -28,6 +30,15 @@ export interface OutlinePerson {
   contact: string;
 }
 
+export interface OutlineTable {
+  heading: string;
+  summary: string;
+  header: string[];
+  shares: number[];
+  rows: string[][];
+  muted: boolean[];
+}
+
 export interface Outline {
   title: string;
   kindLine: string;
@@ -38,6 +49,7 @@ export interface Outline {
   facts: OutlineFact[];
   tasks: OutlineTask[];
   taskSummary: string;
+  tables: OutlineTable[];
   people: OutlinePerson[];
 }
 
@@ -46,6 +58,57 @@ export function paragraphsOf(text: string): string[] {
     .split(/\r?\n\s*\r?\n/)
     .map((paragraph) => paragraph.replace(/\s*\r?\n\s*/g, ' ').trim())
     .filter((paragraph) => paragraph !== '');
+}
+
+export function widthsOf(shares: number[], whole: number): number[] {
+  const widths = shares.map((share) => Math.floor(share * whole));
+  widths[widths.length - 1] = whole - widths.slice(0, -1).reduce((sum, width) => sum + width, 0);
+  return widths;
+}
+
+function planningTables(project: Project, now: number): OutlineTable[] {
+  const today = centralIsoDate(now);
+  const tables: OutlineTable[] = [];
+  const entries = timelineEntries(project, today);
+  if (entries.length > 0) {
+    tables.push({
+      heading: 'Timeline',
+      summary: timelineSummary(entries, today),
+      header: ['Date', 'What', 'Kind', 'Who', 'Status'],
+      shares: [0.2, 0.38, 0.14, 0.14, 0.14],
+      rows: entries.map((entry) => [longDate(entry.onDate), entry.title, KIND_LABEL[entry.kind], entry.who, entry.kind === 'event' ? '' : entry.done ? 'Done' : entry.late ? 'Late' : 'Open']),
+      muted: entries.map((entry) => entry.done),
+    });
+  }
+  if (project.shopping.length > 0) {
+    tables.push({
+      heading: 'Shopping list',
+      summary: shoppingSummary(shoppingTotals(project.shopping)),
+      header: ['Item', 'How many', 'Price each', 'Total', 'Status'],
+      shares: [0.4, 0.12, 0.16, 0.16, 0.16],
+      rows: project.shopping.map((item) => {
+        const line = lineCents(item);
+        return [item.name, String(item.quantity), item.priceCents === null ? 'No price' : priceText(item.priceCents), line === null ? '' : priceText(line), item.boughtAt === null ? 'To buy' : `Bought ${centralDate(item.boughtAt)}`];
+      }),
+      muted: project.shopping.map((item) => item.boughtAt !== null),
+    });
+  }
+  if (project.costs.length > 0 || project.budgetCents !== null) {
+    const totals = budgetTotals(project);
+    const spent = shoppingTotals(project.shopping).spentCents;
+    tables.push({
+      heading: 'Budget',
+      summary: budgetSummary(totals),
+      header: ['Cost', 'Amount', 'Status'],
+      shares: [0.56, 0.2, 0.24],
+      rows: [
+        ...(totals.shoppingCents > 0 ? [['Shopping list', priceText(totals.shoppingCents), `${priceText(spent)} paid`]] : []),
+        ...project.costs.map((cost) => [cost.name, priceText(cost.amountCents), cost.paidAt === null ? 'To pay' : `Paid ${centralDate(cost.paidAt)}`]),
+      ],
+      muted: [...(totals.shoppingCents > 0 ? [totals.shoppingCents === spent] : []), ...project.costs.map((cost) => cost.paidAt !== null)],
+    });
+  }
+  return tables;
 }
 
 export function projectOutline(project: Project, now: number): Outline {
@@ -63,10 +126,11 @@ export function projectOutline(project: Project, now: number): Outline {
       text: task.text,
       who: task.ownerName,
       due: task.dueOn === '' ? '' : longDate(task.dueOn),
-      status: task.doneAt === null ? 'Open' : `Done ${centralDate(task.doneAt)}`,
+      status: task.doneAt === null ? STATUS_LABEL[task.status] : `Done ${centralDate(task.doneAt)}`,
       done: task.doneAt !== null,
     })),
     taskSummary: `${done.length} of ${project.tasks.length} done`,
+    tables: planningTables(project, now),
     people: [
       ...project.members.map((member) => ({ name: member.name, role: member.isOwner ? 'Project owner' : 'Project member', organization: '', contact: '' })),
       ...project.partners.map((partner) => ({ name: partner.name, role: partner.role, organization: partner.organization, contact: partner.contact })),

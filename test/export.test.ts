@@ -31,6 +31,9 @@ const project: Project = {
   copyUnseen: false,
   panels: [],
   shopping: [],
+  milestones: [],
+  costs: [],
+  budgetCents: null,
   createdAt: NOON_CENTRAL_DECEMBER_20_2026,
   updatedAt: NOON_CENTRAL_DECEMBER_20_2026,
   ideas: 0,
@@ -53,9 +56,9 @@ const project: Project = {
     { id: 2, heading: 'Empty section', body: '   ' },
   ],
   tasks: [
-    { id: 1, text: 'Finished task', ownerName: 'Member Name', dueOn: '2027-03-01', doneAt: NOON_CENTRAL_DECEMBER_20_2026, createdAt: 1 },
-    { id: 2, text: 'Open task', ownerName: '', dueOn: '', doneAt: null, createdAt: 2 },
-    { id: 3, text: 'Task with \u0007a bell', ownerName: 'Owner Name', dueOn: '2027-03-20', doneAt: null, createdAt: 3 },
+    { id: 1, text: 'Finished task', ownerName: 'Member Name', dueOn: '2027-03-01', status: 'done', doneAt: NOON_CENTRAL_DECEMBER_20_2026, createdAt: 1 },
+    { id: 2, text: 'Open task', ownerName: '', dueOn: '', status: 'not_started', doneAt: null, createdAt: 2 },
+    { id: 3, text: 'Task with \u0007a bell', ownerName: 'Owner Name', dueOn: '2027-03-20', status: 'waiting', doneAt: null, createdAt: 3 },
   ],
 };
 const outline = projectOutline(project, NOON_CENTRAL_DECEMBER_20_2026);
@@ -110,8 +113,8 @@ describe('the outline both files are made from', () => {
 
   it('lists open tasks before finished ones, with who, when and whether each is done', () => {
     expect(outline.tasks).toEqual([
-      { text: 'Open task', who: '', due: '', status: 'Open', done: false },
-      { text: 'Task with \u0007a bell', who: 'Owner Name', due: 'March 20, 2027', status: 'Open', done: false },
+      { text: 'Open task', who: '', due: '', status: 'Not started', done: false },
+      { text: 'Task with \u0007a bell', who: 'Owner Name', due: 'March 20, 2027', status: 'Waiting', done: false },
       { text: 'Finished task', who: 'Member Name', due: 'March 1, 2027', status: 'Done December 20, 2026', done: true },
     ]);
   });
@@ -269,6 +272,7 @@ describe('the PowerPoint presentation', () => {
       'First section, continued',
       'Supporting facts',
       'Tasks',
+      'Timeline',
       'People',
     ]);
     const all = slides.join('');
@@ -284,7 +288,7 @@ describe('the PowerPoint presentation', () => {
   });
 
   it('moves a long goal to its own slide, and continues tasks past seven rows on another slide', () => {
-    const long = { ...project, goal: LONG, tasks: Array.from({ length: 9 }, (_, index) => ({ id: index, text: `Task ${index + 1}`, ownerName: '', dueOn: '', doneAt: null, createdAt: index })) };
+    const long = { ...project, goal: LONG, tasks: Array.from({ length: 9 }, (_, index) => ({ id: index, text: `Task ${index + 1}`, ownerName: '', dueOn: '', status: 'not_started' as const, doneAt: null, createdAt: index })) };
     const made = unzip(presentation(projectOutline(long, NOON_CENTRAL_DECEMBER_20_2026), logo, CREATED));
     const each = [...made.keys()].filter((name) => /^ppt\/slides\/slide\d+\.xml$/.test(name)).map((name) => text(made, name));
     expect(each[0]).not.toContain('Sentence number 1 ');

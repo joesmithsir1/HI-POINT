@@ -20,9 +20,11 @@ export const PANEL_TITLES: Record<PanelKind, string> = {
   partners: 'People',
   shopping: 'Shopping list',
   picture: 'Picture',
+  timeline: 'Timeline',
+  budget: 'Budget',
 };
 
-export const ADDABLE: PanelKind[] = ['note', 'tasks', 'ideas', 'materials', 'partners', 'shopping'];
+export const ADDABLE: PanelKind[] = ['note', 'tasks', 'ideas', 'materials', 'partners', 'shopping', 'timeline', 'budget'];
 
 export const NUDGES: Array<[Nudge, string]> = [
   ['left', 'Left'],

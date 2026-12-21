@@ -209,6 +209,26 @@ export function slidesOf(outline: Outline): Slide[] {
     slides.push(slide);
   });
 
+  for (const entry of outline.tables) {
+    const groups = inGroups(entry.rows, ROWS_PER_SLIDE);
+    (groups.length === 0 ? [[]] : groups).forEach((group, index) => {
+      const slide = new Slide();
+      slide.heading(index === 0 ? entry.heading : `${entry.heading}, continued`);
+      slide.text('Summary line', { x: LEFT, y: BODY_TOP - 0.12, w: WIDE, h: 0.4 }, [{ text: entry.summary, look: { size: 14, color: MUTED } }], { shrink: true });
+      if (group.length > 0) {
+        slide.table(
+          entry.heading,
+          { x: LEFT, y: BODY_TOP + 0.4, w: WIDE, h: 0.46 + group.length * 0.52 },
+          entry.shares.map((share) => share * WIDE),
+          entry.header,
+          group,
+          entry.muted.slice(index * ROWS_PER_SLIDE, (index + 1) * ROWS_PER_SLIDE),
+        );
+      }
+      slides.push(slide);
+    });
+  }
+
   inGroups(outline.people, ROWS_PER_SLIDE).forEach((group, index) => {
     const slide = new Slide();
     slide.heading(index === 0 ? 'People' : 'People, continued');

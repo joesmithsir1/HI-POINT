@@ -21,7 +21,7 @@ import { readNews, refreshNextSource } from './news';
 import { markRegulationRow, readRegulations, readRuleText } from './regulations';
 import { changePassword } from './password-change';
 import { markWelcomePlayed, type Session } from './sessions';
-import { listAccountNames, projectsRoute } from './projects';
+import { listAccountNames, projectsRoute, readDeadlines } from './projects';
 import { copyWorkspace, findRecipient, readExtras } from './sharing';
 import { readCompanyDirectory, readStLouisMarket } from './st-louis';
 import { readStatus } from './status';
@@ -52,6 +52,7 @@ export async function apiRoute(request: Request, env: Env, session: Session, now
     if (path === '/api/customer-reviews') return readCustomerReviews(db);
     if (path === '/api/demographics') return readDemographics(db);
     if (path === '/api/teams') return readTeams(db);
+    if (path === '/api/deadlines') return readDeadlines(db, session);
     if (path === '/api/traffic') return readTraffic(db);
     if (path === '/api/market') return readMarket(db);
     if (path === '/api/st-louis-market') return readStLouisMarket(db);

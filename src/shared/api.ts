@@ -269,6 +269,7 @@ export interface ProjectSummary {
   materials: number;
   tasksDone: number;
   tasksTotal: number;
+  budgetCents: number | null;
   memberNames: string[];
 }
 
@@ -342,16 +343,48 @@ export interface ProjectSection {
   body: string;
 }
 
+export const TASK_STATUSES = ['not_started', 'in_progress', 'waiting', 'done'] as const;
+export type TaskStatus = (typeof TASK_STATUSES)[number];
+
 export interface ProjectTask {
   id: number;
   text: string;
   ownerName: string;
   dueOn: string;
+  status: TaskStatus;
   doneAt: number | null;
   createdAt: number;
 }
 
-export const PANEL_KINDS = ['note', 'tasks', 'ideas', 'materials', 'material', 'partners', 'shopping', 'picture'] as const;
+export interface ProjectMilestone {
+  id: number;
+  title: string;
+  onDate: string;
+  doneAt: number | null;
+  createdAt: number;
+}
+
+export interface ProjectCost {
+  id: number;
+  name: string;
+  amountCents: number;
+  paidAt: number | null;
+  note: string;
+  addedBy: string;
+  createdAt: number;
+}
+
+export interface Deadline {
+  kind: 'task' | 'milestone';
+  id: number;
+  projectId: number;
+  projectTitle: string;
+  title: string;
+  onDate: string;
+  ownerName: string;
+}
+
+export const PANEL_KINDS = ['note', 'tasks', 'ideas', 'materials', 'material', 'partners', 'shopping', 'picture', 'timeline', 'budget'] as const;
 export type PanelKind = (typeof PANEL_KINDS)[number];
 
 export const BOARD = { columns: 12, minWidth: 2, minHeight: 2, maxHeight: 24, maxRow: 400 } as const;
@@ -380,6 +413,8 @@ export interface Project extends ProjectSummary {
   sections: ProjectSection[];
   tasks: ProjectTask[];
   shopping: ShoppingItem[];
+  milestones: ProjectMilestone[];
+  costs: ProjectCost[];
 }
 
 export interface PricePair {
@@ -670,6 +705,8 @@ export const LIMITS = {
   sectionsPerProject: 60,
   tasksPerProject: 300,
   shoppingPerProject: 200,
+  milestonesPerProject: 100,
+  costsPerProject: 200,
   priceCents: 100_000_000,
   quantity: 9999,
   picturesPerAccount: 100,

@@ -238,7 +238,7 @@ describe('where the games show', () => {
     expect(calendar).toContain("localStorage.setItem(GAMES_KEY, next ? 'on' : 'off');");
     expect(calendar).toContain('Show Cardinals, Blues and CITY SC games');
     expect(calendar).toContain('{gameResult(game) ?? gameTime(game)}');
-    expect(calendar).toContain('aria-label={dayLabel(cell.iso, items, games)}');
+    expect(calendar).toContain('aria-label={dayLabel(cell.iso, items, games, due)}');
     expect(calendar.indexOf('class="day-game-list"')).toBeLessThan(calendar.indexOf('<ul class="items">'));
   });
 });

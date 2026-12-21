@@ -30,6 +30,7 @@ function project(id: number, eventDate: string, change: Partial<ProjectSummary> 
     materials: 0,
     tasksDone: 0,
     tasksTotal: 0,
+    budgetCents: null,
     memberNames: [],
     ...change,
   };
@@ -128,6 +129,7 @@ describe('where the alerts show', () => {
     expect(css).toMatch(/\.alert-today,\s*\.alert-tomorrow \{\s*--alert: var\(--magenta\);/);
     expect(css).toMatch(/\.alert-stage \{[^}]*color: var\(--alert\);/);
     expect(css).toMatch(/\.alert-today \.alert-stage \{[^}]*background: var\(--alert\);/);
-    expect(read('web/app/parts/Alerts.tsx')).toContain('<li class={`alert alert-${alert.stage}`} key={alert.key}>');
+    expect(read('web/app/parts/Alerts.tsx')).toContain('<li class={`alert alert-${alert.stage}`}>');
+    expect(read('web/app/parts/Alerts.tsx')).toContain('<AlertRow key={alert.key} alert={alert} />');
   });
 });

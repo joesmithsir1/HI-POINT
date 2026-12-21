@@ -452,6 +452,7 @@ describe('the library', () => {
     materials: 0,
     tasksDone: 0,
     tasksTotal: 0,
+    budgetCents: null,
     memberNames: ['Name of gm'],
   });
 

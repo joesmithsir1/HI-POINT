@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { PICTURE_PATH, pictureIdOf, LIMITS, type PanelKind, type PanelRect, type Project, type ProjectPanel } from '../../../src/shared/api';
+import { centralIsoDate } from '../../shared/central-time';
 import { ADDABLE, NUDGES, PANEL_TITLES, boardRows, canAdd, changed, dragged, nudge, place, stacked, type Nudge, type Placed } from '../board';
-import { progress } from '../cycle';
 import { ConfirmButton } from '../parts/ConfirmButton';
 import { changeProject, useProject } from '../projects-store';
 import { Link } from '../router';
 import { MAIN_WINDOW } from '../workspace-window';
 import { AddRow, IdeaRow, TaskRow, type Change } from './ProjectPage';
+import { Budget, StatusBar, Timeline } from '../parts/Planning';
 import { ShoppingList } from '../parts/Shopping';
 
 interface Drag {
@@ -69,15 +70,9 @@ function NotePanel({ panel, change }: { panel: ProjectPanel; change: Change }) {
 
 function TasksPanel({ panel, project, change }: { panel: ProjectPanel; project: Project; change: Change }) {
   const people = [...project.members.map((member) => member.name), ...project.partners.map((partner) => partner.name)];
-  const tally = progress(project.tasksDone, project.tasksTotal);
   return (
     <>
-      {project.tasksTotal > 0 && (
-        <div class="progress-row">
-          <progress max={100} value={tally.percent} aria-label={tally.label} />
-          <span>{tally.label}</span>
-        </div>
-      )}
+      <StatusBar tasks={project.tasks} />
       <AddRow id={`panel-${panel.id}-task`} label="New task" max={LIMITS.taskText} button="Add task" onAdd={(text) => change('POST', '/tasks', { text })} />
       {project.tasks.length === 0 ? <p class="empty">No tasks yet.</p> : (
         <ul class="items">
@@ -190,6 +185,8 @@ function PanelBody({ panel, project, change }: { panel: ProjectPanel; project: P
   if (panel.kind === 'material') return <MaterialPanel panel={panel} project={project} />;
   if (panel.kind === 'shopping') return <ShoppingList id={`panel-${panel.id}-shopping`} project={project} change={change} />;
   if (panel.kind === 'picture') return <PicturePanel panel={panel} />;
+  if (panel.kind === 'timeline') return <Timeline id={`panel-${panel.id}-timeline`} project={project} today={centralIsoDate(Math.floor(Date.now() / 1000))} change={change} />;
+  if (panel.kind === 'budget') return <Budget id={`panel-${panel.id}-budget`} project={project} change={change} />;
   return <PeoplePanel project={project} />;
 }
 

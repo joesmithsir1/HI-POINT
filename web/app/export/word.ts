@@ -1,4 +1,4 @@
-import type { Outline } from './outline';
+import { widthsOf, type Outline } from './outline';
 import { XML_HEAD, xmlText } from './xml';
 import { zipFiles } from './zip';
 
@@ -127,6 +127,12 @@ function body(outline: Outline): string {
       ),
       paragraph(''),
     );
+  }
+
+  for (const entry of outline.tables) {
+    parts.push(paragraph(run(entry.heading), { style: 'Heading1' }));
+    parts.push(paragraph(run(entry.summary, { color: MUTED }), { keepNext: entry.rows.length > 0 }));
+    if (entry.rows.length > 0) parts.push(table(widthsOf(entry.shares, TEXT_WIDTH), entry.header, entry.rows, entry.muted), paragraph(''));
   }
 
   parts.push(paragraph(run('People'), { style: 'Heading1' }));

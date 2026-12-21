@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import {
   LIMITS,
+  TASK_STATUSES,
   type IdeaStatus,
   type Project,
   type ProjectIdea,
@@ -10,14 +11,15 @@ import {
   type ProjectSummary,
   type ProjectTask,
 } from '../../../src/shared/api';
-import { centralDate } from '../../shared/central-time';
+import { centralDate, centralIsoDate } from '../../shared/central-time';
 import { BOARD_PATH } from '../board';
-import { progress } from '../cycle';
 import { longDate } from '../dates';
 import { downloadProject, type ExportKind } from '../export/download';
 import { withTransition } from '../motion';
+import { isStatus, STATUS_LABEL } from '../planning';
 import { sendCopy } from '../lists-store';
 import { ConfirmButton } from '../parts/ConfirmButton';
+import { Budget, StatusBar, Timeline } from '../parts/Planning';
 import { ShoppingList } from '../parts/Shopping';
 import { SendCopy } from '../parts/SendCopy';
 import { changeProject, useAccounts, useProject, useProjectSummary } from '../projects-store';
@@ -288,6 +290,23 @@ export function TaskRow({ task, people, change }: { task: ProjectTask; people: s
           <label for={`task-due-${task.id}`}>Due</label>
           <input id={`task-due-${task.id}`} type="date" value={task.dueOn} onChange={(event) => void change('PATCH', `/tasks/${task.id}`, { dueOn: event.currentTarget.value })} />
         </div>
+        <div class="field">
+          <label for={`task-status-${task.id}`}>Status</label>
+          <select
+            id={`task-status-${task.id}`}
+            class={`task-status is-${task.status}`}
+            value={task.status}
+            onChange={(event) => {
+              if (isStatus(event.currentTarget.value)) void change('PATCH', `/tasks/${task.id}`, { status: event.currentTarget.value });
+            }}
+          >
+            {TASK_STATUSES.map((status) => (
+              <option key={status} value={status}>
+                {STATUS_LABEL[status]}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
       <div class="item-actions">
         {done && <span class="item-meta item-meta-flush">Done {centralDate(task.doneAt!)}</span>}
@@ -300,7 +319,7 @@ export function TaskRow({ task, people, change }: { task: ProjectTask; people: s
 function Plan({ project, change }: { project: Project; change: Change }) {
   const kept = project.ideaList.filter((idea) => idea.status === 'kept');
   const people = [...project.members.map((member) => member.name), ...project.partners.map((partner) => partner.name)];
-  const tally = progress(project.tasksDone, project.tasksTotal);
+  const today = centralIsoDate(Math.floor(Date.now() / 1000));
   return (
     <>
       <section class="plate workspace-plate">
@@ -330,12 +349,7 @@ function Plan({ project, change }: { project: Project; change: Change }) {
       </section>
       <section class="plate workspace-plate">
         <h2>Tasks</h2>
-        {project.tasksTotal > 0 && (
-          <div class="progress-row">
-            <progress max={100} value={tally.percent} aria-label={tally.label} />
-            <span>{tally.label}</span>
-          </div>
-        )}
+        <StatusBar tasks={project.tasks} />
         <AddRow id="task-text" label="New task" max={LIMITS.taskText} button="Add task" onAdd={(text) => change('POST', '/tasks', { text })} />
         {project.tasks.length === 0 ? <p class="empty">No tasks yet.</p> : (
           <ul class="items">
@@ -346,8 +360,16 @@ function Plan({ project, change }: { project: Project; change: Change }) {
         )}
       </section>
       <section class="plate workspace-plate">
+        <h2>Timeline</h2>
+        <Timeline id="project-timeline" project={project} today={today} change={change} />
+      </section>
+      <section class="plate workspace-plate">
         <h2>Shopping list</h2>
         <ShoppingList id="project-shopping" project={project} change={change} />
+      </section>
+      <section class="plate workspace-plate">
+        <h2>Budget</h2>
+        <Budget id="project-budget" project={project} change={change} />
       </section>
     </>
   );
