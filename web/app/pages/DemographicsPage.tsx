@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { DemographicArea, ZipArea } from '../../../src/shared/api';
 import { useDemographics, type DemographicData } from '../demographics-store';
+import { MAP_CHOICES } from '../demographics/consumers';
 import { classBreaks, classOf, legendSteps, MEASURE_GROUPS, MEASURES, measureText, shadeOf, type Measure } from '../demographics/measures';
 import { eased, viewBoxAt, type MapView } from '../demographics/context';
 import { clearOf, mapFrame } from '../demographics/projection';
@@ -9,6 +10,7 @@ import { districtName, districtsOfZip, districtsOnMap, districtsText, zipSplit }
 import { useMarket } from '../market-store';
 import { withTransition } from '../motion';
 import { DistrictCompare, STATE_STUDIES } from '../parts/DistrictCompare';
+import { Consumers } from '../parts/Consumers';
 import { AreaLocator, MapGround, MapNames, MapRoads } from '../parts/MapReference';
 import { Link } from '../router';
 import { Exportable } from '../parts/Exportable';
@@ -291,7 +293,7 @@ function RankedZips({ data, measure, chosen, onChoose }: { data: DemographicData
       </header>
       <Exportable
         title={`Demographics of the ${data.zips.length} zip codes within 5 miles of Hi-Pointe Cannabis, every measure`}
-        note={`${SURVEY}. Cannabis figures are estimates: Missouri rates of use and spending applied to the residents counted in each zip code.`}
+        note={`${SURVEY}. Cannabis figures are estimates: Missouri rates of use and spending applied to the residents counted in each zip code. Consumers by product and by age use the shares in the Centers for Disease Control and Prevention’s 2022 survey of 22 states.`}
         rows={async () => ({
           headers: ['Zip code', 'Miles from the store at its nearest point', ...MEASURES.map((candidate) => candidate.label)],
           rows: data.zips.map((zip) => [`Zip ${zip.zip}`, zip.milesFromHiPointe.toFixed(2), ...MEASURES.map((candidate) => measureText(candidate, zip[candidate.key]))]),
@@ -453,24 +455,21 @@ function DistrictsOnMap() {
   );
 }
 
-function People({ path }: { path: string }) {
-  const { data, failed } = useDemographics();
+function MapAndRanking({ data, path, products }: { data: DemographicData; path: string; products: boolean }) {
   const [key, setKey] = useState(MEASURES[0]!.key);
   const [chosen, setChosen] = useState(STORE_ZIP);
   const [view, setView] = useState<MapView>('all');
   const [layers, setLayers] = useState<MapLayers>({ others: true, roads: true, parks: true, names: true });
   const toggle = (layer: keyof MapLayers): void => setLayers((current) => ({ ...current, [layer]: !current[layer] }));
-  if (failed) return <p class="notice">The demographics did not load. Reload this page.</p>;
-  if (data === null) return <p class="empty">Loading the demographics.</p>;
   const measure = MEASURES.find((candidate) => candidate.key === key)!;
   const zip = data.zips.find((candidate) => candidate.zip === chosen) ?? data.zips[0]!;
 
   return (
-    <div class="demographics">
+    <>
       <section class="plate plate-marked">
         <header class="section-plate-head">
           <div>
-            <h2>Map by zip code</h2>
+            <h2>{products ? 'Where consumers of each product live' : 'Map by zip code'}</h2>
             <p class="basis">
               The {data.zips.length} zip codes with any part within 5 miles of the store. {SURVEY}. Zip code areas follow postal zip codes closely but not exactly. The store’s mailing address is 63117; it
               stands on the line between 63117 and 63139.
@@ -478,20 +477,35 @@ function People({ path }: { path: string }) {
           </div>
         </header>
         <div class="map-controls">
-          <div class="field">
-            <label for="map-measure">Shade the map by</label>
-            <select id="map-measure" value={key} onChange={(event) => setKey(event.currentTarget.value as typeof key)}>
-              {MEASURE_GROUPS.map((group) => (
-                <optgroup key={group} label={group}>
-                  {MEASURES.filter((candidate) => candidate.group === group).map((candidate) => (
-                    <option key={candidate.key} value={candidate.key}>
-                      {candidate.label}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
-          </div>
+          {products ? (
+            <div class="field map-products">
+              <span class="field-label" id="map-product-label">
+                Shade the map by consumers of
+              </span>
+              <div class="segmented" role="group" aria-labelledby="map-product-label">
+                {MAP_CHOICES.map((choice) => (
+                  <button key={choice.key} type="button" class="segment" aria-pressed={key === choice.key} onClick={() => setKey(choice.key)}>
+                    {choice.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div class="field">
+              <label for="map-measure">Shade the map by</label>
+              <select id="map-measure" value={key} onChange={(event) => setKey(event.currentTarget.value as typeof key)}>
+                {MEASURE_GROUPS.map((group) => (
+                  <optgroup key={group} label={group}>
+                    {MEASURES.filter((candidate) => candidate.group === group).map((candidate) => (
+                      <option key={candidate.key} value={candidate.key}>
+                        {candidate.label}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
+            </div>
+          )}
           {data.context !== null && (
             <div class="field">
               <span class="field-label" id="map-view-label">
@@ -526,21 +540,34 @@ function People({ path }: { path: string }) {
         </p>
       </section>
       <RankedZips data={data} measure={measure} chosen={zip.zip} onChoose={setChosen} />
+    </>
+  );
+}
+
+function Loaded({ path, part }: { path: string; part: 'consumers' | 'people' }) {
+  const { data, failed } = useDemographics();
+  if (failed) return <p class="notice">The demographics did not load. Reload this page.</p>;
+  if (data === null) return <p class="empty">Loading the demographics.</p>;
+  if (part === 'consumers') return <Consumers data={data} path={path} map={<MapAndRanking data={data} path={path} products />} />;
+  return (
+    <div class="demographics">
+      <MapAndRanking data={data} path={path} products={false} />
       <SevenAreas areas={data.areas} />
       <DistrictsOnMap />
     </div>
   );
 }
 
-type Part = 'people' | 'traffic';
+type Part = 'consumers' | 'people' | 'traffic';
 
 const PARTS: Array<[Part, string]> = [
+  ['consumers', 'Who consumes what'],
   ['people', 'People who live here'],
   ['traffic', 'Traffic past the store'],
 ];
 
 export function DemographicsPage({ path }: { path: string }) {
-  const [part, setPart] = useState<Part>('people');
+  const [part, setPart] = useState<Part>('consumers');
   return (
     <div class="demographics-parts">
       <div class="segmented demographics-switch" role="group" aria-label="Local demographics views">
@@ -550,7 +577,7 @@ export function DemographicsPage({ path }: { path: string }) {
           </button>
         ))}
       </div>
-      {part === 'people' ? <People path={path} /> : <Traffic path={path} />}
+      {part === 'traffic' ? <Traffic path={path} /> : <Loaded key={part} path={path} part={part} />}
     </div>
   );
 }

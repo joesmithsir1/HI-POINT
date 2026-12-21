@@ -770,9 +770,39 @@ export interface AreaMeasures {
   estimatedConsumers: number;
   estimatedSpendSalesPerAdult: number;
   estimatedSpendSurvey: number;
+  consumersSmoke: number | null;
+  consumersVape: number | null;
+  consumersDab: number | null;
+  consumersEat: number | null;
+  consumersDaily: number | null;
+  consumers2134: number | null;
+  consumers3554: number | null;
+  consumers5564: number | null;
+  consumers65Plus: number | null;
 }
 
 export type MeasureKey = keyof AreaMeasures;
+
+export type UseRateKind = 'all' | 'age' | 'sex' | 'education' | 'race';
+
+export interface UseRate {
+  kind: UseRateKind;
+  label: string;
+  currentUse: number;
+  dailyUse: number;
+  smoke: number;
+  eat: number;
+  vape: number;
+  dab: number;
+}
+
+export interface UseRateSource {
+  name: string;
+  surveyYear: number;
+  publishedOn: string;
+  covers: string;
+  url: string;
+}
 
 export interface ZipArea extends AreaMeasures {
   zip: string;
@@ -813,6 +843,8 @@ export interface Demographics {
   stores: MapStore[];
   dispensaries: MapDispensary[];
   dispensariesOnStateList: number;
+  useRates: UseRate[];
+  useSource: UseRateSource | null;
 }
 
 export interface MarketDispensary {

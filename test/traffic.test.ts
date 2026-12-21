@@ -143,11 +143,11 @@ describe('how many customers a promotion has to bring in', () => {
 });
 
 describe('where the traffic shows', () => {
-  it('is the second view of Local demographics, after the people who live here', () => {
+  it('is the third view of Local demographics, after who consumes what and the people who live here', () => {
     const page = read('web/app/pages/DemographicsPage.tsx');
-    expect(page).toMatch(/const PARTS: Array<\[Part, string\]> = \[\s*\['people', 'People who live here'\],\s*\['traffic', 'Traffic past the store'\],\s*\];/);
-    expect(page).toContain("const [part, setPart] = useState<Part>('people');");
-    expect(page).toContain("{part === 'people' ? <People path={path} /> : <Traffic path={path} />}");
+    expect(page).toMatch(/const PARTS: Array<\[Part, string\]> = \[\s*\['consumers', 'Who consumes what'\],\s*\['people', 'People who live here'\],\s*\['traffic', 'Traffic past the store'\],\s*\];/);
+    expect(page).toContain("const [part, setPart] = useState<Part>('consumers');");
+    expect(page).toContain("{part === 'traffic' ? <Traffic path={path} /> : <Loaded key={part} path={path} part={part} />}");
   });
 
   it('opens with the figures for the store, then a ranked table for each kind of road, then the calculator, and states that these are daily averages', () => {

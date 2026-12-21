@@ -126,7 +126,7 @@ describe('the demographics data', () => {
 
 describe('a demographic measure', () => {
   it('has a label, a basis and a group, and every figure the site holds has a measure', () => {
-    expect(MEASURE_GROUPS).toEqual(['Cannabis estimates', 'People', 'Income', 'Education', 'Housing', 'Getting around', 'Race and ethnicity']);
+    expect(MEASURE_GROUPS).toEqual(['Cannabis estimates', 'Consumers by product', 'Consumers by age', 'People', 'Income', 'Education', 'Housing', 'Getting around', 'Race and ethnicity']);
     expect(new Set(MEASURES.map((candidate) => candidate.key)).size).toBe(MEASURES.length);
     for (const candidate of MEASURES) expect([candidate.label, candidate.short, candidate.basis].every((text) => text.length > 3)).toBe(true);
   });

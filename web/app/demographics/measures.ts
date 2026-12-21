@@ -1,5 +1,7 @@
 import type { AreaMeasures, MeasureKey } from '../../../src/shared/api';
+import { AGE_BANDS, ROUTES } from '../../../src/shared/consumers';
 import { count } from '../format';
+import { ROUTE_FACTS } from './consumers';
 
 export type MeasureKind = 'count' | 'money' | 'share' | 'estimated-count' | 'estimated-money';
 
@@ -11,6 +13,9 @@ export interface Measure {
   kind: MeasureKind;
   basis: string;
 }
+
+export const SURVEY_BASIS =
+  'Shares are from the Centers for Disease Control and Prevention’s 2022 Behavioral Risk Factor Surveillance System, 22 states, Missouri not among them. Only the age mix of the area is applied. A consumer can count under more than one product.';
 
 const CENSUS = 'American Community Survey, 2020 to 2024 five-year estimates.';
 const census = (key: MeasureKey, group: string, label: string, short: string, kind: MeasureKind): Measure => ({ key, group, label, short, kind, basis: CENSUS });
@@ -40,6 +45,34 @@ export const MEASURES: Measure[] = [
     kind: 'estimated-money',
     basis: 'Estimated monthly consumers × $149.95 a month × 12. $149.95 is the licensed-store spending per past-month consumer in the state’s Phase 1 Cannabis Market Study. Applied statewide this method gives more than actual sales, so it is the upper figure.',
   },
+  ...ROUTES.map(
+    (route): Measure => ({
+      key: ROUTE_FACTS[route].key,
+      group: 'Consumers by product',
+      label: `Estimated monthly consumers of ${ROUTE_FACTS[route].noun}, counted as consumers who ${ROUTE_FACTS[route].verb}`,
+      short: `${ROUTE_FACTS[route].products} consumers`,
+      kind: 'estimated-count',
+      basis: `Estimated monthly consumers in each age group × the share of consumers that age who ${ROUTE_FACTS[route].verb}. ${SURVEY_BASIS}`,
+    }),
+  ),
+  {
+    key: 'consumersDaily',
+    group: 'Consumers by product',
+    label: 'Estimated consumers who use cannabis on 20 or more days a month',
+    short: 'Daily or near-daily consumers',
+    kind: 'estimated-count',
+    basis: `Estimated monthly consumers in each age group × the share of consumers that age who used on 20 or more of the past 30 days. ${SURVEY_BASIS}`,
+  },
+  ...AGE_BANDS.map(
+    (band): Measure => ({
+      key: band.key,
+      group: 'Consumers by age',
+      label: `Estimated monthly consumers aged ${band.label}`,
+      short: `Consumers aged ${band.label}`,
+      kind: 'estimated-count',
+      basis: `Estimated monthly consumers, split across the four age groups in proportion to adults that age × the share of adults that age who used in the past month. ${SURVEY_BASIS}`,
+    }),
+  ),
   census('population', 'People', 'Residents', 'Residents', 'count'),
   census('adults21Plus', 'People', 'Adults 21 and older', 'Adults 21 and older', 'count'),
   census('households', 'People', 'Households', 'Households', 'count'),

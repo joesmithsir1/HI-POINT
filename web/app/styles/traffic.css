@@ -5,7 +5,8 @@
 }
 
 .segmented.demographics-switch {
-  max-width: 520px;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  max-width: 720px;
 }
 
 .traffic {
