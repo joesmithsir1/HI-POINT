@@ -23,6 +23,7 @@ function project(id: number, eventDate: string, change: Partial<ProjectSummary> 
     isOwner: true,
     archived: false,
     copiedFrom: '',
+    copyUnseen: false,
     createdAt: 1,
     updatedAt: 1,
     ideas: 0,

@@ -1,3 +1,4 @@
+import { CopyNotices } from './CopyNotices';
 import { centralIsoDate } from '../../shared/central-time';
 import { longDate } from '../dates';
 import { useLists } from '../lists-store';
@@ -31,6 +32,7 @@ export function HomeWorkspace({ today }: { today: string }) {
           Open workspace
         </button>
       </div>
+      <CopyNotices onOpen={openWorkspaceWindow} />
       <dl class="tally">
         {tally.map(([label, count]) => (
           <div key={label}>

@@ -28,6 +28,8 @@ const project: Project = {
   isOwner: true,
   archived: false,
   copiedFrom: '',
+  copyUnseen: false,
+  panels: [],
   createdAt: NOON_CENTRAL_DECEMBER_20_2026,
   updatedAt: NOON_CENTRAL_DECEMBER_20_2026,
   ideas: 0,

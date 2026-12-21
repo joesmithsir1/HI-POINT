@@ -91,6 +91,7 @@ export type Route =
   | { kind: 'workspace' }
   | { kind: 'library' }
   | { kind: 'project'; id: number }
+  | { kind: 'board'; id: number }
   | { kind: 'not-found' };
 
 export function matchRoute(path: string): Route {
@@ -99,6 +100,8 @@ export function matchRoute(path: string): Route {
   if (clean === '/workspace/library') return { kind: 'library' };
   const project = /^\/workspace\/projects\/([1-9][0-9]{0,9})$/.exec(clean);
   if (project !== null) return { kind: 'project', id: Number(project[1]) };
+  const board = /^\/workspace\/projects\/([1-9][0-9]{0,9})\/board$/.exec(clean);
+  if (board !== null) return { kind: 'board', id: Number(board[1]) };
   if (clean === '/competitors' || clean.startsWith('/competitors/')) {
     const section = SECTIONS.find((candidate) => candidate.id === 'competitors')!;
     const viewId = clean === '/competitors' ? 'overview' : clean.slice('/competitors/'.length);

@@ -1,18 +1,23 @@
 import {
+  BOARD,
   LIMITS,
+  PANEL_KINDS,
   type AccountName,
   type IdeaStatus,
   type Project,
   type ProjectIdea,
   type ProjectKind,
   type ProjectMaterial,
+  type PanelRect,
   type ProjectMember,
+  type ProjectPanel,
   type ProjectPartner,
   type ProjectSection,
   type ProjectStage,
   type ProjectSummary,
   type ProjectTask,
 } from '../shared/api';
+import { firstFree } from '../shared/board';
 import { isIsoDate } from '../shared/dates';
 import { json, readJsonObject } from './http';
 import { badRequest, limitReached, notFound, text } from './input';
@@ -21,16 +26,25 @@ import { copyProject, findRecipient } from './sharing';
 import { linkTarget } from './workspace';
 
 const MAX_BODY_CHARACTERS = 32768;
-const PATH = /^\/api\/projects(?:\/([1-9][0-9]{0,9})(?:\/(ideas|materials|sections|tasks|partners|members|send|copy)(?:\/([1-9][0-9]{0,9}))?)?)?$/;
+const PATH = /^\/api\/projects(?:\/([1-9][0-9]{0,9})(?:\/(ideas|materials|sections|tasks|partners|panels|members|send|copy|layout|seen)(?:\/([1-9][0-9]{0,9}))?)?)?$/;
 const KINDS: ProjectKind[] = ['event', 'project'];
 const STAGES: ProjectStage[] = ['brainstorm', 'plan', 'final'];
 const IDEA_STATUSES: IdeaStatus[] = ['open', 'kept', 'set_aside'];
+const PANEL_SIZES: Record<(typeof PANEL_KINDS)[number], [number, number]> = {
+  note: [4, 4],
+  tasks: [4, 6],
+  ideas: [4, 6],
+  materials: [4, 6],
+  material: [4, 4],
+  partners: [4, 4],
+};
 const CHILD_TABLES = {
   ideas: 'project_ideas',
   materials: 'project_materials',
   sections: 'project_sections',
   tasks: 'project_tasks',
   partners: 'project_partners',
+  panels: 'project_panels',
 } as const;
 const CHILD_LIMITS = {
   ideas: LIMITS.ideasPerProject,
@@ -38,17 +52,19 @@ const CHILD_LIMITS = {
   sections: LIMITS.sectionsPerProject,
   tasks: LIMITS.tasksPerProject,
   partners: LIMITS.partnersPerProject,
+  panels: LIMITS.panelsPerProject,
 } as const;
 
 type Collection = keyof typeof CHILD_TABLES;
 type Body = Record<string, unknown>;
 
-interface SummaryRow extends Omit<ProjectSummary, 'isOwner' | 'archived' | 'memberNames'> {
+interface SummaryRow extends Omit<ProjectSummary, 'isOwner' | 'archived' | 'memberNames' | 'copyUnseen'> {
   ownerId: number;
   archivedAt: number | null;
+  copySeenAt: number | null;
 }
 
-const SUMMARY = `SELECT projects.id AS id, kind, title, goal, stage, event_date AS eventDate, projects.copied_from AS copiedFrom, owner.display_name AS ownerName, projects.owner_id AS ownerId,
+const SUMMARY = `SELECT projects.id AS id, kind, title, goal, stage, event_date AS eventDate, projects.copied_from AS copiedFrom, projects.copy_seen_at AS copySeenAt, owner.display_name AS ownerName, projects.owner_id AS ownerId,
     projects.archived_at AS archivedAt, projects.created_at AS createdAt, projects.updated_at AS updatedAt,
     (SELECT COUNT(*) FROM project_ideas WHERE project_id = projects.id AND status <> 'set_aside') AS ideas,
     (SELECT COUNT(*) FROM project_materials WHERE project_id = projects.id) AS materials,
@@ -65,8 +81,9 @@ const MEMBERS = `SELECT project_members.project_id AS projectId, accounts.id AS 
 const MEMBER_ORDER = 'ORDER BY accounts.id = projects.owner_id DESC, accounts.display_name COLLATE NOCASE';
 
 function summarize(row: SummaryRow, session: Session, memberNames: string[]): ProjectSummary {
-  const { ownerId, archivedAt, ...rest } = row;
-  return { ...rest, isOwner: ownerId === session.accountId, archived: archivedAt !== null, memberNames };
+  const { ownerId, archivedAt, copySeenAt, ...rest } = row;
+  const isOwner = ownerId === session.accountId;
+  return { ...rest, isOwner, copyUnseen: isOwner && rest.copiedFrom !== '' && copySeenAt === null, archived: archivedAt !== null, memberNames };
 }
 
 export async function listAccountNames(db: D1Database, session: Session): Promise<Response> {
@@ -93,7 +110,7 @@ async function findSummary(db: D1Database, session: Session, id: number): Promis
 async function readProject(db: D1Database, session: Session, id: number, status = 200): Promise<Response> {
   const summary = await findSummary(db, session, id);
   if (summary === null) return notFound();
-  const [members, partners, ideas, materials, sections, tasks] = await db.batch([
+  const [members, partners, ideas, materials, sections, tasks, panels] = await db.batch([
     db.prepare(`${MEMBERS} WHERE project_members.project_id = ?1 ${MEMBER_ORDER}`).bind(id),
     db.prepare('SELECT id, name, organization, role, contact FROM project_partners WHERE project_id = ?1 ORDER BY name COLLATE NOCASE, id').bind(id),
     db.prepare('SELECT id, text, status, created_by AS createdBy, created_at AS createdAt FROM project_ideas WHERE project_id = ?1 ORDER BY created_at, id').bind(id),
@@ -107,6 +124,7 @@ async function readProject(db: D1Database, session: Session, id: number, status 
     db
       .prepare('SELECT id, text, owner_name AS ownerName, due_on AS dueOn, done_at AS doneAt, created_at AS createdAt FROM project_tasks WHERE project_id = ?1 ORDER BY created_at, id')
       .bind(id),
+    db.prepare('SELECT id, kind, ref_key AS refKey, title, body, col, row, width, height FROM project_panels WHERE project_id = ?1 ORDER BY row, col, id').bind(id),
   ]);
   const people = ((members?.results ?? []) as Array<{ accountId: number; name: string }>).map(
     (row): ProjectMember => ({ accountId: row.accountId, name: row.name, isOwner: row.accountId === summary.ownerId, isSelf: row.accountId === session.accountId }),
@@ -117,6 +135,7 @@ async function readProject(db: D1Database, session: Session, id: number, status 
       session,
       people.map((person) => person.name),
     ),
+    panels: (panels?.results ?? []) as ProjectPanel[],
     members: people,
     partners: (partners?.results ?? []) as ProjectPartner[],
     ideaList: (ideas?.results ?? []) as ProjectIdea[],
@@ -138,6 +157,39 @@ function dateOrEmpty(value: unknown): string | null {
 
 function optional<T>(body: Body, key: string, read: (value: unknown) => T | null): T | null | undefined {
   return body[key] === undefined ? undefined : read(body[key]);
+}
+
+function whole(value: unknown, min: number, max: number): number | null {
+  return typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max ? value : null;
+}
+
+function readRect(body: Body): PanelRect | null {
+  const width = whole(body.width, BOARD.minWidth, BOARD.columns);
+  const height = whole(body.height, BOARD.minHeight, BOARD.maxHeight);
+  const col = whole(body.col, 1, BOARD.columns);
+  const row = whole(body.row, 1, BOARD.maxRow);
+  if (width === null || height === null || col === null || row === null || col + width - 1 > BOARD.columns) return null;
+  return { col, row, width, height };
+}
+
+async function saveLayout(db: D1Database, projectId: number, body: Body): Promise<Response | null> {
+  const entries = body.panels;
+  if (!Array.isArray(entries) || entries.length === 0 || entries.length > LIMITS.panelsPerProject) return badRequest();
+  const { results } = await db.prepare('SELECT id FROM project_panels WHERE project_id = ?1').bind(projectId).all<{ id: number }>();
+  const owned = new Set(results.map((row) => row.id));
+  const seen = new Set<number>();
+  const updates: D1PreparedStatement[] = [];
+  for (const entry of entries) {
+    if (typeof entry !== 'object' || entry === null) return badRequest();
+    const id = whole((entry as Body).id, 1, Number.MAX_SAFE_INTEGER);
+    const rect = readRect(entry as Body);
+    if (id === null || rect === null || seen.has(id)) return badRequest();
+    if (!owned.has(id)) return notFound();
+    seen.add(id);
+    updates.push(db.prepare('UPDATE project_panels SET col = ?2, row = ?3, width = ?4, height = ?5 WHERE id = ?1').bind(id, rect.col, rect.row, rect.width, rect.height));
+  }
+  await db.batch(updates);
+  return null;
 }
 
 async function createProject(db: D1Database, session: Session, body: Body, now: number): Promise<Response> {
@@ -211,6 +263,26 @@ async function addChild(db: D1Database, session: Session, projectId: number, col
     return null;
   }
   if ((await childCount(db, collection, projectId)) >= CHILD_LIMITS[collection]) return limitReached();
+  if (collection === 'panels') {
+    const kind = oneOf(body.kind, [...PANEL_KINDS]);
+    const title = text(body.title ?? '', LIMITS.panelTitle, 0);
+    const content = text(body.body ?? '', LIMITS.panelBody, 0);
+    const refKey = text(body.refKey ?? '', LIMITS.itemKey, 0);
+    if (kind === null || title === null || content === null || refKey === null) return badRequest();
+    if ((kind === 'material') !== (refKey !== '')) return badRequest();
+    if (kind === 'material') {
+      const material = await db.prepare('SELECT id FROM project_materials WHERE project_id = ?1 AND item_key = ?2').bind(projectId, refKey).first();
+      if (material === null) return notFound();
+    }
+    const [width, height] = PANEL_SIZES[kind];
+    const { results } = await db.prepare('SELECT col, row, width, height FROM project_panels WHERE project_id = ?1').bind(projectId).all<PanelRect>();
+    const spot = firstFree(results, width, height);
+    await db
+      .prepare('INSERT INTO project_panels (project_id, kind, ref_key, title, body, col, row, width, height, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)')
+      .bind(projectId, kind, refKey, title, content, spot.col, spot.row, width, height, now)
+      .run();
+    return null;
+  }
   if (collection === 'ideas') {
     const idea = text(body.text, LIMITS.ideaText);
     if (idea === null) return badRequest();
@@ -278,6 +350,12 @@ async function updateChild(db: D1Database, projectId: number, collection: Collec
       .run();
     return null;
   };
+  if (collection === 'panels') {
+    const title = optional(body, 'title', (value) => text(value, LIMITS.panelTitle, 0));
+    const content = optional(body, 'body', (value) => text(value, LIMITS.panelBody, 0));
+    if (title === null || content === null) return badRequest();
+    return set({ title, body: content });
+  }
   if (collection === 'ideas') {
     const idea = optional(body, 'text', (value) => text(value, LIMITS.ideaText));
     const status = optional(body, 'status', (value) => oneOf(value, IDEA_STATUSES));
@@ -334,7 +412,7 @@ export async function projectsRoute(request: Request, db: D1Database, session: S
   if (match === null) return notFound();
   const method = request.method;
   const projectId = match[1] === undefined ? null : Number(match[1]);
-  const collection = match[2] as Collection | 'members' | 'send' | 'copy' | undefined;
+  const collection = match[2] as Collection | 'members' | 'send' | 'copy' | 'layout' | 'seen' | undefined;
   const itemId = match[3] === undefined ? null : Number(match[3]);
   const reading = method === 'GET' || method === 'HEAD';
 
@@ -348,7 +426,7 @@ export async function projectsRoute(request: Request, db: D1Database, session: S
   const project = await findSummary(db, session, projectId);
   if (project === null) return notFound();
   if (reading) return collection === undefined ? readProject(db, session, projectId) : notFound();
-  if ((collection === 'send' || collection === 'copy') && itemId !== null) return notFound();
+  if ((collection === 'send' || collection === 'copy' || collection === 'layout' || collection === 'seen') && itemId !== null) return notFound();
 
   const allowed = collection === undefined ? ['PATCH', 'DELETE'] : itemId === null ? ['POST'] : collection === 'members' ? ['DELETE'] : ['PATCH', 'DELETE'];
   if (!allowed.includes(method)) return json({ error: 'method_not_allowed' }, 405, { Allow: allowed.join(', ') });
@@ -363,6 +441,14 @@ export async function projectsRoute(request: Request, db: D1Database, session: S
   if (collection === 'copy') {
     const copy = await copyProject(db, projectId, session.accountId, '', 'Copy of ', now);
     return copy === null ? limitReached() : readProject(db, session, copy, 201);
+  }
+  if (collection === 'seen') {
+    await db.prepare('UPDATE projects SET copy_seen_at = ?3 WHERE id = ?1 AND owner_id = ?2 AND copy_seen_at IS NULL').bind(projectId, session.accountId, now).run();
+    return readProject(db, session, projectId);
+  }
+  if (collection === 'layout') {
+    const refused = await saveLayout(db, projectId, body!);
+    return refused ?? readProject(db, session, projectId);
   }
   if (collection === undefined && method === 'DELETE') {
     if (project.ownerId !== session.accountId) return json({ error: 'forbidden' }, 403);

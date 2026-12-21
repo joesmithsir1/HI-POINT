@@ -441,6 +441,7 @@ describe('the library', () => {
     stage: 'final',
     eventDate: '',
     copiedFrom: '',
+    copyUnseen: false,
     ownerName: 'Name of gm',
     isOwner: true,
     archived,

@@ -56,6 +56,12 @@ export async function copyProject(db: D1Database, projectId: number, toAccountId
          SELECT ?2, text, owner_name, due_on, done_at, created_at FROM project_tasks WHERE project_id = ?1 ORDER BY id`,
       )
       .bind(projectId, copy.id),
+    db
+      .prepare(
+        `INSERT INTO project_panels (project_id, kind, ref_key, title, body, col, row, width, height, created_at)
+         SELECT ?2, kind, ref_key, title, body, col, row, width, height, created_at FROM project_panels WHERE project_id = ?1 ORDER BY id`,
+      )
+      .bind(projectId, copy.id),
   ]);
   return copy.id;
 }

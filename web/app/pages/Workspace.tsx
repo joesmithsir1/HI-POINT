@@ -4,11 +4,13 @@ import { centralDate, centralIsoDate } from '../../shared/central-time';
 import { progress } from '../cycle';
 import { longDate, weekdayName } from '../dates';
 import { Alerts } from '../parts/Alerts';
+import { CopyNotices } from '../parts/CopyNotices';
 import { CalendarItemForm } from '../parts/CalendarItemForm';
 import { CalendarItemRow } from '../parts/CalendarItemRow';
 import { ConfirmButton } from '../parts/ConfirmButton';
 import { HousePromotions } from '../parts/HousePromotions';
 import { IdeaRolodex } from '../parts/IdeaRolodex';
+import { navigate } from '../router';
 import { Nameplate } from '../parts/Nameplate';
 import { ProjectList } from '../parts/ProjectList';
 import { SendWorkspace } from '../parts/SendWorkspace';
@@ -233,6 +235,7 @@ export function Workspace({ name }: { name: string }) {
       </header>
       <main class="workspace-grid" id="content">
         {failed && !loaded && <p class="notice">The workspace did not load. Reload this page.</p>}
+        <CopyNotices onOpen={navigate} />
         <Alerts />
         <ProjectList />
         <WorkLists />

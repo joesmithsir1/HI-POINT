@@ -258,6 +258,7 @@ export interface ProjectSummary {
   stage: ProjectStage;
   eventDate: string;
   copiedFrom: string;
+  copyUnseen: boolean;
   ownerName: string;
   isOwner: boolean;
   archived: boolean;
@@ -319,7 +320,28 @@ export interface ProjectTask {
   createdAt: number;
 }
 
+export const PANEL_KINDS = ['note', 'tasks', 'ideas', 'materials', 'material', 'partners'] as const;
+export type PanelKind = (typeof PANEL_KINDS)[number];
+
+export const BOARD = { columns: 12, minWidth: 2, minHeight: 2, maxHeight: 24, maxRow: 400 } as const;
+
+export interface PanelRect {
+  col: number;
+  row: number;
+  width: number;
+  height: number;
+}
+
+export interface ProjectPanel extends PanelRect {
+  id: number;
+  kind: PanelKind;
+  refKey: string;
+  title: string;
+  body: string;
+}
+
 export interface Project extends ProjectSummary {
+  panels: ProjectPanel[];
   members: ProjectMember[];
   partners: ProjectPartner[];
   ideaList: ProjectIdea[];
@@ -611,6 +633,9 @@ export const LIMITS = {
   sectionsPerProject: 60,
   tasksPerProject: 300,
   partnersPerProject: 100,
+  panelsPerProject: 40,
+  panelTitle: 120,
+  panelBody: 4000,
   ideaCards: 400,
   ideaCardTitle: 120,
   ideaCardText: 600,

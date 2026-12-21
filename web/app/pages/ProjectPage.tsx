@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import {
   LIMITS,
   type IdeaStatus,
@@ -11,6 +11,7 @@ import {
   type ProjectTask,
 } from '../../../src/shared/api';
 import { centralDate } from '../../shared/central-time';
+import { BOARD_PATH } from '../board';
 import { progress } from '../cycle';
 import { longDate } from '../dates';
 import { downloadProject, type ExportKind } from '../export/download';
@@ -21,7 +22,7 @@ import { SendCopy } from '../parts/SendCopy';
 import { changeProject, useAccounts, useProject, useProjectSummary } from '../projects-store';
 import { Link, navigate } from '../router';
 import { useWorkspace } from '../workspace-store';
-import { MAIN_WINDOW } from '../workspace-window';
+import { MAIN_WINDOW, openBoardWindow } from '../workspace-window';
 
 type View = 'brainstorm' | 'material' | 'plan' | 'people' | 'preview';
 
@@ -41,9 +42,9 @@ const VIEWS: Array<[View, string]> = [
 
 const KIND_LABEL: Record<ProjectKind, string> = { event: 'Event', project: 'Project' };
 
-type Change = (method: 'POST' | 'PATCH' | 'DELETE', path: string, body?: unknown) => Promise<boolean>;
+export type Change = (method: 'POST' | 'PATCH' | 'DELETE', path: string, body?: unknown) => Promise<boolean>;
 
-function AddRow({ id, label, max, button, onAdd }: { id: string; label: string; max: number; button: string; onAdd: (text: string) => Promise<boolean> }) {
+export function AddRow({ id, label, max, button, onAdd }: { id: string; label: string; max: number; button: string; onAdd: (text: string) => Promise<boolean> }) {
   const [text, setText] = useState('');
   const [status, setStatus] = useState('');
 
@@ -76,7 +77,7 @@ function AddRow({ id, label, max, button, onAdd }: { id: string; label: string; 
   );
 }
 
-function IdeaRow({ idea, change }: { idea: ProjectIdea; change: Change }) {
+export function IdeaRow({ idea, change }: { idea: ProjectIdea; change: Change }) {
   const set = (status: IdeaStatus): void => void change('PATCH', `/ideas/${idea.id}`, { status });
   return (
     <li class="item">
@@ -138,7 +139,7 @@ function Brainstorm({ project, change }: { project: Project; change: Change }) {
   );
 }
 
-function NoteField({ id, note, onSave }: { id: string; note: string; onSave: (note: string) => Promise<boolean> }) {
+export function NoteField({ id, note, onSave }: { id: string; note: string; onSave: (note: string) => Promise<boolean> }) {
   const [text, setText] = useState(note);
   const [status, setStatus] = useState('');
   return (
@@ -262,7 +263,7 @@ function SectionEditor({ section, first, last, change }: { section: ProjectSecti
   );
 }
 
-function TaskRow({ task, people, change }: { task: ProjectTask; people: string[]; change: Change }) {
+export function TaskRow({ task, people, change }: { task: ProjectTask; people: string[]; change: Change }) {
   const done = task.doneAt !== null;
   return (
     <li class={`item${done ? ' is-done' : ''}`}>
@@ -674,9 +675,14 @@ function ProjectHead({ project, onEdit }: { project: ProjectSummary; onEdit?: ()
       {project.goal !== '' && <p class="project-goal">{project.goal}</p>}
       <p class="project-people">{project.memberNames.join(', ')}</p>
       {onEdit !== undefined && (
-        <button data-hint="Changes the title, goal, dates and place" class="button button-small" type="button" onClick={onEdit}>
-          Edit details
-        </button>
+        <div class="project-head-actions">
+          <button data-hint="Opens this project as a board of panels you arrange, in its own large window" class="button button-small button-solid" type="button" onClick={() => openBoardWindow(BOARD_PATH(project.id))}>
+            Open the board
+          </button>
+          <button data-hint="Changes the title, goal, dates and place" class="button button-small" type="button" onClick={onEdit}>
+            Edit details
+          </button>
+        </div>
       )}
     </header>
   );
@@ -687,6 +693,11 @@ export function ProjectPage({ id }: { id: number }) {
   const summary = useProjectSummary(id);
   const [view, setView] = useState<View | null>(null);
   const [editing, setEditing] = useState(false);
+  const unseen = project?.copyUnseen === true;
+
+  useEffect(() => {
+    if (unseen) void changeProject(id, 'POST', '/seen', {});
+  }, [unseen]);
 
   if (missing) {
     return (
