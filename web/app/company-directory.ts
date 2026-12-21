@@ -1,4 +1,4 @@
-import type { AreaBrand, AreaDispensary, Company, CultivationLicense } from '../../src/shared/api';
+import type { AreaBrand, AreaDispensary, Company, CultivationLicense, PinInput } from '../../src/shared/api';
 
 export type DirectoryView = 'companies' | 'dispensaries' | 'brands' | 'licenses';
 
@@ -61,3 +61,19 @@ export function place(dispensary: AreaDispensary): string {
   if (dispensary.address === '') return 'No store address on the state record';
   return dispensary.city === '' ? dispensary.address : `${dispensary.address}, ${dispensary.city}`;
 }
+
+export function companyPin(company: Company, stores: number): PinInput {
+  const facts = [
+    company.ownershipGroup,
+    company.homeBase === '' ? '' : `Home base: ${company.homeBase}`,
+    company.brands.length === 0 ? '' : `Brands: ${company.brands.join(', ')}`,
+    stores === 0 ? '' : `Dispensaries in the St. Louis area: ${stores}`,
+  ];
+  return { itemKey: `area-company:${company.id}`, title: companyTitle(company).slice(0, 200), detail: facts.filter((fact) => fact !== '').join('. ').slice(0, 1000), path: '/' };
+}
+
+export function dispensaryPin(dispensary: AreaDispensary): PinInput {
+  const facts = [place(dispensary), dispensary.ownershipGroup, dispensary.operator === '' ? '' : `Operator: ${dispensary.operator}`, dispensary.phone];
+  return { itemKey: `area-dispensary:${dispensary.id}`, title: dispensary.tradesAs.slice(0, 200), detail: facts.filter((fact) => fact !== '').join('. ').slice(0, 1000), path: '/' };
+}
+

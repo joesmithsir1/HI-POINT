@@ -2,17 +2,29 @@
 
 Everything asked for that is not finished, in the order it will be built. Each numbered heading is one patch. An item is removed from this file by the patch that finishes it.
 
-Last updated December 20, 2026, after patch 37.
+Last updated December 20, 2026, after patch 38.
 
-## Patch 38. Business and community organizations and company details
+## Patch 39. Navigation
 
-- [ ] In the Reference panel, with contacts: nonprofits and charities, cannabis-friendly businesses, local publications, St. Louis and Missouri cannabis organizations.
-- [ ] Local government offices and authorities (police, fire and the rest) in their own section.
-- [ ] Add an organization to a "potential collaborators" list in one press.
+- [ ] A collapsible panel on the right side holds the reference material, split into separate grouped entries: local demographics, Missouri market data, Missouri regulations, organizations, government offices, St. Louis events, St. Louis cannabis companies.
+- [ ] The left panel holds Home, Hi-Pointe, Competitors and a new Workspace button, with Settings in its bottom corner.
+- [ ] The Settings and Reference buttons leave the top bar.
+
+## Patches 40 to 43. The workspace as the centerpiece
+
+- [ ] Patch 40. Boards: a project or idea opens as a blank board. Panels are added to it, moved and resized, and the arrangement is saved.
+- [ ] Patch 41. Grab anything: any single figure, row, card, chart, promotion, review, event or organization on the site can be sent to a board, not only a whole section.
+- [ ] Patch 42. From outside the site: links and articles saved by pasting an address, a shopping list with prices and store links, and pictures.
+- [ ] Patch 43. Notes and planning: notes with search across everything saved, tasks with an owner, a date and a status, and a timeline.
+- [ ] Waiting on Tim: where pictures are stored, and whether boards are shared between accounts or private with a copy sent.
+
+## Patch 44. St. Louis cannabis company details and more organizations
+
 - [ ] For each St. Louis cannabis company, still missing: days and hours, drive-through or delivery, partnerships and events, and the owners of the smaller local companies.
-- [ ] Pin a company, an organization or an event from the Reference panel.
+- [ ] Organizations: 29 are loaded. St. Louis Public Radio and the Riverfront Times are left out because their contact pages could not be read. Greater St. Louis NORML is left out because the national NORML chapter list does not show it.
+- [ ] Organizations: no neighborhood association for Hi-Pointe is listed on the city's neighborhood page. Ask Jordan which one the store deals with.
 
-## Patch 39. Workspace: planner, images, and the small gaps
+## Patch 45. Workspace: planner, images, and the small gaps
 
 - [ ] Start a project from an idea card.
 - [ ] Timeline with milestones, a budget, and a task status beyond done or not done.
@@ -21,25 +33,25 @@ Last updated December 20, 2026, after patch 37.
 - [ ] The person who is sent a copy sees an alert for it.
 - [ ] Export for workspace lists and for company facts.
 
-## Patch 40. Visuals first
+## Patch 46. Visuals first
 
 - [ ] Every section that is sentences and numbers opens with a picture that tells the main point, with the full data one press away. Not on Home.
 - [ ] Save the three-part price bar as a picture.
 - [ ] Save the map as a picture.
 - [ ] A pin from a market data section opens that section, not the first one, the way a pinned promotion opens Deals and rewards.
 
-## Patch 41. Regulations: the constitution text
+## Patch 47. Regulations: the constitution text
 
 - [ ] Article XIV of the Missouri Constitution, readable and searchable in the regulations tab. About 50 places cite it and none can open it.
 - [ ] Rule tables, only if a clean source is found.
 
-## Patch 42. AI mode
+## Patch 48. AI mode
 
 - [ ] Settings section to add a key and turn AI mode on. Nothing shows until both are done.
 - [ ] OpenAI, xAI, Anthropic, Google and Meta. Keys stored encrypted; every call goes through the server.
 - [ ] Chat connected to the site's data and the web. Chat history private to each person.
 
-## Patch 43. Daily data and scheduled updates
+## Patch 49. Daily data and scheduled updates
 
 - [ ] What customers say in reviews is refreshed when the reviews are read again. The figures in the site end on November 8, 2026.
 - [ ] The daily update covers all 24 St. Louis dispensaries, so the St. Louis market view stays on the same day as the six-store pages.
@@ -47,7 +59,7 @@ Last updated December 20, 2026, after patch 37.
 - [ ] Check for new Missouri state reports and update the market data.
 - [ ] All scheduled work shares the one scheduled trigger in use (Cloudflare allows 5).
 
-## Patch 44. Cloudflare
+## Patch 50. Cloudflare
 
 - [ ] Written checklist for connecting the new Cloudflare account.
 - [ ] Measure the password hash on Cloudflare against the 10 ms limit.

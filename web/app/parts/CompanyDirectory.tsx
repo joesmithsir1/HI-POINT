@@ -3,7 +3,9 @@ import type { AreaDispensary, Company, CompanyDirectory as Directory } from '../
 import {
   DIRECTORY_VIEWS,
   companyDispensaries,
+  companyPin,
   companyTitle,
+  dispensaryPin,
   ownershipCounts,
   place,
   searchBrands,
@@ -15,6 +17,7 @@ import {
 import { useCompanyDirectory } from '../competitors-store';
 import { longDate } from '../dates';
 import { barShare } from '../market/st-louis';
+import { PinButton } from './PinButton';
 
 function Facts({ rows }: { rows: Array<[string, string]> }) {
   return (
@@ -48,6 +51,9 @@ function CompanyEntry({ company, dispensaries }: { company: Company; dispensarie
           ['Dispensaries in the St. Louis area', stores.length === 0 ? '' : `${stores.length}: ${stores.map((store) => (store.city === '' ? 'No address on the state record' : store.city)).join(', ')}`],
         ]}
       />
+      <div class="directory-pin">
+        <PinButton item={companyPin(company, stores.length)} />
+      </div>
     </details>
   );
 }
@@ -73,6 +79,9 @@ function DispensaryEntry({ dispensary }: { dispensary: AreaDispensary }) {
           ['Phone', dispensary.phone],
         ]}
       />
+      <div class="directory-pin">
+        <PinButton item={dispensaryPin(dispensary)} />
+      </div>
     </details>
   );
 }

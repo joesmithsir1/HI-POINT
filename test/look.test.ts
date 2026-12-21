@@ -85,25 +85,53 @@ describe('the opening screen', () => {
 describe('the Home name panel', () => {
   const home = read('web/app/styles/home.css');
   const page = read('web/app/pages/Home.tsx');
+  const bar = read('web/app/Shell.tsx');
+  const barStyles = read('web/app/styles/shell.css');
 
-  it('puts the line on who the store is above the panel, centered', () => {
-    expect(page).toMatch(/<div class="home-head">\s*<p class="letterhead-creed">\s*Independent, St\. Louis made\s*<span>Hi-Pointe neighborhood, at the southwest corner of Forest Park<\/span>\s*<\/p>\s*<section class="plate plate-marked letterhead"/);
+  it('puts the line on who the store is above the panel, centered, with a line on each side of it', () => {
+    expect(page).toMatch(
+      /<div class="home-head">\s*<p class="letterhead-creed">\s*<span class="letterhead-creed-line">Independent, St\. Louis made<\/span>\s*<span class="letterhead-creed-place">Hi-Pointe neighborhood, at the southwest corner of Forest Park<\/span>\s*<\/p>\s*<section class="plate plate-marked letterhead"/,
+    );
     expect(home).toMatch(/\.letterhead-creed \{[^}]*text-align: center;/);
+    expect(home).toMatch(/\.letterhead-creed-line \{\s*display: flex;\s*align-items: center;\s*justify-content: center;/);
+    expect(home).toMatch(/\.letterhead-creed-line::before,\s*\.letterhead-creed-line::after \{\s*flex: 0 1 96px;\s*min-width: 18px;\s*height: 2px;\s*background: var\(--text\);/);
   });
 
-  it('centers a larger logo with the name on the left and the date and time on the right', () => {
+  it('is the same on the left as on the right: the arrows logo, the larger arch logo, the arrows logo', () => {
     expect(home).toMatch(/\.letterhead \{\s*display: grid;\s*grid-template-columns: minmax\(0, 1fr\) auto minmax\(0, 1fr\);/);
-    expect(page).toMatch(/<p class="name-frame">[\s\S]*<div\s+class="crest letterhead-crest"[\s\S]*<div class="letterhead-clock">/);
-    expect(home).toMatch(/\.letterhead-crest \{\s*width: clamp\(200px, 26vw, 300px\);/);
-    expect(home).toMatch(/\.name-frame \{[^}]*justify-self: start;/);
-    expect(home).toMatch(/\.letterhead-clock \{\s*justify-self: end;\s*text-align: right;/);
+    expect(page).toMatch(
+      /<span class="arrows-mark letterhead-arrows" aria-hidden="true" \/>\s*<div\s+class="crest letterhead-crest"[\s\S]*?<\/div>\s*<span class="arrows-mark letterhead-arrows" aria-hidden="true" \/>\s*<\/section>/,
+    );
+    expect(home).toMatch(/\.letterhead-crest \{\s*width: clamp\(220px, 30vw, 350px\);/);
+    expect(home).toMatch(/\.letterhead \.letterhead-arrows \{\s*justify-self: center;\s*width: clamp\(72px, 9vw, 124px\);/);
+    for (const gone of ['name-frame', 'letterhead-clock', 'letterhead-date', 'letterhead-time']) {
+      expect(page, gone).not.toContain(gone);
+      expect(home, gone).not.toContain(gone);
+    }
   });
 
-  it('sets the name inside the deco frame from their sign', () => {
-    expect(page).toMatch(/<p class="name-frame">\s*<span class="name-frame-art" aria-hidden="true" \/>\s*<span class="name-frame-name">\{name\}<\/span>/);
-    expect(home).toMatch(/\.name-frame-art \{[^}]*mask: url\('\.\.\/\.\.\/shared\/art\/deco-frame\.webp'\) center \/ contain no-repeat;/);
-    expect(home).toMatch(/\.name-frame-name \{\s*position: absolute;\s*inset: 37% 11% 12%;/);
+  it('sets the name inside the deco frame from their sign, in the top bar beside Settings, with no words before it', () => {
+    expect(bar).toMatch(
+      /<div class="masthead-account">\s*\{session !== null && \(\s*<p class="name-frame">\s*<span class="visually-hidden">Signed in as <\/span>\s*<span class="name-frame-art" aria-hidden="true" \/>\s*<span class="name-frame-name">\{session\.displayName\}<\/span>\s*<\/p>\s*\)\}\s*<div class="masthead-buttons">/,
+    );
+    expect(bar).not.toContain('signed-in');
+    expect(barStyles).not.toContain('signed-in');
+    expect(barStyles).toMatch(/\.name-frame-art \{[^}]*mask: url\('\.\.\/\.\.\/shared\/art\/deco-frame\.webp'\) center \/ contain no-repeat;/);
+    expect(barStyles).toMatch(/\.name-frame-name \{\s*position: absolute;\s*inset: 37% 11% 12%;/);
     expect(statSync(join(ROOT, 'web/shared/art/deco-frame.webp')).size).toBeGreaterThan(4000);
+  });
+
+  it('keeps the top bar its height with the frame in it, so the brick wall still lines up', () => {
+    expect(barStyles).toMatch(/\.name-frame \{\s*position: relative;\s*flex: none;\s*width: 190px;\s*aspect-ratio: 900 \/ 299;\s*margin: -4px 0;/);
+    expect(read('web/app/styles/wall.css')).toMatch(/--bar-height: 81px;/);
+  });
+
+  it('shows the date and time in Central time to the right of the neon sign on every page', () => {
+    expect(bar).toMatch(/<\/Link>\s*<MastheadClock \/>\s*<div class="masthead-account">/);
+    const clock = read('web/app/parts/MastheadClock.tsx');
+    expect(clock).toMatch(/\{centralWeekday\(now\)\}, \{centralDate\(now\)\}/);
+    expect(clock).toMatch(/\{centralTime\(now\)\} <span class="masthead-zone">Central time<\/span>/);
+    expect(barStyles).toMatch(/\.masthead-clock \{\s*display: flex;\s*flex: 1 0 100%;\s*order: 3;/);
   });
 
   it('still opens the music player from the logo', () => {
@@ -177,7 +205,7 @@ describe('the top of every page', () => {
     expect(read('web/app/sections.ts')).not.toContain('organizations');
     expect(panel).toMatch(/\{view === 'reference' && \(\s*<>\s*<section class="panel-section">\s*<h4>Business and community organizations<\/h4>/);
     for (const kind of ['Nonprofits, charities and community organizations', 'Cannabis-friendly businesses', 'Local publications', 'Cannabis organizations', 'Government offices and authorities']) {
-      expect(panel).toContain(`'${kind}'`);
+      expect(read('web/app/organizations.ts')).toContain(`'${kind}'`);
     }
     expect(panel).toContain('<h4>St. Louis events</h4>');
     expect(panel).toContain('<h4>St. Louis cannabis companies</h4>');
@@ -262,8 +290,9 @@ describe('the arrows logo', () => {
     expect(css).toMatch(/\.workspace-tailpiece \{\s*grid-column: 1 \/ -1;/);
   });
 
-  it('is not added to the top of the tabs, the sign-in page or the opening screen', () => {
-    for (const path of ['web/app/Shell.tsx', 'web/sign-in/index.html', 'web/app/index.html', 'web/app/pages/Home.tsx']) expect(read(path)).not.toMatch(/arrows/);
+  it('stands on each side of the arch logo on Home, and is not added to the top bar, the sign-in page or the opening screen', () => {
+    expect(read('web/app/pages/Home.tsx').match(/<span class="arrows-mark letterhead-arrows" aria-hidden="true" \/>/g)).toHaveLength(2);
+    for (const path of ['web/app/Shell.tsx', 'web/sign-in/index.html', 'web/app/index.html']) expect(read(path)).not.toMatch(/arrows/);
   });
 });
 

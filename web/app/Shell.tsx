@@ -7,6 +7,7 @@ import { MusicPlayer } from './parts/MusicPlayer';
 import { NavIcon } from './parts/NavIcon';
 import { PinDialog } from './parts/PinDialog';
 import { Relief } from './parts/Relief';
+import { MastheadClock } from './parts/MastheadClock';
 import { SidePanel, type PanelView } from './parts/SidePanel';
 import { Wall } from './parts/Wall';
 import { Link } from './router';
@@ -90,15 +91,15 @@ export function Shell({ current, session, version, rail, banner, children }: She
             HI-POINTE
           </span>
         </Link>
+        <MastheadClock />
         <div class="masthead-account">
-          <p class="signed-in">
-            {session !== null && (
-              <>
-                <span class="signed-in-label">Signed in as </span>
-                {session.displayName}
-              </>
-            )}
-          </p>
+          {session !== null && (
+            <p class="name-frame">
+              <span class="visually-hidden">Signed in as </span>
+              <span class="name-frame-art" aria-hidden="true" />
+              <span class="name-frame-name">{session.displayName}</span>
+            </p>
+          )}
           <div class="masthead-buttons">
             {PANEL_BUTTONS.map(([view, label, hint]) => (
               <button key={view} class="button" type="button" data-hint={hint} aria-expanded={panel === view} aria-controls="side-panel" onClick={() => setPanel(panel === view ? null : view)}>

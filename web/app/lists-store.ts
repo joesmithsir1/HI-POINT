@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import type { WorkList, WorkspaceCopy, WorkspaceExtra } from '../../src/shared/api';
+import type { ListKind, WorkList, WorkspaceCopy, WorkspaceExtra } from '../../src/shared/api';
 import type { ListEntry } from './area-events';
 import { api } from './api';
 
@@ -50,16 +50,30 @@ export async function sendWorkspace(accountId: number, include: WorkspaceExtra[]
 }
 
 export const EVENTS_OF_INTEREST = 'Events of interest';
+export const POTENTIAL_COLLABORATORS = 'Potential collaborators';
 
-export async function addToEventsOfInterest(entry: ListEntry): Promise<string | null> {
-  if (lists === null) await loadLists();
-  const pick = (): WorkList | undefined => {
-    const events = (lists ?? []).filter((list) => list.kind === 'events');
-    return events.find((list) => list.title === EVENTS_OF_INTEREST) ?? events[0];
-  };
-  if (pick() === undefined && !(await changeLists('POST', '', { kind: 'events', title: EVENTS_OF_INTEREST }))) return null;
-  const list = pick();
-  if (list === undefined) return null;
-  return (await changeLists('POST', `/${list.id}/items`, entry)) ? list.title : null;
+export interface ListAdd {
+  title: string;
+  added: boolean;
 }
 
+async function addToList(kind: ListKind, title: string, entry: ListEntry): Promise<ListAdd | null> {
+  if (lists === null) await loadLists();
+  const pick = (): WorkList | undefined => {
+    const ofKind = (lists ?? []).filter((list) => list.kind === kind);
+    return ofKind.find((list) => list.title === title) ?? ofKind[0];
+  };
+  if (pick() === undefined && !(await changeLists('POST', '', { kind, title }))) return null;
+  const list = pick();
+  if (list === undefined) return null;
+  if (list.items.some((item) => item.name === entry.name)) return { title: list.title, added: false };
+  return (await changeLists('POST', `/${list.id}/items`, entry)) ? { title: list.title, added: true } : null;
+}
+
+export function listAddText(result: ListAdd | null): string {
+  if (result === null) return 'This was not added. Try again.';
+  return result.added ? `Added to the list "${result.title}" in your workspace.` : `Already on the list "${result.title}" in your workspace.`;
+}
+
+export const addToEventsOfInterest = (entry: ListEntry): Promise<ListAdd | null> => addToList('events', EVENTS_OF_INTEREST, entry);
+export const addToPotentialCollaborators = (entry: ListEntry): Promise<ListAdd | null> => addToList('collaborators', POTENTIAL_COLLABORATORS, entry);

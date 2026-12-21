@@ -5,16 +5,9 @@ import { currentTheme, setTheme, themeLabel, type Theme } from '../../shared/the
 import { api } from '../api';
 import { AreaEvents } from './AreaEvents';
 import { CompanyDirectory } from './CompanyDirectory';
+import { Organizations } from './Organizations';
 
 export type PanelView = 'settings' | 'reference';
-
-const ORGANIZATION_KINDS = [
-  'Nonprofits, charities and community organizations',
-  'Cannabis-friendly businesses',
-  'Local publications',
-  'Cannabis organizations',
-  'Government offices and authorities',
-];
 
 interface SidePanelProps {
   view: PanelView | null;
@@ -153,12 +146,7 @@ export function SidePanel({ view, onClose, session, version }: SidePanelProps) {
             <>
               <section class="panel-section">
                 <h4>Business and community organizations</h4>
-                {ORGANIZATION_KINDS.map((kind) => (
-                  <div class="panel-kind" key={kind}>
-                    <h5>{kind}</h5>
-                    <p class="empty">None loaded yet.</p>
-                  </div>
-                ))}
+                <Organizations />
               </section>
               <section class="panel-section">
                 <h4>St. Louis events</h4>

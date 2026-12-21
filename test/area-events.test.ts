@@ -233,7 +233,7 @@ describe('the events list in the Reference panel', () => {
 
   it('adds to the list named Events of interest, making it when there is none', () => {
     expect(store).toContain("export const EVENTS_OF_INTEREST = 'Events of interest';");
-    expect(store).toMatch(/changeLists\('POST', '', \{ kind: 'events', title: EVENTS_OF_INTEREST \}\)/);
+    expect(store).toContain("addToList('events', EVENTS_OF_INTEREST, entry)");
     expect(store).toMatch(/changeLists\('POST', `\/\$\{list\.id\}\/items`, entry\)/);
     expect(view).toContain('addToEventsOfInterest(listEntry(event))');
   });
@@ -241,7 +241,7 @@ describe('the events list in the Reference panel', () => {
   it('offers the calendar only for an event with a date and says what happened after each press', () => {
     expect(view).toMatch(/\{dated !== null && \(\s*<button[^>]*onClick=\{\(\) => void toCalendar\(\)\}/);
     expect(view).toContain('Added to your calendar.');
-    expect(view).toContain('Added to the list "${title}" in your workspace.');
+    expect(view).toContain('setStatus(listAddText(result));');
     expect(view).toMatch(/class="area-event-status" role="status"/);
   });
 

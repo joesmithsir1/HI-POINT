@@ -592,6 +592,7 @@ export const LIMITS = {
   promotionRules: 1000,
   housePromotions: 100,
   areaEvents: 200,
+  organizations: 300,
   projectTitle: 160,
   projectGoal: 2000,
   ideaText: 1000,
@@ -1001,6 +1002,27 @@ export interface AreaEventInput {
 }
 
 export interface AreaEvent extends AreaEventInput {
+  id: number;
+  asOf: string;
+  updatedAt: number | null;
+  updatedBy: string;
+}
+
+export const ORGANIZATION_KINDS = ['community', 'business', 'publication', 'cannabis', 'government'] as const;
+export type OrganizationKind = (typeof ORGANIZATION_KINDS)[number];
+
+export interface OrganizationInput {
+  kind: OrganizationKind;
+  name: string;
+  about: string;
+  place: string;
+  phone: string;
+  email: string;
+  link: string;
+  source: string;
+}
+
+export interface Organization extends OrganizationInput {
   id: number;
   asOf: string;
   updatedAt: number | null;

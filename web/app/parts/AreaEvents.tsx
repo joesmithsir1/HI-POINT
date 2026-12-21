@@ -3,7 +3,7 @@ import type { AreaEvent } from '../../../src/shared/api';
 import { centralDate, centralIsoDate } from '../../shared/central-time';
 import { calendarInput, countdown, daysUntil, facts, listEntry, pinInput, split } from '../area-events';
 import { useAreaEvents } from '../area-events-store';
-import { addToEventsOfInterest } from '../lists-store';
+import { addToEventsOfInterest, listAddText } from '../lists-store';
 import { addCalendarItem } from '../workspace-store';
 import { AreaEventEditor, type EventEdit } from './AreaEventEditor';
 import { PinButton } from './PinButton';
@@ -16,9 +16,9 @@ function EventCard({ event, today, onEdit }: { event: AreaEvent; today: string; 
 
   async function toList(): Promise<void> {
     setBusy(true);
-    const title = await addToEventsOfInterest(listEntry(event));
+    const result = await addToEventsOfInterest(listEntry(event));
     setBusy(false);
-    setStatus(title === null ? 'This was not added. Try again.' : `Added to the list "${title}" in your workspace.`);
+    setStatus(listAddText(result));
   }
 
   async function toCalendar(): Promise<void> {

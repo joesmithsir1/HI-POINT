@@ -273,10 +273,25 @@
   font-weight: 500;
   line-height: 1.2;
   text-align: center;
-  text-wrap: balance;
 }
 
-.letterhead-creed span {
+.letterhead-creed-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+}
+
+.letterhead-creed-line::before,
+.letterhead-creed-line::after {
+  flex: 0 1 96px;
+  min-width: 18px;
+  height: 2px;
+  background: var(--text);
+  content: '';
+}
+
+.letterhead-creed-place {
   display: block;
   margin-top: 6px;
   color: var(--text-muted);
@@ -297,59 +312,14 @@
     var(--letterhead);
 }
 
-.name-frame {
-  position: relative;
-  justify-self: start;
-  width: min(100%, 300px);
-  aspect-ratio: 900 / 299;
-  container-type: inline-size;
-}
-
-.name-frame-art {
-  position: absolute;
-  inset: 0;
-  background: var(--text);
-  mask: url('../../shared/art/deco-frame.webp') center / contain no-repeat;
-}
-
-.name-frame-name {
-  position: absolute;
-  inset: 37% 11% 12%;
-  display: grid;
-  place-items: center;
-  font-family: var(--font-display);
-  font-size: clamp(0.6875rem, 5.4cqw, 1rem);
-  font-weight: 500;
-  line-height: 1.15;
-  letter-spacing: 0.16em;
-  text-align: center;
-  text-transform: uppercase;
-}
-
 .letterhead-crest {
-  width: clamp(200px, 26vw, 300px);
+  width: clamp(220px, 30vw, 350px);
 }
 
-.letterhead-clock {
-  justify-self: end;
-  text-align: right;
-}
-
-.letterhead-date {
-  color: var(--text-secondary);
-  line-height: 1.35;
-}
-
-.letterhead-time {
-  font-family: var(--font-display);
-  font-size: 2.25rem;
-  font-weight: 500;
-  line-height: 1.1;
-}
-
-.letterhead-zone {
-  color: var(--text-muted);
-  font-size: var(--size-2);
+.letterhead .letterhead-arrows {
+  justify-self: center;
+  width: clamp(72px, 9vw, 124px);
+  margin-top: 0;
 }
 
 @media (max-width: 699px) {
@@ -357,30 +327,38 @@
     font-size: var(--size-4);
   }
 
+  .letterhead-creed-line {
+    gap: 10px;
+    white-space: nowrap;
+  }
+
+  .letterhead-creed-line::before,
+  .letterhead-creed-line::after {
+    min-width: 12px;
+  }
+
   .letterhead {
-    grid-template-columns: minmax(0, 1fr);
-    row-gap: 14px;
-    padding: 18px 16px 16px;
+    column-gap: 12px;
+    padding: 16px 12px;
   }
 
   .letterhead-crest {
-    order: -1;
-    justify-self: center;
-    width: min(100%, 260px);
+    width: min(56vw, 240px);
   }
 
-  .name-frame {
-    justify-self: center;
-    width: min(100%, 250px);
+  .letterhead .letterhead-arrows {
+    width: clamp(36px, 11vw, 56px);
+  }
+}
+
+@media (max-width: 379px) {
+  .letterhead-creed-line {
+    white-space: normal;
   }
 
-  .letterhead-clock {
-    justify-self: center;
-    text-align: center;
-  }
-
-  .letterhead-time {
-    font-size: 1.875rem;
+  .letterhead-creed-line::before,
+  .letterhead-creed-line::after {
+    display: none;
   }
 }
 

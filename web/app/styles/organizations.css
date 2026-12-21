@@ -1,0 +1,64 @@
+.organization-body {
+  margin: 0 0 12px 18px;
+}
+
+.organization-body > p {
+  margin: 4px 0 8px;
+  font-size: var(--size-2);
+  line-height: 1.5;
+}
+
+.organization-facts {
+  grid-template-columns: max-content minmax(0, 1fr);
+  margin: 4px 0 8px;
+}
+
+.organization-contact {
+  color: var(--tab-ink);
+  font-weight: 600;
+}
+
+.organization-link {
+  color: var(--tab-ink);
+  font-size: var(--size-2);
+  font-weight: 600;
+}
+
+.organization-total {
+  color: var(--text-muted);
+  font-size: var(--size-1);
+  font-weight: 500;
+}
+
+.organization-actions,
+.directory-pin {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.directory-pin {
+  margin: 0 0 12px 18px;
+}
+
+.organization-status {
+  margin-top: 6px;
+  color: var(--text-secondary);
+  font-size: var(--size-1);
+}
+
+.organization-status:empty {
+  display: none;
+}
+
+.organization-offices {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule-strong);
+}
+
+.organizations > .button {
+  margin-top: 12px;
+}
