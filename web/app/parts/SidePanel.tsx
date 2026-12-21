@@ -3,14 +3,9 @@ import { LIMITS, type SessionInfo, type SignInFailure, type VersionInfo } from '
 import { centralDateTime } from '../../shared/central-time';
 import { currentTheme, setTheme, themeLabel, type Theme } from '../../shared/theme';
 import { api } from '../api';
-import { AreaEvents } from './AreaEvents';
-import { CompanyDirectory } from './CompanyDirectory';
-import { Organizations } from './Organizations';
-
-export type PanelView = 'settings' | 'reference';
 
 interface SidePanelProps {
-  view: PanelView | null;
+  open: boolean;
   onClose: () => void;
   session: SessionInfo | null;
   version: VersionInfo | null;
@@ -77,8 +72,7 @@ function PasswordForm({ username }: { username: string }) {
   );
 }
 
-export function SidePanel({ view, onClose, session, version }: SidePanelProps) {
-  const open = view !== null;
+export function SidePanel({ open, onClose, session, version }: SidePanelProps) {
   const [theme, setCurrentTheme] = useState<Theme>(currentTheme());
   const heading = useRef<HTMLHeadingElement>(null);
 
@@ -90,7 +84,7 @@ export function SidePanel({ view, onClose, session, version }: SidePanelProps) {
     };
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
-  }, [view]);
+  }, [open]);
 
   function choose(next: Theme): void {
     setTheme(next);
@@ -103,61 +97,41 @@ export function SidePanel({ view, onClose, session, version }: SidePanelProps) {
       <aside class="panel" id="side-panel" aria-labelledby="panel-title" hidden={!open}>
         <header class="panel-head">
           <h2 id="panel-title" tabIndex={-1} ref={heading}>
-            {view === 'reference' ? 'Reference' : 'Settings'}
+            Settings
           </h2>
           <button data-hint="Closes this panel" class="button button-small" type="button" onClick={onClose}>
             Close
           </button>
         </header>
         <div class="panel-body">
-          {view === 'settings' && (
-            <>
-              <section class="panel-section">
-                <h4>Appearance</h4>
-                <div class="segmented" role="group" aria-label="Appearance">
-                  {(['dark', 'light'] as const).map((option) => (
-                    <button key={option} type="button" class="segment" aria-pressed={theme === option} onClick={() => choose(option)}>
-                      {themeLabel(option)}
-                    </button>
-                  ))}
-                </div>
-              </section>
-              <section class="panel-section">
-                <h4>Account</h4>
-                <dl class="panel-facts">
-                  <dt>Signed in as</dt>
-                  <dd>{session === null ? '' : `${session.displayName} (${session.username})`}</dd>
-                  <dt>Session ends</dt>
-                  <dd>{session === null ? '' : centralDateTime(session.expiresAt)}</dd>
-                  <dt>Site version</dt>
-                  <dd class="panel-version">{version?.version ?? ''}</dd>
-                </dl>
-                <button data-hint="Signs you out on this device" class="button" type="button" onClick={() => void signOut()}>
-                  Sign out
+          <section class="panel-section">
+            <h4>Appearance</h4>
+            <div class="segmented" role="group" aria-label="Appearance">
+              {(['dark', 'light'] as const).map((option) => (
+                <button key={option} type="button" class="segment" aria-pressed={theme === option} onClick={() => choose(option)}>
+                  {themeLabel(option)}
                 </button>
-              </section>
-              <section class="panel-section">
-                <h4>Password</h4>
-                <PasswordForm username={session?.username ?? ''} />
-              </section>
-            </>
-          )}
-          {view === 'reference' && (
-            <>
-              <section class="panel-section">
-                <h4>Business and community organizations</h4>
-                <Organizations />
-              </section>
-              <section class="panel-section">
-                <h4>St. Louis events</h4>
-                <AreaEvents />
-              </section>
-              <section class="panel-section">
-                <h4>St. Louis cannabis companies</h4>
-                <CompanyDirectory />
-              </section>
-            </>
-          )}
+              ))}
+            </div>
+          </section>
+          <section class="panel-section">
+            <h4>Account</h4>
+            <dl class="panel-facts">
+              <dt>Signed in as</dt>
+              <dd>{session === null ? '' : `${session.displayName} (${session.username})`}</dd>
+              <dt>Session ends</dt>
+              <dd>{session === null ? '' : centralDateTime(session.expiresAt)}</dd>
+              <dt>Site version</dt>
+              <dd class="panel-version">{version?.version ?? ''}</dd>
+            </dl>
+            <button data-hint="Signs you out on this device" class="button" type="button" onClick={() => void signOut()}>
+              Sign out
+            </button>
+          </section>
+          <section class="panel-section">
+            <h4>Password</h4>
+            <PasswordForm username={session?.username ?? ''} />
+          </section>
         </div>
       </aside>
     </>

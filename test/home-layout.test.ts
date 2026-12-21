@@ -143,7 +143,7 @@ describe('the folding left panel', () => {
     expect(shell).toMatch(/const NAV_KEY = 'hp-nav';/);
     expect(shell).toMatch(/localStorage\.getItem\(NAV_KEY\) === 'narrow'/);
     expect(shell).toMatch(/localStorage\.setItem\(NAV_KEY, next \? 'narrow' : 'wide'\)/);
-    expect(shell).toMatch(/data-nav=\{narrow \? 'narrow' : 'wide'\}/);
+    expect(shell).toMatch(/<nav class="tabs" aria-label="Sections" data-fold=\{narrow \? 'narrow' : 'wide'\}>/);
   });
 
   it('says what the fold button does, in both states, and names each tab on hover when the names are hidden', () => {
@@ -153,8 +153,9 @@ describe('the folding left panel', () => {
   });
 
   it('narrows the panel to icons and keeps the tab names for screen readers', () => {
-    expect(css).toMatch(/\.shell\[data-nav='narrow'\] \.tabs \{\s*width: 64px;\s*\}/);
-    expect(css).toMatch(/\.shell\[data-nav='narrow'\] \.tab-label \{\s*position: absolute;\s*width: 1px;\s*height: 1px;\s*overflow: hidden;\s*clip-path: inset\(50%\);/);
-    expect(css).not.toMatch(/\.shell\[data-nav='narrow'\] \.tab-label \{[^}]*display: none/);
+    expect(css).toMatch(/\.tabs\[data-fold='narrow'\] \{\s*width: 64px;\s*\}/);
+    expect(css).toMatch(/\.tabs\[data-fold='narrow'\] \.tab-label \{\s*position: absolute;\s*width: 1px;\s*height: 1px;\s*overflow: hidden;\s*clip-path: inset\(50%\);/);
+    expect(css).not.toMatch(/\.tabs\[data-fold='narrow'\] \.tab-label \{[^}]*display: none/);
+    expect(css).not.toContain('data-nav');
   });
 });

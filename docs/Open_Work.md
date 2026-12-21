@@ -2,13 +2,7 @@
 
 Everything asked for that is not finished, in the order it will be built. Each numbered heading is one patch. An item is removed from this file by the patch that finishes it.
 
-Last updated December 20, 2026, after patch 38.
-
-## Patch 39. Navigation
-
-- [ ] A collapsible panel on the right side holds the reference material, split into separate grouped entries: local demographics, Missouri market data, Missouri regulations, organizations, government offices, St. Louis events, St. Louis cannabis companies.
-- [ ] The left panel holds Home, Hi-Pointe, Competitors and a new Workspace button, with Settings in its bottom corner.
-- [ ] The Settings and Reference buttons leave the top bar.
+Last updated December 20, 2026, after patch 39.
 
 ## Patches 40 to 43. The workspace as the centerpiece
 
@@ -16,7 +10,7 @@ Last updated December 20, 2026, after patch 38.
 - [ ] Patch 41. Grab anything: any single figure, row, card, chart, promotion, review, event or organization on the site can be sent to a board, not only a whole section.
 - [ ] Patch 42. From outside the site: links and articles saved by pasting an address, a shopping list with prices and store links, and pictures.
 - [ ] Patch 43. Notes and planning: notes with search across everything saved, tasks with an owner, a date and a status, and a timeline.
-- [ ] Waiting on Tim: where pictures are stored, and whether boards are shared between accounts or private with a copy sent.
+- [ ] Decided by Tim: a board is private, a copy can be sent, and the person who receives a copy can work from it. Pictures wait.
 
 ## Patch 44. St. Louis cannabis company details and more organizations
 

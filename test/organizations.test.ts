@@ -256,15 +256,19 @@ describe('business and community organizations', () => {
   });
 });
 
-describe('the organizations list in the Reference panel', () => {
+describe('the organizations and offices reference pages', () => {
   const view = read('web/app/parts/Organizations.tsx');
   const panel = read('web/app/parts/SidePanel.tsx');
   const store = read('web/app/lists-store.ts');
   const directory = read('web/app/parts/CompanyDirectory.tsx');
 
-  it('replaces the empty sections', () => {
-    expect(panel).toMatch(/<h4>Business and community organizations<\/h4>\s*<Organizations \/>/);
-    expect(panel).not.toContain('None loaded yet.');
+  it('are two pages, one for the groups and one for the offices', () => {
+    const pages = read('web/app/pages/ReferencePages.tsx');
+    expect(pages).toContain('<Organizations show="groups" />');
+    expect(pages).toContain('<Organizations show="offices" />');
+    expect(read('web/app/pages/SectionPage.tsx')).toContain("{section.id === 'organizations' && <OrganizationsPage />}");
+    expect(read('web/app/pages/SectionPage.tsx')).toContain("{section.id === 'government-offices' && <OfficesPage />}");
+    expect(panel).not.toContain('Organizations');
   });
 
   it('adds to the list named Potential collaborators, making it when there is none, and never offers that for a government office', () => {
@@ -276,10 +280,12 @@ describe('the organizations list in the Reference panel', () => {
     expect(view).toContain('addToPotentialCollaborators(listEntry(organization))');
   });
 
-  it('shows the government offices in their own block after the groups', () => {
-    expect(view.indexOf('groups.map(')).toBeLessThan(view.indexOf('class="panel-kind organization-offices"'));
-    expect(view).toContain('Kept apart from the groups above.');
-    expect(read('web/app/styles/organizations.css')).toMatch(/\.organization-offices \{[^}]*border-top: 1px solid var\(--rule-strong\);/);
+  it('shows only the groups on one page and only the government offices on the other', () => {
+    expect(view).toContain("const shown = show === 'offices' ? offices(organizations) : organizations.filter((organization) => organization.kind !== 'government');");
+    expect(view).toMatch(/\{show === 'groups' && \(\s*<div class="reference-grid">\s*\{groups\.map\(\(group\) => \(\s*<section class="plate panel-kind" key=\{group\.kind\}/);
+    expect(view).toMatch(/\{show === 'offices' && found\.length > 0 && \(\s*<section class="plate panel-kind organization-offices"/);
+    expect(view).toContain('These are offices to deal with, kept apart from the groups to work with.');
+    expect(view).toContain("setEdit({ kind: 'new', section: show === 'offices' ? 'government' : 'community' })");
   });
 
   it('shows the phone and the email as lines whose numbers and addresses can be pressed', () => {

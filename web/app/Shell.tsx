@@ -8,10 +8,11 @@ import { NavIcon } from './parts/NavIcon';
 import { PinDialog } from './parts/PinDialog';
 import { Relief } from './parts/Relief';
 import { MastheadClock } from './parts/MastheadClock';
-import { SidePanel, type PanelView } from './parts/SidePanel';
+import { SidePanel } from './parts/SidePanel';
 import { Wall } from './parts/Wall';
 import { Link } from './router';
-import { PHONE_BAR_SECTIONS, SECTIONS, type Section } from './sections';
+import { MAIN_SECTIONS, REFERENCE_GROUPS, REFERENCE_SECTIONS, type Section } from './sections';
+import { openWorkspaceWindow } from './workspace-window';
 
 interface ShellProps {
   current: Section | null;
@@ -25,18 +26,22 @@ interface ShellProps {
 const PANEL_KEY = 'hp-panel';
 const NAV_KEY = 'hp-nav';
 
-const PANEL_BUTTONS: Array<[PanelView, string, string]> = [
-  ['settings', 'Settings', 'Appearance, your account and your password'],
-  ['reference', 'Reference', 'St. Louis events, St. Louis cannabis companies, and business and community organizations'],
-];
+const REFERENCE_KEY = 'hp-reference';
 
-function storedPanel(): PanelView | null {
+function storedPanel(): boolean {
   try {
     const stored = localStorage.getItem(PANEL_KEY);
-    if (!matchMedia('(min-width: 1100px)').matches) return null;
-    return stored === 'reference' ? 'reference' : stored === 'settings' || stored === 'open' ? 'settings' : null;
+    return matchMedia('(min-width: 1100px)').matches && (stored === 'settings' || stored === 'open');
   } catch {
-    return null;
+    return false;
+  }
+}
+
+function storedFolded(): boolean {
+  try {
+    return localStorage.getItem(REFERENCE_KEY) === 'narrow';
+  } catch {
+    return false;
   }
 }
 
@@ -49,8 +54,9 @@ function storedNarrow(): boolean {
 }
 
 export function Shell({ current, session, version, rail, banner, children }: ShellProps) {
-  const [panel, setPanelView] = useState(storedPanel);
+  const [panel, setPanelOpen] = useState(storedPanel);
   const [narrow, setNarrowNav] = useState(storedNarrow);
+  const [folded, setFoldedReference] = useState(storedFolded);
   const more = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -66,21 +72,30 @@ export function Shell({ current, session, version, rail, banner, children }: She
     }
   }
 
-  function setPanel(view: PanelView | null): void {
-    setPanelView(view);
+  function setFolded(next: boolean): void {
+    setFoldedReference(next);
     try {
-      localStorage.setItem(PANEL_KEY, view ?? 'closed');
+      localStorage.setItem(REFERENCE_KEY, next ? 'narrow' : 'wide');
     } catch {
       return;
     }
   }
 
-  const inPhoneBar = SECTIONS.slice(0, PHONE_BAR_SECTIONS).some((section) => section.id === current?.id);
+  function setPanel(open: boolean): void {
+    setPanelOpen(open);
+    try {
+      localStorage.setItem(PANEL_KEY, open ? 'settings' : 'closed');
+    } catch {
+      return;
+    }
+  }
+
+  const inReference = REFERENCE_SECTIONS.some((section) => section.id === current?.id);
 
   const heartFirst = current?.id === 'home' || current?.id === 'competitors';
 
   return (
-    <div class="shell" data-panel={panel === null ? 'closed' : 'open'} data-nav={narrow ? 'narrow' : 'wide'}>
+    <div class="shell" data-panel={panel ? 'open' : 'closed'}>
       <a class="skip-link" href="#content">
         Skip to the page content
       </a>
@@ -100,17 +115,10 @@ export function Shell({ current, session, version, rail, banner, children }: She
               <span class="name-frame-name">{session.displayName}</span>
             </p>
           )}
-          <div class="masthead-buttons">
-            {PANEL_BUTTONS.map(([view, label, hint]) => (
-              <button key={view} class="button" type="button" data-hint={hint} aria-expanded={panel === view} aria-controls="side-panel" onClick={() => setPanel(panel === view ? null : view)}>
-                {label}
-              </button>
-            ))}
-          </div>
         </div>
       </header>
       <div class="frame">
-        <nav class="tabs" aria-label="Sections">
+        <nav class="tabs" aria-label="Sections" data-fold={narrow ? 'narrow' : 'wide'}>
           <Wall />
           <div class="tab-list">
             <button
@@ -123,12 +131,20 @@ export function Shell({ current, session, version, rail, banner, children }: She
             >
               <span class="tabs-fold-mark" aria-hidden="true" />
             </button>
-            {SECTIONS.map((section) => (
+            {MAIN_SECTIONS.map((section) => (
               <Link key={section.id} class="tab" href={section.path} current={section.id === current?.id} hint={narrow ? section.label : undefined}>
                 <NavIcon id={section.id} />
                 <span class="tab-label">{section.label}</span>
               </Link>
             ))}
+            <button class="tab" type="button" data-hint="Opens your workspace in its own window" onClick={() => openWorkspaceWindow()}>
+              <NavIcon id="workspace" />
+              <span class="tab-label">Workspace</span>
+            </button>
+            <button class="tab tab-settings" type="button" data-hint="Appearance, your account and your password" aria-expanded={panel} aria-controls="side-panel" onClick={() => setPanel(!panel)}>
+              <NavIcon id="settings" />
+              <span class="tab-label">Settings</span>
+            </button>
           </div>
         </nav>
         <div class="stage">
@@ -152,40 +168,85 @@ export function Shell({ current, session, version, rail, banner, children }: She
             </div>
           </div>
         </div>
+        <nav class="tabs reference" aria-label="Reference" data-fold={folded ? 'narrow' : 'wide'}>
+          <div class="tab-list">
+            <button
+              class="tabs-fold"
+              type="button"
+              aria-expanded={!folded}
+              aria-label={folded ? 'Show the reference names' : 'Hide the reference names'}
+              data-hint={folded ? 'Widens this panel to show the names' : 'Shrinks this panel to icons only'}
+              onClick={() => setFolded(!folded)}
+            >
+              <span class="tabs-fold-mark" aria-hidden="true" />
+            </button>
+            {REFERENCE_GROUPS.map((group) => (
+              <div class="reference-group" key={group.title} role="group" aria-label={group.title}>
+                <p class="reference-group-title">{group.title}</p>
+                {group.sections.map((section) => (
+                  <Link key={section.id} class="tab" href={section.path} current={section.id === current?.id} hint={folded ? section.label : undefined}>
+                    <NavIcon id={section.id} />
+                    <span class="tab-label">{section.label}</span>
+                  </Link>
+                ))}
+              </div>
+            ))}
+          </div>
+        </nav>
       </div>
       <nav class="phone-bar" aria-label="Sections">
-        {SECTIONS.slice(0, PHONE_BAR_SECTIONS).map((section) => (
+        {MAIN_SECTIONS.map((section) => (
           <Link key={section.id} class="phone-tab" href={section.path} current={section.id === current?.id}>
             <NavIcon id={section.id} />
             {section.label}
           </Link>
         ))}
-        <button class={`phone-tab${current !== null && !inPhoneBar ? ' is-current' : ''}`} type="button" onClick={() => more.current?.showModal()}>
-          <NavIcon id="more" />
-          More
+        <button class="phone-tab" type="button" onClick={() => openWorkspaceWindow()}>
+          <NavIcon id="workspace" />
+          Workspace
+        </button>
+        <button class={`phone-tab${inReference ? ' is-current' : ''}`} type="button" onClick={() => more.current?.showModal()}>
+          <NavIcon id="reference" />
+          Reference
         </button>
       </nav>
       <dialog class="sheet more-sheet" ref={more} aria-labelledby="more-title">
         <div class="sheet-body">
-          <h2 id="more-title">Sections</h2>
-          <ul class="more-list">
-            {SECTIONS.map((section) => (
-              <li key={section.id}>
-                <Link class="more-link" href={section.path} current={section.id === current?.id} onNavigate={() => more.current?.close()}>
-                  <NavIcon id={section.id} />
-                  {section.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <h2 id="more-title">Reference</h2>
+          {REFERENCE_GROUPS.map((group) => (
+            <div class="more-group" key={group.title}>
+              <h3>{group.title}</h3>
+              <ul class="more-list">
+                {group.sections.map((section) => (
+                  <li key={section.id}>
+                    <Link class="more-link" href={section.path} current={section.id === current?.id} onNavigate={() => more.current?.close()}>
+                      <NavIcon id={section.id} />
+                      {section.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
           <div class="sheet-actions">
+            <button
+              data-hint="Appearance, your account and your password"
+              class="button"
+              type="button"
+              onClick={() => {
+                more.current?.close();
+                setPanel(true);
+              }}
+            >
+              Settings
+            </button>
             <button data-hint="Closes this list" class="button" type="button" onClick={() => more.current?.close()}>
               Close
             </button>
           </div>
         </div>
       </dialog>
-      <SidePanel view={panel} onClose={() => setPanel(null)} session={session} version={version} />
+      <SidePanel open={panel} onClose={() => setPanel(false)} session={session} version={version} />
       <PinDialog />
       <MusicPlayer />
     </div>

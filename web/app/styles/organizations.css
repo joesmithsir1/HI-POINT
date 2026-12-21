@@ -52,13 +52,3 @@
 .organization-status:empty {
   display: none;
 }
-
-.organization-offices {
-  margin-top: 18px;
-  padding-top: 14px;
-  border-top: 1px solid var(--rule-strong);
-}
-
-.organizations > .button {
-  margin-top: 12px;
-}

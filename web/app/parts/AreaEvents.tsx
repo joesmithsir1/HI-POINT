@@ -100,27 +100,31 @@ export function AreaEvents() {
   ];
   return (
     <div class="area-events">
-      <p class="directory-basis">
-        {events.length} events. Each states only what its organizer or the named source has published. Add one to your workspace list or your calendar in one press.
-      </p>
+      <div class="reference-tools">
+        <p class="basis">
+          {events.length} events. Each states only what its organizer or the named source has published. Add one to your workspace list or your calendar in one press.
+        </p>
+        <button data-hint="Adds an event to this list" class="button button-small" type="button" onClick={() => setEdit({ kind: 'new' })}>
+          Add an event
+        </button>
+      </div>
       {events.length === 0 && <p class="empty">No events are listed yet.</p>}
-      {groups
-        .filter(([, list]) => list.length > 0)
-        .map(([title, list]) => (
-          <div class="panel-kind" key={title}>
-            <h5>
-              {title} <span class="area-event-total">{list.length}</span>
-            </h5>
-            <ul class="area-event-list">
-              {list.map((event) => (
-                <EventCard key={event.id} event={event} today={today} onEdit={(chosen) => setEdit({ kind: 'edit', event: chosen })} />
-              ))}
-            </ul>
-          </div>
-        ))}
-      <button data-hint="Adds an event to this list" class="button button-small" type="button" onClick={() => setEdit({ kind: 'new' })}>
-        Add an event
-      </button>
+      <div class="reference-grid">
+        {groups
+          .filter(([, list]) => list.length > 0)
+          .map(([title, list]) => (
+            <section class="plate panel-kind" key={title} aria-label={title}>
+              <h2>
+                {title} <span class="area-event-total">{list.length}</span>
+              </h2>
+              <ul class="area-event-list">
+                {list.map((event) => (
+                  <EventCard key={event.id} event={event} today={today} onEdit={(chosen) => setEdit({ kind: 'edit', event: chosen })} />
+                ))}
+              </ul>
+            </section>
+          ))}
+      </div>
       <AreaEventEditor edit={edit} onClose={() => setEdit(null)} />
     </div>
   );

@@ -93,8 +93,8 @@ describe('the Home name panel', () => {
       /<div class="home-head">\s*<p class="letterhead-creed">\s*<span class="letterhead-creed-line">Independent, St\. Louis made<\/span>\s*<span class="letterhead-creed-place">Hi-Pointe neighborhood, at the southwest corner of Forest Park<\/span>\s*<\/p>\s*<section class="plate plate-marked letterhead"/,
     );
     expect(home).toMatch(/\.letterhead-creed \{[^}]*text-align: center;/);
-    expect(home).toMatch(/\.letterhead-creed-line \{\s*display: flex;\s*align-items: center;\s*justify-content: center;/);
-    expect(home).toMatch(/\.letterhead-creed-line::before,\s*\.letterhead-creed-line::after \{\s*flex: 0 1 96px;\s*min-width: 18px;\s*height: 2px;\s*background: var\(--text\);/);
+    expect(home).toMatch(/\.letterhead-creed-line \{\s*display: flex;\s*align-items: center;\s*justify-content: center;[^}]*white-space: nowrap;/);
+    expect(home).toMatch(/\.letterhead-creed-line::before,\s*\.letterhead-creed-line::after \{\s*flex: 0 1 96px;\s*min-width: 12px;\s*height: 2px;\s*background: var\(--text\);/);
   });
 
   it('is the same on the left as on the right: the arrows logo, the larger arch logo, the arrows logo', () => {
@@ -102,17 +102,18 @@ describe('the Home name panel', () => {
     expect(page).toMatch(
       /<span class="arrows-mark letterhead-arrows" aria-hidden="true" \/>\s*<div\s+class="crest letterhead-crest"[\s\S]*?<\/div>\s*<span class="arrows-mark letterhead-arrows" aria-hidden="true" \/>\s*<\/section>/,
     );
-    expect(home).toMatch(/\.letterhead-crest \{\s*width: clamp\(220px, 30vw, 350px\);/);
-    expect(home).toMatch(/\.letterhead \.letterhead-arrows \{\s*justify-self: center;\s*width: clamp\(72px, 9vw, 124px\);/);
+    expect(home).toMatch(/\.home-head \{[^}]*container-type: inline-size;/);
+    expect(home).toMatch(/\.letterhead-crest \{\s*width: clamp\(150px, 50cqw, 350px\);/);
+    expect(home).toMatch(/\.letterhead \.letterhead-arrows \{\s*justify-self: center;\s*width: clamp\(36px, 13cqw, 124px\);/);
     for (const gone of ['name-frame', 'letterhead-clock', 'letterhead-date', 'letterhead-time']) {
       expect(page, gone).not.toContain(gone);
       expect(home, gone).not.toContain(gone);
     }
   });
 
-  it('sets the name inside the deco frame from their sign, in the top bar beside Settings, with no words before it', () => {
+  it('sets the name inside the deco frame from their sign, at the right of the top bar, with no words before it', () => {
     expect(bar).toMatch(
-      /<div class="masthead-account">\s*\{session !== null && \(\s*<p class="name-frame">\s*<span class="visually-hidden">Signed in as <\/span>\s*<span class="name-frame-art" aria-hidden="true" \/>\s*<span class="name-frame-name">\{session\.displayName\}<\/span>\s*<\/p>\s*\)\}\s*<div class="masthead-buttons">/,
+      /<div class="masthead-account">\s*\{session !== null && \(\s*<p class="name-frame">\s*<span class="visually-hidden">Signed in as <\/span>\s*<span class="name-frame-art" aria-hidden="true" \/>\s*<span class="name-frame-name">\{session\.displayName\}<\/span>\s*<\/p>\s*\)\}\s*<\/div>\s*<\/header>/,
     );
     expect(bar).not.toContain('signed-in');
     expect(barStyles).not.toContain('signed-in');
@@ -192,28 +193,28 @@ describe('the top of every page', () => {
   const css = read('web/app/styles/shell.css');
   const panel = read('web/app/parts/SidePanel.tsx');
 
-  it('has Settings and Reference as two buttons, each opening its own panel', () => {
-    expect(shell).toMatch(/\['settings', 'Settings', '[^']+'\],\s*\['reference', 'Reference', '[^']+'\],/);
-    expect(shell).toContain('aria-expanded={panel === view} aria-controls="side-panel" onClick={() => setPanel(panel === view ? null : view)}');
-    expect(shell).not.toContain('Settings and reference');
+  it('has no Settings or Reference button in the top bar, and a panel that holds Settings only', () => {
+    expect(shell).not.toContain('masthead-buttons');
+    expect(shell).not.toContain('PANEL_BUTTONS');
+    expect(shell).toMatch(/<SidePanel open=\{panel\} onClose=\{\(\) => setPanel\(false\)\}/);
     expect(panel).not.toContain('Settings and reference');
-    expect(panel).toContain("{view === 'reference' ? 'Reference' : 'Settings'}");
-    expect(panel).toMatch(/\{view === 'settings' && \(\s*<>\s*<section class="panel-section">\s*<h4>Appearance<\/h4>/);
+    expect(panel).not.toContain('reference');
+    expect(panel).toMatch(/<div class="panel-body">\s*<section class="panel-section">\s*<h4>Appearance<\/h4>/);
   });
 
-  it('keeps business and community organizations in Reference, not in the tabs', () => {
-    expect(read('web/app/sections.ts')).not.toContain('organizations');
-    expect(panel).toMatch(/\{view === 'reference' && \(\s*<>\s*<section class="panel-section">\s*<h4>Business and community organizations<\/h4>/);
+  it('keeps business and community organizations in the reference panel on the right, not in the left tabs', () => {
+    const sections = read('web/app/sections.ts');
+    const main = sections.slice(sections.indexOf('export const MAIN_SECTIONS'), sections.indexOf('export const REFERENCE_GROUPS'));
+    expect(main).not.toContain('organizations');
+    expect(sections.slice(sections.indexOf('export const REFERENCE_GROUPS'))).toContain("{ id: 'organizations', path: '/organizations', label: 'Organizations', title: 'Business and community organizations' }");
     for (const kind of ['Nonprofits, charities and community organizations', 'Cannabis-friendly businesses', 'Local publications', 'Cannabis organizations', 'Government offices and authorities']) {
       expect(read('web/app/organizations.ts')).toContain(`'${kind}'`);
     }
-    expect(panel).toContain('<h4>St. Louis events</h4>');
-    expect(panel).toContain('<h4>St. Louis cannabis companies</h4>');
   });
 
   it('puts the tabs in a panel down the left side, each a button with its own icon and its name', () => {
     expect(shell).toMatch(
-      /<div class="frame">\s*<nav class="tabs" aria-label="Sections">\s*<Wall \/>\s*<div class="tab-list">\s*<button\s+class="tabs-fold"[\s\S]*?onClick=\{\(\) => setNarrow\(!narrow\)\}\s*>\s*<span class="tabs-fold-mark" aria-hidden="true" \/>\s*<\/button>\s*\{SECTIONS\.map\(\(section\) => \(\s*<Link key=\{section\.id\} class="tab" href=\{section\.path\} current=\{section\.id === current\?\.id\} hint=\{narrow \? section\.label : undefined\}>\s*<NavIcon id=\{section\.id\} \/>\s*<span class="tab-label">\{section\.label\}<\/span>/,
+      /<div class="frame">\s*<nav class="tabs" aria-label="Sections" data-fold=\{narrow \? 'narrow' : 'wide'\}>\s*<Wall \/>\s*<div class="tab-list">\s*<button\s+class="tabs-fold"[\s\S]*?onClick=\{\(\) => setNarrow\(!narrow\)\}\s*>\s*<span class="tabs-fold-mark" aria-hidden="true" \/>\s*<\/button>\s*\{MAIN_SECTIONS\.map\(\(section\) => \(\s*<Link key=\{section\.id\} class="tab" href=\{section\.path\} current=\{section\.id === current\?\.id\} hint=\{narrow \? section\.label : undefined\}>\s*<NavIcon id=\{section\.id\} \/>\s*<span class="tab-label">\{section\.label\}<\/span>/,
     );
     expect(shell).toMatch(/<\/nav>\s*<div class="stage">/);
     expect(css).toMatch(/\.frame \{\s*display: flex;/);
@@ -225,11 +226,11 @@ describe('the top of every page', () => {
     expect(css).toMatch(/@media \(min-width: 1280px\) \{\s*\.tabs \{\s*width: 216px;/);
   });
 
-  it('draws an icon for every tab and for More, as lines with one accent part', () => {
+  it('draws an icon for every tab, for Workspace, Settings and Reference, as lines with one accent part', () => {
     const icons = read('web/app/parts/NavIcon.tsx');
     const ids = [...read('web/app/sections.ts').matchAll(/\{ id: '([a-z-]+)', path: '/g)].map((match) => match[1]!);
-    expect(ids).toHaveLength(6);
-    for (const id of [...ids, 'more']) {
+    expect(ids).toHaveLength(10);
+    for (const id of [...ids, 'workspace', 'settings', 'reference']) {
       const drawn = new RegExp(`\\n  '?${id}'?: \\(\\s*<>([\\s\\S]*?)<\\/>\\s*\\),`).exec(icons);
       expect([id, drawn !== null]).toEqual([id, true]);
       expect([id, (drawn![1]!.match(/<(?:path|circle) /g) ?? []).length >= 2]).toEqual([id, true]);
@@ -240,7 +241,8 @@ describe('the top of every page', () => {
     expect(css).toMatch(/\.nav-icon \{[^}]*fill: none;\s*stroke: currentColor;\s*stroke-width: 1\.5;/);
     expect(css).toMatch(/\.tab\[aria-current='page'\] \.nav-icon-accent,[^{]*\{\s*stroke: var\(--cerulean\);/);
     expect(shell).toMatch(/class="phone-tab" href=\{section\.path\} current=\{section\.id === current\?\.id\}>\s*<NavIcon id=\{section\.id\} \/>/);
-    expect(shell).toContain('<NavIcon id="more" />');
+    expect(shell).toContain('<NavIcon id="reference" />');
+    expect(shell).not.toContain('<NavIcon id="more" />');
   });
 
   it('draws the line under the top bar and the border of the left panel in the three accent colors', () => {
@@ -346,7 +348,7 @@ describe('the end of every tab page', () => {
   it('is the hi. in the text color with the hand pointing up beside it, centered between two rules', () => {
     const css = read('web/app/styles/art.css');
     expect(read('web/app/Shell.tsx')).toMatch(
-      /<div class="stage-foot">\s*<Relief name="crest" \/>\s*<div class="tailpiece" aria-hidden="true">\s*<span class="tailpiece-pair">\s*<span class="tailpiece-mark" \/>\s*<span class="tailpiece-hand" \/>\s*<\/span>\s*<\/div>\s*<\/div>\s*<\/div>\s*<\/div>\s*<nav class="phone-bar"/,
+      /<div class="stage-foot">\s*<Relief name="crest" \/>\s*<div class="tailpiece" aria-hidden="true">\s*<span class="tailpiece-pair">\s*<span class="tailpiece-mark" \/>\s*<span class="tailpiece-hand" \/>\s*<\/span>\s*<\/div>\s*<\/div>\s*<\/div>\s*<nav class="tabs reference"/,
     );
     expect(css).toMatch(/\.tailpiece-mark \{[^}]*background: var\(--text\);\s*mask: url\('\.\.\/\.\.\/shared\/art\/hi-letters\.webp'\) center \/ contain no-repeat;/);
     expect(css).toMatch(/\.tailpiece-hand \{[^}]*aspect-ratio: 264 \/ 520;\s*background: url\('\.\.\/\.\.\/shared\/art\/hand-up\.webp'\) center \/ contain no-repeat;/);
@@ -403,7 +405,7 @@ describe('the words on tabs', () => {
 describe('the title of a tab page', () => {
   it('is underlined in the three accent colors and given depth', () => {
     const css = read('web/app/styles/pages.css');
-    expect(read('web/app/pages/SectionPage.tsx')).toMatch(/<h1 class="page-title">\s*<span>\{section\.label\}<\/span>\s*<\/h1>/);
+    expect(read('web/app/pages/SectionPage.tsx')).toMatch(/<h1 class="page-title">\s*<span>\{sectionTitle\(section\)\}<\/span>\s*<\/h1>/);
     expect(css).toMatch(/\.page-title span::after \{[^}]*height: 3px;[^}]*background: linear-gradient\(90deg, var\(--cerulean\), var\(--violet\) 55%, var\(--magenta\)\);/);
     expect(css).toMatch(/\.page-title span \{[^}]*background: linear-gradient\(180deg, var\(--title-top\) 30%, var\(--title-bottom\)\);[^}]*background-clip: text;[^}]*color: transparent;[^}]*filter: drop-shadow\(0 1px 0 var\(--title-edge\)\) drop-shadow\(0 3px 0 var\(--title-shade\)\)/);
     expect([...read('web/shared/tokens.css').matchAll(/--title-top: (#[0-9a-f]{6});/g)].map((match) => match[1])).toEqual(['#ffffff', '#0a0a0a']);

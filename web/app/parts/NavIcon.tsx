@@ -52,10 +52,49 @@ const ICONS: Record<string, ComponentChildren> = {
       <path class="nav-icon-accent" d="M12.5 21.7c0 1.9 1.6 3 3.5 3 2.1 0 3.5-1.3 3.5-3 0-2.8-7-3.5-7-6.7 0-1.5 1-2.5 2.4-2.9" />
     </>
   ),
-  more: (
+  workspace: (
     <>
-      <path d="M6 13l3 3-3 3-3-3zM26 13l3 3-3 3-3-3z" />
-      <path class="nav-icon-accent" d="M16 12.4l3.6 3.6-3.6 3.6-3.6-3.6z" />
+      <path d="M4 5h10v9H4zM18 5h10v5H18zM18 14h10v13H18zM4 18h10v9H4z" />
+      <path class="nav-icon-accent" d="M9 20.6l1.9 1.9L9 24.4l-1.9-1.9z" />
+      <path class="nav-icon-accent" d="M21 18.5h4M21 22h4" />
+    </>
+  ),
+  settings: (
+    <>
+      <path d="M4 9h13M23 9h5M4 16h5M15 16h13M4 23h11M21 23h7" />
+      <path class="nav-icon-accent" d="M20 6l3 3-3 3-3-3zM12 13l3 3-3 3-3-3zM18 20l3 3-3 3-3-3z" />
+    </>
+  ),
+  'st-louis-events': (
+    <>
+      <path d="M5 7h22v20H5zM5 12h22M10 4v5M22 4v5" />
+      <path class="nav-icon-accent" d="M16 15.2l1.5 3 3.3.5-2.4 2.3.6 3.3-3-1.6-3 1.6.6-3.3-2.4-2.3 3.3-.5z" />
+    </>
+  ),
+  'st-louis-cannabis-companies': (
+    <>
+      <path d="M3 27h26M6 27V13l6-4v18M12 27V6l8 4v17M20 27V15l6 2v10" />
+      <path class="nav-icon-accent" d="M15 14h2M15 18h2M15 22h2" />
+    </>
+  ),
+  organizations: (
+    <>
+      <circle cx="9" cy="10" r="3.2" />
+      <circle cx="23" cy="10" r="3.2" />
+      <path d="M3 25c0-4.4 2.7-7 6-7 1.6 0 3 .6 4.1 1.7M29 25c0-4.4-2.7-7-6-7-1.6 0-3 .6-4.1 1.7" />
+      <path class="nav-icon-accent" d="M16 17.5l3.7 3.7-3.7 3.7-3.7-3.7z" />
+    </>
+  ),
+  'government-offices': (
+    <>
+      <path d="M3 27h26M5 23h22M16 4l12 7H4zM8 11v12M13 11v12M19 11v12M24 11v12" />
+      <path class="nav-icon-accent" d="M16 6.6l1.6 1.6-1.6 1.6-1.6-1.6z" />
+    </>
+  ),
+  reference: (
+    <>
+      <path d="M5 6h9c1.2 0 2 .8 2 2v18c0-1.2-.8-2-2-2H5zM27 6h-9c-1.2 0-2 .8-2 2v18c0-1.2.8-2 2-2h9z" />
+      <path class="nav-icon-accent" d="M8.5 11h4M8.5 15h4M19.5 11h4M19.5 15h4" />
     </>
   ),
 };

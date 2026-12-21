@@ -4,7 +4,7 @@ import { KIND_TITLES } from '../organizations';
 import { addOrganization, removeOrganization, saveOrganization } from '../organizations-store';
 import { ConfirmButton } from './ConfirmButton';
 
-export type OrganizationEdit = { kind: 'new' } | { kind: 'edit'; organization: Organization };
+export type OrganizationEdit = { kind: 'new'; section?: OrganizationKind } | { kind: 'edit'; organization: Organization };
 
 const BLANK: OrganizationInput = { kind: 'community', name: '', about: '', place: '', phone: '', email: '', link: '', source: '' };
 
@@ -17,10 +17,10 @@ const TEXT_FIELDS: Array<[Exclude<keyof OrganizationInput, 'kind' | 'name'>, str
   ['source', 'Source'],
 ];
 
-function Form({ organization, onClose }: { organization?: Organization; onClose: () => void }) {
+function Form({ organization, section, onClose }: { organization?: Organization; section?: OrganizationKind; onClose: () => void }) {
   const [input, setInput] = useState<OrganizationInput>(() =>
     organization === undefined
-      ? BLANK
+      ? { ...BLANK, kind: section ?? BLANK.kind }
       : {
           kind: organization.kind,
           name: organization.name,
@@ -110,7 +110,7 @@ export function OrganizationEditor({ edit, onClose }: { edit: OrganizationEdit |
         <div class="sheet-body">
           <h2 id="organization-editor-title">{edit.kind === 'new' ? 'Add an organization or office' : 'Edit this entry'}</h2>
           <p class="basis">The wording you replace or remove is kept on record, with your name and the date.</p>
-          <Form key={edit.kind === 'edit' ? edit.organization.id : 'new'} organization={edit.kind === 'edit' ? edit.organization : undefined} onClose={onClose} />
+          <Form key={edit.kind === 'edit' ? edit.organization.id : 'new'} organization={edit.kind === 'edit' ? edit.organization : undefined} section={edit.kind === 'new' ? edit.section : undefined} onClose={onClose} />
         </div>
       )}
     </dialog>

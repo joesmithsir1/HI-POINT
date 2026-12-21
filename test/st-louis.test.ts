@@ -300,9 +300,9 @@ describe('where the two are shown', () => {
     expect(page).not.toMatch(/median|average|typical/i);
   });
 
-  it('puts the companies in the Reference panel in place of the empty note', () => {
-    const panel = read('web/app/parts/SidePanel.tsx');
-    expect(panel).toMatch(/<h4>St\. Louis cannabis companies<\/h4>\s*<CompanyDirectory \/>/);
-    expect(panel).not.toContain('No companies have been loaded yet.');
+  it('puts the companies on their own reference page', () => {
+    expect(read('web/app/pages/ReferencePages.tsx')).toMatch(/<section class="plate reference-directory" aria-label="St\. Louis cannabis companies">\s*<CompanyDirectory \/>/);
+    expect(read('web/app/pages/SectionPage.tsx')).toContain("{section.id === 'st-louis-cannabis-companies' && <CompaniesPage />}");
+    expect(read('web/app/parts/SidePanel.tsx')).not.toContain('CompanyDirectory');
   });
 });

@@ -221,14 +221,15 @@ describe('St. Louis events', () => {
   });
 });
 
-describe('the events list in the Reference panel', () => {
+describe('the events reference page', () => {
   const view = read('web/app/parts/AreaEvents.tsx');
   const panel = read('web/app/parts/SidePanel.tsx');
   const store = read('web/app/lists-store.ts');
 
-  it('replaces the empty events section', () => {
-    expect(panel).toMatch(/<h4>St\. Louis events<\/h4>\s*<AreaEvents \/>/);
-    expect(panel).not.toContain('No events have been loaded yet.');
+  it('is its own page, reached from the reference panel', () => {
+    expect(read('web/app/pages/ReferencePages.tsx')).toMatch(/export function EventsPage\(\) \{\s*return \(\s*<div class="reference-page">\s*<AreaEvents \/>/);
+    expect(read('web/app/pages/SectionPage.tsx')).toContain("{section.id === 'st-louis-events' && <EventsPage />}");
+    expect(panel).not.toContain('AreaEvents');
   });
 
   it('adds to the list named Events of interest, making it when there is none', () => {
@@ -245,7 +246,8 @@ describe('the events list in the Reference panel', () => {
     expect(view).toMatch(/class="area-event-status" role="status"/);
   });
 
-  it('groups the events under three titles and loads the stylesheet', () => {
+  it('groups the events under three titles, each on its own plate, and loads the stylesheet', () => {
+    expect(view).toMatch(/<div class="reference-grid">[\s\S]*?<section class="plate panel-kind" key=\{title\} aria-label=\{title\}>/);
     for (const title of ['With a date, soonest first', 'Held each year, date not yet published', 'Already held']) expect(view).toContain(`'${title}'`);
     expect(read('web/app/styles/index.css')).toContain("@import './area-events.css';");
   });

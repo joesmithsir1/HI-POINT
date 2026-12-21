@@ -3,12 +3,13 @@ import { CompetitorsOverview } from './CompetitorsOverview';
 import { HeadToHeadPage } from './HeadToHeadPage';
 import { DemographicsPage } from './DemographicsPage';
 import { MarketPage } from './MarketPage';
+import { CompaniesPage, EventsPage, OfficesPage, OrganizationsPage } from './ReferencePages';
 import { RegulationsPage } from './RegulationsPage';
 import { ReviewsPage } from './ReviewsPage';
 import { StLouisMarketPage } from './StLouisMarketPage';
 import { StorePage } from './StorePage';
 import { Link } from '../router';
-import { generalViews, storeNameParts, storeViews, viewPath, type Section, type View } from '../sections';
+import { generalViews, sectionTitle, storeNameParts, storeViews, viewPath, type Section, type View } from '../sections';
 
 export function SectionPage({ section, view, trail }: { section: Section; view: View | null; trail: string[] }) {
   const path = view === null ? section.path : viewPath(view);
@@ -21,7 +22,7 @@ export function SectionPage({ section, view, trail }: { section: Section; view: 
     <div class="page">
       {section.id !== 'hi-pointe' && (
         <h1 class="page-title">
-          <span>{section.label}</span>
+          <span>{sectionTitle(section)}</span>
         </h1>
       )}
       {view !== null && (
@@ -65,6 +66,10 @@ export function SectionPage({ section, view, trail }: { section: Section; view: 
       {section.id === 'local-demographics' && <DemographicsPage path={path} />}
       {section.id === 'missouri-market-data' && <MarketPage path={path} />}
       {section.id === 'missouri-regulations' && <RegulationsPage trail={trail} />}
+      {section.id === 'st-louis-events' && <EventsPage />}
+      {section.id === 'st-louis-cannabis-companies' && <CompaniesPage />}
+      {section.id === 'organizations' && <OrganizationsPage />}
+      {section.id === 'government-offices' && <OfficesPage />}
     </div>
   );
 }

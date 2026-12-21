@@ -98,52 +98,55 @@ function Entry({ organization, onEdit }: { organization: Organization; onEdit: (
   );
 }
 
-export function Organizations() {
+export function Organizations({ show }: { show: 'groups' | 'offices' }) {
   const { organizations, failed } = useOrganizations();
   const [typed, setTyped] = useState('');
   const [edit, setEdit] = useState<OrganizationEdit | null>(null);
   if (failed) return <p class="notice">The organizations did not load. Reload this page.</p>;
   if (organizations === null) return <p class="empty">Loading the organizations.</p>;
-  const found = search(organizations, typed);
+  const shown = show === 'offices' ? offices(organizations) : organizations.filter((organization) => organization.kind !== 'government');
+  const found = search(shown, typed);
   const groups = grouped(found);
-  const government = offices(found);
   const onEdit = (organization: Organization): void => setEdit({ kind: 'edit', organization });
   return (
     <div class="organizations">
-      <p class="directory-basis">
-        {organizations.length - offices(organizations).length} groups and {offices(organizations).length} government offices. Each contact is the one published on its own page or by the named source.
-      </p>
-      <div class="search-row directory-search" role="search">
-        <label class="visually-hidden" for="organization-search">
-          Search organizations and offices
-        </label>
-        <input id="organization-search" type="search" placeholder="Search a name, place or topic" value={typed} onInput={(event) => setTyped(event.currentTarget.value)} />
+      <div class="reference-tools">
+        <p class="basis">
+          {shown.length} {show === 'offices' ? 'offices' : 'groups'}. Each contact is the one published on its own page or by the named source.
+          {show === 'offices' ? ' These are offices to deal with, kept apart from the groups to work with.' : ''}
+        </p>
+        <div class="search-row directory-search" role="search">
+          <label class="visually-hidden" for="organization-search">
+            {show === 'offices' ? 'Search offices' : 'Search organizations'}
+          </label>
+          <input id="organization-search" type="search" placeholder="Search a name, place or topic" value={typed} onInput={(event) => setTyped(event.currentTarget.value)} />
+        </div>
+        <button data-hint={show === 'offices' ? 'Adds an office to this list' : 'Adds an organization to this list'} class="button button-small" type="button" onClick={() => setEdit({ kind: 'new', section: show === 'offices' ? 'government' : 'community' })}>
+          {show === 'offices' ? 'Add an office' : 'Add an organization'}
+        </button>
       </div>
       {found.length === 0 && <p class="empty">Nothing matches. Clear the search.</p>}
-      {groups.map((group) => (
-        <div class="panel-kind" key={group.kind}>
-          <h5>
-            {group.title} <span class="organization-total">{group.organizations.length}</span>
-          </h5>
-          {group.organizations.map((organization) => (
-            <Entry key={organization.id} organization={organization} onEdit={onEdit} />
-          ))}
-        </div>
-      ))}
-      {government.length > 0 && (
-        <div class="panel-kind organization-offices">
-          <h5>
-            Government offices and authorities <span class="organization-total">{government.length}</span>
-          </h5>
-          <p class="directory-basis">Kept apart from the groups above. These are offices to deal with, not groups to work with.</p>
-          {government.map((organization) => (
-            <Entry key={organization.id} organization={organization} onEdit={onEdit} />
+      {show === 'groups' && (
+        <div class="reference-grid">
+          {groups.map((group) => (
+            <section class="plate panel-kind" key={group.kind} aria-label={group.title}>
+              <h2>
+                {group.title} <span class="organization-total">{group.organizations.length}</span>
+              </h2>
+              {group.organizations.map((organization) => (
+                <Entry key={organization.id} organization={organization} onEdit={onEdit} />
+              ))}
+            </section>
           ))}
         </div>
       )}
-      <button data-hint="Adds an organization or office to this list" class="button button-small" type="button" onClick={() => setEdit({ kind: 'new' })}>
-        Add an organization
-      </button>
+      {show === 'offices' && found.length > 0 && (
+        <section class="plate panel-kind organization-offices" aria-label="Government offices and authorities">
+          {found.map((organization) => (
+            <Entry key={organization.id} organization={organization} onEdit={onEdit} />
+          ))}
+        </section>
+      )}
       <OrganizationEditor edit={edit} onClose={() => setEdit(null)} />
     </div>
   );

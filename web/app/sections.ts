@@ -2,6 +2,12 @@ export interface Section {
   id: string;
   path: string;
   label: string;
+  title?: string;
+}
+
+export interface SectionGroup {
+  title: string;
+  sections: Section[];
 }
 
 export interface View {
@@ -9,14 +15,47 @@ export interface View {
   label: string;
 }
 
-export const SECTIONS: Section[] = [
+export const MAIN_SECTIONS: Section[] = [
   { id: 'home', path: '/', label: 'Home' },
   { id: 'hi-pointe', path: '/hi-pointe', label: 'Hi-Pointe' },
   { id: 'competitors', path: '/competitors', label: 'Competitors' },
-  { id: 'local-demographics', path: '/local-demographics', label: 'Local demographics' },
-  { id: 'missouri-market-data', path: '/missouri-market-data', label: 'Missouri market data' },
-  { id: 'missouri-regulations', path: '/missouri-regulations', label: 'Missouri regulations' },
 ];
+
+export const REFERENCE_GROUPS: SectionGroup[] = [
+  {
+    title: 'St. Louis area',
+    sections: [
+      { id: 'local-demographics', path: '/local-demographics', label: 'Local demographics' },
+      { id: 'st-louis-events', path: '/st-louis-events', label: 'St. Louis events' },
+    ],
+  },
+  {
+    title: 'Cannabis market',
+    sections: [
+      { id: 'missouri-market-data', path: '/missouri-market-data', label: 'Missouri market data' },
+      { id: 'st-louis-cannabis-companies', path: '/st-louis-cannabis-companies', label: 'Cannabis companies', title: 'St. Louis cannabis companies' },
+    ],
+  },
+  {
+    title: 'Rules',
+    sections: [{ id: 'missouri-regulations', path: '/missouri-regulations', label: 'Missouri regulations' }],
+  },
+  {
+    title: 'Groups and offices',
+    sections: [
+      { id: 'organizations', path: '/organizations', label: 'Organizations', title: 'Business and community organizations' },
+      { id: 'government-offices', path: '/government-offices', label: 'Government offices', title: 'Government offices and authorities' },
+    ],
+  },
+];
+
+export const REFERENCE_SECTIONS: Section[] = REFERENCE_GROUPS.flatMap((group) => group.sections);
+
+export const SECTIONS: Section[] = [...MAIN_SECTIONS, ...REFERENCE_SECTIONS];
+
+export function sectionTitle(section: Section): string {
+  return section.title ?? section.label;
+}
 
 export const COMPETITOR_VIEWS: View[] = [
   { id: 'overview', label: 'Overview' },
@@ -44,8 +83,6 @@ export function storeNameParts(label: string): { name: string; place: string } {
   const parts = /^(.*) \((.*)\)$/.exec(label);
   return parts === null ? { name: label, place: '' } : { name: parts[1]!, place: parts[2]! };
 }
-
-export const PHONE_BAR_SECTIONS = 3;
 
 export const REGULATIONS_PATH = '/missouri-regulations';
 

@@ -1,17 +1,40 @@
 import { describe, expect, it } from 'vitest';
 import { nextIndex, previousIndex, progress } from '../web/app/cycle';
-import { COMPETITOR_VIEWS, generalViews, matchRoute, SECTIONS, storeNameParts, storeViews, viewPath } from '../web/app/sections';
+import { COMPETITOR_VIEWS, generalViews, MAIN_SECTIONS, matchRoute, REFERENCE_GROUPS, REFERENCE_SECTIONS, SECTIONS, sectionTitle, storeNameParts, storeViews, viewPath } from '../web/app/sections';
 
 describe('sections', () => {
-  it('are in the agreed order', () => {
-    expect(SECTIONS.map((section) => section.label)).toEqual([
-      'Home',
-      'Hi-Pointe',
-      'Competitors',
-      'Local demographics',
-      'Missouri market data',
-      'Missouri regulations',
+  it('are in the agreed order: three on the left, then the reference pages in four groups', () => {
+    expect(MAIN_SECTIONS.map((section) => section.label)).toEqual(['Home', 'Hi-Pointe', 'Competitors']);
+    expect(REFERENCE_GROUPS.map((group) => [group.title, group.sections.map((section) => section.label)])).toEqual([
+      ['St. Louis area', ['Local demographics', 'St. Louis events']],
+      ['Cannabis market', ['Missouri market data', 'Cannabis companies']],
+      ['Rules', ['Missouri regulations']],
+      ['Groups and offices', ['Organizations', 'Government offices']],
     ]);
+    expect(SECTIONS).toEqual([...MAIN_SECTIONS, ...REFERENCE_SECTIONS]);
+    expect(new Set(SECTIONS.map((section) => section.id)).size).toBe(10);
+    expect(new Set(SECTIONS.map((section) => section.path)).size).toBe(10);
+  });
+
+  it('gives a reference page its full name as the page title where the button name is shorter', () => {
+    const title = (id: string): string => sectionTitle(SECTIONS.find((section) => section.id === id)!);
+    expect(title('organizations')).toBe('Business and community organizations');
+    expect(title('government-offices')).toBe('Government offices and authorities');
+    expect(title('st-louis-cannabis-companies')).toBe('St. Louis cannabis companies');
+    expect(title('st-louis-events')).toBe('St. Louis events');
+    expect(title('home')).toBe('Home');
+  });
+
+  it('opens each of the four new reference pages at its own address', () => {
+    for (const [path, id] of [
+      ['/st-louis-events', 'st-louis-events'],
+      ['/st-louis-cannabis-companies', 'st-louis-cannabis-companies'],
+      ['/organizations', 'organizations'],
+      ['/government-offices/', 'government-offices'],
+    ] as const) {
+      const route = matchRoute(path);
+      expect(route.kind === 'section' ? [route.section.id, route.view, route.trail] : route.kind).toEqual([id, null, []]);
+    }
   });
 
   it('list the competitor views in the agreed order, nearest competitor first', () => {
@@ -67,7 +90,8 @@ describe('sections', () => {
   it('report an unknown address as not found', () => {
     expect(matchRoute('/competitors/nobody')).toEqual({ kind: 'not-found' });
     expect(matchRoute('/elsewhere')).toEqual({ kind: 'not-found' });
-    expect(matchRoute('/organizations')).toEqual({ kind: 'not-found' });
+    expect(matchRoute('/organizations/extra')).toEqual({ kind: 'not-found' });
+    expect(matchRoute('/reference')).toEqual({ kind: 'not-found' });
     expect(matchRoute('/missouri-regulations/a/b/c')).toEqual({ kind: 'not-found' });
     expect(matchRoute('/missouri-regulations/Not_A_Slug')).toEqual({ kind: 'not-found' });
     expect(matchRoute('/local-demographics/cultivation')).toEqual({ kind: 'not-found' });

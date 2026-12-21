@@ -1,0 +1,55 @@
+.reference-page {
+  display: grid;
+  gap: 18px;
+}
+
+.reference-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 22px;
+}
+
+.reference-tools .basis {
+  flex: 1 1 100%;
+}
+
+.reference-tools .directory-search {
+  flex: 1 1 220px;
+  max-width: 420px;
+  margin: 0;
+}
+
+.reference-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+  gap: 32px;
+  align-items: start;
+}
+
+.reference-page .plate.panel-kind {
+  padding: 20px 22px 12px;
+  border-top: 1px solid var(--rule);
+}
+
+.reference-page .panel-kind h2 {
+  margin-bottom: 10px;
+  font-family: var(--font-display);
+  font-size: var(--size-4);
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.reference-page .organization-offices {
+  padding-top: 12px;
+}
+
+.reference-directory {
+  padding: 22px;
+}
+
+.reference-page .organization-offices .directory-entry:first-child {
+  border-top: 0;
+}
+

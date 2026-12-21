@@ -95,7 +95,3 @@
 .area-event-status:empty {
   display: none;
 }
-
-.area-events > .button {
-  margin-top: 12px;
-}

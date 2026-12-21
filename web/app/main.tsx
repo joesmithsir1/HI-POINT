@@ -15,7 +15,7 @@ import { Wordmark } from './parts/Wordmark';
 import { SectionPage } from './pages/SectionPage';
 import { Workspace } from './pages/Workspace';
 import { Link, usePath } from './router';
-import { matchRoute } from './sections';
+import { matchRoute, sectionTitle } from './sections';
 import { Shell } from './Shell';
 import { startSplash } from './splash';
 import { loadWorkspace } from './workspace-store';
@@ -36,7 +36,7 @@ function App() {
   useEffect(() => {
     if (route.kind !== 'workspace' && route.kind !== 'project' && route.kind !== 'library') window.name = MAIN_WINDOW;
     const title =
-      route.kind === 'workspace' ? 'Workspace' : route.kind === 'library' ? 'Library' : route.kind === 'project' ? 'Project' : route.kind === 'section' ? route.section.label : 'Page not found';
+      route.kind === 'workspace' ? 'Workspace' : route.kind === 'library' ? 'Library' : route.kind === 'project' ? 'Project' : route.kind === 'section' ? sectionTitle(route.section) : 'Page not found';
     document.title = `${title} | Hi-Pointe Cannabis`;
   }, [route.kind, route.kind === 'section' ? route.section.id : '']);
 

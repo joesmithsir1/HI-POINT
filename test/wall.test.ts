@@ -37,7 +37,7 @@ describe('the brick wall', () => {
 
   it('is behind the top bar and the left panel, under everything in them, and is not read aloud', () => {
     expect(shell).toMatch(/<header class="masthead">\s*<Wall \/>\s*<Link class="neon"/);
-    expect(shell).toMatch(/<nav class="tabs" aria-label="Sections">\s*<Wall \/>/);
+    expect(shell).toMatch(/<nav class="tabs" aria-label="Sections" data-fold=\{narrow \? 'narrow' : 'wide'\}>\s*<Wall \/>/);
     expect(read('web/app/parts/Wall.tsx')).toMatch(
       /<span class="wall" aria-hidden="true">\s*<span class="wall-brick" \/>\s*<span class="wall-light wall-light-outer" \/>\s*<span class="wall-light wall-light-inner" \/>\s*<span class="wall-light wall-light-word" \/>\s*<\/span>/,
     );

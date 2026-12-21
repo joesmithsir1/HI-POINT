@@ -467,38 +467,120 @@
   rotate: 45deg;
 }
 
-.shell[data-nav='narrow'] .tabs-fold {
+.tabs[data-fold='narrow'] .tabs-fold {
   align-self: center;
 }
 
-.shell[data-nav='narrow'] .tabs-fold-mark {
+.tabs[data-fold='narrow'] .tabs-fold-mark {
   margin: 0 3px 0 0;
   rotate: -135deg;
 }
 
-.shell[data-nav='narrow'] .tabs {
+.tabs[data-fold='narrow'] {
   width: 64px;
 }
 
-.shell[data-nav='narrow'] .tab-list {
+.tabs[data-fold='narrow'] .tab-list {
   padding-right: 9px;
   padding-left: 7px;
 }
 
-.shell[data-nav='narrow'] .tab {
+.tabs[data-fold='narrow'] .tab {
   flex-direction: column;
   justify-content: center;
   min-height: 50px;
   padding: 8px 0;
 }
 
-.shell[data-nav='narrow'] .tab-label {
+.tabs[data-fold='narrow'] .tab-label {
   position: absolute;
   width: 1px;
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+button.tab {
+  width: 100%;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.tabs:not(.reference) .tab-list {
+  min-height: calc(100dvh - var(--bar-height));
+}
+
+.tab-settings {
+  margin-top: auto;
+}
+
+.reference {
+  box-shadow:
+    inset 10px 0 16px -10px var(--cast),
+    inset 0 8px 14px -8px var(--cast);
+  background:
+    repeating-linear-gradient(0deg, var(--hatch) 0 1px, transparent 1px 3px),
+    linear-gradient(270deg, var(--surface-low), var(--page));
+}
+
+.reference::after {
+  right: auto;
+  left: 0;
+}
+
+.reference .tab-list {
+  padding-right: 10px;
+  padding-left: 12px;
+}
+
+.reference .tabs-fold {
+  align-self: flex-start;
+}
+
+.reference .tabs-fold-mark {
+  margin: 0 3px 0 0;
+  rotate: -135deg;
+}
+
+.reference[data-fold='narrow'] .tabs-fold-mark {
+  margin: 0 0 0 3px;
+  rotate: 45deg;
+}
+
+.reference-group {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.reference-group + .reference-group {
+  padding-top: 12px;
+  border-top: 1px solid var(--rule);
+}
+
+.reference-group-title {
+  color: var(--text-muted);
+  font-size: 0.625rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.reference[data-fold='narrow'] .reference-group-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 1279px) {
+  .reference .tab {
+    font-size: 0.625rem;
+  }
 }
 
 @media (hover: hover) {
@@ -565,6 +647,16 @@
 @media (min-width: 1280px) {
   .tabs {
     width: 216px;
+  }
+
+  .reference .tab-list {
+    padding-right: 16px;
+    padding-left: 18px;
+  }
+
+  .reference-group-title {
+    font-size: var(--size-1);
+    text-align: left;
   }
 
   .tab .nav-icon {
@@ -673,7 +765,7 @@
     left: 0;
     z-index: 30;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
     border-top: 1px solid var(--rule-strong);
     background: var(--page);
@@ -694,7 +786,8 @@
     border: 0;
     background: none;
     color: var(--tab-ink);
-    font-size: 0.8125rem;
+    font-family: inherit;
+    font-size: 0.75rem;
     font-weight: 600;
     font-stretch: 96%;
     text-align: center;
@@ -729,5 +822,11 @@
 
   .phone-tab:focus-visible {
     outline-offset: -4px;
+  }
+}
+
+@media (max-width: 359px) {
+  .phone-tab {
+    font-size: 0.625rem;
   }
 }
