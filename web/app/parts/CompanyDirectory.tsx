@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import type { AreaDispensary, Company, CompanyDirectory as Directory } from '../../../src/shared/api';
 import {
   DIRECTORY_VIEWS,
@@ -18,6 +18,23 @@ import { useCompanyDirectory } from '../competitors-store';
 import { longDate } from '../dates';
 import { barShare } from '../market/st-louis';
 import { PinButton } from './PinButton';
+import { centralTime, centralWeekday } from '../../shared/central-time';
+import { minutesOf } from '../../../src/shared/store-hours';
+import { matches, openState, servicesLine, type ServiceFilter } from '../store-services';
+import { CompanyDetails, HoursChart, ServiceTiles, StoreEditor, StoreHours } from './StoreHours';
+
+function useMinute(): { weekday: string; minute: number } {
+  const read = (): { weekday: string; minute: number } => {
+    const now = Math.floor(Date.now() / 1000);
+    return { weekday: centralWeekday(now), minute: minutesOf(centralTime(now)) ?? 0 };
+  };
+  const [clock, setClock] = useState(read);
+  useEffect(() => {
+    const timer = setInterval(() => setClock(read()), 60000);
+    return () => clearInterval(timer);
+  }, []);
+  return clock;
+}
 
 function Facts({ rows }: { rows: Array<[string, string]> }) {
   return (
@@ -29,7 +46,7 @@ function Facts({ rows }: { rows: Array<[string, string]> }) {
   );
 }
 
-function CompanyEntry({ company, dispensaries }: { company: Company; dispensaries: AreaDispensary[] }) {
+function CompanyEntry({ company, dispensaries, details }: { company: Company; dispensaries: AreaDispensary[]; details: Directory['details'] }) {
   const stores = companyDispensaries(company, dispensaries);
   return (
     <details class="company-more directory-entry">
@@ -51,6 +68,7 @@ function CompanyEntry({ company, dispensaries }: { company: Company; dispensarie
           ['Dispensaries in the St. Louis area', stores.length === 0 ? '' : `${stores.length}: ${stores.map((store) => (store.city === '' ? 'No address on the state record' : store.city)).join(', ')}`],
         ]}
       />
+      <CompanyDetails details={details} companyId={company.id} />
       <div class="directory-pin">
         <PinButton item={companyPin(company, stores.length)} />
       </div>
@@ -58,16 +76,28 @@ function CompanyEntry({ company, dispensaries }: { company: Company; dispensarie
   );
 }
 
-function DispensaryEntry({ dispensary }: { dispensary: AreaDispensary }) {
+function DispensaryEntry({ dispensary, weekday, minute, onEdit }: { dispensary: AreaDispensary; weekday: string; minute: number; onEdit: () => void }) {
+  const state = openState(dispensary, weekday, minute);
+  const services = servicesLine(dispensary);
   return (
     <details class="company-more directory-entry">
       <summary>
         <span class="company-more-mark" aria-hidden="true" />
         <span class="directory-name">
           {dispensary.tradesAs}
-          <span class="directory-group">{place(dispensary)}</span>
+          <span class="directory-group">
+            {place(dispensary)}
+            {dispensary.milesFromHiPointe === null ? '' : `. ${dispensary.milesFromHiPointe.toFixed(2)} miles from Hi-Pointe`}
+          </span>
+          {(state !== '' || services !== '') && (
+            <span class="directory-status">
+              {state !== '' && <span class={`open-state${state === 'Open now' ? ' open-state-open' : ''}`}>{state}</span>}
+              {services !== '' && <span class="directory-services">{services}</span>}
+            </span>
+          )}
         </span>
       </summary>
+      <StoreHours dispensary={dispensary} weekday={weekday} onEdit={onEdit} />
       <Facts
         rows={[
           ['Ownership group', dispensary.ownershipGroup],
@@ -90,10 +120,13 @@ function Loaded({ directory }: { directory: Directory }) {
   const [view, setView] = useState<DirectoryView>('companies');
   const [typed, setTyped] = useState('');
   const [group, setGroup] = useState<string | null>(null);
+  const [service, setService] = useState<ServiceFilter | null>(null);
+  const [editing, setEditing] = useState<AreaDispensary | null>(null);
+  const { weekday, minute } = useMinute();
   const counts = ownershipCounts(directory.dispensaries);
   const most = counts[0]?.dispensaries ?? 0;
   const companies = searchCompanies(directory.companies, typed, group);
-  const dispensaries = searchDispensaries(directory.dispensaries, typed, group);
+  const dispensaries = searchDispensaries(directory.dispensaries, typed, group).filter((dispensary) => service === null || matches(dispensary, service, weekday, minute));
   const brands = searchBrands(directory.brands, typed, group);
   const licenses = searchLicenses(directory.licenses, typed);
   const found = { companies: companies.length, dispensaries: dispensaries.length, brands: brands.length, licenses: licenses.length };
@@ -135,9 +168,15 @@ function Loaded({ directory }: { directory: Directory }) {
         </label>
         <input id="directory-search" type="search" placeholder="Search a name, brand, city or owner" value={typed} onInput={(event) => setTyped(event.currentTarget.value)} />
       </div>
-      {found[view] === 0 && <p class="empty">Nothing matches. Clear the search or the ownership group.</p>}
-      {view === 'companies' && companies.map((company) => <CompanyEntry key={company.id} company={company} dispensaries={directory.dispensaries} />)}
-      {view === 'dispensaries' && dispensaries.map((dispensary) => <DispensaryEntry key={dispensary.id} dispensary={dispensary} />)}
+      {view === 'dispensaries' && (
+        <>
+          <ServiceTiles dispensaries={directory.dispensaries} weekday={weekday} minute={minute} chosen={service} onChoose={setService} />
+          <HoursChart dispensaries={directory.dispensaries} today={weekday} minute={minute} />
+        </>
+      )}
+      {found[view] === 0 && <p class="empty">Nothing matches. Clear the search, the ownership group or the service.</p>}
+      {view === 'companies' && companies.map((company) => <CompanyEntry key={company.id} company={company} dispensaries={directory.dispensaries} details={directory.details} />)}
+      {view === 'dispensaries' && dispensaries.map((dispensary) => <DispensaryEntry key={dispensary.id} dispensary={dispensary} weekday={weekday} minute={minute} onEdit={() => setEditing(dispensary)} />)}
       {view === 'brands' &&
         brands.map((brand) => (
           <details class="company-more directory-entry" key={brand.id}>
@@ -179,6 +218,7 @@ function Loaded({ directory }: { directory: Directory }) {
         ))}
       {view === 'brands' && <p class="basis">Brands on shelves near Hi-Pointe.</p>}
       {view === 'licenses' && <p class="basis">The original 2019 St. Louis-area cultivation licensees and who operates each today.</p>}
+      <StoreEditor dispensary={editing} onClose={() => setEditing(null)} />
     </>
   );
 }

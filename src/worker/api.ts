@@ -25,7 +25,7 @@ import { changePassword } from './password-change';
 import { markWelcomePlayed, type Session } from './sessions';
 import { listAccountNames, projectsRoute, readDeadlines } from './projects';
 import { copyWorkspace, findRecipient, readExtras } from './sharing';
-import { readCompanyDirectory, readStLouisMarket } from './st-louis';
+import { readCompanyDirectory, readStLouisMarket, writeDispensaryDetails } from './st-louis';
 import { readStatus } from './status';
 import { storeRoute } from './stores';
 import { readTraffic } from './traffic';
@@ -79,6 +79,7 @@ export async function apiRoute(request: Request, env: Env, session: Session, now
   if (!isSameOrigin(request)) return json({ error: 'forbidden' }, 403);
 
   if (path.startsWith('/api/company/')) return writeCompany(request, db, session, now, path);
+  if (path.startsWith('/api/companies/')) return writeDispensaryDetails(request, db, session, now, path);
   if (path === '/api/projects' || path.startsWith('/api/projects/')) return projectsRoute(request, db, session, now, path);
   if (path === '/api/idea-cards' || path.startsWith('/api/idea-cards/')) return ideaCardsRoute(request, db, session, now, path);
   if (path.startsWith('/api/regulations/')) return markRegulationRow(request, db, session, now, path);

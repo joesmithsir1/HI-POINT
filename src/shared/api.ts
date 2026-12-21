@@ -1126,6 +1126,38 @@ export interface AreaDispensary {
   city: string;
   county: string;
   phone: string;
+  milesFromHiPointe: number | null;
+  details: DispensaryDetails | null;
+}
+
+export const SERVICE_ANSWERS = ['yes', 'no', 'not stated'] as const;
+export type ServiceAnswer = (typeof SERVICE_ANSWERS)[number];
+
+export interface DispensaryDetailsInput {
+  hours: string[] | null;
+  driveThrough: ServiceAnswer;
+  delivery: ServiceAnswer;
+  deliveryArea: string;
+  onlinePickup: ServiceAnswer;
+}
+
+export interface DispensaryDetails extends DispensaryDetailsInput {
+  hoursConfirmed: boolean;
+  asOf: string;
+  updatedAt: number | null;
+  updatedBy: string;
+}
+
+export const COMPANY_DETAIL_KINDS = ['leader', 'partnership', 'event'] as const;
+export type CompanyDetailKind = (typeof COMPANY_DETAIL_KINDS)[number];
+
+export interface CompanyDetail {
+  id: number;
+  companyId: number;
+  kind: CompanyDetailKind;
+  what: string;
+  detail: string;
+  asOf: string;
 }
 
 export interface CultivationLicense {
@@ -1150,6 +1182,7 @@ export interface CompanyDirectory {
   dispensaries: AreaDispensary[];
   licenses: CultivationLicense[];
   brands: AreaBrand[];
+  details: CompanyDetail[];
 }
 
 export type HousePromotionKind = 'schedule' | 'customer' | 'rewards' | 'bulk' | 'program';

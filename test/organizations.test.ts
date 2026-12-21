@@ -55,15 +55,15 @@ describe('business and community organizations', () => {
     expect((await site.request('/api/organizations/1', write('DELETE'))).status).toBe(401);
   });
 
-  it('lists the 29 entries loaded on December 20, 2026 in five sections, each with a source', () => {
+  it('lists the 30 entries loaded on December 20 and 21, 2026 in five sections, each with a source', () => {
     const count = (kind: string): number => seeded.filter((organization) => organization.kind === kind).length;
-    expect([seeded.length, count('community'), count('business'), count('publication'), count('cannabis'), count('government')]).toEqual([29, 9, 5, 4, 4, 7]);
+    expect([seeded.length, count('community'), count('business'), count('publication'), count('cannabis'), count('government')]).toEqual([30, 9, 5, 5, 4, 7]);
     for (const organization of seeded) {
       expect(organization.source, organization.name).not.toBe('');
       expect(organization.about, organization.name).not.toBe('');
       expect(organization.link === '' || /^https:\/\/\S+$/.test(organization.link), organization.name).toBe(true);
       expect(organization.phone !== '' || organization.email !== '' || organization.link !== '', organization.name).toBe(true);
-      expect([organization.asOf, organization.updatedAt, organization.updatedBy], organization.name).toEqual(['2026-12-20', null, '']);
+      expect([organization.asOf, organization.updatedAt, organization.updatedBy], organization.name).toEqual([organization.name === 'St. Louis Public Radio' ? '2026-12-21' : '2026-12-20', null, '']);
       for (const value of [organization.name, organization.about, organization.place, organization.phone, organization.email, organization.source]) {
         expect(value.length, organization.name).toBeLessThanOrEqual(LIMITS.listText);
       }
@@ -101,7 +101,7 @@ describe('business and community organizations', () => {
     expect(grouped(seeded).map((group) => [group.title, group.organizations.length])).toEqual([
       ['Nonprofits, charities and community organizations', 9],
       ['Cannabis-friendly businesses', 5],
-      ['Local publications', 4],
+      ['Local publications', 5],
       ['Cannabis organizations', 4],
     ]);
     expect(offices(seeded).map((organization) => organization.name)).toEqual([
@@ -118,10 +118,10 @@ describe('business and community organizations', () => {
   });
 
   it('searches every word typed across the name, description, place and contacts', () => {
-    expect(search(seeded, '').length).toBe(29);
+    expect(search(seeded, '').length).toBe(30);
     expect(search(seeded, 'delmar').map((organization) => organization.name)).toEqual(['The Church on Delmar', 'Euphoria Kitchen + Kocktails']);
     expect(search(seeded, 'FOOD drives').map((organization) => organization.name)).toEqual(['St. Louis Area Foodbank', 'Operation Food Search']);
-    expect(search(seeded, 'publications').length).toBe(4);
+    expect(search(seeded, 'publications').length).toBe(5);
     expect(search(seeded, '314-533-3406').map((organization) => organization.name)).toEqual(['St. Louis Fire Department, headquarters']);
     expect(search(seeded, 'no such thing')).toEqual([]);
   });

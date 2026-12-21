@@ -2,22 +2,32 @@ import { useEffect, useState } from 'preact/hooks';
 import type { CompanyDirectory, CultivationStrains, CustomerReviews, HeadToHead, ReviewHistory, StLouisMarket } from '../../src/shared/api';
 import { api } from './api';
 
-function cachedResource<T>(path: string): () => T | null {
+function cachedResource<T>(path: string): (() => T | null) & { replace: (value: T) => void } {
   let cached: T | null = null;
   let pending: Promise<T | null> | null = null;
-  return () => {
+  const listeners = new Set<(value: T | null) => void>();
+  const hook = (): T | null => {
     const [value, setValue] = useState(cached);
     useEffect(() => {
-      if (cached !== null) return;
-      pending ??= api<T>('GET', path).then((result) => {
-        cached = result.data;
-        pending = null;
-        return cached;
-      });
-      void pending.then(setValue);
+      listeners.add(setValue);
+      if (cached === null) {
+        pending ??= api<T>('GET', path).then((result) => {
+          cached = result.data;
+          pending = null;
+          return cached;
+        });
+        void pending.then(setValue);
+      }
+      return () => listeners.delete(setValue);
     }, []);
     return value;
   };
+  return Object.assign(hook, {
+    replace(value: T): void {
+      cached = value;
+      for (const listener of listeners) listener(value);
+    },
+  });
 }
 
 export const useHeadToHead = cachedResource<HeadToHead[]>('/api/head-to-head');
