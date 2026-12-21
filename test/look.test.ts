@@ -323,7 +323,7 @@ describe('the top of the Hi-Pointe page', () => {
   });
 
   it('shows one crossword, as white squares with black letters, wide enough to read', () => {
-    expect(read('web/app/parts/Crossword.tsx')).toContain('<span class="crossword" role="img" aria-label="Technically the highest Pointe in St. Louis. It\\u2019s not a contest. But we win." />');
+    expect(read('web/app/parts/Crossword.tsx')).toContain('class="crossword"\n        aria-label="Technically the highest Pointe in St. Louis. It\\u2019s not a contest. But we win. Opens the crossword game"');
     expect(css).toMatch(/\.crossword \{[^}]*aspect-ratio: 1356 \/ 726;\s*background: url\('\.\.\/\.\.\/shared\/art\/crossword-contest\.webp'\) center \/ contain no-repeat;/);
     expect(css).toMatch(/\.stage-banner \.crossword \{\s*flex: 0 1 clamp\(360px, 33%, 540px\);/);
     expect(css).not.toMatch(/crossword-ink|crossword-letters|show-me/);

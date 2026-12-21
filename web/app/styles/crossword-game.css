@@ -1,0 +1,275 @@
+dialog.sheet.crossword-sheet {
+  width: min(1100px, calc(100% - 24px));
+}
+
+.crossword-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.crossword-pick {
+  max-width: 28rem;
+}
+
+.crossword-brief {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin: 4px 0 14px;
+}
+
+.crossword-theme {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--magenta);
+  font-family: var(--font-display);
+  font-size: var(--size-4);
+  line-height: 1.2;
+}
+
+.crossword-rule-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.crossword-rule-list li {
+  padding: 3px 9px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 2px;
+  background: var(--surface-low);
+  color: var(--text-secondary);
+  font-size: var(--size-1);
+}
+
+.crossword-tabs {
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.crossword-play {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+
+.crossword-preview {
+  position: sticky;
+  top: 0;
+}
+
+.crossword-board {
+  display: grid;
+  gap: 2px;
+  padding: 2px;
+  background: #000;
+  box-shadow: var(--shadow-well);
+  font-family: 'Courier Prime', 'Courier New', monospace;
+  font-weight: 700;
+}
+
+.crossword-cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  background: #fff;
+  color: #000;
+  font-size: clamp(0.7rem, 2.1vw, 1.45rem);
+  line-height: 1;
+}
+
+.crossword-cell-block {
+  background: #000;
+}
+
+.crossword-cell-crossing {
+  color: var(--cerulean);
+}
+
+.crossword-cell-waiting {
+  color: #9aa0a6;
+}
+
+.crossword-number {
+  position: absolute;
+  top: 2px;
+  left: 3px;
+  color: #000;
+  font-family: var(--font-text);
+  font-size: 0.5em;
+  font-weight: 500;
+}
+
+.crossword-cell-block .crossword-number {
+  color: #fff;
+}
+
+.crossword-board-small .crossword-cell {
+  font-size: clamp(0.45rem, 1vw, 0.7rem);
+}
+
+.crossword-board-small .crossword-number {
+  display: none;
+}
+
+.crossword-board-large .crossword-cell {
+  font-size: clamp(1rem, 3.4vw, 3.4rem);
+}
+
+.crossword-lines {
+  display: grid;
+  gap: 10px;
+}
+
+.crossword-line {
+  display: grid;
+  grid-template-columns: 2.4rem minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+}
+
+.crossword-line-letter {
+  display: grid;
+  place-items: center;
+  height: 44px;
+  border: 1px solid var(--rule-strong);
+  background: #fff;
+  color: var(--cerulean);
+  font-family: 'Courier Prime', 'Courier New', monospace;
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+.crossword-line-field {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.crossword-line-field input {
+  font-family: 'Courier Prime', 'Courier New', monospace;
+  font-size: 1.05rem;
+}
+
+.crossword-shift {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  color: var(--text-secondary);
+  font-size: var(--size-1);
+}
+
+.crossword-problem {
+  margin: 0;
+  color: var(--magenta);
+  font-size: var(--size-1);
+  line-height: 1.35;
+}
+
+.crossword-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+  gap: 18px;
+}
+
+.crossword-gallery-item {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--rule);
+  background: var(--surface-low);
+}
+
+.crossword-gallery-item figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  font-size: var(--size-2);
+}
+
+.crossword-rules {
+  max-width: 44rem;
+}
+
+.crossword-rules .item-check {
+  margin: 8px 0;
+}
+
+.crossword-wall {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: clamp(16px, 3vh, 40px);
+  min-height: 100vh;
+  padding: clamp(18px, 4vw, 64px);
+  background: var(--page);
+  color: var(--text);
+}
+
+.crossword-wall-head h1 {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: clamp(1.8rem, 4.5vw, 4.4rem);
+  font-weight: 500;
+  line-height: 1.05;
+}
+
+.crossword-wall-head p {
+  margin: 10px 0 0;
+  color: var(--magenta);
+  font-size: clamp(1rem, 1.6vw, 1.5rem);
+}
+
+.crossword-wall-board {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 14px;
+  margin: 0;
+  animation: crossword-in 700ms ease both;
+}
+
+.crossword-wall-board .crossword-board {
+  width: min(100%, 150vh);
+}
+
+.crossword-wall-board figcaption {
+  color: var(--text-secondary);
+  font-size: clamp(0.95rem, 1.4vw, 1.4rem);
+}
+
+@keyframes crossword-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crossword-wall-board,
+  button.crossword {
+    animation: none;
+    transition: none;
+  }
+}
+
+@media (max-width: 860px) {
+  .crossword-play {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .crossword-preview {
+    position: static;
+  }
+}

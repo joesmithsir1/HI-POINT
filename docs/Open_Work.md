@@ -2,14 +2,7 @@
 
 Everything asked for that is not finished, in the order it will be built. Each numbered heading is one patch. An item is removed from this file by the patch that finishes it.
 
-Last updated December 21, 2026, after patch 51.
-
-## Patch 52. The crossword as a game
-
-- [ ] Pressing the crossword opens a game window. Players type the words that cross HIPOINTE; HIPOINTE always stays.
-- [ ] No profanity or dirty words, checked in the browser and on the server.
-- [ ] Rules that can be set: letters per word, number of words, no repeated letters, no repeated words, a theme for the message, and a poem or song hook where the words must rhyme.
-- [ ] Boards are kept, so it can run over time, with a large view for a screen or wall in the store.
+Last updated December 21, 2026, after patch 52.
 
 ## Patch 53. Example projects in the workspace
 
@@ -70,11 +63,15 @@ Last updated December 21, 2026, after patch 51.
 
 - [ ] The crossword on the opening screen: same bolder HIPOINTE letters as the Hi-Pointe page, or leave it.
 - [ ] A neighborhood association for Hi-Pointe: none is on the city's neighborhood page or its registry of neighborhood organizations, which opened August 3, 2026. Dogtown United, already listed, says it is not a neighborhood association. Ask Jordan which one the store deals with.
+- [ ] Crossword rule "no repeating letters" is built as: no word uses the same letter twice. The other reading is no letter used twice anywhere on a line. Say which.
+- [ ] The crossword wall needs a signed-in browser. A screen in the store would sign out when its session ends. For a public screen or customer play, decide whether the wall gets its own address that needs no sign-in.
 - [ ] Email from the site: not planned. Tim said "eventually".
 - [ ] What counts as on promotion. The menu data marks 97 Hi-Pointe products as on promotion on December 19, 2026, and 295 have a sale price below list. The site counts the 97. Which is right is being checked where the data comes from.
 - Phone-location traffic data for a single intersection by hour is sold under license, not published free. Buy it or stay with the public counts.
 
 ## Decided
+
+- The crossword on the Hi-Pointe page opens a game. Each of the eight lines must cross HIPOINTE on its own letter; when a line has that letter more than once, the player picks which one. A game has a name, an optional theme, and rules: most letters on a line, fewest and most words on a line, no word used twice, no word uses a letter twice, and a poem or song hook (lines rhyme in pairs, every other line, or all on one sound). Profanity and sexual words are blocked in every game, in lines and names, checked on the server; cannabis words such as weed, pot and toke are allowed. Rhymes are checked against the Carnegie Mellon pronouncing dictionary. Boards are kept per game; a game can be closed and reopened. The wall shows a game's boards full screen, a new one every 15 seconds, newest first. The first game holds the board from the opening screen.
 
 - Each St. Louis-area dispensary shows its hours, whether it is open now (Central time), drive-through, delivery and online ordering, as of December 21, 2026. Hours are known for 74 of 89; the rest are the microbusiness and other licenses with no address on the state record, and a few stores that post no hours. Hours not posted by the store itself say "Hours not confirmed by the store". Anyone signed in can change a store's hours and services; the old values are kept with who and when. A chart shows every dispensary within 2.5 miles of Hi-Pointe, by day, from 6 AM to 3 AM.
 - Companies show owners and leaders (for the St. Louis-area owned and Missouri owned companies), partnerships and causes, and events. No source is named for any of this or for store hours, as for all competitor data.

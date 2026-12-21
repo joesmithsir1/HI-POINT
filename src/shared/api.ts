@@ -1,3 +1,5 @@
+import type { CrosswordLine, CrosswordRules } from './crossword';
+
 export interface SessionInfo {
   username: string;
   displayName: string;
@@ -700,6 +702,9 @@ export interface PinInput {
 }
 
 export const LIMITS = {
+  crosswordGames: 50,
+  crosswordBoards: 500,
+  crosswordTheme: 200,
   itemKey: 200,
   title: 200,
   detail: 1000,
@@ -1324,4 +1329,33 @@ export interface Organization extends OrganizationInput {
   asOf: string;
   updatedAt: number | null;
   updatedBy: string;
+}
+
+export interface CrosswordGame {
+  id: number;
+  title: string;
+  theme: string;
+  rules: CrosswordRules;
+  closedAt: number | null;
+  createdBy: string;
+  createdAt: number;
+  boards: number;
+}
+
+export interface CrosswordBoard {
+  id: number;
+  gameId: number;
+  lines: CrosswordLine[];
+  player: string;
+  addedBy: string;
+  addedAt: number;
+}
+
+export interface CrosswordGames {
+  games: CrosswordGame[];
+}
+
+export interface CrosswordGameDetail {
+  game: CrosswordGame;
+  boards: CrosswordBoard[];
 }

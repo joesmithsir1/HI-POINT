@@ -71,6 +71,19 @@
   background: url('../../shared/art/crossword-contest.webp') center / contain no-repeat;
 }
 
+button.crossword {
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  transition: transform 160ms ease, filter 160ms ease;
+}
+
+button.crossword:hover,
+button.crossword:focus-visible {
+  filter: drop-shadow(0 0 10px rgb(42 157 244 / 0.45));
+  transform: translateY(-1px);
+}
+
 .company-lead {
   position: relative;
 }

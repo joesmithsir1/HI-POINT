@@ -4,6 +4,7 @@ import type { SessionInfo, VersionInfo } from '../../src/shared/api';
 import { api } from './api';
 import { startHints } from './hints';
 import { BoardPage } from './pages/BoardPage';
+import { CrosswordWall } from './pages/CrosswordWall';
 import { Home } from './pages/Home';
 import { LibraryPage } from './pages/LibraryPage';
 import { ProjectPage } from './pages/ProjectPage';
@@ -35,9 +36,9 @@ function App() {
   }, []);
 
   useEffect(() => {
-    if (route.kind !== 'workspace' && route.kind !== 'project' && route.kind !== 'library' && route.kind !== 'board') window.name = MAIN_WINDOW;
+    if (route.kind !== 'workspace' && route.kind !== 'project' && route.kind !== 'library' && route.kind !== 'board' && route.kind !== 'wall') window.name = MAIN_WINDOW;
     const title =
-      route.kind === 'workspace' ? 'Workspace' : route.kind === 'library' ? 'Library' : route.kind === 'project' ? 'Project' : route.kind === 'board' ? 'Board' : route.kind === 'section' ? sectionTitle(route.section) : 'Page not found';
+      route.kind === 'workspace' ? 'Workspace' : route.kind === 'library' ? 'Library' : route.kind === 'project' ? 'Project' : route.kind === 'board' ? 'Board' : route.kind === 'wall' ? 'Crossword wall' : route.kind === 'section' ? sectionTitle(route.section) : 'Page not found';
     document.title = `${title} | Hi-Pointe Cannabis`;
   }, [route.kind, route.kind === 'section' ? route.section.id : '']);
 
@@ -46,6 +47,7 @@ function App() {
   if (route.kind === 'library') return <LibraryPage />;
   if (route.kind === 'project') return <ProjectPage key={route.id} id={route.id} />;
   if (route.kind === 'board') return <BoardPage key={route.id} id={route.id} />;
+  if (route.kind === 'wall') return <CrosswordWall key={route.id} id={route.id} />;
 
   return (
     <Shell

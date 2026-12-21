@@ -15,6 +15,22 @@
   src: url('./fonts/archivo-latin-wdth-normal.woff2') format('woff2-variations');
 }
 
+@font-face {
+  font-family: 'Courier Prime';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url('./fonts/courier-prime-latin-400-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Courier Prime';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url('./fonts/courier-prime-latin-700-normal.woff2') format('woff2');
+}
+
 :root {
   color-scheme: dark;
 
