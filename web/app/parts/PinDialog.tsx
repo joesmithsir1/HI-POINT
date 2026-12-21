@@ -1,9 +1,19 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { LIMITS } from '../../../src/shared/api';
 import { showPinDialog, usePinDialogItem } from '../pin-dialog-store';
-import { addMaterial, useProjects } from '../projects-store';
+import { BOARD_PATH } from '../board';
+import { GRAB_PROJECT_KEY } from '../grab';
+import { addMaterial, putOnBoard, useProjects } from '../projects-store';
 import { findPin, removePin, updatePin, useWorkspace } from '../workspace-store';
-import { openWorkspaceWindow } from '../workspace-window';
+import { openBoardWindow, openWorkspaceWindow } from '../workspace-window';
+
+function rememberedProject(): string {
+  try {
+    return localStorage.getItem(GRAB_PROJECT_KEY) ?? '';
+  } catch {
+    return '';
+  }
+}
 
 export function PinDialog() {
   const itemKey = usePinDialogItem();
@@ -12,8 +22,10 @@ export function PinDialog() {
   const dialog = useRef<HTMLDialogElement>(null);
   const [note, setNote] = useState('');
   const [status, setStatus] = useState('');
-  const [projectId, setProjectId] = useState('');
+  const [projectId, setProjectId] = useState(rememberedProject);
+  const [boardOf, setBoardOf] = useState<number | null>(null);
   const projects = (useProjects() ?? []).filter((project) => !project.archived);
+  const chosen = projects.find((candidate) => String(candidate.id) === projectId);
 
   useEffect(() => {
     const element = dialog.current;
@@ -21,6 +33,7 @@ export function PinDialog() {
     if (pin !== undefined && !element.open) {
       setNote(pin.note);
       setStatus('');
+      setBoardOf(null);
       element.showModal();
     }
     if (pin === undefined && element.open) element.close();
@@ -31,11 +44,27 @@ export function PinDialog() {
     setStatus((await updatePin(pin.id, { note })) ? 'Note saved.' : 'The note was not saved. Try again.');
   }
 
+  function choose(value: string): void {
+    setProjectId(value);
+    setBoardOf(null);
+    try {
+      localStorage.setItem(GRAB_PROJECT_KEY, value);
+    } catch {
+      return;
+    }
+  }
+
   async function addToProject(): Promise<void> {
-    const project = projects.find((candidate) => String(candidate.id) === projectId);
-    if (pin === undefined || project === undefined) return setStatus('Choose a project first.');
-    const added = await addMaterial(project.id, { itemKey: pin.itemKey, title: pin.title, detail: pin.detail, path: pin.path });
-    setStatus(added ? `Added to ${project.title}.` : 'This was not added to the project. Try again.');
+    if (pin === undefined || chosen === undefined) return setStatus('Choose a project first.');
+    const added = await addMaterial(chosen.id, { itemKey: pin.itemKey, title: pin.title, detail: pin.detail, path: pin.path });
+    setStatus(added ? `Added to ${chosen.title}.` : 'This was not added to the project. Try again.');
+  }
+
+  async function toBoard(): Promise<void> {
+    if (pin === undefined || chosen === undefined) return setStatus('Choose a project first.');
+    const placed = await putOnBoard(chosen.id, { itemKey: pin.itemKey, title: pin.title, detail: pin.detail, path: pin.path });
+    setBoardOf(placed ? chosen.id : null);
+    setStatus(placed ? `On the board of ${chosen.title}.` : 'This was not put on the board. Try again.');
   }
 
   async function remove(): Promise<void> {
@@ -61,7 +90,7 @@ export function PinDialog() {
             <div class="field pin-project">
               <label for="pin-project">Use in a project or event</label>
               <div class="add-row">
-                <select id="pin-project" value={projectId} onChange={(event) => setProjectId(event.currentTarget.value)}>
+                <select id="pin-project" value={chosen === undefined ? '' : projectId} onChange={(event) => choose(event.currentTarget.value)}>
                   <option value="">Choose a project</option>
                   {projects.map((project) => (
                     <option key={project.id} value={project.id}>
@@ -72,6 +101,14 @@ export function PinDialog() {
                 <button data-hint="Adds this pin to the project chosen" class="button" type="button" onClick={() => void addToProject()}>
                   Add to project
                 </button>
+                <button data-hint="Adds this pin to the project chosen and puts it on that project’s board" class="button" type="button" onClick={() => void toBoard()}>
+                  Put on its board
+                </button>
+                {boardOf !== null && (
+                  <button data-hint="Opens that project’s board in its own window" class="button" type="button" onClick={() => openBoardWindow(BOARD_PATH(boardOf))}>
+                    Open the board
+                  </button>
+                )}
               </div>
             </div>
           )}

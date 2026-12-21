@@ -5,6 +5,7 @@ import { playWelcome } from './music/music-store';
 import { Margin } from './parts/Margin';
 import { MusicPlayer } from './parts/MusicPlayer';
 import { NavIcon } from './parts/NavIcon';
+import { GrabTool } from './parts/GrabTool';
 import { PinDialog } from './parts/PinDialog';
 import { Relief } from './parts/Relief';
 import { MastheadClock } from './parts/MastheadClock';
@@ -247,6 +248,7 @@ export function Shell({ current, session, version, rail, banner, children }: She
         </div>
       </dialog>
       <SidePanel open={panel} onClose={() => setPanel(false)} session={session} version={version} />
+      <GrabTool />
       <PinDialog />
       <MusicPlayer />
     </div>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import type { AccountName, PinInput, Project, ProjectKind, ProjectSummary } from '../../src/shared/api';
+import { LIMITS, type AccountName, type PinInput, type Project, type ProjectKind, type ProjectSummary } from '../../src/shared/api';
 import { api } from './api';
 
 let list: ProjectSummary[] | null = null;
@@ -112,4 +112,9 @@ export async function changeProject(id: number, method: 'POST' | 'PATCH' | 'DELE
 
 export function addMaterial(projectId: number, item: PinInput): Promise<boolean> {
   return changeProject(projectId, 'POST', '/materials', item);
+}
+
+export async function putOnBoard(projectId: number, item: PinInput): Promise<boolean> {
+  if (!(await addMaterial(projectId, item))) return false;
+  return changeProject(projectId, 'POST', '/panels', { kind: 'material', refKey: item.itemKey, title: item.title.slice(0, LIMITS.panelTitle) });
 }

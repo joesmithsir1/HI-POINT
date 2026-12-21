@@ -306,6 +306,36 @@ export interface ProjectMaterial {
   createdAt: number;
 }
 
+export interface ShoppingItem {
+  id: number;
+  name: string;
+  url: string;
+  priceCents: number | null;
+  quantity: number;
+  note: string;
+  boughtAt: number | null;
+  addedBy: string;
+  createdAt: number;
+}
+
+export interface Picture {
+  id: number;
+  title: string;
+  note: string;
+  width: number;
+  height: number;
+  size: number;
+  createdAt: number;
+}
+
+export const PICTURE_REF = (id: number): string => `picture:${id}`;
+export const PICTURE_PATH = (id: number): string => `/api/pictures/${id}/image`;
+
+export function pictureIdOf(refKey: string): number | null {
+  const match = /^picture:([1-9][0-9]{0,9})$/.exec(refKey);
+  return match === null ? null : Number(match[1]);
+}
+
 export interface ProjectSection {
   id: number;
   heading: string;
@@ -321,7 +351,7 @@ export interface ProjectTask {
   createdAt: number;
 }
 
-export const PANEL_KINDS = ['note', 'tasks', 'ideas', 'materials', 'material', 'partners'] as const;
+export const PANEL_KINDS = ['note', 'tasks', 'ideas', 'materials', 'material', 'partners', 'shopping', 'picture'] as const;
 export type PanelKind = (typeof PANEL_KINDS)[number];
 
 export const BOARD = { columns: 12, minWidth: 2, minHeight: 2, maxHeight: 24, maxRow: 400 } as const;
@@ -349,6 +379,7 @@ export interface Project extends ProjectSummary {
   materialList: ProjectMaterial[];
   sections: ProjectSection[];
   tasks: ProjectTask[];
+  shopping: ShoppingItem[];
 }
 
 export interface PricePair {
@@ -638,6 +669,12 @@ export const LIMITS = {
   materialsPerProject: 300,
   sectionsPerProject: 60,
   tasksPerProject: 300,
+  shoppingPerProject: 200,
+  priceCents: 100_000_000,
+  quantity: 9999,
+  picturesPerAccount: 100,
+  pictureBytes: 300_000,
+  pictureSide: 1600,
   partnersPerProject: 100,
   panelsPerProject: 40,
   panelTitle: 120,

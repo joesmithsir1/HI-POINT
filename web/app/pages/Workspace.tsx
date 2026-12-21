@@ -15,6 +15,10 @@ import { Nameplate } from '../parts/Nameplate';
 import { ProjectList } from '../parts/ProjectList';
 import { SendWorkspace } from '../parts/SendWorkspace';
 import { Contacts } from '../parts/Contacts';
+import { Pictures } from '../parts/Pictures';
+import { SaveLink } from '../parts/SaveLink';
+import { UseInProject } from '../parts/UseInProject';
+import { addMaterial, putOnBoard } from '../projects-store';
 import { WorkLists } from '../parts/WorkLists';
 import {
   addJournalEntry,
@@ -43,6 +47,7 @@ function PinItem({ pin }: { pin: Pin }) {
   const [note, setNote] = useState(pin.note);
   const [status, setStatus] = useState('');
   const done = pin.doneAt !== null;
+  const item = { itemKey: pin.itemKey, title: pin.title, detail: pin.detail, path: pin.path };
 
   async function saveNote(): Promise<void> {
     setStatus((await updatePin(pin.id, { note })) ? 'Note saved.' : 'The note was not saved. Try again.');
@@ -86,6 +91,13 @@ function PinItem({ pin }: { pin: Pin }) {
         )}
         <ConfirmButton label="Remove" confirmLabel="Confirm remove" describes={pin.title} onConfirm={() => void removePin(pin.id)} />
       </div>
+      <UseInProject
+        id={`pin-project-${pin.id}`}
+        uses={[
+          { label: 'Add to project', hint: 'Adds this to the project chosen', board: false, done: (project) => `Added to ${project}.`, run: (projectId) => addMaterial(projectId, item) },
+          { label: 'Put on its board', hint: 'Adds this to the project chosen and puts it on that project’s board', board: true, done: (project) => `On the board of ${project}.`, run: (projectId) => putOnBoard(projectId, item) },
+        ]}
+      />
     </li>
   );
 }
@@ -242,11 +254,13 @@ export function Workspace({ name }: { name: string }) {
         <WorkLists />
         <Contacts />
         <IdeaRolodex />
+        <Pictures />
         <HousePromotions compact />
         <section class="plate workspace-plate">
-          <h2>Pinned items</h2>
+          <h2>Pinned items and links</h2>
+          <SaveLink />
           {pins.length > 0 && <Progress done={pins.filter((pin) => pin.doneAt !== null).length} total={pins.length} />}
-          {loaded && pins.length === 0 && <p class="empty">Nothing is pinned yet. Use the Pin button on any item in the site.</p>}
+          {loaded && pins.length === 0 && <p class="empty">Nothing is pinned yet. Use Grab or a Pin button in the site, or paste a link here.</p>}
           <ul class="items">
             {pins.map((pin) => (
               <PinItem key={pin.id} pin={pin} />

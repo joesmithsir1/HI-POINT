@@ -1,7 +1,7 @@
 import {
   BOARD,
   LIMITS,
-  PANEL_KINDS,
+  PANEL_KINDS, pictureIdOf,
   type AccountName,
   type IdeaStatus,
   type Project,
@@ -15,7 +15,7 @@ import {
   type ProjectSection,
   type ProjectStage,
   type ProjectSummary,
-  type ProjectTask,
+  type ProjectTask, type ShoppingItem,
 } from '../shared/api';
 import { firstFree } from '../shared/board';
 import { isIsoDate } from '../shared/dates';
@@ -26,7 +26,7 @@ import { copyProject, findRecipient } from './sharing';
 import { linkTarget } from './workspace';
 
 const MAX_BODY_CHARACTERS = 32768;
-const PATH = /^\/api\/projects(?:\/([1-9][0-9]{0,9})(?:\/(ideas|materials|sections|tasks|partners|panels|members|send|copy|layout|seen)(?:\/([1-9][0-9]{0,9}))?)?)?$/;
+const PATH = /^\/api\/projects(?:\/([1-9][0-9]{0,9})(?:\/(ideas|materials|sections|tasks|partners|panels|shopping|members|send|copy|layout|seen)(?:\/([1-9][0-9]{0,9}))?)?)?$/;
 const KINDS: ProjectKind[] = ['event', 'project'];
 const STAGES: ProjectStage[] = ['brainstorm', 'plan', 'final'];
 const IDEA_STATUSES: IdeaStatus[] = ['open', 'kept', 'set_aside'];
@@ -37,6 +37,8 @@ const PANEL_SIZES: Record<(typeof PANEL_KINDS)[number], [number, number]> = {
   materials: [4, 6],
   material: [4, 4],
   partners: [4, 4],
+  shopping: [4, 6],
+  picture: [4, 5],
 };
 const CHILD_TABLES = {
   ideas: 'project_ideas',
@@ -45,6 +47,7 @@ const CHILD_TABLES = {
   tasks: 'project_tasks',
   partners: 'project_partners',
   panels: 'project_panels',
+  shopping: 'project_shopping',
 } as const;
 const CHILD_LIMITS = {
   ideas: LIMITS.ideasPerProject,
@@ -53,6 +56,7 @@ const CHILD_LIMITS = {
   tasks: LIMITS.tasksPerProject,
   partners: LIMITS.partnersPerProject,
   panels: LIMITS.panelsPerProject,
+  shopping: LIMITS.shoppingPerProject,
 } as const;
 
 type Collection = keyof typeof CHILD_TABLES;
@@ -110,7 +114,7 @@ async function findSummary(db: D1Database, session: Session, id: number): Promis
 async function readProject(db: D1Database, session: Session, id: number, status = 200): Promise<Response> {
   const summary = await findSummary(db, session, id);
   if (summary === null) return notFound();
-  const [members, partners, ideas, materials, sections, tasks, panels] = await db.batch([
+  const [members, partners, ideas, materials, sections, tasks, panels, shopping] = await db.batch([
     db.prepare(`${MEMBERS} WHERE project_members.project_id = ?1 ${MEMBER_ORDER}`).bind(id),
     db.prepare('SELECT id, name, organization, role, contact FROM project_partners WHERE project_id = ?1 ORDER BY name COLLATE NOCASE, id').bind(id),
     db.prepare('SELECT id, text, status, created_by AS createdBy, created_at AS createdAt FROM project_ideas WHERE project_id = ?1 ORDER BY created_at, id').bind(id),
@@ -125,6 +129,12 @@ async function readProject(db: D1Database, session: Session, id: number, status 
       .prepare('SELECT id, text, owner_name AS ownerName, due_on AS dueOn, done_at AS doneAt, created_at AS createdAt FROM project_tasks WHERE project_id = ?1 ORDER BY created_at, id')
       .bind(id),
     db.prepare('SELECT id, kind, ref_key AS refKey, title, body, col, row, width, height FROM project_panels WHERE project_id = ?1 ORDER BY row, col, id').bind(id),
+    db
+      .prepare(
+        `SELECT id, name, url, price_cents AS priceCents, quantity, note, bought_at AS boughtAt, added_by AS addedBy, created_at AS createdAt
+         FROM project_shopping WHERE project_id = ?1 ORDER BY created_at, id`,
+      )
+      .bind(id),
   ]);
   const people = ((members?.results ?? []) as Array<{ accountId: number; name: string }>).map(
     (row): ProjectMember => ({ accountId: row.accountId, name: row.name, isOwner: row.accountId === summary.ownerId, isSelf: row.accountId === session.accountId }),
@@ -142,6 +152,7 @@ async function readProject(db: D1Database, session: Session, id: number, status 
     materialList: (materials?.results ?? []) as ProjectMaterial[],
     sections: (sections?.results ?? []) as ProjectSection[],
     tasks: (tasks?.results ?? []) as ProjectTask[],
+    shopping: (shopping?.results ?? []) as ShoppingItem[],
   };
   return json(project, status);
 }
@@ -157,6 +168,12 @@ function dateOrEmpty(value: unknown): string | null {
 
 function optional<T>(body: Body, key: string, read: (value: unknown) => T | null): T | null | undefined {
   return body[key] === undefined ? undefined : read(body[key]);
+}
+
+function storeLink(value: unknown): string | null {
+  if (value === '') return '';
+  const link = text(value, LIMITS.path);
+  return link !== null && /^https:\/\/[^\s]+$/.test(link) ? link : null;
 }
 
 function whole(value: unknown, min: number, max: number): number | null {
@@ -269,10 +286,17 @@ async function addChild(db: D1Database, session: Session, projectId: number, col
     const content = text(body.body ?? '', LIMITS.panelBody, 0);
     const refKey = text(body.refKey ?? '', LIMITS.itemKey, 0);
     if (kind === null || title === null || content === null || refKey === null) return badRequest();
-    if ((kind === 'material') !== (refKey !== '')) return badRequest();
-    if (kind === 'material') {
-      const material = await db.prepare('SELECT id FROM project_materials WHERE project_id = ?1 AND item_key = ?2').bind(projectId, refKey).first();
-      if (material === null) return notFound();
+    if ((kind === 'material' || kind === 'picture') !== (refKey !== '')) return badRequest();
+    if (kind === 'material' || kind === 'picture') {
+      const pictureId = pictureIdOf(refKey);
+      if (kind === 'picture' && pictureId === null) return badRequest();
+      const held =
+        kind === 'material'
+          ? await db.prepare('SELECT id FROM project_materials WHERE project_id = ?1 AND item_key = ?2').bind(projectId, refKey).first()
+          : await db.prepare('SELECT id FROM pictures WHERE id = ?1 AND owner_id = ?2').bind(pictureId, session.accountId).first();
+      if (held === null) return notFound();
+      const placed = await db.prepare('SELECT id FROM project_panels WHERE project_id = ?1 AND kind = ?2 AND ref_key = ?3').bind(projectId, kind, refKey).first();
+      if (placed !== null) return null;
     }
     const [width, height] = PANEL_SIZES[kind];
     const { results } = await db.prepare('SELECT col, row, width, height FROM project_panels WHERE project_id = ?1').bind(projectId).all<PanelRect>();
@@ -280,6 +304,19 @@ async function addChild(db: D1Database, session: Session, projectId: number, col
     await db
       .prepare('INSERT INTO project_panels (project_id, kind, ref_key, title, body, col, row, width, height, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)')
       .bind(projectId, kind, refKey, title, content, spot.col, spot.row, width, height, now)
+      .run();
+    return null;
+  }
+  if (collection === 'shopping') {
+    const name = text(body.name, LIMITS.partnerField);
+    const url = storeLink(body.url ?? '');
+    const priceCents = body.priceCents === undefined || body.priceCents === null ? undefined : whole(body.priceCents, 0, LIMITS.priceCents);
+    const quantity = body.quantity === undefined ? 1 : whole(body.quantity, 1, LIMITS.quantity);
+    const note = text(body.note ?? '', LIMITS.note, 0);
+    if (name === null || url === null || priceCents === null || quantity === null || note === null) return badRequest();
+    await db
+      .prepare('INSERT INTO project_shopping (project_id, name, url, price_cents, quantity, note, added_by, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)')
+      .bind(projectId, name, url, priceCents ?? null, quantity, note, session.displayName, now)
       .run();
     return null;
   }
@@ -355,6 +392,16 @@ async function updateChild(db: D1Database, projectId: number, collection: Collec
     const content = optional(body, 'body', (value) => text(value, LIMITS.panelBody, 0));
     if (title === null || content === null) return badRequest();
     return set({ title, body: content });
+  }
+  if (collection === 'shopping') {
+    const name = optional(body, 'name', (value) => text(value, LIMITS.partnerField));
+    const url = optional(body, 'url', storeLink);
+    const priceCents = body.priceCents === undefined ? undefined : body.priceCents === null ? 'none' : whole(body.priceCents, 0, LIMITS.priceCents);
+    const quantity = optional(body, 'quantity', (value) => whole(value, 1, LIMITS.quantity));
+    const note = optional(body, 'note', (value) => text(value, LIMITS.note, 0));
+    const bought = body.bought;
+    if (name === null || url === null || priceCents === null || quantity === null || note === null || (bought !== undefined && typeof bought !== 'boolean')) return badRequest();
+    return set({ name, url, price_cents: priceCents === 'none' ? null : priceCents, quantity, note, bought_at: bought === undefined ? undefined : bought ? now : null });
   }
   if (collection === 'ideas') {
     const idea = optional(body, 'text', (value) => text(value, LIMITS.ideaText));

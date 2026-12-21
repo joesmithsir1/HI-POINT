@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'preact/hooks';
-import { LIMITS, OWN_IDEAS_THEME, type IdeaCard, type IdeaDeck, type PinInput } from '../../../src/shared/api';
-import { contactsOfIdea } from '../contacts';
+import { LIMITS, OWN_IDEAS_THEME, type Contact, type IdeaCard, type IdeaDeck, type PinInput } from '../../../src/shared/api';
+import { contactsOfIdea, partnerInput } from '../contacts';
 import { useContacts } from '../contacts-store';
 import { addIdeaCard, removeIdeaCard, setIdeaCardAside, useIdeaDeck } from '../idea-cards-store';
-import { addMaterial, useProjects } from '../projects-store';
+import { addMaterial, changeProject, createProject, useProjects } from '../projects-store';
+import { navigate } from '../router';
 import { anotherCard, cardsBehind, ideasOnHand, placeOf, searchCards, SET_ASIDE_TAB, tabsOf, turn } from '../rolodex';
 import { findPin, savePin, useWorkspace } from '../workspace-store';
 import { MAIN_WINDOW } from '../workspace-window';
@@ -15,7 +16,7 @@ function pinOf(card: IdeaCard): PinInput {
   return { itemKey: `idea-card:${card.id}`, title: card.title, detail: card.idea, path: '/workspace' };
 }
 
-function CardActions({ card, onStatus }: { card: IdeaCard; onStatus: (status: string) => void }) {
+function CardActions({ card, linked, onStatus }: { card: IdeaCard; linked: Contact[]; onStatus: (status: string) => void }) {
   const { pins } = useWorkspace();
   const projects = (useProjects() ?? []).filter((project) => !project.archived);
   const [projectId, setProjectId] = useState(0);
@@ -29,6 +30,14 @@ function CardActions({ card, onStatus }: { card: IdeaCard; onStatus: (status: st
   async function addToProject(): Promise<void> {
     if (chosen === undefined) return;
     onStatus((await addMaterial(chosen.id, pinOf(card))) ? `Added to ${chosen.title}, under Material.` : 'This was not added. Try again.');
+  }
+
+  async function startProject(): Promise<void> {
+    const created = await createProject({ kind: 'project', title: card.title.slice(0, LIMITS.projectTitle), goal: card.idea.slice(0, LIMITS.projectGoal), eventDate: '' });
+    if (created === null) return onStatus('The project was not started. Try again.');
+    await addMaterial(created.id, pinOf(card));
+    for (const contact of linked) await changeProject(created.id, 'POST', '/partners', partnerInput(contact));
+    navigate(`/workspace/projects/${created.id}`);
   }
 
   async function aside(setAside: boolean): Promise<void> {
@@ -58,6 +67,14 @@ function CardActions({ card, onStatus }: { card: IdeaCard; onStatus: (status: st
           </button>
         </div>
       )}
+      <button
+        data-hint="Starts a project named for this idea, with the idea as its goal, this card as material and its linked contacts as partners"
+        class="button button-small"
+        type="button"
+        onClick={() => void startProject()}
+      >
+        Start a project
+      </button>
       <button data-hint={card.setAside ? 'Returns this card to the deck' : 'Moves this card out of the deck without removing it'} class="button button-small" type="button" onClick={() => void aside(!card.setAside)}>
         {card.setAside ? 'Bring back' : 'Set aside'}
       </button>
@@ -102,7 +119,7 @@ function Card({ card, place, turned }: { card: IdeaCard; place: string; turned: 
           </a>
         )}
       </p>
-      <CardActions card={card} onStatus={setStatus} />
+      <CardActions card={card} linked={linked} onStatus={setStatus} />
       <p class="form-status" role="status">
         {status}
       </p>

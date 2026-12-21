@@ -18,6 +18,7 @@ import { downloadProject, type ExportKind } from '../export/download';
 import { withTransition } from '../motion';
 import { sendCopy } from '../lists-store';
 import { ConfirmButton } from '../parts/ConfirmButton';
+import { ShoppingList } from '../parts/Shopping';
 import { SendCopy } from '../parts/SendCopy';
 import { changeProject, useAccounts, useProject, useProjectSummary } from '../projects-store';
 import { Link, navigate } from '../router';
@@ -343,6 +344,10 @@ function Plan({ project, change }: { project: Project; change: Change }) {
             ))}
           </ul>
         )}
+      </section>
+      <section class="plate workspace-plate">
+        <h2>Shopping list</h2>
+        <ShoppingList id="project-shopping" project={project} change={change} />
       </section>
     </>
   );

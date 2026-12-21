@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { LIMITS, type PanelKind, type PanelRect, type Project, type ProjectPanel } from '../../../src/shared/api';
+import { PICTURE_PATH, pictureIdOf, LIMITS, type PanelKind, type PanelRect, type Project, type ProjectPanel } from '../../../src/shared/api';
 import { ADDABLE, NUDGES, PANEL_TITLES, boardRows, canAdd, changed, dragged, nudge, place, stacked, type Nudge, type Placed } from '../board';
 import { progress } from '../cycle';
 import { ConfirmButton } from '../parts/ConfirmButton';
@@ -7,6 +7,7 @@ import { changeProject, useProject } from '../projects-store';
 import { Link } from '../router';
 import { MAIN_WINDOW } from '../workspace-window';
 import { AddRow, IdeaRow, TaskRow, type Change } from './ProjectPage';
+import { ShoppingList } from '../parts/Shopping';
 
 interface Drag {
   id: number;
@@ -152,6 +153,13 @@ function MaterialPanel({ panel, project }: { panel: ProjectPanel; project: Proje
   );
 }
 
+function PicturePanel({ panel }: { panel: ProjectPanel }) {
+  const id = pictureIdOf(panel.refKey);
+  const [missing, setMissing] = useState(false);
+  if (id === null || missing) return <p class="empty">This picture was removed.</p>;
+  return <img class="board-picture" src={PICTURE_PATH(id)} alt={panel.title} draggable={false} onError={() => setMissing(true)} />;
+}
+
 function PeoplePanel({ project }: { project: Project }) {
   return (
     <>
@@ -180,6 +188,8 @@ function PanelBody({ panel, project, change }: { panel: ProjectPanel; project: P
   if (panel.kind === 'ideas') return <IdeasPanel panel={panel} project={project} change={change} />;
   if (panel.kind === 'materials') return <MaterialsPanel project={project} change={change} />;
   if (panel.kind === 'material') return <MaterialPanel panel={panel} project={project} />;
+  if (panel.kind === 'shopping') return <ShoppingList id={`panel-${panel.id}-shopping`} project={project} change={change} />;
+  if (panel.kind === 'picture') return <PicturePanel panel={panel} />;
   return <PeoplePanel project={project} />;
 }
 

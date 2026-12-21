@@ -1,0 +1,88 @@
+.grab-toggle,
+.grab-bar {
+  position: fixed;
+  bottom: 22px;
+  left: 50%;
+  z-index: 34;
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+  border: 1px solid var(--rule-strong);
+  background: var(--surface-high);
+  box-shadow: var(--shadow-deep);
+  color: var(--text);
+  transform: translateX(-50%);
+}
+
+.grab-toggle {
+  min-height: 40px;
+  padding: 0 18px 0 14px;
+  border-radius: 999px;
+  font-size: var(--size-2);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.grab-toggle:hover {
+  border-color: var(--magenta);
+}
+
+.grab-bar {
+  max-width: calc(100vw - 28px);
+  padding: 8px 10px 8px 16px;
+  border-color: var(--magenta);
+  border-radius: 6px;
+}
+
+.grab-text {
+  max-width: 46ch;
+  overflow: hidden;
+  font-size: var(--size-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.grab-mark {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--magenta);
+  border-radius: 2px;
+  box-shadow: 3px 3px 0 -1px var(--surface-high), 3px 3px 0 0 var(--magenta);
+}
+
+[data-grabbing] .content,
+[data-grabbing] .content * {
+  cursor: copy !important;
+}
+
+[data-grab-over] {
+  outline: 2px solid var(--magenta);
+  outline-offset: 3px;
+}
+
+@media (max-width: 699px) {
+  .grab-toggle,
+  .grab-bar {
+    bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+
+  .grab-text {
+    white-space: normal;
+  }
+}
+
+@media print {
+  .grab-toggle,
+  .grab-bar {
+    display: none;
+  }
+}
+
+.pin-project .add-row {
+  flex-wrap: wrap;
+}
+
+.pin-project .add-row select {
+  flex: 1 1 100%;
+}

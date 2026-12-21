@@ -2,13 +2,13 @@
 
 Everything asked for that is not finished, in the order it will be built. Each numbered heading is one patch. An item is removed from this file by the patch that finishes it.
 
-Last updated December 21, 2026, after patch 43.
+Last updated December 21, 2026, after patch 45.
 
-## Patches 44 to 46. The workspace as the centerpiece
+## Patch 46. The workspace as the centerpiece: notes and planning
 
-- [ ] Patch 44. Grab anything: any single figure, row, card, chart, promotion, review, event or organization on the site can be sent to a board, not only a whole section. Start a project from an idea card.
-- [ ] Patch 45. From outside the site: links and articles saved by pasting an address, a shopping list with prices and store links, and pictures. Pictures are made smaller in the browser before saving, because the database holds at most 2 MB in one value.
-- [ ] Patch 46. Notes and planning: search across everything saved, tasks with a status beyond done or not done, a timeline with milestones, a budget. Task due dates show on the calendar and in the upcoming alerts. Export for workspace lists and for company facts.
+- [ ] Search across everything saved, tasks with a status beyond done or not done, a timeline with milestones, a budget. Task due dates show on the calendar and in the upcoming alerts. Export for workspace lists and for company facts.
+- [ ] The shopping list is not yet in a project's finished Word and PowerPoint files.
+- [ ] A picture cannot yet be put into a project's finished files or onto an idea card. It goes on a board only.
 
 ## Patches 47 and 48. Scenario mode for the regulations, without AI
 
@@ -79,6 +79,10 @@ Last updated December 21, 2026, after patch 43.
 
 ## Decided
 
+- A saved link is a pinned item that opens the address in a new tab. It goes into a project or onto a board like any other pinned item. Only https addresses are kept.
+- A shopping list belongs to a project. It shows on the project page under Plan and as a board panel, and it travels with a copy of the project. The store buttons open a search on Amazon or Google Shopping; the site does not read prices from stores.
+- Pictures are private to the person who added them. A picture put on a board is seen by the people on that project. Each is saved as a JPEG of at most 1,600 pixels on its long side and 300 KB, 100 per person, which is about 30 MB per person at the limit, inside the free database storage. Pictures do not travel with a whole-workspace copy. A format the browser cannot open, such as HEIC on Windows, is refused with a message.
+- Grab works with the mouse or a tap. From the keyboard, the Pin buttons do the same job.
 - Contacts are private to each person. One contact, or all of them with a whole-workspace copy when ticked, can be sent as a copy. Links to idea cards do not travel with a copy.
 - The teams' own logos are not used. Each team has a plain symbol for its sport. Home games are magenta and filled; away games are cerulean and open.
 - Team games show on the calendar and in St. Louis events. They do not raise the upcoming-event alerts.
