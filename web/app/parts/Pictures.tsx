@@ -83,7 +83,7 @@ export function Pictures() {
   }
 
   return (
-    <section class="plate workspace-plate pictures" aria-labelledby="pictures-title">
+    <section id="workspace-pictures" class="plate workspace-plate pictures" aria-labelledby="pictures-title">
       <header class="contacts-head">
         <h2 id="pictures-title">
           Pictures <span class="area-event-total">{all.length}</span>

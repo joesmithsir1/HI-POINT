@@ -183,7 +183,7 @@ export function Contacts() {
   const shown = search(all, { query, kind, letter });
 
   return (
-    <section class="plate workspace-plate contacts" aria-labelledby="contacts-title">
+    <section id="workspace-contacts" class="plate workspace-plate contacts" aria-labelledby="contacts-title">
       <header class="contacts-head">
         <h2 id="contacts-title">
           Contacts <span class="area-event-total">{all.length}</span>

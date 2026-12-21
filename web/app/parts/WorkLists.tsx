@@ -2,9 +2,10 @@ import { useState } from 'preact/hooks';
 import { LIMITS, type ListKind, type WorkList, type WorkListItem } from '../../../src/shared/api';
 import { centralDate } from '../../shared/central-time';
 import { progress } from '../cycle';
-import { entryCount, filledFields, kindText, LIST_KINDS, type ListField, type ListKindText } from '../lists';
+import { entryCount, filledFields, kindText, LIST_KINDS, listGrid, type ListField, type ListKindText } from '../lists';
 import { changeLists, sendCopy, useLists } from '../lists-store';
 import { ConfirmButton } from './ConfirmButton';
+import { Exportable } from './Exportable';
 import { SendCopy } from './SendCopy';
 
 type Draft = Record<'name' | ListField, string>;
@@ -152,12 +153,17 @@ function ListCard({ list }: { list: WorkList }) {
           </span>
         </div>
       )}
-      {list.items.length === 0 && <p class="empty">This list is empty.</p>}
-      <ul class="items">
-        {list.items.map((item) => (
-          <ItemRow key={item.id} list={list} item={item} text={text} />
-        ))}
-      </ul>
+      {list.items.length === 0 ? (
+        <p class="empty">This list is empty.</p>
+      ) : (
+        <Exportable title={`${text.title}: ${list.title}`} rows={() => Promise.resolve(listGrid(list))}>
+          <ul class="items">
+            {list.items.map((item) => (
+              <ItemRow key={item.id} list={list} item={item} text={text} />
+            ))}
+          </ul>
+        </Exportable>
+      )}
       <details class="company-more list-part">
         <summary>
           <span class="company-more-mark" aria-hidden="true" />
@@ -248,7 +254,7 @@ function KindGroup({ text, lists, loaded }: { text: ListKindText; lists: WorkLis
 export function WorkLists() {
   const lists = useLists();
   return (
-    <section class="plate workspace-plate work-lists">
+    <section id="workspace-lists" class="plate workspace-plate work-lists">
       <h2>Lists</h2>
       <div class="list-groups">
         {LIST_KINDS.map((text) => (

@@ -39,6 +39,40 @@ export interface OutlineTable {
   muted: boolean[];
 }
 
+export interface OutlinePicture {
+  title: string;
+  width: number;
+  height: number;
+  data: Uint8Array;
+}
+
+export function jpegSize(data: Uint8Array): { width: number; height: number } | null {
+  if (data.length < 4 || data[0] !== 0xff || data[1] !== 0xd8) return null;
+  let at = 2;
+  while (at + 9 < data.length) {
+    if (data[at] !== 0xff) return null;
+    const marker = data[at + 1]!;
+    if (marker === 0xff) {
+      at += 1;
+      continue;
+    }
+    const length = (data[at + 2]! << 8) | data[at + 3]!;
+    if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
+      const height = (data[at + 5]! << 8) | data[at + 6]!;
+      const width = (data[at + 7]! << 8) | data[at + 8]!;
+      return width > 0 && height > 0 ? { width, height } : null;
+    }
+    if (length < 2) return null;
+    at += 2 + length;
+  }
+  return null;
+}
+
+export function fitInside(width: number, height: number, room: { wide: number; tall: number }): { wide: number; tall: number } {
+  const scale = Math.min(room.wide / width, room.tall / height);
+  return { wide: width * scale, tall: height * scale };
+}
+
 export interface Outline {
   title: string;
   kindLine: string;
@@ -50,6 +84,7 @@ export interface Outline {
   tasks: OutlineTask[];
   taskSummary: string;
   tables: OutlineTable[];
+  pictures: OutlinePicture[];
   people: OutlinePerson[];
 }
 
@@ -111,7 +146,7 @@ function planningTables(project: Project, now: number): OutlineTable[] {
   return tables;
 }
 
-export function projectOutline(project: Project, now: number): Outline {
+export function projectOutline(project: Project, now: number, pictures: OutlinePicture[] = []): Outline {
   const open = project.tasks.filter((task) => task.doneAt === null);
   const done = project.tasks.filter((task) => task.doneAt !== null);
   return {
@@ -131,6 +166,7 @@ export function projectOutline(project: Project, now: number): Outline {
     })),
     taskSummary: `${done.length} of ${project.tasks.length} done`,
     tables: planningTables(project, now),
+    pictures,
     people: [
       ...project.members.map((member) => ({ name: member.name, role: member.isOwner ? 'Project owner' : 'Project member', organization: '', contact: '' })),
       ...project.partners.map((partner) => ({ name: partner.name, role: partner.role, organization: partner.organization, contact: partner.contact })),

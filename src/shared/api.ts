@@ -374,6 +374,25 @@ export interface ProjectCost {
   createdAt: number;
 }
 
+export const SEARCH_KINDS = ['project', 'pin', 'list', 'contact', 'idea', 'picture', 'todo', 'reminder', 'event', 'journal'] as const;
+export type SearchKind = (typeof SEARCH_KINDS)[number];
+
+export interface SearchHit {
+  kind: SearchKind;
+  key: string;
+  title: string;
+  detail: string;
+  where: string;
+  open: string;
+  done: boolean;
+}
+
+export interface SearchResult {
+  query: string;
+  hits: SearchHit[];
+  capped: SearchKind[];
+}
+
 export interface Deadline {
   kind: 'task' | 'milestone';
   id: number;
@@ -706,6 +725,9 @@ export const LIMITS = {
   tasksPerProject: 300,
   shoppingPerProject: 200,
   milestonesPerProject: 100,
+  searchMinimum: 2,
+  searchHitsPerKind: 25,
+  searchDetail: 160,
   costsPerProject: 200,
   priceCents: 100_000_000,
   quantity: 9999,

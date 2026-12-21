@@ -225,7 +225,7 @@ export function IdeaRolodex() {
   }
 
   return (
-    <section class="plate workspace-plate rolodex" onKeyDown={onKey}>
+    <section id="workspace-ideas" class="plate workspace-plate rolodex" onKeyDown={onKey}>
       <h2>Idea rolodex</h2>
       <p class="basis">
         {ideasOnHand(deck)} ideas, each with the figures or the rule it rests on. They come from the menus, the census figures, the state studies, the state rules and

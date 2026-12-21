@@ -95,7 +95,7 @@ export function ProjectList() {
   );
 
   return (
-    <section class="plate workspace-plate project-list">
+    <section id="workspace-projects" class="plate workspace-plate project-list">
       <h2>Projects and events</h2>
       <p class="basis">Plan an event or a project from first ideas to a finished plan. Open one to work on it.</p>
       {projects !== null && active.length === 0 && <p class="empty">No projects or events yet. Start the first one below.</p>}

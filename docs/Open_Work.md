@@ -2,13 +2,7 @@
 
 Everything asked for that is not finished, in the order it will be built. Each numbered heading is one patch. An item is removed from this file by the patch that finishes it.
 
-Last updated December 21, 2026, after patch 46.
-
-## Patch 47. The workspace as the centerpiece: search and exports
-
-- [ ] Search across everything saved in the workspace: pinned items, links, notes, lists, contacts, ideas and projects.
-- [ ] Export for workspace lists and for company facts.
-- [ ] A picture cannot yet be put into a project's finished files or onto an idea card. It goes on a board only.
+Last updated December 21, 2026, after patch 47.
 
 ## Patches 48 and 49. Scenario mode for the regulations, without AI
 
@@ -26,6 +20,7 @@ Last updated December 21, 2026, after patch 46.
 - [ ] Every section that is sentences and numbers opens with a picture that tells the main point, with the full data one press away. Not on Home.
 - [ ] Save the three-part price bar as a picture.
 - [ ] Save the map as a picture.
+- [ ] A picture on an idea card. Today a picture goes on a project board, and from there into the project's finished files.
 - [ ] A pin from a market data section opens that section, not the first one, the way a pinned promotion opens Deals and rewards.
 
 ## Patch 52. Regulations: the constitution text
@@ -79,6 +74,8 @@ Last updated December 21, 2026, after patch 46.
 
 ## Decided
 
+- Search covers what each person can see in the workspace: projects and events they are on (with every task, idea, section, milestone, partner, shopping item and cost in them), pinned items and links, lists, contacts, idea cards, pictures, to-dos, reminders, schedule and the whole journal. It matches any part of a word, with or without capital letters, and shows up to 25 matches of each kind. A match in a project opens the project; any other match scrolls to its section of the workspace.
+- Pictures put on a project's board go into its finished Word file under Pictures, and onto one slide each in the PowerPoint file.
 - A task has one of four statuses: Not started, In progress, Waiting, Done. Ticking a task done and choosing Done are the same thing.
 - A project's timeline is drawn from its milestones, its tasks that have a due date, and the event day. Undated tasks are not on it.
 - A project's budget counts its costs and its shopping list together. A shopping item with no price is not counted, and the budget says how many are left out.

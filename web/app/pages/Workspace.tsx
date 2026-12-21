@@ -20,6 +20,7 @@ import { SaveLink } from '../parts/SaveLink';
 import { UseInProject } from '../parts/UseInProject';
 import { addMaterial, putOnBoard } from '../projects-store';
 import { WorkLists } from '../parts/WorkLists';
+import { WorkspaceSearch } from '../parts/WorkspaceSearch';
 import {
   addJournalEntry,
   addTodo,
@@ -249,6 +250,7 @@ export function Workspace({ name }: { name: string }) {
       <main class="workspace-grid" id="content">
         {failed && !loaded && <p class="notice">The workspace did not load. Reload this page.</p>}
         <CopyNotices onOpen={navigate} />
+        <WorkspaceSearch />
         <Alerts />
         <ProjectList />
         <WorkLists />
@@ -256,7 +258,7 @@ export function Workspace({ name }: { name: string }) {
         <IdeaRolodex />
         <Pictures />
         <HousePromotions compact />
-        <section class="plate workspace-plate">
+        <section id="workspace-pins" class="plate workspace-plate">
           <h2>Pinned items and links</h2>
           <SaveLink />
           {pins.length > 0 && <Progress done={pins.filter((pin) => pin.doneAt !== null).length} total={pins.length} />}
@@ -267,7 +269,7 @@ export function Workspace({ name }: { name: string }) {
             ))}
           </ul>
         </section>
-        <section class="plate workspace-plate">
+        <section id="workspace-todos" class="plate workspace-plate">
           <h2>To-do list</h2>
           <form class="add-row" onSubmit={(event) => void add(event)}>
             <label class="visually-hidden" for="todo-text">
@@ -289,7 +291,7 @@ export function Workspace({ name }: { name: string }) {
             ))}
           </ul>
         </section>
-        <section class="plate workspace-plate">
+        <section id="workspace-reminders" class="plate workspace-plate">
           <h2>Reminders</h2>
           {reminders.length > 0 && <Progress done={reminders.filter((item) => item.doneAt !== null).length} total={reminders.length} />}
           {loaded && reminders.length === 0 && <p class="empty">No reminders yet.</p>}
@@ -301,7 +303,7 @@ export function Workspace({ name }: { name: string }) {
           <h3 class="workspace-add">Add a reminder</h3>
           <CalendarItemForm name="reminder" defaultDate={today} fixedKind="reminder" />
         </section>
-        <section class="plate workspace-plate">
+        <section id="workspace-schedule" class="plate workspace-plate">
           <h2>Schedule</h2>
           {loaded && upcoming.length === 0 && <p class="empty">No events from today forward.</p>}
           <ul class="items">
@@ -312,7 +314,7 @@ export function Workspace({ name }: { name: string }) {
           <h3 class="workspace-add">Add an event</h3>
           <CalendarItemForm name="event" defaultDate={today} fixedKind="event" />
         </section>
-        <section class="plate workspace-plate">
+        <section id="workspace-journal" class="plate workspace-plate">
           <h2>Journal</h2>
           <JournalForm today={today} />
           {loaded && journal.length === 0 && <p class="empty">No journal entries yet.</p>}

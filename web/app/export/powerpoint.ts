@@ -1,4 +1,4 @@
-import { inGroups, packed, pages, wrappedLines, type Outline, type OutlineFact } from './outline';
+import { fitInside, inGroups, packed, pages, wrappedLines, type Outline, type OutlineFact } from './outline';
 import { coreProperties } from './word';
 import { XML_HEAD, xmlText } from './xml';
 import { zipFiles, type ZipEntry } from './zip';
@@ -70,6 +70,7 @@ class Slide {
   private shapes: string[] = [];
   private next = 2;
   logo = false;
+  photos: number[] = [];
 
   private frame(box: Box): string {
     return `<a:xfrm><a:off x="${emu(box.x)}" y="${emu(box.y)}"/><a:ext cx="${emu(box.w)}" cy="${emu(box.h)}"/></a:xfrm>`;
@@ -94,6 +95,14 @@ class Slide {
     this.logo = true;
     this.shapes.push(
       `<p:pic><p:nvPicPr><p:cNvPr id="${id}" name="Hi-Pointe Cannabis logo" descr="Hi-Pointe Cannabis"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="rId2"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr>${this.frame(box)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>`,
+    );
+  }
+
+  photo(box: Box, index: number, name: string): void {
+    const id = this.next++;
+    this.photos.push(index);
+    this.shapes.push(
+      `<p:pic><p:nvPicPr><p:cNvPr id="${id}" name="${xmlText(name)}" descr="${xmlText(name)}"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="rId${this.photos.length + (this.logo ? 2 : 1)}"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr>${this.frame(box)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>`,
     );
   }
 
@@ -229,6 +238,15 @@ export function slidesOf(outline: Outline): Slide[] {
     });
   }
 
+  outline.pictures.forEach((shown, index) => {
+    const slide = new Slide();
+    slide.heading(shown.title);
+    const room = { wide: WIDE, tall: 6.6 - BODY_TOP };
+    const size = fitInside(shown.width, shown.height, room);
+    slide.photo({ x: LEFT + (WIDE - size.wide) / 2, y: BODY_TOP, w: size.wide, h: size.tall }, index, shown.title);
+    slides.push(slide);
+  });
+
   inGroups(outline.people, ROWS_PER_SLIDE).forEach((group, index) => {
     const slide = new Slide();
     slide.heading(index === 0 ? 'People' : 'People, continued');
@@ -267,7 +285,7 @@ export function presentation(outline: Outline, logo: Uint8Array, createdIso: str
   const slides = slidesOf(outline);
   const numbers = slides.map((_, index) => index + 1);
   const part = (name: string, kind: string): string => `<Override PartName="${name}" ContentType="application/vnd.openxmlformats-officedocument.${kind}+xml"/>`;
-  const contentTypes = `${XML_HEAD}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/>${part('/ppt/presentation.xml', 'presentationml.presentation.main')}${part('/ppt/slideMasters/slideMaster1.xml', 'presentationml.slideMaster')}${part('/ppt/slideLayouts/slideLayout1.xml', 'presentationml.slideLayout')}${part('/ppt/theme/theme1.xml', 'theme')}${numbers.map((number) => part(`/ppt/slides/slide${number}.xml`, 'presentationml.slide')).join('')}<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`;
+  const contentTypes = `${XML_HEAD}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpg" ContentType="image/jpeg"/>${part('/ppt/presentation.xml', 'presentationml.presentation.main')}${part('/ppt/slideMasters/slideMaster1.xml', 'presentationml.slideMaster')}${part('/ppt/slideLayouts/slideLayout1.xml', 'presentationml.slideLayout')}${part('/ppt/theme/theme1.xml', 'theme')}${numbers.map((number) => part(`/ppt/slides/slide${number}.xml`, 'presentationml.slide')).join('')}<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`;
   const deck = `${XML_HEAD}<p:presentation ${A} ${R} ${P}><p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst><p:sldIdLst>${numbers.map((number) => `<p:sldId id="${255 + number}" r:id="rId${number + 2}"/>`).join('')}</p:sldIdLst><p:sldSz cx="${emu(SLIDE_WIDE)}" cy="${emu(SLIDE_TALL)}"/><p:notesSz cx="${emu(SLIDE_TALL)}" cy="${emu(10)}"/></p:presentation>`;
   const entries: ZipEntry[] = [
     ['[Content_Types].xml', contentTypes],
@@ -281,10 +299,11 @@ export function presentation(outline: Outline, logo: Uint8Array, createdIso: str
     ['ppt/slideLayouts/slideLayout1.xml', LAYOUT],
     ['ppt/slideLayouts/_rels/slideLayout1.xml.rels', relationships([[`${RELS}/slideMaster`, '../slideMasters/slideMaster1.xml']])],
     ['ppt/media/logo.png', logo],
+    ...outline.pictures.map((shown, index): ZipEntry => [`ppt/media/picture${index + 1}.jpg`, shown.data]),
   ];
   slides.forEach((slide, index) => {
     entries.push([`ppt/slides/slide${index + 1}.xml`, slide.xml()]);
-    entries.push([`ppt/slides/_rels/slide${index + 1}.xml.rels`, relationships([[`${RELS}/slideLayout`, '../slideLayouts/slideLayout1.xml'], ...(slide.logo ? [[`${RELS}/image`, '../media/logo.png'] as [string, string]] : [])])]);
+    entries.push([`ppt/slides/_rels/slide${index + 1}.xml.rels`, relationships([[`${RELS}/slideLayout`, '../slideLayouts/slideLayout1.xml'], ...(slide.logo ? [[`${RELS}/image`, '../media/logo.png'] as [string, string]] : []), ...slide.photos.map((photo): [string, string] => [`${RELS}/image`, `../media/picture${photo + 1}.jpg`])])]);
   });
   return zipFiles(entries);
 }

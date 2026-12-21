@@ -1,4 +1,6 @@
-import type { ListKind, ProjectSummary, WorkListItem, WorkspaceCopy, WorkspaceExtra } from '../../src/shared/api';
+import type { ListKind, ProjectSummary, WorkList, WorkListItem, WorkspaceCopy, WorkspaceExtra } from '../../src/shared/api';
+import { centralDate } from '../shared/central-time';
+import type { Grid } from './export/table';
 
 export type ListField = 'about' | 'contact' | 'place' | 'held' | 'attendance' | 'audience' | 'link' | 'note';
 
@@ -100,4 +102,12 @@ export function sentText(sent: WorkspaceCopy): string {
   if (sent.journal > 0) parts.push(count(sent.journal, 'journal entry', 'journal entries'));
   if (sent.contacts > 0) parts.push(count(sent.contacts, 'contact'));
   return `${sent.to} received ${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}.`;
+}
+
+export function listGrid(list: Pick<WorkList, 'kind' | 'items'>): Grid {
+  const text = kindText(list.kind);
+  return {
+    headers: [text.name, ...text.fields.map(([, label]) => label), text.done],
+    rows: list.items.map((item) => [item.name, ...text.fields.map(([field]) => item[field]), item.doneAt === null ? 'No' : `Yes, ${centralDate(item.doneAt)}`]),
+  };
 }

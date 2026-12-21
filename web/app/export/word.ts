@@ -1,4 +1,4 @@
-import { widthsOf, type Outline } from './outline';
+import { fitInside, widthsOf, type Outline } from './outline';
 import { XML_HEAD, xmlText } from './xml';
 import { zipFiles } from './zip';
 
@@ -63,11 +63,17 @@ function paragraph(content: string, look: ParagraphLook = {}): string {
   return `<w:p>${props === '' ? '' : `<w:pPr>${props}</w:pPr>`}${content}</w:p>`;
 }
 
+function drawing(relationship: string, wide: number, tall: number, id: number, name: string): string {
+  return `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${wide}" cy="${tall}"/><wp:docPr id="${id}" name="${xmlText(name)}" descr="${xmlText(name)}"/><wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="${id}" name="${xmlText(name)}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${relationship}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${wide}" cy="${tall}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
+}
+
 function picture(relationship: string, inches: number): string {
   const wide = Math.round(inches * EMU_PER_INCH);
-  const tall = Math.round((wide * LOGO_TALL) / LOGO_WIDE);
-  return `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${wide}" cy="${tall}"/><wp:docPr id="1" name="Hi-Pointe Cannabis logo" descr="Hi-Pointe Cannabis"/><wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="1" name="logo.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${relationship}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${wide}" cy="${tall}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
+  return drawing(relationship, wide, Math.round((wide * LOGO_TALL) / LOGO_WIDE), 1, 'Hi-Pointe Cannabis logo');
 }
+
+export const PICTURE_ROOM = { wide: 6.5, tall: 7 };
+const pictureRelationship = (index: number): string => `rId${10 + index}`;
 
 function band(content: string): string {
   return `<w:tbl><w:tblPr><w:tblW w:w="${TEXT_WIDTH}" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="320" w:type="dxa"/><w:left w:w="0" w:type="dxa"/><w:bottom w:w="320" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid><w:gridCol w:w="${TEXT_WIDTH}"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w="${TEXT_WIDTH}" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="000000"/></w:tcPr>${content}</w:tc></w:tr></w:tbl>`;
@@ -135,6 +141,17 @@ function body(outline: Outline): string {
     if (entry.rows.length > 0) parts.push(table(widthsOf(entry.shares, TEXT_WIDTH), entry.header, entry.rows, entry.muted), paragraph(''));
   }
 
+  if (outline.pictures.length > 0) {
+    parts.push(paragraph(run('Pictures'), { style: 'Heading1' }));
+    outline.pictures.forEach((shown, index) => {
+      const size = fitInside(shown.width, shown.height, PICTURE_ROOM);
+      parts.push(
+        paragraph(drawing(pictureRelationship(index), Math.round(size.wide * EMU_PER_INCH), Math.round(size.tall * EMU_PER_INCH), 2 + index, shown.title), { align: 'center', keepNext: true, after: 80 }),
+        paragraph(run(shown.title, { color: MUTED, size: 10 }), { align: 'center', after: 280 }),
+      );
+    });
+  }
+
   parts.push(paragraph(run('People'), { style: 'Heading1' }));
   parts.push(
     table(
@@ -168,11 +185,11 @@ function footerXml(outline: Outline): string {
   return `${XML_HEAD}<w:ftr ${W} ${R}>${paragraph(`${run(outline.title)}<w:r><w:tab/></w:r>${run('Page ')}${field}`, { style: 'Footer' })}</w:ftr>`;
 }
 
-const CONTENT_TYPES = `${XML_HEAD}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/><Override PartName="/word/footer2.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`;
+const CONTENT_TYPES = `${XML_HEAD}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/><Override PartName="/word/footer2.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`;
 
 const RELS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
 const PACKAGE_RELS = `${XML_HEAD}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${RELS}/officeDocument" Target="word/document.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>`;
-const DOCUMENT_RELS = `${XML_HEAD}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${RELS}/styles" Target="styles.xml"/><Relationship Id="rId2" Type="${RELS}/settings" Target="settings.xml"/><Relationship Id="rId3" Type="${RELS}/footer" Target="footer1.xml"/><Relationship Id="rId4" Type="${RELS}/image" Target="media/logo.png"/><Relationship Id="rId5" Type="${RELS}/footer" Target="footer2.xml"/></Relationships>`;
+const documentRels = (pictures: number): string => `${XML_HEAD}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${RELS}/styles" Target="styles.xml"/><Relationship Id="rId2" Type="${RELS}/settings" Target="settings.xml"/><Relationship Id="rId3" Type="${RELS}/footer" Target="footer1.xml"/><Relationship Id="rId4" Type="${RELS}/image" Target="media/logo.png"/><Relationship Id="rId5" Type="${RELS}/footer" Target="footer2.xml"/>${Array.from({ length: pictures }, (_, index) => `<Relationship Id="${pictureRelationship(index)}" Type="${RELS}/image" Target="media/picture${index + 1}.jpg"/>`).join('')}</Relationships>`;
 const FIRST_PAGE_FOOTER = `${XML_HEAD}<w:ftr ${W}><w:p/></w:ftr>`;
 const SETTINGS = `${XML_HEAD}<w:settings ${W}><w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/></w:compat></w:settings>`;
 
@@ -186,11 +203,12 @@ export function wordDocument(outline: Outline, logo: Uint8Array, createdIso: str
     ['_rels/.rels', PACKAGE_RELS],
     ['docProps/core.xml', coreProperties(outline.title, outline.preparedBy, createdIso)],
     ['word/document.xml', documentXml(outline)],
-    ['word/_rels/document.xml.rels', DOCUMENT_RELS],
+    ['word/_rels/document.xml.rels', documentRels(outline.pictures.length)],
     ['word/styles.xml', stylesXml()],
     ['word/settings.xml', SETTINGS],
     ['word/footer1.xml', footerXml(outline)],
     ['word/footer2.xml', FIRST_PAGE_FOOTER],
     ['word/media/logo.png', logo],
+    ...outline.pictures.map((shown, index): [string, Uint8Array] => [`word/media/picture${index + 1}.jpg`, shown.data]),
   ]);
 }
