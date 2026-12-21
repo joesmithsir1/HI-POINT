@@ -43,3 +43,18 @@ export async function downloadProject(project: Project, kind: ExportKind): Promi
     return null;
   }
 }
+
+export async function downloadScenario(outline: Outline): Promise<string | null> {
+  try {
+    const response = await fetch(logoAddress);
+    if (!response.ok) return null;
+    const logo = new Uint8Array(await response.arrayBuffer());
+    const now = new Date();
+    const bytes = wordDocument(outline, logo, `${now.toISOString().slice(0, 19)}Z`);
+    const name = fileName(outline.title, 'Scenario', 'docx');
+    saveBlob(new Blob([bytes as BlobPart], { type: KINDS.word.type }), name);
+    return name;
+  } catch {
+    return null;
+  }
+}

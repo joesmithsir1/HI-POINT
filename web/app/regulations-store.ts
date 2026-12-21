@@ -35,6 +35,13 @@ export async function markRegulationDone(id: number, done: boolean): Promise<boo
   return true;
 }
 
+export async function fileRegulationRow(id: number, factors: string[]): Promise<boolean> {
+  const result = await api<Regulations>('PATCH', `/api/regulations/rows/${id}`, { factors });
+  if (!result.ok || result.data === null) return false;
+  keep(result.data);
+  return true;
+}
+
 let ruleText: RuleText | null = null;
 let ruleTextPending: Promise<void> | null = null;
 const ruleTextListeners = new Set<() => void>();

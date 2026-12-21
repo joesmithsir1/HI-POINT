@@ -2,12 +2,7 @@
 
 Everything asked for that is not finished, in the order it will be built. Each numbered heading is one patch. An item is removed from this file by the patch that finishes it.
 
-Last updated December 21, 2026, after patch 47.
-
-## Patches 48 and 49. Scenario mode for the regulations, without AI
-
-- [ ] Patch 48. A form for a situation: category, situation type and the factors present. Each of the 222 rule rows is filed under the factors it belongs to, and the filing can be edited. The answer is one sheet: the rules filed under the chosen factors with their citations, the matching open questions, the matching deadlines, and rule text that mentions the scenario's words.
-- [ ] Patch 49. Empty lists for best practice, documentation and questions to answer first. Items can be ticked off. A scenario is saved to the workspace, reopened, and exported to Word.
+Last updated December 21, 2026, after patch 49.
 
 ## Patch 50. St. Louis cannabis company details and more organizations
 
@@ -74,6 +69,8 @@ Last updated December 21, 2026, after patch 47.
 
 ## Decided
 
+- A saved scenario is private to the person who saved it and lives in the Scenarios section of the workspace. Its sheet is worked out again each time it is opened, so it follows the current rules and filing. Its three lists (best practice, what to document, questions to answer first) start empty. The Word file holds the scenario, the three lists and the whole sheet.
+- Scenario mode is in the regulations tab, built from the site's own rules with no AI. Each of the 222 rule rows is filed under one or more of 24 things that can be present; the first filing was made by reading every row, and anyone signed in can change it, with who and when shown. Choosing a kind of situation ticks its usual factors. The sheet lists the rules filed under what is ticked, the deadlines, the open questions, and up to 15 paragraphs of rule text that use the words of the description, the rarest words first.
 - Search covers what each person can see in the workspace: projects and events they are on (with every task, idea, section, milestone, partner, shopping item and cost in them), pinned items and links, lists, contacts, idea cards, pictures, to-dos, reminders, schedule and the whole journal. It matches any part of a word, with or without capital letters, and shows up to 25 matches of each kind. A match in a project opens the project; any other match scrolls to its section of the workspace.
 - Pictures put on a project's board go into its finished Word file under Pictures, and onto one slide each in the PowerPoint file.
 - A task has one of four statuses: Not started, In progress, Waiting, Done. Ticking a task done and choosing Done are the same thing.

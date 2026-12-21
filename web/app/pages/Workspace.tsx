@@ -20,6 +20,7 @@ import { SaveLink } from '../parts/SaveLink';
 import { UseInProject } from '../parts/UseInProject';
 import { addMaterial, putOnBoard } from '../projects-store';
 import { WorkLists } from '../parts/WorkLists';
+import { SavedScenarios } from '../parts/SavedScenarios';
 import { WorkspaceSearch } from '../parts/WorkspaceSearch';
 import {
   addJournalEntry,
@@ -257,6 +258,7 @@ export function Workspace({ name }: { name: string }) {
         <Contacts />
         <IdeaRolodex />
         <Pictures />
+        <SavedScenarios />
         <HousePromotions compact />
         <section id="workspace-pins" class="plate workspace-plate">
           <h2>Pinned items and links</h2>

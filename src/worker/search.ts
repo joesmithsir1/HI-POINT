@@ -18,7 +18,7 @@ const MATCH = (column: string): string => `${column} LIKE ?2 ESCAPE '\\'`;
 const ANY = (columns: string[]): string => `(${columns.map(MATCH).join(' OR ')})`;
 const JOINED = (columns: string[]): string => columns.join(` || char(31) || `);
 
-const SECTION: Record<Exclude<SearchKind, 'project'>, string> = {
+const SECTION: Record<Exclude<SearchKind, 'project' | 'scenario'>, string> = {
   pin: '#workspace-pins',
   list: '#workspace-lists',
   contact: '#workspace-contacts',
@@ -56,7 +56,7 @@ export function excerpt(fields: string, query: string, title: string): string {
   return `${start > 0 ? '…' : ''}${part.slice(start, end).trim()}${end < part.length ? '…' : ''}`;
 }
 
-function personal(kind: SearchKind, table: string, owner: string, title: string, columns: string[], extra = '', done = 'done_at IS NOT NULL', open = `'${SECTION[kind as Exclude<SearchKind, 'project'>]}'`): string {
+function personal(kind: Exclude<SearchKind, 'project' | 'scenario'>, table: string, owner: string, title: string, columns: string[], extra = '', done = 'done_at IS NOT NULL', open = `'${SECTION[kind]}'`): string {
   return `SELECT '${kind}' AS kind, id, ${title} AS title, ${JOINED(columns)} AS fields, '' AS "where", ${open} AS open, ${done} AS done, NULL AS projectId
     FROM ${table} WHERE ${owner} = ?1 ${extra} AND ${ANY(columns)}`;
 }
@@ -78,6 +78,18 @@ function statements(): Array<[SearchKind, string]> {
          FROM projects ${member} WHERE ${ANY(['projects.title', 'projects.goal'])}`,
     ],
     ...projectParts.map((sql): [SearchKind, string] => ['project', sql]),
+    [
+      'scenario',
+      `SELECT 'scenario' AS kind, id, title, title || char(31) || notes AS fields, 'Scenario' AS "where", '/missouri-regulations/scenario/' || id AS open, 0 AS done, NULL AS projectId
+        FROM scenarios WHERE owner_id = ?1 AND ${ANY(['title', 'notes'])}`,
+    ],
+    [
+      'scenario',
+      `SELECT 'scenario' AS kind, item.id AS id, item.text AS title, item.text AS fields,
+        CASE item.list WHEN 'practice' THEN 'Best practice' WHEN 'documents' THEN 'What to document' ELSE 'Questions to answer first' END || ' in ' || scenarios.title AS "where",
+        '/missouri-regulations/scenario/' || scenarios.id AS open, item.done_at IS NOT NULL AS done, NULL AS projectId
+        FROM scenario_items AS item JOIN scenarios ON scenarios.id = item.scenario_id WHERE scenarios.owner_id = ?1 AND ${MATCH('item.text')}`,
+    ],
     ['pin', personal('pin', 'pins', 'account_id', 'title', ['title', 'detail', 'note', 'path'], '', 'done_at IS NOT NULL', 'path')],
     [
       'list',

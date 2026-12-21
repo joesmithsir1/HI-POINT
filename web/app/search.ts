@@ -4,6 +4,7 @@ import { longDate } from './dates';
 
 export const KIND_TITLES: Record<SearchKind, string> = {
   project: 'Projects and events',
+  scenario: 'Scenarios',
   pin: 'Pinned items and links',
   list: 'Lists',
   contact: 'Contacts',

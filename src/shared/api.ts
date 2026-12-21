@@ -374,7 +374,7 @@ export interface ProjectCost {
   createdAt: number;
 }
 
-export const SEARCH_KINDS = ['project', 'pin', 'list', 'contact', 'idea', 'picture', 'todo', 'reminder', 'event', 'journal'] as const;
+export const SEARCH_KINDS = ['project', 'scenario', 'pin', 'list', 'contact', 'idea', 'picture', 'todo', 'reminder', 'event', 'journal'] as const;
 export type SearchKind = (typeof SEARCH_KINDS)[number];
 
 export interface SearchHit {
@@ -591,6 +591,37 @@ export interface RegulationRow {
   cells: string[];
   doneAt: number | null;
   doneBy: string;
+  factors: string[];
+  filedBy: string;
+  filedAt: number | null;
+}
+
+export const SCENARIO_LISTS = ['practice', 'documents', 'questions'] as const;
+export type ScenarioList = (typeof SCENARIO_LISTS)[number];
+
+export interface ScenarioItem {
+  id: number;
+  list: ScenarioList;
+  text: string;
+  doneAt: number | null;
+  createdAt: number;
+}
+
+export interface SavedScenario {
+  id: number;
+  title: string;
+  category: string;
+  situation: string;
+  factors: string[];
+  notes: string;
+  createdAt: number;
+  updatedAt: number;
+  items: ScenarioItem[];
+}
+
+export interface ScenarioFactor {
+  slug: string;
+  label: string;
 }
 
 export interface RegulationTopic {
@@ -638,6 +669,7 @@ export interface Regulations {
   terms: RegulationTerm[];
   rules: RuleSummary[];
   ruleSource: RuleSource | null;
+  factors: ScenarioFactor[];
 }
 
 export interface RuleBlock {
@@ -725,6 +757,10 @@ export const LIMITS = {
   tasksPerProject: 300,
   shoppingPerProject: 200,
   milestonesPerProject: 100,
+  scenariosPerAccount: 100,
+  scenarioItems: 300,
+  scenarioSlug: 40,
+  scenarioText: 500,
   searchMinimum: 2,
   searchHitsPerKind: 25,
   searchDetail: 160,

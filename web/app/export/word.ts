@@ -152,15 +152,17 @@ function body(outline: Outline): string {
     });
   }
 
-  parts.push(paragraph(run('People'), { style: 'Heading1' }));
-  parts.push(
-    table(
-      [2500, 2200, 2260, 2400],
-      ['Name', 'Part in this project', 'Organization', 'Contact'],
-      outline.people.map((person) => [person.name, person.role, person.organization, person.contact]),
-    ),
-    paragraph(''),
-  );
+  if (outline.people.length > 0) {
+    parts.push(paragraph(run('People'), { style: 'Heading1' }));
+    parts.push(
+      table(
+        [2500, 2200, 2260, 2400],
+        ['Name', 'Part in this project', 'Organization', 'Contact'],
+        outline.people.map((person) => [person.name, person.role, person.organization, person.contact]),
+      ),
+      paragraph(''),
+    );
+  }
   return parts.join('');
 }
 

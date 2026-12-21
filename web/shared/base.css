@@ -128,6 +128,10 @@ a.button {
   text-decoration: none;
 }
 
+a.button-solid {
+  color: var(--on-solid);
+}
+
 @media (hover: hover) {
   .button:hover {
     border-color: var(--text);

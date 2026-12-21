@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { LIMITS, type RegulationArea, type RegulationRow, type Regulations, type RegulationTopic, type Rule, type RuleBlock, type RuleSummary, type RuleText } from '../../../src/shared/api';
-import { centralDate } from '../../shared/central-time';
+import { LIMITS, type RegulationArea, type Regulations, type RegulationTopic, type Rule, type RuleBlock, type RuleSummary, type RuleText } from '../../../src/shared/api';
 import { progress } from '../cycle';
 import { longDate } from '../dates';
 import { Exportable } from '../parts/Exportable';
 import { PinButton } from '../parts/PinButton';
-import { focusRuleBlock, markRegulationDone, takeRuleBlockFocus, useRegulations, useRuleText } from '../regulations-store';
+import { Marked, RuleTable } from '../parts/RuleTable';
+import { ScenarioPanel } from '../parts/Scenario';
+import { SCENARIO, SCENARIO_PATH } from '../regulations/scenario';
+import { focusRuleBlock, takeRuleBlockFocus, useRegulations, useRuleText } from '../regulations-store';
 import {
   areaCountText,
   areaPath,
@@ -18,8 +20,6 @@ import {
   located,
   neighbors,
   paragraphsText,
-  pieces,
-  pinDetail,
   ruleName,
   rulePath,
   searchRegulations,
@@ -31,109 +31,11 @@ import {
 import { Link } from '../router';
 import { REGULATIONS_PATH } from '../sections';
 
-const SOURCE_COLUMNS = ['Source', 'How it is cited here'];
 const BLOCKS_SHOWN = 6;
-
-function Marked({ text, words }: { text: string; words: string[] }) {
-  return <>{pieces(text, words).map((piece, at) => (piece.hit ? <mark key={at}>{piece.text}</mark> : piece.text))}</>;
-}
 
 function sourceLine(regulations: Regulations): string {
   const source = regulations.ruleSource;
   return source === null ? '' : `${source.name}, published ${longDate(source.publishedOn)}, in effect ${longDate(source.effectiveOn)}.`;
-}
-
-function Cell({ text, words }: { text: string; words: string[] }) {
-  return (
-    <>
-      {text.split('\n').map((paragraph, index) => (
-        <p key={index}>
-          <Marked text={paragraph} words={words} />
-        </p>
-      ))}
-    </>
-  );
-}
-
-function DoneBox({ row }: { row: RegulationRow }) {
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
-
-  async function change(done: boolean): Promise<void> {
-    setBusy(true);
-    setFailed(!(await markRegulationDone(row.id, done)));
-    setBusy(false);
-  }
-
-  return (
-    <td class="rule-done" data-no-export>
-      <label class="rule-done-label">
-        <input type="checkbox" checked={row.doneAt !== null} disabled={busy} onChange={(event) => void change(event.currentTarget.checked)} />
-        <span class="rule-done-text">
-          Done<span class="visually-hidden">: {row.cells[0]}</span>
-        </span>
-      </label>
-      {failed && <span class="rule-failed">Not saved. Try again</span>}
-    </td>
-  );
-}
-
-interface RuleTableProps {
-  area: RegulationArea;
-  topic: RegulationTopic;
-  rows: RegulationRow[];
-  words: string[];
-}
-
-function RuleTable({ area, topic, rows, words }: RuleTableProps) {
-  const path = topicPath(area, topic);
-  return (
-    <table class="rule-table">
-      <thead>
-        <tr>
-          {topic.checkable && (
-            <th scope="col" data-no-export>
-              Done
-            </th>
-          )}
-          {topic.columns.map((column) => (
-            <th key={column} scope="col" class={SOURCE_COLUMNS.includes(column) ? 'rule-source' : undefined}>
-              {column}
-            </th>
-          ))}
-          <th scope="col" data-no-export>
-            <span class="visually-hidden">Pin</span>
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((row) => (
-          <tr key={row.id} class={row.doneAt === null ? undefined : 'is-done'}>
-            {topic.checkable && <DoneBox row={row} />}
-            <th scope="row">
-              <Cell text={row.cells[0]!} words={words} />
-              {row.doneAt !== null && (
-                <p class="company-changed">
-                  Marked done by {row.doneBy} on {centralDate(row.doneAt)}.
-                </p>
-              )}
-            </th>
-            {row.cells.slice(1).map((cell, index) => {
-              const column = topic.columns[index + 1]!;
-              return (
-                <td key={column} data-label={column} class={SOURCE_COLUMNS.includes(column) ? 'rule-source' : undefined}>
-                  <Cell text={cell} words={words} />
-                </td>
-              );
-            })}
-            <td class="rule-pin" data-no-export>
-              <PinButton item={{ itemKey: `regulation:${row.id}`, title: `${area.title}: ${row.cells[0]!.replace(/\n+/g, ' ')}`.slice(0, LIMITS.title), detail: pinDetail(topic, row), path }} />
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
 }
 
 function FoundRuleGroup({ rule, whole, blocks, words, onOpen }: { rule: Rule; whole: boolean; blocks: RuleBlock[]; words: string[]; onOpen: () => void }) {
@@ -244,6 +146,13 @@ function Landing({ regulations }: { regulations: Regulations }) {
         <h2 class="visually-hidden">Overview</h2>
         <p class="rule-overview">{regulations.overview}</p>
         <p class="basis">Rules current as of {longDate(regulations.asOf)}.</p>
+      </section>
+      <section class="plate scenario-invite" aria-labelledby="scenario-invite-title">
+        <h2 id="scenario-invite-title">Scenario mode</h2>
+        <p class="basis">Describe a situation, such as an event, a promotion, a vendor request or an incident, and get one sheet of every rule it touches, the deadlines, and the questions the rules leave open.</p>
+        <Link class="button button-solid" href={SCENARIO_PATH}>
+          Start a scenario
+        </Link>
       </section>
       <section class="rule-areas" aria-labelledby="rule-areas-title">
         <h2 id="rule-areas-title">Areas of the business</h2>
@@ -476,9 +385,10 @@ export function RegulationsPage({ trail }: { trail: string[] }) {
 }
 
 function Regulated({ regulations, trail, typed, setTyped }: { regulations: Regulations; trail: string[]; typed: string; setTyped: (value: string) => void }) {
-  const place = located(regulations, trail);
+  const scenario = trail[0] === SCENARIO && (trail.length === 1 || (trail.length === 2 && /^[1-9][0-9]{0,9}$/.test(trail[1]!)));
+  const place = located(regulations, scenario ? [] : trail);
   const searching = wordsOf(typed).length > 0;
-  const ruleText = useRuleText(searching || place.rule !== null);
+  const ruleText = useRuleText(searching || place.rule !== null || scenario);
   const total = regulations.areas.reduce((sum, area) => sum + entryCount(area), 0);
 
   return (
@@ -503,6 +413,8 @@ function Regulated({ regulations, trail, typed, setTyped }: { regulations: Regul
       </form>
       {searching ? (
         <Results regulations={regulations} ruleText={ruleText} typed={typed} onOpen={() => setTyped('')} />
+      ) : scenario ? (
+        <ScenarioPanel key={trail[1] ?? 'new'} regulations={regulations} rules={ruleText?.rules ?? null} savedId={trail[1] === undefined ? null : Number(trail[1])} />
       ) : place.missing ? (
         <p class="empty">
           This address is not part of the regulations. <Link href={REGULATIONS_PATH}>See all areas</Link>
