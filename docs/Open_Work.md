@@ -2,11 +2,10 @@
 
 Everything asked for that is not finished, in the order it will be built. Each numbered heading is one patch. An item is removed from this file by the patch that finishes it.
 
-Last updated December 21, 2026, after patch 52.
+Last updated December 21, 2026, after patch 53.
 
-## Patch 53. Example projects in the workspace
+## Waiting on Tim. More ready-made projects
 
-- [ ] A real project: the Highway 40 and Skinker traffic jam. Weekday, at set hours, backed by the traffic data on the site, with the relevant items already on the site pinned to it. Tasks, timeline and budget left empty.
 - [ ] One or two more real projects, when Tim names them.
 
 ## Patch 54. Visuals first
@@ -70,6 +69,9 @@ Last updated December 21, 2026, after patch 52.
 - Phone-location traffic data for a single intersection by hour is sold under license, not published free. Buy it or stay with the public counts.
 
 ## Decided
+
+- The workspace offers ready-made projects. Each person adds a copy to their own workspace with one press, once; it then opens like any project they started and can be shared the same way. The first is the Highway 40 and Skinker traffic jam: the idea, the 2025 daily vehicle counts at the interchange, and a note that counts by hour are not yet on the site, with the highway count and Hi-Pointe's location, hours, parking and ordering as its material. Tasks, timeline and budget start empty.
+- The sign-in page is a crossword: 1 Across is the username, 2 Across is the password, each letter in its own square. The fields are ordinary fields underneath, so password managers and autofill still work.
 
 - The crossword on the Hi-Pointe page opens a game. Each of the eight lines must cross HIPOINTE on its own letter; when a line has that letter more than once, the player picks which one. A game has a name, an optional theme, and rules: most letters on a line, fewest and most words on a line, no word used twice, no word uses a letter twice, and a poem or song hook (lines rhyme in pairs, every other line, or all on one sound). Profanity and sexual words are blocked in every game, in lines and names, checked on the server; cannabis words such as weed, pot and toke are allowed. Rhymes are checked against the Carnegie Mellon pronouncing dictionary. Boards are kept per game; a game can be closed and reopened. The wall shows a game's boards full screen, a new one every 15 seconds, newest first. The first game holds the board from the opening screen.
 

@@ -19,13 +19,19 @@
         </div>
         <form class="plate plate-marked entry-form" id="sign-in" novalidate>
           <h1>Sign in</h1>
-          <div class="field">
-            <label for="username">Username</label>
-            <input id="username" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required />
+          <div class="field crossword-field">
+            <label for="username"><span class="crossword-clue">1 Across</span> Username</label>
+            <span class="crossword-entry">
+              <span class="crossword-entry-number" aria-hidden="true">1</span>
+              <input id="username" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required />
+            </span>
           </div>
-          <div class="field">
-            <label for="password">Password</label>
-            <input id="password" name="password" type="password" autocomplete="current-password" required />
+          <div class="field crossword-field">
+            <label for="password"><span class="crossword-clue">2 Across</span> Password</label>
+            <span class="crossword-entry">
+              <span class="crossword-entry-number" aria-hidden="true">2</span>
+              <input id="password" name="password" type="password" autocomplete="current-password" required />
+            </span>
           </div>
           <p class="form-message" id="message" role="alert" hidden></p>
           <button class="button button-solid entry-submit" type="submit" id="submit">Sign in</button>

@@ -142,7 +142,7 @@ async function findSummary(db: D1Database, session: Session, id: number): Promis
   return db.prepare(`${SUMMARY} WHERE projects.id = ?2`).bind(session.accountId, id).first<SummaryRow>();
 }
 
-async function readProject(db: D1Database, session: Session, id: number, status = 200): Promise<Response> {
+export async function readProject(db: D1Database, session: Session, id: number, status = 200): Promise<Response> {
   const summary = await findSummary(db, session, id);
   if (summary === null) return notFound();
   const [members, partners, ideas, materials, sections, tasks, panels, shopping, milestones, costs] = await db.batch([

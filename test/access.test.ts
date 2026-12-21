@@ -40,7 +40,7 @@ describe('a signed-out visitor', () => {
     },
   );
 
-  it.each(['/api/menu', '/api/teams', '/api/deadlines', '/api/scenarios', '/api/crossword', '/api/crossword/games/1', '/api/search?q=hi', '/api/contacts', '/api/pictures', '/api/pictures/1/image', '/api/accounts', '/api/facts', '/api/workspace', '/api/pins', '/api/todos/1', '/api/password', '/api/deals', '/api/status', '/api/calendar', '/api/journal/1', '/api/news', '/api/st-louis-market', '/api/companies', '/api/house-promotions', '/api/customer-reviews', '/api/traffic', '/api/events', '/api/organizations'])('gets 401 from %s', async (path) => {
+  it.each(['/api/menu', '/api/teams', '/api/deadlines', '/api/scenarios', '/api/ready-projects', '/api/crossword', '/api/crossword/games/1', '/api/search?q=hi', '/api/contacts', '/api/pictures', '/api/pictures/1/image', '/api/accounts', '/api/facts', '/api/workspace', '/api/pins', '/api/todos/1', '/api/password', '/api/deals', '/api/status', '/api/calendar', '/api/journal/1', '/api/news', '/api/st-louis-market', '/api/companies', '/api/house-promotions', '/api/customer-reviews', '/api/traffic', '/api/events', '/api/organizations'])('gets 401 from %s', async (path) => {
     const response = await site.request(path);
     expect(response.status).toBe(401);
     expect(site.servedFiles).toEqual([]);

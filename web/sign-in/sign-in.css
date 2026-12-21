@@ -13,7 +13,7 @@ body {
 
 .entry {
   width: 100%;
-  max-width: 400px;
+  max-width: 500px;
 }
 
 .entry-stage {
@@ -89,6 +89,56 @@ body {
 
 .entry-form {
   padding: 40px 34px 34px;
+  container-type: inline-size;
+}
+
+.crossword-field {
+  --cell: calc((100cqw - 4px) / 19);
+  --ink: calc(var(--cell) * 0.62);
+}
+
+.crossword-clue {
+  color: var(--cerulean);
+  font-weight: 700;
+}
+
+.crossword-entry {
+  position: relative;
+  display: block;
+}
+
+.crossword-entry-number {
+  position: absolute;
+  top: 3px;
+  left: 5px;
+  z-index: 1;
+  color: #000;
+  font-size: clamp(8px, calc(var(--cell) * 0.36), 10px);
+  line-height: 1;
+  pointer-events: none;
+}
+
+.field .crossword-entry input {
+  width: 100%;
+  height: calc(var(--cell) + 4px);
+  min-height: 0;
+  padding: calc(var(--cell) * 0.16) 0 0 calc((var(--cell) - var(--ink) * 0.6) / 2);
+  border: 2px solid #000;
+  border-radius: 0;
+  background: #fff repeating-linear-gradient(90deg, #000 0 2px, transparent 2px var(--cell));
+  background-position: calc(var(--cell) - 2px) 0;
+  color: #000;
+  caret-color: var(--cerulean);
+  font-family: 'Courier Prime', 'Courier New', monospace;
+  font-size: var(--ink);
+  font-weight: 700;
+  letter-spacing: calc(var(--cell) - var(--ink) * 0.6);
+  box-shadow: 0 0 0 1px var(--rule-strong);
+}
+
+.field .crossword-entry input:focus-visible {
+  outline: 2px solid var(--cerulean);
+  outline-offset: 3px;
 }
 
 .entry-form h1 {

@@ -3,7 +3,7 @@ import { LIMITS, type ProjectKind, type ProjectStage, type ProjectSummary } from
 import { centralDate } from '../../shared/central-time';
 import { progress } from '../cycle';
 import { longDate } from '../dates';
-import { createProject, useProjects } from '../projects-store';
+import { addReadyProject, createProject, useProjects, useReadyProjects } from '../projects-store';
 import { Link, navigate } from '../router';
 
 const STAGE_LABEL: Record<ProjectStage, string> = { brainstorm: 'Brainstorm', plan: 'Plan', final: 'Finished' };
@@ -41,6 +41,49 @@ export function ProjectCard({ project }: { project: ProjectSummary }) {
         </div>
       )}
     </li>
+  );
+}
+
+function ReadyProjects() {
+  const { ready, reload } = useReadyProjects();
+  const [status, setStatus] = useState('');
+  if (ready === null || ready.length === 0) return null;
+  async function add(id: number): Promise<void> {
+    const created = await addReadyProject(id);
+    if (created === null) return setStatus('This was not added. Try again.');
+    reload();
+    navigate(`/workspace/projects/${created.id}`);
+  }
+  return (
+    <div class="ready-projects">
+      <h3 class="workspace-add">Ready-made projects</h3>
+      <p class="basis">Real ideas, set up with the facts from the site that bear on them. Tasks, timeline and budget start empty.</p>
+      <ul class="items">
+        {ready.map((project) => (
+          <li class="item" key={project.id}>
+            <span class="item-title">{project.title}</span>
+            <span class="item-detail">{project.goal}</span>
+            <span class="item-meta item-meta-flush">
+              Sections: {project.sections.join(', ')}. Material: {project.materials.length} items from the site.
+            </span>
+            <div class="item-actions">
+              {project.projectId === null ? (
+                <button data-hint="Adds this project to your workspace with its sections and material, ready to work on" class="button button-small" type="button" onClick={() => void add(project.id)}>
+                  Add to my workspace
+                </button>
+              ) : (
+                <Link class="button button-small" href={`/workspace/projects/${project.projectId}`} hint="Opens your copy of this project">
+                  Open my copy
+                </Link>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+      <p class="form-status" role="status">
+        {status}
+      </p>
+    </div>
   );
 }
 
@@ -104,6 +147,7 @@ export function ProjectList() {
           <ProjectCard key={project.id} project={project} />
         ))}
       </ul>
+      <ReadyProjects />
       <Link class="button library-link" href="/workspace/library" hint="Opens the projects and events saved to the library">
         Library: {saved} saved
       </Link>

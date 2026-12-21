@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { LIMITS, type AccountName, type Deadline, type PinInput, type Project, type ProjectKind, type ProjectSummary } from '../../src/shared/api';
+import { LIMITS, type AccountName, type Deadline, type PinInput, type Project, type ProjectKind, type ProjectSummary, type ReadyProject } from '../../src/shared/api';
 import { api } from './api';
 
 let list: ProjectSummary[] | null = null;
@@ -101,6 +101,21 @@ export function useAccounts(): AccountName[] {
 
 export async function createProject(input: { kind: ProjectKind; title: string; goal: string; eventDate: string }): Promise<Project | null> {
   const result = await api<Project>('POST', '/api/projects', input);
+  if (!result.ok || result.data === null) return null;
+  await loadProjects();
+  announce(true);
+  return result.data;
+}
+
+export function useReadyProjects(): { ready: ReadyProject[] | null; reload: () => void } {
+  const [ready, setReady] = useState<ReadyProject[] | null>(null);
+  const reload = (): void => void api<ReadyProject[]>('GET', '/api/ready-projects').then((result) => result.ok && setReady(result.data));
+  useEffect(reload, []);
+  return { ready, reload };
+}
+
+export async function addReadyProject(id: number): Promise<Project | null> {
+  const result = await api<Project>('POST', `/api/ready-projects/${id}`, {});
   if (!result.ok || result.data === null) return null;
   await loadProjects();
   announce(true);

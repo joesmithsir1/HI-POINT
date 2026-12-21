@@ -1359,3 +1359,13 @@ export interface CrosswordGameDetail {
   game: CrosswordGame;
   boards: CrosswordBoard[];
 }
+
+export interface ReadyProject {
+  id: number;
+  kind: 'event' | 'project';
+  title: string;
+  goal: string;
+  sections: string[];
+  materials: string[];
+  projectId: number | null;
+}

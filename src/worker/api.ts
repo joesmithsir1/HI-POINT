@@ -3,6 +3,7 @@ import { organizationsRoute } from './organizations';
 import { contactsRoute } from './contacts';
 import { scenariosRoute } from './scenarios';
 import { crosswordRoute } from './crossword';
+import { readyProjectsRoute } from './ready-projects';
 import { picturesRoute } from './pictures';
 import { addCalendarItem, updateCalendarItem } from './calendar';
 import { readCompany, writeCompany } from './company';
@@ -72,6 +73,7 @@ export async function apiRoute(request: Request, env: Env, session: Session, now
     if (path === '/api/contacts') return contactsRoute(request, db, session, now, path);
     if (path === '/api/scenarios') return scenariosRoute(request, db, session, now, path);
     if (path === '/api/crossword' || path.startsWith('/api/crossword/')) return crosswordRoute(request, db, session, now, path);
+    if (path === '/api/ready-projects') return readyProjectsRoute(request, db, session, now, path);
     if (path === '/api/pictures' || path.startsWith('/api/pictures/')) return picturesRoute(request, db, session, now, path);
     if (path === '/api/idea-cards') return ideaCardsRoute(request, db, session, now, path);
     if (path === '/api/projects' || path.startsWith('/api/projects/')) return projectsRoute(request, db, session, now, path);
@@ -92,6 +94,7 @@ export async function apiRoute(request: Request, env: Env, session: Session, now
   if (path === '/api/contacts' || path.startsWith('/api/contacts/')) return contactsRoute(request, db, session, now, path);
   if (path === '/api/scenarios' || path.startsWith('/api/scenarios/')) return scenariosRoute(request, db, session, now, path);
   if (path === '/api/crossword' || path.startsWith('/api/crossword/')) return crosswordRoute(request, db, session, now, path);
+  if (path === '/api/ready-projects' || path.startsWith('/api/ready-projects/')) return readyProjectsRoute(request, db, session, now, path);
   if (path === '/api/pictures' || path.startsWith('/api/pictures/')) return picturesRoute(request, db, session, now, path);
 
   const item = ITEM_PATH.exec(path);
