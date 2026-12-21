@@ -14,6 +14,7 @@ import { navigate } from '../router';
 import { Nameplate } from '../parts/Nameplate';
 import { ProjectList } from '../parts/ProjectList';
 import { SendWorkspace } from '../parts/SendWorkspace';
+import { Contacts } from '../parts/Contacts';
 import { WorkLists } from '../parts/WorkLists';
 import {
   addJournalEntry,
@@ -239,6 +240,7 @@ export function Workspace({ name }: { name: string }) {
         <Alerts />
         <ProjectList />
         <WorkLists />
+        <Contacts />
         <IdeaRolodex />
         <HousePromotions compact />
         <section class="plate workspace-plate">

@@ -2,11 +2,10 @@
 
 Everything asked for that is not finished, in the order it will be built. Each numbered heading is one patch. An item is removed from this file by the patch that finishes it.
 
-Last updated December 21, 2026, after patch 42.
+Last updated December 21, 2026, after patch 43.
 
-## Patches 43 to 46. The workspace as the centerpiece
+## Patches 44 to 46. The workspace as the centerpiece
 
-- [ ] Patch 43. Contacts: a store of people in the workspace. Each has a name, what they do, where they work, every way to reach them, and notes. Each is filed under one or more kinds, such as artist, brand representative, chief executive or government official, and the kinds can be added to. A contact can be added to a project, a board or an idea.
 - [ ] Patch 44. Grab anything: any single figure, row, card, chart, promotion, review, event or organization on the site can be sent to a board, not only a whole section. Start a project from an idea card.
 - [ ] Patch 45. From outside the site: links and articles saved by pasting an address, a shopping list with prices and store links, and pictures. Pictures are made smaller in the browser before saving, because the database holds at most 2 MB in one value.
 - [ ] Patch 46. Notes and planning: search across everything saved, tasks with a status beyond done or not done, a timeline with milestones, a budget. Task due dates show on the calendar and in the upcoming alerts. Export for workspace lists and for company facts.
@@ -80,6 +79,7 @@ Last updated December 21, 2026, after patch 42.
 
 ## Decided
 
+- Contacts are private to each person. One contact, or all of them with a whole-workspace copy when ticked, can be sent as a copy. Links to idea cards do not travel with a copy.
 - The teams' own logos are not used. Each team has a plain symbol for its sport. Home games are magenta and filled; away games are cerulean and open.
 - Team games show on the calendar and in St. Louis events. They do not raise the upcoming-event alerts.
 - Consumers by product use the age of the adults in each zip code and nothing else. The survey publishes shares by sex, education, and race and ethnicity, but not for age and those together, and not by income. The shares are from 22 states, Missouri not among them.

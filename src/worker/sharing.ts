@@ -86,7 +86,16 @@ export async function copyList(db: D1Database, listId: number, to: Recipient, fr
   return true;
 }
 
-const EXTRAS: WorkspaceExtra[] = ['todos', 'reminders', 'events', 'journal'];
+const CONTACT_COPY = `INSERT INTO contacts (owner_id, name, role, organization, phone, email, website, address, other, note, kinds, copied_from, created_at, updated_at)
+     SELECT ?2, name, role, organization, phone, email, website, address, other, note, kinds, ?4, ?3, ?3 FROM contacts`;
+const CONTACT_COUNT = 'SELECT COUNT(*) AS total FROM contacts WHERE owner_id = ?1';
+
+export async function copyContact(db: D1Database, contactId: number, to: Recipient, fromName: string, now: number): Promise<boolean> {
+  if ((await total(db, CONTACT_COUNT, to.id)) >= LIMITS.contactsPerAccount) return false;
+  return (await db.prepare(`${CONTACT_COPY} WHERE id = ?1`).bind(contactId, to.id, now, fromName).run()).meta.changes === 1;
+}
+
+const EXTRAS: WorkspaceExtra[] = ['todos', 'reminders', 'events', 'journal', 'contacts'];
 
 export function readExtras(body: Record<string, unknown>): WorkspaceExtra[] | null {
   if (body.include === undefined) return [];
@@ -104,7 +113,7 @@ export async function copyWorkspace(db: D1Database, fromAccountId: number, fromN
     db.prepare('SELECT id FROM projects WHERE owner_id = ?1 AND archived_at IS NULL ORDER BY id').bind(fromAccountId),
     db.prepare('SELECT id FROM lists WHERE owner_id = ?1 ORDER BY id').bind(fromAccountId),
   ]);
-  const sent: WorkspaceCopy = { to: to.name, projects: 0, lists: 0, pins: 0, todos: 0, reminders: 0, events: 0, journal: 0 };
+  const sent: WorkspaceCopy = { to: to.name, projects: 0, lists: 0, pins: 0, todos: 0, reminders: 0, events: 0, journal: 0, contacts: 0 };
   for (const { id } of projects!.results as Array<{ id: number }>) {
     if ((await copyProject(db, id, to.id, fromName, '', now)) !== null) sent.projects += 1;
   }
@@ -163,6 +172,9 @@ export async function copyWorkspace(db: D1Database, fromAccountId: number, fromN
       fromName,
       now,
     );
+  }
+  if (include.includes('contacts')) {
+    sent.contacts = await copyRows(db, `${CONTACT_COPY} WHERE owner_id = ?1`, CONTACT_COUNT, LIMITS.contactsPerAccount, fromAccountId, to, fromName, now);
   }
   return sent;
 }

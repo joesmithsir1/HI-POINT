@@ -316,7 +316,7 @@ describe('sending a copy of the workspace', () => {
     const sent = await send(gm, 'POST', '/api/workspace/send', { accountId: idOf('Name of owner') });
     expect(sent.status).toBe(201);
     const result = (await sent.json()) as WorkspaceCopy;
-    expect(result).toEqual({ to: 'Name of owner', projects: 1, lists: 2, pins: 1, todos: 0, reminders: 0, events: 0, journal: 0 });
+    expect(result).toEqual({ to: 'Name of owner', projects: 1, lists: 2, pins: 1, todos: 0, reminders: 0, events: 0, journal: 0, contacts: 0 });
     expect(sentText(result)).toBe('Name of owner received 1 project, 2 lists and 1 pinned item.');
 
     expect((await projects(owner)).map((entry) => [entry.title, entry.copiedFrom, entry.archived])).toEqual([['In use', 'Name of gm', false]]);
@@ -419,11 +419,12 @@ describe('list wording', () => {
   });
 
   it('words what a workspace copy sent, leaving out extra parts that sent nothing', () => {
-    const sent = { to: 'Name', projects: 2, lists: 1, pins: 0, todos: 0, reminders: 0, events: 0, journal: 0 };
+    const sent = { to: 'Name', projects: 2, lists: 1, pins: 0, todos: 0, reminders: 0, events: 0, journal: 0, contacts: 0 };
     expect(sentText(sent)).toBe('Name received 2 projects, 1 list and 0 pinned items.');
     expect(sentText({ ...sent, todos: 1, reminders: 2, events: 3, journal: 2 })).toBe(
       'Name received 2 projects, 1 list, 0 pinned items, 1 to-do, 2 reminders, 3 schedule events and 2 journal entries.',
     );
+    expect(sentText({ ...sent, contacts: 1 })).toBe('Name received 2 projects, 1 list, 0 pinned items and 1 contact.');
   });
 
   it('has the two kinds the database accepts', () => {
@@ -481,13 +482,14 @@ describe('the workspace pages', () => {
     expect(read('web/app/parts/WorkLists.tsx')).toContain('sendCopy(`/api/lists/${list.id}/send`, accountId)');
   });
 
-  it('offer the four extra parts of a workspace copy, none ticked to start, and keep each tick when several change at once', () => {
+  it('offer the five extra parts of a workspace copy, none ticked to start, and keep each tick when several change at once', () => {
     const part = read('web/app/parts/SendWorkspace.tsx');
     expect(WORKSPACE_EXTRAS).toEqual([
       ['todos', 'To-dos'],
       ['reminders', 'Reminders'],
       ['events', 'Schedule'],
       ['journal', 'Journal'],
+      ['contacts', 'Contacts'],
     ]);
     expect(part).toContain('useState<WorkspaceExtra[]>([])');
     expect(part).toContain('setInclude((current) => (checked ? [...current.filter((entry) => entry !== extra), extra] : current.filter((entry) => entry !== extra)));');

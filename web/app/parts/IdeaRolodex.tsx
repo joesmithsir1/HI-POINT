@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { LIMITS, OWN_IDEAS_THEME, type IdeaCard, type IdeaDeck, type PinInput } from '../../../src/shared/api';
+import { contactsOfIdea } from '../contacts';
+import { useContacts } from '../contacts-store';
 import { addIdeaCard, removeIdeaCard, setIdeaCardAside, useIdeaDeck } from '../idea-cards-store';
 import { addMaterial, useProjects } from '../projects-store';
 import { anotherCard, cardsBehind, ideasOnHand, placeOf, searchCards, SET_ASIDE_TAB, tabsOf, turn } from '../rolodex';
@@ -68,6 +70,7 @@ function CardActions({ card, onStatus }: { card: IdeaCard; onStatus: (status: st
 
 function Card({ card, place, turned }: { card: IdeaCard; place: string; turned: Turn }) {
   const [status, setStatus] = useState('');
+  const linked = contactsOfIdea(useContacts().contacts ?? [], card.id);
   return (
     <article class={`idea-card is-${turned}`} aria-label={`Idea card: ${card.title}`}>
       <p class="idea-card-top">
@@ -90,6 +93,7 @@ function Card({ card, place, turned }: { card: IdeaCard; place: string; turned: 
           </div>
         )}
       </dl>
+      {linked.length > 0 && <p class="idea-card-contacts">Contacts: {linked.map((contact) => contact.name).join(', ')}</p>}
       <p class="idea-card-foot">
         <span>{card.addedBy !== null ? `Added by ${card.addedBy}` : card.origin !== '' ? `From the ${card.origin.toLowerCase()}` : 'An idea, not a plan'}</span>
         {card.path !== '' && (

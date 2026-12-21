@@ -19,6 +19,7 @@ export async function api<T>(method: 'GET' | 'POST' | 'PATCH' | 'DELETE', path: 
     location.replace('/sign-in');
     return { ok: false, status: 401, data: null };
   }
-  const data = response.status === 204 ? null : ((await response.json().catch(() => null)) as T | null);
+  const unread = response.status === 204 || (method === 'GET' && !response.ok);
+  const data = unread ? null : ((await response.json().catch(() => null)) as T | null);
   return { ok: response.ok, status: response.status, data };
 }

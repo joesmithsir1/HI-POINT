@@ -237,7 +237,7 @@ export interface WorkList {
   items: WorkListItem[];
 }
 
-export type WorkspaceExtra = 'todos' | 'reminders' | 'events' | 'journal';
+export type WorkspaceExtra = 'todos' | 'reminders' | 'events' | 'journal' | 'contacts';
 
 export interface WorkspaceCopy {
   to: string;
@@ -248,6 +248,7 @@ export interface WorkspaceCopy {
   reminders: number;
   events: number;
   journal: number;
+  contacts: number;
 }
 
 export interface ProjectSummary {
@@ -622,6 +623,11 @@ export const LIMITS = {
   sectionBody: 8000,
   taskText: 500,
   partnerField: 200,
+  contactsPerAccount: 500,
+  contactField: 200,
+  contactNote: 4000,
+  contactKind: 40,
+  kindsPerContact: 8,
   projectsPerAccount: 200,
   listsPerAccount: 60,
   itemsPerList: 300,
@@ -846,6 +852,34 @@ export interface Demographics {
   useRates: UseRate[];
   useSource: UseRateSource | null;
 }
+
+export interface ContactInput {
+  name: string;
+  role: string;
+  organization: string;
+  phone: string;
+  email: string;
+  website: string;
+  address: string;
+  other: string;
+  note: string;
+  kinds: string[];
+}
+
+export interface ContactIdea {
+  id: number;
+  title: string;
+}
+
+export interface Contact extends ContactInput {
+  id: number;
+  copiedFrom: string;
+  createdAt: number;
+  updatedAt: number;
+  ideas: ContactIdea[];
+}
+
+export const CONTACT_TEXT_FIELDS = ['role', 'organization', 'phone', 'email', 'website', 'address', 'other'] as const;
 
 export type Sport = 'baseball' | 'hockey' | 'soccer';
 

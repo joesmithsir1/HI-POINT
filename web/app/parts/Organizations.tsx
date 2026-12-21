@@ -5,6 +5,8 @@ import { addToPotentialCollaborators, listAddText } from '../lists-store';
 import { grouped, linked, listEntry, offices, pinInput, search } from '../organizations';
 import { useOrganizations } from '../organizations-store';
 import { OrganizationEditor, type OrganizationEdit } from './OrganizationEditor';
+import { alreadySaved, fromOrganization } from '../contacts';
+import { addContact, useContacts } from '../contacts-store';
 import { PinButton } from './PinButton';
 
 function Linked({ text }: { text: string }) {
@@ -26,6 +28,17 @@ function Linked({ text }: { text: string }) {
 function Entry({ organization, onEdit }: { organization: Organization; onEdit: (organization: Organization) => void }) {
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
+
+  const { contacts } = useContacts();
+  const input = fromOrganization(organization);
+  const saved = alreadySaved(contacts ?? [], input);
+
+  async function toContacts(): Promise<void> {
+    setBusy(true);
+    const added = await addContact(input);
+    setBusy(false);
+    setStatus(added ? 'Saved to your contacts in the workspace.' : 'This was not saved. Try again.');
+  }
 
   async function toList(): Promise<void> {
     setBusy(true);
@@ -85,6 +98,16 @@ function Entry({ organization, onEdit }: { organization: Organization; onEdit: (
               Add to collaborators
             </button>
           )}
+          <button
+            data-hint={saved ? 'This is already in your contacts' : 'Saves this to your contacts in the workspace, with its phone, email and website'}
+            class="button button-small"
+            type="button"
+            disabled={busy || saved || contacts === null}
+            aria-label={`Save to contacts: ${organization.name}`}
+            onClick={() => void toContacts()}
+          >
+            {saved ? 'In your contacts' : 'Save to contacts'}
+          </button>
           <PinButton item={pinInput(organization)} />
           <button data-hint="Changes this entry. The change is recorded with your name and the date" class="button button-small" type="button" aria-label={`Edit: ${organization.name}`} onClick={() => onEdit(organization)}>
             Edit

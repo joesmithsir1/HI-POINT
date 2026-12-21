@@ -88,6 +88,7 @@ export const WORKSPACE_EXTRAS: Array<[WorkspaceExtra, string]> = [
   ['reminders', 'Reminders'],
   ['events', 'Schedule'],
   ['journal', 'Journal'],
+  ['contacts', 'Contacts'],
 ];
 
 export function sentText(sent: WorkspaceCopy): string {
@@ -97,5 +98,6 @@ export function sentText(sent: WorkspaceCopy): string {
   if (sent.reminders > 0) parts.push(count(sent.reminders, 'reminder'));
   if (sent.events > 0) parts.push(count(sent.events, 'schedule event'));
   if (sent.journal > 0) parts.push(count(sent.journal, 'journal entry', 'journal entries'));
+  if (sent.contacts > 0) parts.push(count(sent.contacts, 'contact'));
   return `${sent.to} received ${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}.`;
 }
