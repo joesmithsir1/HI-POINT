@@ -1,11 +1,13 @@
 import { AreaEvents } from '../parts/AreaEvents';
 import { CompanyDirectory } from '../parts/CompanyDirectory';
 import { Organizations } from '../parts/Organizations';
+import { TeamSchedules } from '../parts/TeamSchedules';
 
-export function EventsPage() {
+export function EventsPage({ path }: { path: string }) {
   return (
     <div class="reference-page">
       <AreaEvents />
+      <TeamSchedules path={path} />
     </div>
   );
 }

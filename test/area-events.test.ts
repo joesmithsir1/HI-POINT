@@ -227,8 +227,8 @@ describe('the events reference page', () => {
   const store = read('web/app/lists-store.ts');
 
   it('is its own page, reached from the reference panel', () => {
-    expect(read('web/app/pages/ReferencePages.tsx')).toMatch(/export function EventsPage\(\) \{\s*return \(\s*<div class="reference-page">\s*<AreaEvents \/>/);
-    expect(read('web/app/pages/SectionPage.tsx')).toContain("{section.id === 'st-louis-events' && <EventsPage />}");
+    expect(read('web/app/pages/ReferencePages.tsx')).toMatch(/export function EventsPage\(\{ path \}: \{ path: string \}\) \{\s*return \(\s*<div class="reference-page">\s*<AreaEvents \/>/);
+    expect(read('web/app/pages/SectionPage.tsx')).toContain("{section.id === 'st-louis-events' && <EventsPage path={path} />}");
     expect(panel).not.toContain('AreaEvents');
   });
 

@@ -2,15 +2,7 @@
 
 Everything asked for that is not finished, in the order it will be built. Each numbered heading is one patch. An item is removed from this file by the patch that finishes it.
 
-Last updated December 21, 2026, after patch 41.
-
-## Patch 42. Cardinals, Blues and St. Louis CITY SC
-
-- [ ] Every game on each team's schedule, shown in St. Louis events and on the calendar.
-- [ ] Each game carries a symbol for its sport. Home games are one color and away games another.
-- [ ] The team's full schedule in St. Louis events shows the standings with it, as a picture first.
-- [ ] The teams' own logos are not used. Each team gets a plain symbol for its sport.
-- [ ] Standings change every day. Until the daily update patch they are loaded with the patch and carry the date they were read.
+Last updated December 21, 2026, after patch 42.
 
 ## Patches 43 to 46. The workspace as the centerpiece
 
@@ -56,6 +48,8 @@ Last updated December 21, 2026, after patch 41.
 - [ ] Receive the daily menu and promotions update for Hi-Pointe and its 5 competitors. Needs the sending side and its key to exist.
 - [ ] Check for new Missouri state reports and update the market data.
 - [ ] All scheduled work shares the one scheduled trigger in use (Cloudflare allows 5).
+- [ ] Team standings and scores: read each day from the leagues. Until then the standings and the Blues scores are as read December 21, 2026, and each shows that date.
+- [ ] St. Louis CITY SC's 2027 to 2028 schedule, when the league announces it. Cardinals game times, when the team announces them.
 
 ## Patch 55. Cloudflare
 
@@ -86,6 +80,8 @@ Last updated December 21, 2026, after patch 41.
 
 ## Decided
 
+- The teams' own logos are not used. Each team has a plain symbol for its sport. Home games are magenta and filled; away games are cerulean and open.
+- Team games show on the calendar and in St. Louis events. They do not raise the upcoming-event alerts.
 - Consumers by product use the age of the adults in each zip code and nothing else. The survey publishes shares by sex, education, and race and ethnicity, but not for age and those together, and not by income. The shares are from 22 states, Missouri not among them.
 - Pictures come first on every page: bars, maps and cards, with the table behind them.
 - The jar photo is not used. The words on it are wrong.

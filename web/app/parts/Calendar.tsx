@@ -1,25 +1,56 @@
 import { useState } from 'preact/hooks';
 import type { CalendarItem } from '../../../src/shared/api';
 import { longDate, monthGrid, monthOf, monthTitle, shiftMonth, WEEKDAYS, weekdayName } from '../dates';
+import { AWAY_LABEL, gameResult, gamesByDate, gameTime, gameTitle, HOME_LABEL, type TeamGameOn } from '../teams';
+import { useTeams } from '../teams-store';
 import { useWorkspace } from '../workspace-store';
 import { CalendarItemForm } from './CalendarItemForm';
 import { CalendarItemRow } from './CalendarItemRow';
+import { TeamSymbol } from './TeamSymbol';
 
 const MARKS_SHOWN = 3;
 
-function dayLabel(iso: string, items: CalendarItem[]): string {
-  if (items.length === 0) return `${longDate(iso)}, nothing scheduled`;
-  return `${longDate(iso)}, ${items.length} ${items.length === 1 ? 'item' : 'items'}`;
+const GAMES_SHOWN = 2;
+const GAMES_KEY = 'hp-calendar-games';
+
+function dayLabel(iso: string, items: CalendarItem[], games: TeamGameOn[]): string {
+  const parts = [longDate(iso)];
+  if (items.length === 0 && games.length === 0) parts.push('nothing scheduled');
+  if (items.length > 0) parts.push(`${items.length} ${items.length === 1 ? 'item' : 'items'}`);
+  for (const { team, game } of games) parts.push(`${gameTitle(team, game)}, ${game.home ? HOME_LABEL : AWAY_LABEL}`);
+  return parts.join(', ');
+}
+
+function storedGames(): boolean {
+  try {
+    return localStorage.getItem(GAMES_KEY) !== 'off';
+  } catch {
+    return true;
+  }
 }
 
 export function Calendar({ today }: { today: string }) {
   const { calendar } = useWorkspace();
+  const { teams } = useTeams();
+  const [showGames, setShowGames] = useState(storedGames);
+  const gameDays = showGames && teams !== null ? gamesByDate(teams) : new Map<string, TeamGameOn[]>();
   const [selected, setSelected] = useState(today);
   const [view, setView] = useState(monthOf(today));
   const [adding, setAdding] = useState(false);
   const byDate = new Map<string, CalendarItem[]>();
   for (const item of calendar) byDate.set(item.onDate, [...(byDate.get(item.onDate) ?? []), item]);
   const selectedItems = byDate.get(selected) ?? [];
+  const selectedGames = gameDays.get(selected) ?? [];
+
+  function toggleGames(): void {
+    const next = !showGames;
+    setShowGames(next);
+    try {
+      localStorage.setItem(GAMES_KEY, next ? 'on' : 'off');
+    } catch {
+      return;
+    }
+  }
 
   function goToToday(): void {
     setSelected(today);
@@ -56,13 +87,14 @@ export function Calendar({ today }: { today: string }) {
             <div class="month-week" key={week[0]!.iso}>
               {week.map((cell) => {
                 const items = byDate.get(cell.iso) ?? [];
+                const games = gameDays.get(cell.iso) ?? [];
                 const classes = ['day', cell.inMonth ? '' : 'is-outside', cell.iso === today ? 'is-today' : '', cell.iso === selected ? 'is-selected' : ''];
                 return (
                   <button
                     key={cell.iso}
                     type="button"
                     class={classes.filter((name) => name !== '').join(' ')}
-                    aria-label={dayLabel(cell.iso, items)}
+                    aria-label={dayLabel(cell.iso, items, games)}
                     aria-pressed={cell.iso === selected}
                     onClick={() => {
                       setSelected(cell.iso);
@@ -70,6 +102,14 @@ export function Calendar({ today }: { today: string }) {
                     }}
                   >
                     <span class="day-number">{cell.day}</span>
+                    {games.length > 0 && (
+                      <span class="day-games" aria-hidden="true">
+                        {games.slice(0, GAMES_SHOWN).map(({ team, game }) => (
+                          <TeamSymbol key={team.key} sport={team.sport} home={game.home} />
+                        ))}
+                        {games.length > GAMES_SHOWN && <span class="mark-more">+{games.length - GAMES_SHOWN}</span>}
+                      </span>
+                    )}
                     <span class="day-marks" aria-hidden="true">
                       {items.slice(0, MARKS_SHOWN).map((item) => (
                         <span
@@ -89,13 +129,47 @@ export function Calendar({ today }: { today: string }) {
             <span class="mark mark-reminder" aria-hidden="true" /> Reminder
             <span class="mark mark-reminder is-due" aria-hidden="true" /> Reminder due
           </p>
+          {teams !== null && teams.length > 0 && (
+            <div class="month-games">
+              <label class="map-toggle">
+                <input type="checkbox" checked={showGames} onChange={toggleGames} />
+                Show Cardinals, Blues and CITY SC games
+              </label>
+              {showGames && (
+                <p class="month-key">
+                  {teams.map((team) => (
+                    <span class="month-key-team" key={team.key}>
+                      <TeamSymbol sport={team.sport} /> {team.name}
+                    </span>
+                  ))}
+                  <span class="month-key-team">
+                    <span class="game-side is-home">{HOME_LABEL}</span>
+                    <span class="game-side is-away">{AWAY_LABEL}</span>
+                  </span>
+                </p>
+              )}
+            </div>
+          )}
         </div>
         <div class="day-panel">
           <h3>
             {weekdayName(selected)}, {longDate(selected)}
           </h3>
+          {selectedGames.length > 0 && (
+            <ul class="day-game-list">
+              {selectedGames.map(({ team, game }) => (
+                <li class="day-game" key={team.key}>
+                  <TeamSymbol sport={team.sport} home={game.home} />
+                  <span class="day-game-title">{gameTitle(team, game)}</span>
+                  <span class="day-game-detail">
+                    {gameResult(game) ?? gameTime(game)} <span class={`game-side ${game.home ? 'is-home' : 'is-away'}`}>{game.home ? HOME_LABEL : AWAY_LABEL}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
           {selectedItems.length === 0 ? (
-            <p class="empty">Nothing is scheduled for this day.</p>
+            <p class="empty">{selectedGames.length === 0 ? 'Nothing is scheduled for this day.' : 'Nothing of yours is scheduled for this day.'}</p>
           ) : (
             <ul class="items">
               {selectedItems.map((item) => (

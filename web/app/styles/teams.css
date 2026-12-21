@@ -1,0 +1,395 @@
+.team-symbol {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  color: var(--text-secondary);
+  vertical-align: -3px;
+}
+
+.team-symbol svg {
+  width: 100%;
+  height: 100%;
+}
+
+.team-symbol-large {
+  width: 30px;
+  height: 30px;
+  color: var(--text);
+}
+
+.team-symbol.is-home {
+  background: var(--magenta);
+  color: var(--page);
+}
+
+.team-symbol.is-home svg {
+  width: 82%;
+  height: 82%;
+}
+
+.team-symbol.is-away {
+  color: var(--cerulean);
+}
+
+.game-side {
+  display: inline-block;
+  padding: 1px 7px;
+  border: 1px solid var(--cerulean);
+  color: var(--text);
+  font-size: var(--size-1);
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.game-side.is-home {
+  border-color: var(--magenta);
+  background: var(--magenta);
+  color: var(--page);
+}
+
+.teams {
+  padding: clamp(18px, 2.6vw, 28px);
+  container-type: inline-size;
+}
+
+.teams h2 {
+  font-family: var(--font-display);
+  font-size: var(--size-5);
+  font-weight: 500;
+  line-height: 1.15;
+}
+
+.team-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+
+.team-card {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  min-width: 0;
+  padding: 16px 16px 18px;
+  border: 1px solid var(--rule);
+  background: var(--surface-low);
+  box-shadow: var(--shadow-well);
+}
+
+.team-card > * {
+  min-width: 0;
+}
+
+.team-card.is-chosen {
+  border-color: var(--cerulean);
+}
+
+.team-card-head {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.team-name {
+  font-family: var(--font-display);
+  font-size: var(--size-4);
+  font-weight: 500;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.team-season,
+.team-next-label,
+.team-next-when,
+.team-next-none,
+.team-split-text {
+  color: var(--text-secondary);
+  font-size: var(--size-2);
+}
+
+.team-next {
+  padding-top: 12px;
+  border-top: 1px solid var(--rule-faint);
+}
+
+.team-next-label {
+  font-weight: 600;
+}
+
+.team-next-game {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 4px 0;
+  font-weight: 600;
+}
+
+.team-next-when {
+  line-height: 1.6;
+}
+
+.team-place {
+  padding-top: 12px;
+  border-top: 1px solid var(--rule-faint);
+  font-weight: 600;
+}
+
+.team-split {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+}
+
+.team-split-home {
+  border-radius: 4px 0 0 4px;
+  background: var(--magenta);
+}
+
+.team-split-away {
+  border-radius: 0 4px 4px 0;
+  background: var(--cerulean);
+}
+
+.team-card .button {
+  justify-self: stretch;
+  white-space: normal;
+}
+
+.team-full {
+  margin-top: 26px;
+  padding-top: 22px;
+  border-top: 1px solid var(--rule);
+}
+
+.team-full-title {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font-family: var(--font-display);
+  font-size: var(--size-4);
+  font-weight: 500;
+}
+
+.team-full-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 28px;
+}
+
+.team-part-title {
+  margin-bottom: 10px;
+  font-size: var(--size-3);
+  font-weight: 600;
+}
+
+.season {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 18px 20px;
+}
+
+.season-month-title {
+  margin-bottom: 6px;
+  color: var(--text-secondary);
+  font-size: var(--size-2);
+  font-weight: 600;
+}
+
+.season-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+}
+
+.season-day {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  color: var(--text-muted);
+  font-size: 0.625rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.season-day.is-game {
+  font-weight: 700;
+}
+
+.season-day.is-home {
+  background: var(--magenta);
+  color: var(--page);
+}
+
+.season-day.is-away {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--cerulean);
+  color: var(--text);
+}
+
+.season-day.is-played {
+  opacity: 0.38;
+}
+
+.season-day.is-today {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+}
+
+.season-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 14px;
+  color: var(--text-secondary);
+  font-size: var(--size-2);
+}
+
+.season-key .season-day {
+  width: 14px;
+  background: var(--well);
+}
+
+.season-key .season-day.is-home {
+  background: var(--magenta);
+}
+
+.season-key .season-day.is-away {
+  background: transparent;
+}
+
+.season-key .season-day:not(:first-child) {
+  margin-left: 12px;
+}
+
+.standing-list {
+  display: grid;
+  gap: 9px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+
+.standing {
+  display: grid;
+  grid-template-columns: 1.6em minmax(0, 1fr) auto;
+  gap: 3px 8px;
+  align-items: baseline;
+  color: var(--text-secondary);
+  font-size: var(--size-2);
+}
+
+.standing-place,
+.standing-value {
+  font-variant-numeric: tabular-nums;
+}
+
+.standing-value {
+  font-weight: 600;
+}
+
+.standing-track {
+  grid-column: 2 / -1;
+  height: 7px;
+  background: var(--well);
+  box-shadow: var(--shadow-well);
+}
+
+.standing-fill {
+  display: block;
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+  background: var(--text-muted);
+}
+
+.standing.is-team {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.standing.is-team .standing-fill {
+  background: var(--cerulean);
+}
+
+.day-games {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+}
+
+.month-games {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--rule-faint);
+}
+
+.month-games .month-key {
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+
+.month-key-team {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.day-game-list {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 14px;
+  padding: 0 0 14px;
+  border-bottom: 1px solid var(--rule-faint);
+  list-style: none;
+}
+
+.day-game {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 2px 10px;
+  align-items: center;
+}
+
+.day-game-title {
+  font-weight: 600;
+}
+
+.day-game-detail {
+  grid-column: 2;
+  color: var(--text-secondary);
+  font-size: var(--size-2);
+}
+
+@container (min-width: 640px) {
+  .team-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+}
+
+@container (min-width: 820px) {
+  .team-full-body {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    gap: 36px;
+  }
+}
+
+@media (max-width: 699px) {
+  .team-symbol {
+    width: 13px;
+    height: 13px;
+  }
+
+  .team-symbol-large {
+    width: 26px;
+    height: 26px;
+  }
+}

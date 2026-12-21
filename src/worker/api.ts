@@ -4,6 +4,7 @@ import { addCalendarItem, updateCalendarItem } from './calendar';
 import { readCompany, writeCompany } from './company';
 import { readCultivationStrains, readCustomerReviews, readHeadToHead, readReviews } from './competitors';
 import { readDemographics } from './demographics';
+import { readTeams } from './teams';
 import { listDeals } from './deals';
 import type { Env } from './env';
 import { ideaCardsRoute } from './idea-cards';
@@ -48,6 +49,7 @@ export async function apiRoute(request: Request, env: Env, session: Session, now
     if (path === '/api/reviews') return readReviews(db);
     if (path === '/api/customer-reviews') return readCustomerReviews(db);
     if (path === '/api/demographics') return readDemographics(db);
+    if (path === '/api/teams') return readTeams(db);
     if (path === '/api/traffic') return readTraffic(db);
     if (path === '/api/market') return readMarket(db);
     if (path === '/api/st-louis-market') return readStLouisMarket(db);

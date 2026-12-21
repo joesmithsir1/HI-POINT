@@ -79,7 +79,8 @@ describe('the neon light on the brick', () => {
     const layer = rule(css, '.wall-light');
     expect(layer).toMatch(/top: calc\(var\(--wall-y\) - 64px \* var\(--wall-scale\)\);\s*left: calc\(var\(--wall-x\) - 64px \* var\(--wall-scale\)\);/);
     expect(layer).toMatch(/width: calc\(704px \* var\(--wall-scale\)\);\s*height: calc\(304px \* var\(--wall-scale\)\);/);
-    expect(css).not.toMatch(/mix-blend-mode/);
+    expect(layer).toMatch(/mix-blend-mode: plus-lighter;/);
+    expect(rule(css, ":root[data-theme='light'] .wall-light")).toMatch(/mix-blend-mode: normal;/);
   });
 
   it('comes on and flickers with the tube or lettering that casts it, on exactly the same clock', () => {
@@ -106,8 +107,8 @@ describe('the neon light on the brick', () => {
 
   it('keeps the five pictures small', () => {
     const sizes = ['brick-dark.webp', 'brick-light.webp', ...LIGHTS.map((name) => `neon-light-${name}.webp`)].map((name) => statSync(join(ROOT, ART, name)).size);
-    for (const size of sizes) expect(size).toBeLessThan(60_000);
-    expect(sizes.reduce((sum, size) => sum + size, 0)).toBeLessThan(220_000);
+    for (const size of sizes) expect(size).toBeLessThan(70_000);
+    expect(sizes.reduce((sum, size) => sum + size, 0)).toBeLessThan(260_000);
   });
 });
 

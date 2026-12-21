@@ -66,7 +66,7 @@ export function SectionPage({ section, view, trail }: { section: Section; view: 
       {section.id === 'local-demographics' && <DemographicsPage path={path} />}
       {section.id === 'missouri-market-data' && <MarketPage path={path} />}
       {section.id === 'missouri-regulations' && <RegulationsPage trail={trail} />}
-      {section.id === 'st-louis-events' && <EventsPage />}
+      {section.id === 'st-louis-events' && <EventsPage path={path} />}
       {section.id === 'st-louis-cannabis-companies' && <CompaniesPage />}
       {section.id === 'organizations' && <OrganizationsPage />}
       {section.id === 'government-offices' && <OfficesPage />}

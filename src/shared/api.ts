@@ -847,6 +847,47 @@ export interface Demographics {
   useSource: UseRateSource | null;
 }
 
+export type Sport = 'baseball' | 'hockey' | 'soccer';
+
+export interface TeamGame {
+  id: number;
+  onDate: string;
+  atTime: string | null;
+  opponent: string;
+  home: boolean;
+  teamScore: number | null;
+  opponentScore: number | null;
+}
+
+export interface TeamStanding {
+  position: number;
+  club: string;
+  isTeam: boolean;
+  wins: number;
+  losses: number;
+  extra: number | null;
+  points: number | null;
+}
+
+export interface Team {
+  id: number;
+  key: string;
+  name: string;
+  sport: Sport;
+  league: string;
+  venue: string;
+  season: string;
+  scheduleBasis: string;
+  scheduleUrl: string;
+  standingsTitle: string;
+  standingsReadOn: string;
+  standingsBasis: string;
+  rankedBy: 'points' | 'wins';
+  extraLabel: string;
+  games: TeamGame[];
+  standings: TeamStanding[];
+}
+
 export interface MarketDispensary {
   name: string;
   storeName: string;

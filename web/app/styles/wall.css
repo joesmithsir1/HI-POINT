@@ -45,6 +45,11 @@
   width: calc(704px * var(--wall-scale));
   height: calc(304px * var(--wall-scale));
   background: center / 100% 100% no-repeat;
+  mix-blend-mode: plus-lighter;
+}
+
+:root[data-theme='light'] .wall-light {
+  mix-blend-mode: normal;
 }
 
 .tabs > .wall .wall-light {
