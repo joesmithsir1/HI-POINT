@@ -7,11 +7,13 @@ import { clearOf, mapFrame } from '../demographics/projection';
 import { count } from '../format';
 import { districtName, districtsOfZip, districtsOnMap, districtsText, zipSplit } from '../market/figures';
 import { useMarket } from '../market-store';
+import { withTransition } from '../motion';
 import { DistrictCompare, STATE_STUDIES } from '../parts/DistrictCompare';
 import { AreaLocator, MapGround, MapNames, MapRoads } from '../parts/MapReference';
 import { Link } from '../router';
 import { Exportable } from '../parts/Exportable';
 import { PinButton } from '../parts/PinButton';
+import { Traffic } from '../parts/Traffic';
 
 const MAP_WIDE = 760;
 const MAP_PAD = 14;
@@ -451,7 +453,7 @@ function DistrictsOnMap() {
   );
 }
 
-export function DemographicsPage({ path }: { path: string }) {
+function People({ path }: { path: string }) {
   const { data, failed } = useDemographics();
   const [key, setKey] = useState(MEASURES[0]!.key);
   const [chosen, setChosen] = useState(STORE_ZIP);
@@ -529,3 +531,27 @@ export function DemographicsPage({ path }: { path: string }) {
     </div>
   );
 }
+
+type Part = 'people' | 'traffic';
+
+const PARTS: Array<[Part, string]> = [
+  ['people', 'People who live here'],
+  ['traffic', 'Traffic past the store'],
+];
+
+export function DemographicsPage({ path }: { path: string }) {
+  const [part, setPart] = useState<Part>('people');
+  return (
+    <div class="demographics-parts">
+      <div class="segmented demographics-switch" role="group" aria-label="Local demographics views">
+        {PARTS.map(([value, label]) => (
+          <button key={value} type="button" class="segment" aria-pressed={part === value} onClick={() => void withTransition(() => setPart(value))}>
+            {label}
+          </button>
+        ))}
+      </div>
+      {part === 'people' ? <People path={path} /> : <Traffic path={path} />}
+    </div>
+  );
+}
+

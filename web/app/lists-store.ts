@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { WorkList, WorkspaceCopy, WorkspaceExtra } from '../../src/shared/api';
+import type { ListEntry } from './area-events';
 import { api } from './api';
 
 let lists: WorkList[] | null = null;
@@ -47,3 +48,18 @@ export async function sendWorkspace(accountId: number, include: WorkspaceExtra[]
   const result = await api<WorkspaceCopy>('POST', '/api/workspace/send', { accountId, include });
   return result.ok ? result.data : null;
 }
+
+export const EVENTS_OF_INTEREST = 'Events of interest';
+
+export async function addToEventsOfInterest(entry: ListEntry): Promise<string | null> {
+  if (lists === null) await loadLists();
+  const pick = (): WorkList | undefined => {
+    const events = (lists ?? []).filter((list) => list.kind === 'events');
+    return events.find((list) => list.title === EVENTS_OF_INTEREST) ?? events[0];
+  };
+  if (pick() === undefined && !(await changeLists('POST', '', { kind: 'events', title: EVENTS_OF_INTEREST }))) return null;
+  const list = pick();
+  if (list === undefined) return null;
+  return (await changeLists('POST', `/${list.id}/items`, entry)) ? list.title : null;
+}
+

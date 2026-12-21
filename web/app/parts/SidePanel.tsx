@@ -3,6 +3,7 @@ import { LIMITS, type SessionInfo, type SignInFailure, type VersionInfo } from '
 import { centralDateTime } from '../../shared/central-time';
 import { currentTheme, setTheme, themeLabel, type Theme } from '../../shared/theme';
 import { api } from '../api';
+import { AreaEvents } from './AreaEvents';
 import { CompanyDirectory } from './CompanyDirectory';
 
 export type PanelView = 'settings' | 'reference';
@@ -161,7 +162,7 @@ export function SidePanel({ view, onClose, session, version }: SidePanelProps) {
               </section>
               <section class="panel-section">
                 <h4>St. Louis events</h4>
-                <p class="empty">No events have been loaded yet.</p>
+                <AreaEvents />
               </section>
               <section class="panel-section">
                 <h4>St. Louis cannabis companies</h4>

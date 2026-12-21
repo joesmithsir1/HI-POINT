@@ -109,7 +109,7 @@ describe('adding a company fact', () => {
     expect(response.status).toBe(200);
     const brands = await chapter('brands');
     expect(brands.items.at(-1)).toMatchObject({ label: 'Fourth brand', value: 'Launched January 2027', headline: false, rows: [], updatedBy: 'Name of gm' });
-    expect(brands.items).toHaveLength(6);
+    expect(brands.items).toHaveLength(14);
   });
 
   it('puts a new event into the history by its date', async () => {

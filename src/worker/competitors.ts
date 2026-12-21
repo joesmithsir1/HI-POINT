@@ -1,4 +1,15 @@
-import type { CultivationLine, CultivationStrain, CultivationStrains, HeadToHead, ReviewHistory } from '../shared/api';
+import type {
+  CultivationLine,
+  CultivationStrain,
+  CultivationStrains,
+  CustomerReviews,
+  HeadToHead,
+  ReviewExample,
+  ReviewFinding,
+  ReviewHistory,
+  ReviewPoint,
+  ReviewTone,
+} from '../shared/api';
 import { json } from './http';
 import { dollars, withTax } from './stores';
 
@@ -169,3 +180,73 @@ export async function readCultivationStrains(db: D1Database): Promise<Response> 
   };
   return json(result);
 }
+
+interface VoiceRow {
+  storeId: number;
+  name: string;
+  isHiPointe: number;
+  throughOn: string;
+  reviewsRead: number;
+  positive: number;
+  negative: number;
+  namingStaff: number;
+  praisedMost: string;
+  complainedMost: string;
+  lead: string;
+}
+
+interface PointRow extends ReviewPoint {
+  storeId: number;
+  tone: ReviewTone;
+}
+
+interface ExampleRow extends ReviewExample {
+  storeId: number;
+  tone: ReviewTone;
+}
+
+export async function readCustomerReviews(db: D1Database): Promise<Response> {
+  const [reads, points, examples, findings] = await db.batch([
+    db.prepare(
+      `SELECT stores.id AS storeId, stores.name AS name, stores.is_hi_pointe AS isHiPointe, through_on AS throughOn, reviews_read AS reviewsRead, positive, negative,
+              naming_staff AS namingStaff, praised_most AS praisedMost, complained_most AS complainedMost, lead
+       FROM review_reads JOIN stores ON stores.id = review_reads.store_id ORDER BY stores.miles_from_hi_pointe`,
+    ),
+    db.prepare('SELECT store_id AS storeId, tone, subject, mentions, detail FROM review_points ORDER BY store_id, tone, position'),
+    db.prepare('SELECT store_id AS storeId, tone, summary, excerpt FROM review_examples ORDER BY store_id, tone, position'),
+    db.prepare('SELECT kind, title, detail FROM review_findings ORDER BY kind, position'),
+  ]);
+  const readRows = (reads?.results ?? []) as unknown as VoiceRow[];
+  const pointRows = (points?.results ?? []) as unknown as PointRow[];
+  const exampleRows = (examples?.results ?? []) as unknown as ExampleRow[];
+  const findingRows = (findings?.results ?? []) as Array<{ kind: 'all' | 'differs'; title: string; detail: string }>;
+  const pointsOf = (storeId: number, tone: ReviewTone): ReviewPoint[] =>
+    pointRows.filter((row) => row.storeId === storeId && row.tone === tone).map(({ subject, mentions, detail }) => ({ subject, mentions, detail }));
+  const examplesOf = (storeId: number, tone: ReviewTone): ReviewExample[] =>
+    exampleRows.filter((row) => row.storeId === storeId && row.tone === tone).map(({ summary, excerpt }) => ({ summary, excerpt }));
+  const found = (kind: 'all' | 'differs'): ReviewFinding[] => findingRows.filter((row) => row.kind === kind).map(({ title, detail }) => ({ title, detail }));
+  const report: CustomerReviews = {
+    throughOn: readRows.reduce<string | null>((latest, row) => (latest === null || row.throughOn > latest ? row.throughOn : latest), null),
+    reviewsRead: readRows.reduce((sum, row) => sum + row.reviewsRead, 0),
+    stores: readRows.map((row) => ({
+      storeId: row.storeId,
+      name: row.name,
+      isHiPointe: row.isHiPointe === 1,
+      reviewsRead: row.reviewsRead,
+      positive: row.positive,
+      negative: row.negative,
+      namingStaff: row.namingStaff,
+      praisedMost: row.praisedMost,
+      complainedMost: row.complainedMost,
+      lead: row.lead,
+      praise: pointsOf(row.storeId, 'praise'),
+      complaints: pointsOf(row.storeId, 'complaint'),
+      praiseExamples: examplesOf(row.storeId, 'praise'),
+      complaintExamples: examplesOf(row.storeId, 'complaint'),
+    })),
+    atEveryStore: found('all'),
+    storeToStore: found('differs'),
+  };
+  return json(report);
+}
+

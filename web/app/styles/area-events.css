@@ -1,0 +1,101 @@
+.area-event-list {
+  display: grid;
+  gap: 4px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.area-event {
+  border-top: 1px solid var(--rule-faint);
+}
+
+.area-event > .company-more {
+  margin-top: 0;
+}
+
+.area-event > .company-more > summary {
+  align-items: flex-start;
+  width: 100%;
+  padding: 8px 0;
+  color: var(--text);
+}
+
+.area-event > .company-more > summary .company-more-mark {
+  margin-top: 6px;
+}
+
+.area-event-head {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.area-event-name {
+  font-size: var(--size-2);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.area-event-held {
+  color: var(--text-secondary);
+  font-size: var(--size-1);
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.area-event-count {
+  color: var(--cerulean);
+  font-size: var(--size-1);
+  font-weight: 600;
+}
+
+.area-event-total {
+  color: var(--text-muted);
+  font-size: var(--size-1);
+  font-weight: 500;
+}
+
+.area-event-facts {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.area-event-facts dt {
+  color: var(--text-muted);
+  font-size: var(--size-1);
+}
+
+.area-event-facts dd {
+  font-size: var(--size-2);
+  line-height: 1.4;
+}
+
+.area-event-link {
+  color: var(--tab-ink);
+  font-size: var(--size-2);
+  font-weight: 600;
+}
+
+.area-event-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.area-event-status {
+  margin-top: 6px;
+  color: var(--text-secondary);
+  font-size: var(--size-1);
+}
+
+.area-event-status:empty {
+  display: none;
+}
+
+.area-events > .button {
+  margin-top: 12px;
+}

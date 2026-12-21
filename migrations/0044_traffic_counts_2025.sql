@@ -1,0 +1,25 @@
+INSERT INTO traffic_basis (id, count_year, source, read_on) VALUES (1, 2025, 'Missouri Department of Transportation, annual average daily traffic by direction, 2025', '2026-12-20');
+
+INSERT INTO traffic_counts (position, kind, road, stretch, miles_from_store, passes_store, vehicles_per_day, first_direction, first_count, second_direction, second_count) VALUES
+  (1, 'highway', 'Highway 40 (I-64)', 'McCausland Ave to Hampton Ave', 0.1, 1, 167766, 'Eastbound', 86590, 'Westbound', 81176),
+  (2, 'highway', 'Highway 40 (I-64)', 'Big Bend Blvd to McCausland Ave', 0.2, 0, 168247, 'Eastbound', 87312, 'Westbound', 80935),
+  (3, 'highway', 'Highway 40 (I-64)', 'Hanley Rd to Big Bend Blvd', 0.9, 0, 174574, 'Eastbound', 88911, 'Westbound', 85663),
+  (4, 'highway', 'Highway 40 (I-64)', 'East of Hampton Ave', 0.9, 0, 141862, 'Eastbound', 73143, 'Westbound', 68719),
+  (5, 'ramp', 'I-64 westbound to Skinker Blvd', 'Exit ramp', 0.2, 0, 12313, 'One way', 12313, '', NULL),
+  (6, 'ramp', 'McCausland Ave to I-64 westbound', 'Entrance ramp', 0.2, 0, 12261, 'One way', 12261, '', NULL),
+  (7, 'ramp', 'I-64 eastbound to McCausland Ave, northbound', 'Exit ramp', 0.2, 0, 10335, 'One way', 10335, '', NULL),
+  (8, 'ramp', 'I-64 eastbound to McCausland Ave, southbound', 'Exit ramp', 0.2, 0, 9536, 'One way', 9536, '', NULL),
+  (9, 'ramp', 'Skinker Blvd to I-64 eastbound', 'Entrance ramp', 0.2, 0, 8125, 'One way', 8125, '', NULL),
+  (10, 'ramp', 'McCausland Ave to I-64 eastbound', 'Entrance ramp', 0.1, 0, 1521, 'One way', 1521, '', NULL),
+  (11, 'ramp', 'I-64 westbound to McCausland Ave', 'Exit ramp', 0.1, 0, 910, 'One way', 910, '', NULL),
+  (12, 'street', 'Hampton Ave', 'At I-64', 0.9, 0, 37300, 'Northbound', 17483, 'Southbound', 19817),
+  (13, 'street', 'Hampton Ave', 'Manchester Ave (Route 100) to I-64', 0.9, 0, 30416, 'Northbound', 14771, 'Southbound', 15645),
+  (14, 'street', 'Big Bend Blvd', 'South of I-64', 0.9, 0, 28367, 'Both directions', 28367, '', NULL),
+  (15, 'street', 'Skinker Blvd', 'Clayton Rd to Forest Park Pkwy', 0.2, 0, 26195, 'Northbound', 13052, 'Southbound', 13143),
+  (16, 'street', 'McCausland Ave', 'Manchester Ave (Route 100) to the I-64 ramps', 0.2, 0, 25793, 'Northbound', 15715, 'Southbound', 10078),
+  (17, 'street', 'McCausland Ave', 'The I-64 ramps to Clayton Ave', 0.2, 1, 24417, 'Northbound', 13754, 'Southbound', 10663),
+  (18, 'street', 'Big Bend Blvd', 'I-64 to Clayton Rd', 0.9, 0, 23748, 'Both directions', 23748, '', NULL),
+  (19, 'street', 'Clayton Rd', 'Big Bend Blvd to Skinker Blvd', 0.2, 0, 18111, 'Eastbound', 8321, 'Westbound', 9790),
+  (20, 'street', 'Clayton Ave', 'McCausland Ave to Hampton Ave', 0.1, 1, 12212, 'Eastbound', 6106, 'Westbound', 6106),
+  (21, 'street', 'Skinker Blvd', 'McCausland Ave to Clayton Rd', 0.2, 0, 11840, 'Northbound', 6118, 'Southbound', 5722),
+  (22, 'street', 'Oakland Ave', 'Skinker Blvd to Hampton Ave', 0.2, 0, 2994, 'Eastbound', 1549, 'Westbound', 1445);

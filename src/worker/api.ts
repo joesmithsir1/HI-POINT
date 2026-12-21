@@ -1,6 +1,7 @@
+import { areaEventsRoute } from './area-events';
 import { addCalendarItem, updateCalendarItem } from './calendar';
 import { readCompany, writeCompany } from './company';
-import { readCultivationStrains, readHeadToHead, readReviews } from './competitors';
+import { readCultivationStrains, readCustomerReviews, readHeadToHead, readReviews } from './competitors';
 import { readDemographics } from './demographics';
 import { listDeals } from './deals';
 import type { Env } from './env';
@@ -9,6 +10,7 @@ import { listFacts } from './facts';
 import { isSameOrigin, json, readJsonObject } from './http';
 import { badRequest, notFound, removeRow, type AccountTable } from './input';
 import { addJournalEntry, updateJournalEntry } from './journal';
+import { housePromotionsRoute } from './house-promotions';
 import { listsRoute } from './lists';
 import { readMarket } from './market';
 import { readNews, refreshNextSource } from './news';
@@ -20,6 +22,7 @@ import { copyWorkspace, findRecipient, readExtras } from './sharing';
 import { readCompanyDirectory, readStLouisMarket } from './st-louis';
 import { readStatus } from './status';
 import { storeRoute } from './stores';
+import { readTraffic } from './traffic';
 import { addTodo, readWorkspace, savePin, updatePin, updateTodo } from './workspace';
 
 const MAX_BODY_CHARACTERS = 16384;
@@ -42,7 +45,9 @@ export async function apiRoute(request: Request, env: Env, session: Session, now
     if (path === '/api/company') return readCompany(db);
     if (path === '/api/head-to-head') return readHeadToHead(db);
     if (path === '/api/reviews') return readReviews(db);
+    if (path === '/api/customer-reviews') return readCustomerReviews(db);
     if (path === '/api/demographics') return readDemographics(db);
+    if (path === '/api/traffic') return readTraffic(db);
     if (path === '/api/market') return readMarket(db);
     if (path === '/api/st-louis-market') return readStLouisMarket(db);
     if (path === '/api/companies') return readCompanyDirectory(db);
@@ -51,6 +56,8 @@ export async function apiRoute(request: Request, env: Env, session: Session, now
     if (path === '/api/cultivation-strains') return readCultivationStrains(db);
     if (path === '/api/accounts') return listAccountNames(db, session);
     if (path === '/api/lists') return listsRoute(request, db, session, now, path);
+    if (path === '/api/house-promotions') return housePromotionsRoute(request, db, session, now, path);
+    if (path === '/api/events') return areaEventsRoute(request, db, session, now, path);
     if (path === '/api/idea-cards') return ideaCardsRoute(request, db, session, now, path);
     if (path === '/api/projects' || path.startsWith('/api/projects/')) return projectsRoute(request, db, session, now, path);
     if (path === '/api/stores' || path.startsWith('/api/stores/')) return storeRoute(db, path, new URL(request.url).searchParams);
@@ -63,6 +70,8 @@ export async function apiRoute(request: Request, env: Env, session: Session, now
   if (path === '/api/idea-cards' || path.startsWith('/api/idea-cards/')) return ideaCardsRoute(request, db, session, now, path);
   if (path.startsWith('/api/regulations/')) return markRegulationRow(request, db, session, now, path);
   if (path === '/api/lists' || path.startsWith('/api/lists/')) return listsRoute(request, db, session, now, path);
+  if (path === '/api/house-promotions' || path.startsWith('/api/house-promotions/')) return housePromotionsRoute(request, db, session, now, path);
+  if (path === '/api/events' || path.startsWith('/api/events/')) return areaEventsRoute(request, db, session, now, path);
 
   const item = ITEM_PATH.exec(path);
   if (item !== null) {

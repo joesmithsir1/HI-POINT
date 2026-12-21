@@ -25,17 +25,29 @@ describe('the neon sign in the top bar', () => {
 
   it('is on every page, Home included, links to Home, and reads as the store name', () => {
     expect(shell).not.toMatch(/current\?\.id !== 'home'/);
-    expect(shell).toMatch(/<header class="masthead">\s*<Link class="neon" href="\/" aria-label="Hi-Pointe Cannabis, Home">\s*<span class="neon-word" aria-hidden="true">\s*HI-POINTE\s*<\/span>/);
+    expect(shell).toMatch(/<header class="masthead">\s*<Wall \/>\s*<Link class="neon" href="\/" aria-label="Hi-Pointe Cannabis, Home">\s*<span class="neon-word" aria-hidden="true">\s*HI-POINTE\s*<\/span>/);
     expect(shell).not.toContain('masthead-crest');
   });
 
   it('flickers on once and stays still for people who ask for less motion', () => {
-    expect(css).toMatch(/\.neon-word \{[^}]*animation: neon-on 2600ms 900ms both;/);
+    expect(css).toMatch(/\.neon-word \{[^}]*animation:\s*neon-on 2600ms 900ms both,\s*neon-flicker 13s 7s infinite;/);
     expect(css).toMatch(/\.neon::before,\s*\.neon::after \{[^}]*border: 2px solid #ff4fb4;[^}]*0 0 4px #ff1493,/);
     expect(css).toMatch(/\.neon-word \{[^}]*0 0 6px #ff4fb4,\s*0 0 14px #ff1493,\s*0 0 30px #b3006a;/);
     expect(css).not.toMatch(/#ff3b28|#ff2e1c|#c8160a|#ff6a58/);
     expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.neon::before,\s*\.neon::after,\s*\.neon-word \{\s*animation: none;/);
     expect(css).toMatch(/@keyframes neon-on \{[\s\S]*?100% \{\s*opacity: 1;/);
+  });
+
+  it('flickers a little, once in a while: three short dips in a cycle of 13 seconds or more, each tube on its own clock', () => {
+    const css = read('web/app/styles/shell.css');
+    expect(css).toMatch(/\.neon::before,\s*\.neon::after \{[^}]*animation:\s*neon-on 2200ms 200ms both,\s*neon-flicker 19s 11s infinite;/);
+    expect(css).toMatch(/\.neon::after \{[^}]*animation-delay: 520ms, 17s;\s*animation-duration: 2200ms, 29s;/);
+    const frames = /@keyframes neon-flicker \{([\s\S]*?)\n\}/.exec(css)![1]!;
+    const dips = [...frames.matchAll(/opacity: ([\d.]+);/g)].map((match) => Number(match[1])).filter((value) => value < 1);
+    expect(dips).toEqual([0.35, 0.62, 0.5]);
+    expect(frames).toMatch(/0%,\s*41%,\s*42\.2%,\s*43\.6%,\s*77%,\s*78%,\s*100% \{\s*opacity: 1;/);
+    const lit = [41.6, 43, 77.5].every((stop) => frames.includes(`${stop}% {`));
+    expect(lit).toBe(true);
   });
 });
 
@@ -124,17 +136,17 @@ describe('the leaf background', () => {
       entry.isDirectory() ? sheets(join(folder, entry.name)) : entry.name.endsWith('.css') ? [join(folder, entry.name)] : [],
     );
 
-  it('is in three places and no more', () => {
+  it('is in two places and no more', () => {
     const uses = sheets('web').flatMap((path) => read(path).match(/leaf-field\.webp/g) ?? []);
-    expect(uses).toHaveLength(3);
+    expect(uses).toHaveLength(2);
     const size = statSync(join(ROOT, 'web/shared/art/leaf-field.webp')).size;
     expect(size).toBeGreaterThan(40000);
     expect(size).toBeLessThan(200000);
   });
 
-  it('sits behind the sign-in page, faint and out of the way of clicks', () => {
-    expect(read('web/sign-in/index.html')).toMatch(/<body>\s*<div class="entry-leaves" aria-hidden="true"><\/div>/);
-    expect(read('web/sign-in/sign-in.css')).toMatch(/\.entry-leaves \{\s*position: fixed;\s*inset: 0;\s*z-index: -1;[^}]*leaf-field\.webp[^}]*opacity: 0\.1;\s*pointer-events: none;/);
+  it('is not on the sign-in page, which has the brick wall alone', () => {
+    expect(read('web/sign-in/index.html')).not.toMatch(/leaves/);
+    expect(read('web/sign-in/sign-in.css')).not.toMatch(/leaves|leaf-field/);
   });
 
   it('sits behind the logo and the crossword on the opening screen', () => {
@@ -173,7 +185,7 @@ describe('the top of every page', () => {
 
   it('puts the tabs in a panel down the left side, each a button with its own icon and its name', () => {
     expect(shell).toMatch(
-      /<div class="frame">\s*<nav class="tabs" aria-label="Sections">\s*<div class="tab-list">\s*<button\s+class="tabs-fold"[\s\S]*?onClick=\{\(\) => setNarrow\(!narrow\)\}\s*>\s*<span class="tabs-fold-mark" aria-hidden="true" \/>\s*<\/button>\s*\{SECTIONS\.map\(\(section\) => \(\s*<Link key=\{section\.id\} class="tab" href=\{section\.path\} current=\{section\.id === current\?\.id\} hint=\{narrow \? section\.label : undefined\}>\s*<NavIcon id=\{section\.id\} \/>\s*<span class="tab-label">\{section\.label\}<\/span>/,
+      /<div class="frame">\s*<nav class="tabs" aria-label="Sections">\s*<Wall \/>\s*<div class="tab-list">\s*<button\s+class="tabs-fold"[\s\S]*?onClick=\{\(\) => setNarrow\(!narrow\)\}\s*>\s*<span class="tabs-fold-mark" aria-hidden="true" \/>\s*<\/button>\s*\{SECTIONS\.map\(\(section\) => \(\s*<Link key=\{section\.id\} class="tab" href=\{section\.path\} current=\{section\.id === current\?\.id\} hint=\{narrow \? section\.label : undefined\}>\s*<NavIcon id=\{section\.id\} \/>\s*<span class="tab-label">\{section\.label\}<\/span>/,
     );
     expect(shell).toMatch(/<\/nav>\s*<div class="stage">/);
     expect(css).toMatch(/\.frame \{\s*display: flex;/);

@@ -1,13 +1,15 @@
-import type { ReviewHistory } from '../../../src/shared/api';
-import { useReviews } from '../competitors-store';
+import type { ReviewHistory, StoreVoice } from '../../../src/shared/api';
+import { useCustomerReviews, useReviews } from '../competitors-store';
+import { voiceOf } from '../customer-reviews';
 import { monthYear } from '../dates';
 import { CHART_TALL, CHART_WIDE, reviewChartSvg } from '../export/review-chart-svg';
 import { count } from '../format';
+import { CustomerVoices, StoreVoicePanel } from '../parts/CustomerVoices';
 import { Exportable } from '../parts/Exportable';
 import { PinButton } from '../parts/PinButton';
 import { ReviewChart } from '../parts/ReviewChart';
 
-function StoreReviews({ store, path }: { store: ReviewHistory; path: string }) {
+function StoreReviews({ store, voice, path }: { store: ReviewHistory; voice: StoreVoice | undefined; path: string }) {
   const first = store.months[0];
   const last = store.months.at(-1);
   const current = store.googleRating === null ? 'Not stated' : `${store.googleRating} stars`;
@@ -24,6 +26,8 @@ function StoreReviews({ store, path }: { store: ReviewHistory; path: string }) {
           }}
         />
       </header>
+      {voice !== undefined && <StoreVoicePanel voice={voice} />}
+      <h3 class="review-over-time">Rating and number of reviews</h3>
       <dl class="fact-tiles review-tiles">
         <div>
           <dt>Google rating today</dt>
@@ -43,10 +47,11 @@ function StoreReviews({ store, path }: { store: ReviewHistory; path: string }) {
         )}
       </dl>
       {first !== undefined && last !== undefined && (
-        <>
-          <h3>
+        <details class="company-more review-history">
+          <summary>
+            <span class="company-more-mark" aria-hidden="true" />
             Reviews to date, by the month each was posted: {monthYear(first.month)} to {monthYear(last.month)}
-          </h3>
+          </summary>
           <Exportable
             title={`${store.name}: Google reviews to date, by the month each was posted, ${monthYear(first.month)} to ${monthYear(last.month)}`}
             note={`${count(last.reviewsToDate)} reviews read with their dates, averaging ${last.ratingToDate.toFixed(2)} stars.`}
@@ -87,7 +92,7 @@ function StoreReviews({ store, path }: { store: ReviewHistory; path: string }) {
               </table>
             </details>
           </Exportable>
-        </>
+        </details>
       )}
     </section>
   );
@@ -95,18 +100,20 @@ function StoreReviews({ store, path }: { store: ReviewHistory; path: string }) {
 
 export function ReviewsPage({ path }: { path: string }) {
   const reviews = useReviews();
+  const voices = useCustomerReviews();
   if (reviews === null) return <p class="empty">Loading the reviews.</p>;
   if (reviews.length === 0) return <p class="empty">No review data has been loaded yet.</p>;
   return (
     <div class="reviews">
+      {voices !== null && <CustomerVoices report={voices} path={path} />}
       <p class="basis">
-        Google reviews for Hi-Pointe and its five nearest competitors, Hi-Pointe first, then nearest first. The rating and count today are Google's
-        own totals. The charts count the reviews that were read with their dates, so a chart can end above or below today's total. Each chart is drawn
-        to its own scale.
+        Each store below, Hi-Pointe first, then nearest first: what its reviewers praise and complain about, then its Google rating and number of
+        reviews. The rating and count today are Google's own totals. The charts count the reviews that were read with their dates, so a chart can end
+        above or below today's total. Each chart is drawn to its own scale.
       </p>
       <div class="review-grid">
         {reviews.map((store) => (
-          <StoreReviews key={store.storeId} store={store} path={path} />
+          <StoreReviews key={store.storeId} store={store} voice={voices === null ? undefined : voiceOf(voices.stores, store.storeId)} path={path} />
         ))}
       </div>
     </div>

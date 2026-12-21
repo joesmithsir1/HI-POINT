@@ -1,0 +1,150 @@
+.demographics-parts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 26px;
+}
+
+.segmented.demographics-switch {
+  max-width: 520px;
+}
+
+.traffic {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 26px;
+}
+
+.traffic-plate {
+  padding: 24px 22px 26px;
+}
+
+.traffic-plate h2 {
+  font-family: var(--font-display);
+  font-size: var(--size-5);
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.traffic-plate > h2 {
+  margin-bottom: 14px;
+}
+
+.traffic-tiles {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  margin-bottom: 0;
+}
+
+.traffic-tiles dd {
+  font-family: var(--font-display);
+  font-size: var(--size-5);
+  font-weight: 500;
+}
+
+.traffic-tiles .traffic-lead dd {
+  color: var(--cerulean);
+  font-size: var(--size-6);
+}
+
+.traffic-table td,
+.traffic-table th {
+  vertical-align: middle;
+}
+
+.traffic-table tr.is-home th {
+  box-shadow: inset 3px 0 0 var(--cerulean);
+}
+
+.traffic-passes {
+  display: block;
+  color: var(--cerulean);
+  font-size: var(--size-1);
+  font-weight: 600;
+}
+
+.traffic-bar {
+  display: block;
+  width: 100%;
+  min-width: 140px;
+  height: 10px;
+  margin-bottom: 6px;
+  background: var(--page);
+  box-shadow: var(--shadow-well);
+}
+
+.traffic-bar span {
+  display: block;
+  height: 100%;
+  background: var(--text-secondary);
+}
+
+.traffic-table tr.is-home .traffic-bar span {
+  background: var(--cerulean);
+}
+
+.traffic-value {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.traffic-need {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 26px;
+  margin-top: 16px;
+}
+
+.traffic-form {
+  display: grid;
+  gap: 14px;
+}
+
+.traffic-form .field {
+  margin: 0;
+}
+
+.traffic-form select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 2px;
+  background: var(--well);
+  box-shadow: var(--shadow-well);
+  color: var(--text);
+  font: inherit;
+}
+
+.traffic-answer {
+  align-self: start;
+  padding: 18px 18px 14px;
+  border: 1px solid var(--rule);
+  border-top: 2px solid var(--violet);
+  background: var(--well);
+  box-shadow: var(--shadow-well);
+}
+
+.traffic-answer dl {
+  display: grid;
+  gap: 14px;
+  margin: 0 0 14px;
+}
+
+.traffic-answer dt {
+  color: var(--text-secondary);
+  font-size: var(--size-2);
+  line-height: 1.35;
+}
+
+.traffic-answer dd {
+  margin-top: 2px;
+  font-family: var(--font-display);
+  font-size: var(--size-6);
+  font-weight: 500;
+  line-height: 1.1;
+}
+
+@media (max-width: 899px) {
+  .traffic-need {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

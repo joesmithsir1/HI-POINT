@@ -7,6 +7,7 @@ import { Alerts } from '../parts/Alerts';
 import { CalendarItemForm } from '../parts/CalendarItemForm';
 import { CalendarItemRow } from '../parts/CalendarItemRow';
 import { ConfirmButton } from '../parts/ConfirmButton';
+import { HousePromotions } from '../parts/HousePromotions';
 import { IdeaRolodex } from '../parts/IdeaRolodex';
 import { Nameplate } from '../parts/Nameplate';
 import { ProjectList } from '../parts/ProjectList';
@@ -236,6 +237,7 @@ export function Workspace({ name }: { name: string }) {
         <ProjectList />
         <WorkLists />
         <IdeaRolodex />
+        <HousePromotions compact />
         <section class="plate workspace-plate">
           <h2>Pinned items</h2>
           {pins.length > 0 && <Progress done={pins.filter((pin) => pin.doneAt !== null).length} total={pins.length} />}

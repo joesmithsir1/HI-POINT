@@ -1,0 +1,93 @@
+.shell {
+  --bar-height: 81px;
+  --wall-x: 0px;
+  --wall-y: 0px;
+  --wall-scale: 1;
+  --brick-ghost: 0.32;
+}
+
+:root[data-theme='light'] .shell {
+  --brick-ghost: 0.36;
+}
+
+.wall {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.masthead > .wall {
+  bottom: 2px;
+  mask-image: linear-gradient(90deg, #000000 0, #000000 34%, transparent 86%);
+}
+
+.wall-brick {
+  position: absolute;
+  inset: 0;
+  background: url('../../shared/art/brick-dark.webp') var(--wall-x) var(--wall-y) / calc(552px * var(--wall-scale)) calc(264px * var(--wall-scale)) repeat;
+  opacity: var(--brick-ghost);
+}
+
+:root[data-theme='light'] .wall-brick {
+  background-image: url('../../shared/art/brick-light.webp');
+}
+
+.tabs > .wall .wall-brick {
+  background-position: var(--wall-x) calc(var(--wall-y) - var(--bar-height));
+}
+
+.wall-light {
+  position: absolute;
+  top: calc(var(--wall-y) - 64px * var(--wall-scale));
+  left: calc(var(--wall-x) - 64px * var(--wall-scale));
+  width: calc(704px * var(--wall-scale));
+  height: calc(304px * var(--wall-scale));
+  background: center / 100% 100% no-repeat;
+}
+
+.tabs > .wall .wall-light {
+  top: calc(var(--wall-y) - var(--bar-height) - 64px * var(--wall-scale));
+}
+
+.wall-light-outer {
+  background-image: url('../../shared/art/neon-light-outer.webp');
+  animation:
+    neon-on 2200ms 200ms both,
+    neon-flicker 19s 11s infinite;
+}
+
+.wall-light-inner {
+  background-image: url('../../shared/art/neon-light-inner.webp');
+  animation:
+    neon-on 2200ms 520ms both,
+    neon-flicker 29s 17s infinite;
+}
+
+.wall-light-word {
+  background-image: url('../../shared/art/neon-light-word.webp');
+  animation:
+    neon-on 2600ms 900ms both,
+    neon-flicker 13s 7s infinite;
+}
+
+@media (min-width: 700px) {
+  .masthead {
+    min-height: var(--bar-height);
+  }
+}
+
+@media (max-width: 699px) {
+  .shell {
+    --wall-x: -4.3px;
+    --wall-y: 14px;
+    --wall-scale: 0.69;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wall-light {
+    animation: none;
+  }
+}

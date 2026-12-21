@@ -6,7 +6,7 @@ const CHANGE = 'hp-navigate';
 
 export function navigate(path: string): void {
   void withTransition(() => {
-    if (path !== location.pathname) history.pushState(null, '', path);
+    if (path !== location.pathname + location.hash) history.pushState(null, '', path);
     dispatchEvent(new Event(CHANGE));
     scrollTo(0, 0);
   });
@@ -24,6 +24,22 @@ export function usePath(): string {
     };
   }, []);
   return path;
+}
+
+export function useHash(): string {
+  const [hash, setHash] = useState(location.hash);
+  useEffect(() => {
+    const update = (): void => setHash(location.hash);
+    addEventListener('popstate', update);
+    addEventListener('hashchange', update);
+    addEventListener(CHANGE, update);
+    return () => {
+      removeEventListener('popstate', update);
+      removeEventListener('hashchange', update);
+      removeEventListener(CHANGE, update);
+    };
+  }, []);
+  return hash;
 }
 
 interface LinkProps {

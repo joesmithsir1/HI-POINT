@@ -586,6 +586,12 @@ export const LIMITS = {
   companySource: 400,
   companyPoint: 600,
   companyItemsPerChapter: 200,
+  promotionName: 120,
+  promotionGives: 300,
+  promotionWho: 300,
+  promotionRules: 1000,
+  housePromotions: 100,
+  areaEvents: 200,
   projectTitle: 160,
   projectGoal: 2000,
   ideaText: 1000,
@@ -879,4 +885,124 @@ export interface CompanyDirectory {
   dispensaries: AreaDispensary[];
   licenses: CultivationLicense[];
   brands: AreaBrand[];
+}
+
+export type HousePromotionKind = 'schedule' | 'customer' | 'rewards' | 'bulk' | 'program';
+
+export const HOUSE_PROMOTION_KINDS: HousePromotionKind[] = ['schedule', 'customer', 'rewards', 'bulk', 'program'];
+
+export interface HousePromotionInput {
+  kind: HousePromotionKind;
+  name: string;
+  gives: string;
+  days: string;
+  startsAt: string;
+  endsAt: string;
+  who: string;
+  rules: string;
+  source: string;
+}
+
+export interface HousePromotion extends HousePromotionInput {
+  id: number;
+  asOf: string;
+  updatedAt: number | null;
+  updatedBy: string;
+}
+
+export interface HousePromotionRule {
+  id: number;
+  rule: string;
+  source: string;
+  asOf: string;
+}
+
+export interface HousePromotions {
+  promotions: HousePromotion[];
+  rules: HousePromotionRule[];
+}
+
+export type ReviewTone = 'praise' | 'complaint';
+
+export interface ReviewPoint {
+  subject: string;
+  mentions: number | null;
+  detail: string;
+}
+
+export interface ReviewExample {
+  summary: string;
+  excerpt: string;
+}
+
+export interface StoreVoice {
+  storeId: number;
+  name: string;
+  isHiPointe: boolean;
+  reviewsRead: number;
+  positive: number;
+  negative: number;
+  namingStaff: number;
+  praisedMost: string;
+  complainedMost: string;
+  lead: string;
+  praise: ReviewPoint[];
+  complaints: ReviewPoint[];
+  praiseExamples: ReviewExample[];
+  complaintExamples: ReviewExample[];
+}
+
+export interface ReviewFinding {
+  title: string;
+  detail: string;
+}
+
+export interface CustomerReviews {
+  throughOn: string | null;
+  reviewsRead: number;
+  stores: StoreVoice[];
+  atEveryStore: ReviewFinding[];
+  storeToStore: ReviewFinding[];
+}
+
+export type TrafficKind = 'highway' | 'ramp' | 'street';
+
+export interface TrafficCount {
+  id: number;
+  kind: TrafficKind;
+  road: string;
+  stretch: string;
+  milesFromStore: number;
+  passesStore: boolean;
+  vehiclesPerDay: number;
+  directions: Array<{ name: string; vehiclesPerDay: number }>;
+}
+
+export interface Traffic {
+  countYear: number | null;
+  source: string;
+  readOn: string | null;
+  counts: TrafficCount[];
+}
+
+export interface AreaEventInput {
+  name: string;
+  held: string;
+  startsOn: string;
+  endsOn: string;
+  place: string;
+  attendance: string;
+  audience: string;
+  about: string;
+  organizer: string;
+  cost: string;
+  link: string;
+  source: string;
+}
+
+export interface AreaEvent extends AreaEventInput {
+  id: number;
+  asOf: string;
+  updatedAt: number | null;
+  updatedBy: string;
 }

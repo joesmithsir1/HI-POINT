@@ -8,6 +8,7 @@ import { NavIcon } from './parts/NavIcon';
 import { PinDialog } from './parts/PinDialog';
 import { Relief } from './parts/Relief';
 import { SidePanel, type PanelView } from './parts/SidePanel';
+import { Wall } from './parts/Wall';
 import { Link } from './router';
 import { PHONE_BAR_SECTIONS, SECTIONS, type Section } from './sections';
 
@@ -83,6 +84,7 @@ export function Shell({ current, session, version, rail, banner, children }: She
         Skip to the page content
       </a>
       <header class="masthead">
+        <Wall />
         <Link class="neon" href="/" aria-label="Hi-Pointe Cannabis, Home">
           <span class="neon-word" aria-hidden="true">
             HI-POINTE
@@ -108,6 +110,7 @@ export function Shell({ current, session, version, rail, banner, children }: She
       </header>
       <div class="frame">
         <nav class="tabs" aria-label="Sections">
+          <Wall />
           <div class="tab-list">
             <button
               class="tabs-fold"

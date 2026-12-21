@@ -1,16 +1,19 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import type { StoreSummary } from '../../../src/shared/api';
 import { longDate } from '../dates';
 import { count, percentOf, rate } from '../format';
+import { DEALS_HASH } from '../house-promotions';
 import { withTransition } from '../motion';
 import { CompanyProfile } from '../parts/CompanyProfile';
 import { MenuBrowser } from '../parts/MenuBrowser';
 import { Exportable } from '../parts/Exportable';
+import { HousePromotions } from '../parts/HousePromotions';
 import { PinButton } from '../parts/PinButton';
 import { PricePoints } from '../parts/PricePoints';
 import { PromotionList } from '../parts/PromotionList';
+import { useHash } from '../router';
 
-type Tab = 'company' | 'summary' | 'price-points' | 'menu' | 'promotions';
+type Tab = 'company' | 'deals' | 'summary' | 'price-points' | 'menu' | 'promotions';
 
 const TABS: Array<[Tab, string]> = [
   ['summary', 'Summary'],
@@ -91,21 +94,32 @@ function Summary({ store, path }: { store: StoreSummary; path: string }) {
 }
 
 export function StorePage({ store, path }: { store: StoreSummary; path: string }) {
-  const tabs: Array<[Tab, string]> = store.isHiPointe ? [['company', 'Company'], ...TABS] : TABS;
-  const [tab, setTab] = useState<Tab>(tabs[0]![0]);
+  const tabs: Array<[Tab, string]> = store.isHiPointe ? [['company', 'Company'], ['deals', 'Deals and rewards'], ...TABS] : TABS;
+  const hash = useHash();
+  const [tab, setTab] = useState<Tab>(store.isHiPointe && hash === DEALS_HASH ? 'deals' : tabs[0]![0]);
+
+  useEffect(() => {
+    if (store.isHiPointe && hash === DEALS_HASH) setTab('deals');
+  }, [hash, store.isHiPointe]);
+
+  function choose(value: Tab): void {
+    if (location.hash !== '') history.replaceState(null, '', location.pathname);
+    void withTransition(() => setTab(value));
+  }
 
   return (
     <div class="store-page">
       <div class="segmented store-tabs" data-count={tabs.length} role="group" aria-label={`${store.name} views`}>
         {tabs.map(([value, label]) => (
-          <button key={value} type="button" class="segment" aria-pressed={tab === value} onClick={() => void withTransition(() => setTab(value))}>
+          <button key={value} type="button" class="segment" aria-pressed={tab === value} onClick={() => choose(value)}>
             {label}
           </button>
         ))}
       </div>
       {tab === 'company' && <CompanyProfile path={path} />}
+      {tab === 'deals' && <HousePromotions />}
       {tab === 'summary' && <Summary store={store} path={path} />}
-      {tab !== 'summary' && tab !== 'company' && (
+      {tab !== 'summary' && tab !== 'company' && tab !== 'deals' && (
         <section class="plate store-panel">
           <h2>
             {store.name}: {TABS.find(([value]) => value === tab)![1].toLowerCase()}

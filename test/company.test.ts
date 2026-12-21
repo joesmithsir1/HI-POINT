@@ -28,9 +28,9 @@ describe('the company profile', () => {
       ['identity', 'facts', 7],
       ['company', 'facts', 7],
       ['history', 'timeline', 15],
-      ['store', 'facts', 10],
-      ['brands', 'facts', 5],
-      ['marketing', 'facts', 5],
+      ['store', 'facts', 22],
+      ['brands', 'facts', 13],
+      ['marketing', 'facts', 11],
       ['reviews', 'facts', 6],
       ['labor', 'facts', 3],
       ['market', 'facts', 4],
@@ -87,10 +87,12 @@ describe('the company profile', () => {
     expect(chapter('identity').items.map((item) => item.label)).toEqual(['Independent', 'Ownership', 'Made here', 'Neighborhood', 'Known for', 'The name', 'What it says it cares about']);
   });
 
-  it('attaches the 14 dispensaries to the one fact that lists them, and to no other', () => {
+  it('attaches each list to the one fact it belongs to, and to no other', () => {
     const withRows = chapters.flatMap((candidate) => candidate.items).filter((item) => item.rows.length > 0);
     expect(withRows.map((item) => [item.label, item.rowsTitle, item.rows.length])).toEqual([
       ['Dispensaries carrying Lush Labs', 'The 14 Missouri dispensaries carrying Lush Labs', 14],
+      ['How Lush Labs rosin is made', 'How Lush Labs rosin is made', 6],
+      ['Website journal', 'Posts in the website journal', 6],
     ]);
     expect(withRows[0]!.rows[2]).toEqual({ name: 'Hi-Pointe Cannabis', place: 'St. Louis, Missouri', note: 'Concentrates, Pre-Roll, Tincture & Sublingual' });
     expect(new Set(withRows[0]!.rows.map((row) => row.name)).size).toBe(14);
