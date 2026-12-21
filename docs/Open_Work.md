@@ -2,15 +2,15 @@
 
 Everything asked for that is not finished, in the order it will be built. Each numbered heading is one patch. An item is removed from this file by the patch that finishes it.
 
-Last updated December 21, 2026, after patch 49.
+Last updated December 21, 2026, after patch 50.
 
-## Patch 50. St. Louis cannabis company details and more organizations
+## Patch 51. St. Louis cannabis company details and more organizations
 
 - [ ] For each St. Louis cannabis company, still missing: days and hours, drive-through or delivery, partnerships and events, and the owners of the smaller local companies.
 - [ ] Organizations: 29 are loaded. St. Louis Public Radio and the Riverfront Times are left out because their contact pages could not be read. Greater St. Louis NORML is left out because the national NORML chapter list does not show it.
 - [ ] Organizations: no neighborhood association for Hi-Pointe is listed on the city's neighborhood page. Ask Jordan which one the store deals with.
 
-## Patch 51. Visuals first
+## Patch 52. Visuals first
 
 - [ ] Every section that is sentences and numbers opens with a picture that tells the main point, with the full data one press away. Not on Home.
 - [ ] Save the three-part price bar as a picture.
@@ -18,19 +18,19 @@ Last updated December 21, 2026, after patch 49.
 - [ ] A picture on an idea card. Today a picture goes on a project board, and from there into the project's finished files.
 - [ ] A pin from a market data section opens that section, not the first one, the way a pinned promotion opens Deals and rewards.
 
-## Patch 52. Regulations: the constitution text
+## Patch 53. Regulations: the constitution text
 
 - [ ] Article XIV of the Missouri Constitution, readable and searchable in the regulations tab. About 50 places cite it and none can open it.
 - [ ] Rule tables, only if a clean source is found.
 
-## Patches 53 and 54. AI mode
+## Patches 54 and 55. AI mode
 
 - [ ] Settings section to add a key and turn AI mode on. Nothing shows until both are done.
 - [ ] OpenAI, xAI, Anthropic, Google and Meta. Keys stored encrypted; every call goes through the server.
 - [ ] Chat connected to the site's data and the web. Chat history private to each person.
-- [ ] Patch 54. Scenario mode with AI: the same form sends the filed rows and the matching rule text to the model as its only source, and the answer comes back in six sections with citations. The send must send, the instructions must hold for the whole session, and ending the session must end it.
+- [ ] Patch 55. Scenario mode with AI: the same form sends the filed rows and the matching rule text to the model as its only source, and the answer comes back in six sections with citations. The send must send, the instructions must hold for the whole session, and ending the session must end it.
 
-## Patch 55. Daily data and scheduled updates
+## Patch 56. Daily data and scheduled updates
 
 - [ ] What customers say in reviews is refreshed when the reviews are read again. The figures in the site end on November 8, 2026.
 - [ ] The daily update covers all 24 St. Louis dispensaries, so the St. Louis market view stays on the same day as the six-store pages.
@@ -40,7 +40,7 @@ Last updated December 21, 2026, after patch 49.
 - [ ] Team standings and scores: read each day from the leagues. Until then the standings and the Blues scores are as read December 21, 2026, and each shows that date.
 - [ ] St. Louis CITY SC's 2027 to 2028 schedule, when the league announces it. Cardinals game times, when the team announces them.
 
-## Patch 56. Cloudflare
+## Patch 57. Cloudflare
 
 - [ ] Written checklist for connecting the new Cloudflare account.
 - [ ] Measure the password hash on Cloudflare against the 10 ms limit.

@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { unstable_startWorker } from 'wrangler';
@@ -32,7 +32,10 @@ beforeAll(async () => {
   }
   mkdirSync(join(ROOT, '.tmp'), { recursive: true });
   state = mkdtempSync(join(ROOT, '.tmp', 'worker-'));
-  const migrated = runTool('wrangler', ['d1', 'migrations', 'apply', 'DB', '--local', '--persist-to', state]);
+  const migrations = join(ROOT, 'migrations');
+  const schema = join(state, 'all-migrations.sql');
+  writeFileSync(schema, readdirSync(migrations).sort().map((file) => readFileSync(join(migrations, file), 'utf8')).join('\n'));
+  const migrated = runTool('wrangler', ['d1', 'execute', 'DB', '--local', '--persist-to', state, '--file', schema]);
   if (!migrated.ok) throw new Error(migrated.output);
   const account = spawnSync(process.execPath, ['node_modules/tsx/dist/cli.mjs', 'scripts/account.ts', 'add', 'gm', 'General Manager', '--persist-to', state], {
     cwd: ROOT,
