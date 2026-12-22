@@ -32,7 +32,7 @@ export function TrafficHours({ counter, path }: { counter: TrafficCounter; path:
   const weekdayPeaks = peaks(weekday.hours);
   const days = dailyByWeekday(counter.rows);
   const busiestDay = Math.max(...days.map((day) => day.vehicles));
-  const basis = `${counter.source}. Stations ${counter.stations}, ${counter.road} ${counter.place}, ${counter.milesFromStore} miles west of the store in a straight line. ${counter.days} days from ${longDate(counter.firstDay)} to ${longDate(counter.lastDay)}; ${counter.monthsMissing} is not in the files. Holidays are included.`;
+  const basis = `${counter.source}. Stations ${counter.stations}, ${counter.road} ${counter.place}, ${counter.milesFromStore} miles west of the store in a straight line. ${counter.days} days from ${longDate(counter.firstDay)} to ${longDate(counter.lastDay)}${counter.monthsMissing === '' ? '' : `; ${counter.monthsMissing} is not in the files`}. Holidays are included.`;
   const shown = hover ?? peakEast.morning;
 
   return (

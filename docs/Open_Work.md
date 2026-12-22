@@ -2,13 +2,13 @@
 
 Everything asked for that is not finished, in the order it will be built. Each numbered heading is one patch. An item is removed from this file by the patch that finishes it.
 
-Last updated December 21, 2026, after patch 54.
+Last updated December 21, 2026, after patch 55.
 
 ## Waiting on Tim. More ready-made projects
 
 - [ ] One or two more real projects, when Tim names them.
 
-## Patch 55. Visuals first
+## Patch 56. Visuals first
 
 - [ ] Every section that is sentences and numbers opens with a picture that tells the main point, with the full data one press away. Not on Home.
 - [ ] Save the three-part price bar as a picture.
@@ -16,19 +16,19 @@ Last updated December 21, 2026, after patch 54.
 - [ ] A picture on an idea card. Today a picture goes on a project board, and from there into the project's finished files.
 - [ ] A pin from a market data section opens that section, not the first one, the way a pinned promotion opens Deals and rewards.
 
-## Patch 56. Regulations: the constitution text
+## Patch 57. Regulations: the constitution text
 
 - [ ] Article XIV of the Missouri Constitution, readable and searchable in the regulations tab. About 50 places cite it and none can open it.
 - [ ] Rule tables, only if a clean source is found.
 
-## Patches 57 and 58. AI mode
+## Patches 58 and 59. AI mode
 
 - [ ] Settings section to add a key and turn AI mode on. Nothing shows until both are done.
 - [ ] OpenAI, xAI, Anthropic, Google and Meta. Keys stored encrypted; every call goes through the server.
 - [ ] Chat connected to the site's data and the web. Chat history private to each person.
-- [ ] Patch 58. Scenario mode with AI: the same form sends the filed rows and the matching rule text to the model as its only source, and the answer comes back in six sections with citations. The send must send, the instructions must hold for the whole session, and ending the session must end it.
+- [ ] Patch 59. Scenario mode with AI: the same form sends the filed rows and the matching rule text to the model as its only source, and the answer comes back in six sections with citations. The send must send, the instructions must hold for the whole session, and ending the session must end it.
 
-## Patch 59. Daily data and scheduled updates
+## Patch 60. Daily data and scheduled updates
 
 - [ ] What customers say in reviews is refreshed when the reviews are read again. The figures in the site end on November 8, 2026.
 - [ ] The daily update covers all 24 St. Louis dispensaries, so the St. Louis market view stays on the same day as the six-store pages.
@@ -38,7 +38,7 @@ Last updated December 21, 2026, after patch 54.
 - [ ] Team standings and scores: read each day from the leagues. Until then the standings and the Blues scores are as read December 21, 2026, and each shows that date.
 - [ ] St. Louis CITY SC's 2027 to 2028 schedule, when the league announces it. Cardinals game times, when the team announces them.
 
-## Patch 60. Cloudflare
+## Patch 61. Cloudflare
 
 - [ ] Written checklist for connecting the new Cloudflare account.
 - [ ] Measure the password hash on Cloudflare against the 10 ms limit.
@@ -68,7 +68,7 @@ Last updated December 21, 2026, after patch 54.
 
 ## Decided
 
-- Traffic by hour comes from the Federal Highway Administration's continuous counter on I-64 0.6 miles west of McKnight Road (stations 006002 eastbound and 006004 westbound), 3.7 miles west of the store: 284 days of 2025, March not in the files, holidays included. The traffic page shows the busiest morning and afternoon hour each way, an hour-by-hour chart for weekdays or any one day, and vehicles a day by day of the week. The Highway 40 and Skinker project's hours section carries the same figures, in copies nobody has changed too.
+- Traffic by hour comes from the Federal Highway Administration's continuous counter on I-64 0.6 miles west of McKnight Road (stations 006002 eastbound and 006004 westbound), 3.7 miles west of the store: 314 days of 2025, January 11 to December 30, holidays included. The traffic page shows the busiest morning and afternoon hour each way, an hour-by-hour chart for weekdays or any one day, and vehicles a day by day of the week. The Highway 40 and Skinker project's hours section carries the same figures, in copies nobody has changed too.
 
 - The workspace offers ready-made projects. Each person adds a copy to their own workspace with one press, once; it then opens like any project they started and can be shared the same way. The first is the Highway 40 and Skinker traffic jam: the idea, the 2025 daily vehicle counts at the interchange, and a note that counts by hour are not yet on the site, with the highway count and Hi-Pointe's location, hours, parking and ordering as its material. Tasks, timeline and budget start empty.
 - The sign-in page is a crossword: 1 Across is the username, 2 Across is the password, each letter in its own square. The fields are ordinary fields underneath, so password managers and autofill still work.
