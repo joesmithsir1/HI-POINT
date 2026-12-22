@@ -2,7 +2,7 @@
 
 Everything asked for that is not finished, in the order it will be built. Each numbered heading is one patch. An item is removed from this file by the patch that finishes it.
 
-Last updated December 22, 2026, after patch 65.
+Last updated December 22, 2026, after patch 68.
 
 ## Waiting on Tim. More ready-made projects
 
@@ -21,15 +21,13 @@ Last updated December 22, 2026, after patch 65.
 
 ## Next, on the live site
 
-- [ ] Run `npm run live -- measure` after patch 67, which shows every try of each address and marks those over the limit every time. The promotions list (21 ms) and the password change (15 ms) were over the free limit on December 22, 2026: the matching of promotions moved into the database, and the password change became two requests. Both need a new reading. Addresses that are not reported back are now asked for again.
+- [ ] Run `npm run live -- measure` after patch 68. After patch 67 one address was over the limit every time, sign-in (11 to 13 ms), and the rule text was over twice in three tries (8 to 13 ms). Sign-in now makes two trips to the database in place of eight, and the database builds the rule text itself. Both need a new reading.
 - [ ] Measure an AI question on Cloudflare against the 10 ms limit, with the largest parts of the site data and a large project; time waiting on the provider does not count.
 - [ ] Measure each daily league read on Cloudflare against the 10 ms limit. The soccer schedule read grows when the 2027 to 2028 schedule is published.
 
-## Later. Customer groups
+## Later. Customer groups, measured
 
-- [ ] Read the full Missouri Cannabis Market Study, Phase 1, and add what it measures about what consumers buy, spend and value.
-- [ ] Marijuana use by age in Missouri from the federal survey, using the marijuana tables and not the illicit drug tables.
-- [ ] A page of customer groups: where each is concentrated, what it buys, what it spends and what it values, with every figure marked measured or estimated. Built from public sources first, because Hi-Pointe's own sales or loyalty records are not available yet. With them (zip code, age and purchases, no names) the groups can be measured.
+- [ ] Replace the estimates on the customer groups page with Hi-Pointe's own records when they are available: zip code, age and purchases, no names.
 
 ## Later. Traffic on the map
 

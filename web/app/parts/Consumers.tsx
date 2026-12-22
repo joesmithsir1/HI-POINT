@@ -4,18 +4,16 @@ import type { UseRate } from '../../../src/shared/api';
 import { ROUTES } from '../../../src/shared/consumers';
 import { longDate } from '../dates';
 import type { DemographicData } from '../demographics-store';
-import { bandUse, findings, percent, REACHES, ROUTE_FACTS, rounded, totals, within, type Reach, type Totals } from '../demographics/consumers';
-import { money } from '../format';
-import { useMarket } from '../market-store';
+import { findings, percent, REACHES, ROUTE_FACTS, rounded, totals, within, type Reach, type Totals } from '../demographics/consumers';
+import { Link } from '../router';
 import { Exportable } from './Exportable';
 import { PinButton } from './PinButton';
 import { Screen, Screens } from './Screens';
 
 const KIND_TITLES: Record<UseRate['kind'], string> = { all: 'All adults', age: 'By age', sex: 'By sex', education: 'By education', race: 'By race and ethnicity' };
 const KINDS: Array<UseRate['kind']> = ['all', 'age', 'sex', 'education', 'race'];
-const whole = (value: number): string => `${Math.round(value)}%`;
 
-function Bar({ label, share, value, detail }: { label: string; share: number; value: string; detail: string }) {
+export function Bar({ label, share, value, detail }: { label: string; share: number; value: string; detail: string }) {
   return (
     <div class="use-bar" title={`${label}: ${value}. ${detail}`}>
       <span class="use-bar-label">{label}</span>
@@ -62,71 +60,6 @@ function Reached({ sum, reach, path }: { sum: Totals; reach: Reach; path: string
         <Bar label="Daily or near-daily" share={(sum.consumersDaily / sum.estimatedConsumers) * 100} value={rounded(sum.consumersDaily)} detail={`${of100(sum.consumersDaily)} use on 20 or more days a month`} />
       </div>
     </div>
-  );
-}
-
-function Ages({ sum, rates }: { sum: Totals; rates: UseRate[] }) {
-  return (
-    <div class="age-grid">
-      {bandUse(rates).map((use) => (
-        <div class="age-card" key={use.band.key}>
-          <p class="age-card-label">Aged {use.band.label}</p>
-          <p class="age-card-count">{rounded(sum[use.band.key])}</p>
-          <p class="age-card-share">{percent(sum[use.band.key], sum.estimatedConsumers)} of consumers here</p>
-          <span class="use-bar-track age-card-track">
-            <span class="use-bar-fill" style={{ width: `${(sum[use.band.key] / sum.estimatedConsumers) * 100}%` }} />
-          </span>
-          <dl class="age-uses">
-            {ROUTES.map((route) => (
-              <div key={route} title={`${whole(use.routes[route])} of consumers aged ${use.band.label} ${ROUTE_FACTS[route].verb}`}>
-                <dt>{ROUTE_FACTS[route].products}</dt>
-                <dd>
-                  <span class="use-bar-track">
-                    <span class="use-bar-fill" style={{ width: `${use.routes[route]}%` }} />
-                  </span>
-                  <span class="age-uses-value">{whole(use.routes[route])}</span>
-                </dd>
-              </div>
-            ))}
-            <div title={`${whole(use.daily)} of consumers aged ${use.band.label} use on 20 or more days a month`}>
-              <dt>Daily or near-daily</dt>
-              <dd>
-                <span class="use-bar-track">
-                  <span class="use-bar-fill" style={{ width: `${use.daily}%` }} />
-                </span>
-                <span class="age-uses-value">{whole(use.daily)}</span>
-              </dd>
-            </div>
-          </dl>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function Spending() {
-  const { market } = useMarket();
-  const products = market === null ? [] : market.spending.filter((entry) => entry.adultUse !== null && entry.patients !== null);
-  if (products.length === 0) return null;
-  const most = Math.max(...products.map((entry) => Math.max(entry.adultUse!, entry.patients!)));
-  return (
-    <section class="plate">
-      <header class="section-plate-head">
-        <div>
-          <h2>What a Missouri consumer spends in a month, by product</h2>
-          <p class="basis">Average spending per past-month consumer, licensed and unlicensed sources together. Missouri Cannabis Market Study, Phase 1, October 2026. Statewide, not local.</p>
-        </div>
-      </header>
-      <div class="spend-grid">
-        {products.map((entry) => (
-          <div class="spend-row" key={entry.category}>
-            <h3 class="spend-name">{entry.category}</h3>
-            <Bar label="Adult-use consumers" share={(entry.adultUse! / most) * 100} value={money(entry.adultUse!)} detail="a month" />
-            <Bar label="Medical patients" share={(entry.patients! / most) * 100} value={money(entry.patients!)} detail="a month" />
-          </div>
-        ))}
-      </div>
-    </section>
   );
 }
 
@@ -236,19 +169,6 @@ export function Consumers({ data, path, map }: { data: DemographicData; path: st
             <Reached sum={sum} reach={reach} path={path} />
           </section>
         </Screen>
-        <Screen id="by-age" title="By age" detail="What each age group consumes">
-          <section class="plate">
-            <header class="section-plate-head">
-              <div>
-                <h2>Consumers by age, and what each age consumes</h2>
-                <p class="basis">
-                  The count is consumers living in the {sum.areas} zip codes {reach.label.toLowerCase()}. The bars under it are the share of consumers that age who consume each way, from the survey.
-                </p>
-              </div>
-            </header>
-            <Ages sum={sum} rates={data.useRates} />
-          </section>
-        </Screen>
         <Screen id="where-they-live" title="Where they live" figure={String(data.zips.length)} detail="Zip codes on the map, by product">
           {map}
         </Screen>
@@ -273,8 +193,16 @@ export function Consumers({ data, path, map }: { data: DemographicData; path: st
             </ul>
           </section>
         </Screen>
-        <Screen id="spending" title="What they spend in a month" detail="By product, adult-use and medical">
-          <Spending />
+        <Screen id="customer-groups" title="Customer groups" detail="What each age group buys and spends, and where it lives" href="/customer-groups">
+          <section class="plate groups-link">
+            <div>
+              <h2>Customer groups</h2>
+              <p class="basis">What each age group buys, spends and values, where it lives, and what Hi-Pointe has for it.</p>
+            </div>
+            <Link class="button" href="/customer-groups">
+              Open customer groups
+            </Link>
+          </section>
         </Screen>
         <Screen id="how-figured" title="How these figures are made" detail="The survey and the method">
           <Rates data={data} />

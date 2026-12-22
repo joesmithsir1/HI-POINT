@@ -717,6 +717,12 @@ export interface Rule extends RuleSummary {
   blocks: RuleBlock[];
 }
 
+export const RULE_PARTS: Array<[from: number, to: number]> = [
+  [-99, 0],
+  [1, 10],
+  [11, 999],
+];
+
 export interface RuleText {
   rules: Rule[];
 }
@@ -903,6 +909,58 @@ export interface Market {
   months: MarketMonth[];
   spending: ConsumerSpending[];
   survey: SurveyAnswer[];
+}
+
+export interface GroupSource {
+  id: string;
+  name: string;
+  covers: string;
+  url: string;
+}
+
+export interface GenerationSpending {
+  name: string;
+  born: string;
+  ageFrom: number;
+  ageTo: number;
+  spendingShare: number;
+  flower: number;
+  vape: number;
+  preRolls: number;
+  concentrates: number;
+  edibles: number;
+  sameBrandAgain: number;
+  visitDollars: number | null;
+  visitItems: number | null;
+}
+
+export interface AdultsByAge {
+  ageGroup: string;
+  thousands: number;
+}
+
+export interface GroupOffer {
+  matches: 'age' | 'category';
+  value: string;
+  name: string;
+  gives: string;
+  who: string;
+}
+
+export interface MenuForm {
+  category: string;
+  form: string;
+  products: number;
+}
+
+export interface CustomerGroups {
+  sources: GroupSource[];
+  generations: GenerationSpending[];
+  adults: AdultsByAge[];
+  reasons: Array<{ reason: string; share: number }>;
+  offers: GroupOffer[];
+  menu: MenuForm[];
+  menuAsOf: string | null;
 }
 
 export const OWN_IDEAS_THEME = 'Our own ideas';

@@ -3,7 +3,7 @@ import type { Regulations, RuleBlock, RuleText } from '../src/shared/api';
 import { matchRoute } from '../web/app/sections';
 import { blockForCite, citePieces, isConstitution, located, ruleName, rulePath } from '../web/app/regulations/search';
 import { clearTables, openLocalDatabase, type LocalDatabase } from './support/local-database';
-import { addAccount, createSite, sessionToken, type TestSite } from './support/site';
+import { addAccount, createSite, readRules, sessionToken, type TestSite } from './support/site';
 
 const block = (id: number, cite: string): RuleBlock => ({ id, level: 1, cite, kind: 'text', text: '', page: 0 });
 
@@ -52,7 +52,7 @@ describe('Article XIV on the site', () => {
     site = createSite(database.db);
     await addAccount(database.db, 'gm', 'correct-horse-battery');
     token = sessionToken(await site.signIn('gm', 'correct-horse-battery'));
-    text = (await (await site.signedIn(token, '/api/regulations/rules')).json()) as RuleText;
+    text = await readRules(site, token);
     regulations = (await (await site.signedIn(token, '/api/regulations')).json()) as Regulations;
   });
 

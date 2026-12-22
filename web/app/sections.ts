@@ -27,6 +27,7 @@ export const REFERENCE_GROUPS: SectionGroup[] = [
     title: 'St. Louis area',
     sections: [
       { id: 'local-demographics', path: '/local-demographics', label: 'Local demographics', tile: 'Demographics' },
+      { id: 'customer-groups', path: '/customer-groups', label: 'Customer groups', tile: 'Customers' },
       { id: 'st-louis-events', path: '/st-louis-events', label: 'St. Louis events', tile: 'Events' },
     ],
   },

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import type { Regulations, RuleText } from '../../src/shared/api';
+import { RULE_PARTS, type Regulations, type RuleText } from '../../src/shared/api';
 import { api } from './api';
 
 let regulations: Regulations | null = null;
@@ -54,10 +54,10 @@ export function useRuleText(wanted: boolean): RuleText | null {
     const update = (): void => setValue(ruleText);
     ruleTextListeners.add(update);
     if (ruleText === null) {
-      ruleTextPending ??= api<RuleText>('GET', '/api/regulations/rules').then((result) => {
+      ruleTextPending ??= Promise.all(RULE_PARTS.map((_, index) => api<RuleText>('GET', `/api/regulations/rules/${index + 1}`))).then((parts) => {
         ruleTextPending = null;
-        if (!result.ok || result.data === null) return;
-        ruleText = result.data;
+        if (parts.some((part) => !part.ok || part.data === null)) return;
+        ruleText = { rules: parts.flatMap((part) => part.data!.rules) };
         for (const listener of ruleTextListeners) listener();
       });
     } else {

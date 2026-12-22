@@ -1,9 +1,11 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { PASSWORD_HASH_ITERATIONS } from '../src/shared/password';
 import { ACCOUNT_FAILURE_LIMIT, ADDRESS_FAILURE_LIMIT, LOCK_SECONDS } from '../src/worker/lockout';
+import { handleRequest } from '../src/worker/app';
 import { SESSION_SECONDS } from '../src/worker/sessions';
+import { countQueries } from './support/counted-database';
 import { clearTables, openLocalDatabase, type LocalDatabase } from './support/local-database';
-import { addAccount, createSite, ORIGIN, sessionToken, type TestSite } from './support/site';
+import { addAccount, createSite, ORIGIN, sessionToken, write, type TestSite } from './support/site';
 
 const PASSWORD = 'correct-horse-battery';
 let database: LocalDatabase;
@@ -129,6 +131,22 @@ describe('lockout', () => {
       }
       expect((await site.signIn('gm', PASSWORD)).status).toBe(200);
     }
+  });
+
+  it('does not count attempts from a locked address against the account it names', async () => {
+    for (let i = 0; i < ADDRESS_FAILURE_LIMIT; i += 1) await site.signIn(`nobody-${i}`, 'wrong-password-here', '198.51.100.7');
+    for (let i = 0; i < ACCOUNT_FAILURE_LIMIT; i += 1) expect((await site.signIn('gm', 'wrong-password-here', '198.51.100.7')).status).toBe(429);
+    expect((await site.signIn('gm', PASSWORD, '198.51.100.8')).status).toBe(200);
+  });
+
+  it('signs in with two trips to the database, and turns a wrong password away with one', async () => {
+    const trips = async (password: string): Promise<number> => {
+      const counted = countQueries(database.db);
+      await handleRequest(new Request(`${ORIGIN}/api/session`, write('POST', { username: 'gm', password })), { ...site.env, DB: counted.db }, () => site.now);
+      return counted.queries();
+    };
+    expect(await trips('wrong-password-here')).toBe(1);
+    expect(await trips(PASSWORD)).toBe(2);
   });
 
   it('does not count successful sign-ins against the address', async () => {

@@ -38,14 +38,13 @@ export function clearedSessionCookie(): string {
   return `${SESSION_COOKIE}=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Strict`;
 }
 
-export async function createSession(db: D1Database, accountId: number, now: number): Promise<{ token: string; expiresAt: number }> {
+export async function newSession(db: D1Database, accountId: number, now: number): Promise<{ token: string; expiresAt: number; save: D1PreparedStatement }> {
   const token = newToken();
   const expiresAt = now + SESSION_SECONDS;
-  await db
+  const save = db
     .prepare('INSERT INTO sessions (token_hash, account_id, created_at, expires_at) VALUES (?1, ?2, ?3, ?4)')
-    .bind(await hashToken(token), accountId, now, expiresAt)
-    .run();
-  return { token, expiresAt };
+    .bind(await hashToken(token), accountId, now, expiresAt);
+  return { token, expiresAt, save };
 }
 
 export async function findSession(db: D1Database, request: Request, now: number): Promise<Session | null> {
@@ -74,10 +73,10 @@ export async function endSession(db: D1Database, request: Request): Promise<void
   await db.prepare('DELETE FROM sessions WHERE token_hash = ?1').bind(await hashToken(token)).run();
 }
 
-export async function endOtherSessions(db: D1Database, session: Session): Promise<void> {
-  await db.prepare('DELETE FROM sessions WHERE account_id = ?1 AND token_hash <> ?2').bind(session.accountId, session.tokenHash).run();
+export function endOtherSessions(db: D1Database, session: Session): D1PreparedStatement {
+  return db.prepare('DELETE FROM sessions WHERE account_id = ?1 AND token_hash <> ?2').bind(session.accountId, session.tokenHash);
 }
 
-export async function deleteExpiredSessions(db: D1Database, now: number): Promise<void> {
-  await db.prepare('DELETE FROM sessions WHERE expires_at <= ?1').bind(now).run();
+export function deleteExpiredSessions(db: D1Database, now: number): D1PreparedStatement {
+  return db.prepare('DELETE FROM sessions WHERE expires_at <= ?1').bind(now);
 }

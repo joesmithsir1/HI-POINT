@@ -195,7 +195,8 @@ describe('the consumer view', () => {
     expect(`${part}${read('web/app/demographics/consumers.ts')}`.match(/\busers?\b/gi)).toBeNull();
     expect(part).toContain('Only age is applied.');
     expect(part).toContain('longDate(source.publishedOn)');
-    expect(part).toContain('Statewide, not local.');
+    expect(part).toContain('href="/customer-groups"');
+    expect(read('web/app/parts/PatientSpending.tsx')).toContain('Statewide, not local.');
     expect(read('web/app/styles/index.css')).toContain("@import './consumers.css';");
   });
 });

@@ -1,3 +1,4 @@
+import { RULE_PARTS, type RuleText } from '../../src/shared/api';
 import { hashPassword, PASSWORD_HASH_ITERATIONS } from '../../src/shared/password';
 import { handleRequest } from '../../src/worker/app';
 import type { Env } from '../../src/worker/env';
@@ -67,4 +68,14 @@ export function sessionToken(response: Response): string {
   const match = new RegExp(`${SESSION_COOKIE}=([^;]+)`).exec(cookie);
   if (match === null) throw new Error('The response set no session cookie');
   return match[1]!;
+}
+
+export async function readRules(site: TestSite, token: string): Promise<RuleText> {
+  const parts: RuleText[] = [];
+  for (let part = 1; part <= RULE_PARTS.length; part += 1) {
+    const response = await site.signedIn(token, `/api/regulations/rules/${part}`);
+    if (response.status !== 200) throw new Error(`Part ${part} of the rule text answered ${response.status}`);
+    parts.push((await response.json()) as RuleText);
+  }
+  return { rules: parts.flatMap((part) => part.rules) };
 }

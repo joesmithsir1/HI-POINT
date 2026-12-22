@@ -6,6 +6,7 @@ import { projectContents, projectsWithin, readJournal, readMyDesk } from './ai-w
 import { contactsRoute } from './contacts';
 import { crosswordRoute } from './crossword';
 import { listDeals } from './deals';
+import { readCustomerGroups } from './customer-groups';
 import { readDemographics } from './demographics';
 import { listFacts } from './facts';
 import { groupedReads } from './grouped-reads';
@@ -198,6 +199,7 @@ export const DATASETS: Dataset[] = [
   },
   { name: 'missouri-market', label: 'Missouri market data', about: 'Missouri cannabis sales by year and month, adult use and medical, districts, jobs and taxes, consumer spending and purchase factors', read: ({ db }) => text(readMarket(db)) },
   { name: 'demographics', label: 'Local demographics', about: 'Hi-Pointe area demographics by area and ZIP code: population, adults 21 and over, income, rent, estimated consumers, cannabis use rates', read: ({ db }) => text(readDemographics(db)) },
+  { name: 'customer-groups', label: 'Customer groups', about: 'What each generation of cannabis consumers buys and spends, why adults 50 and older use it, and which Hi-Pointe offers and products suit each age group', read: ({ db }) => text(readCustomerGroups(db)) },
   { name: 'regulations', label: 'Missouri regulations', about: 'Missouri cannabis regulations by area and topic: what licensees may and may not do, with citations', read: ({ db }) => text(readRegulations(db)) },
   { name: 'regulation-text', label: 'Regulation text', about: 'Paragraphs of Missouri Constitution Article XIV and 19 CSR 100-1 that match words in the question', read: ruleParagraphs },
   { name: 'st-louis-events', label: 'St. Louis events', about: 'Large St. Louis events: dates, place, attendance, audience', read: ({ db }) => text(readAreaEvents(db)) },

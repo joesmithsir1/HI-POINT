@@ -13,20 +13,20 @@ export async function confirmPassword(db: D1Database, session: Session, body: Re
   if (typeof currentPassword !== 'string' || currentPassword.length === 0 || currentPassword.length > LIMITS.passwordMax) return json({ error: 'bad_request' }, 400);
 
   const subject = accountSubject(session.username);
-  if (!(await countAttempt(db, subject, ACCOUNT_FAILURE_LIMIT, now))) {
+  const [counted, account] = await db.batch([
+    countAttempt(db, subject, ACCOUNT_FAILURE_LIMIT, now),
+    db.prepare('SELECT password_hash AS hash, password_salt AS salt, password_iterations AS iterations FROM accounts WHERE id = ?1').bind(session.accountId),
+  ]);
+  if (counted!.meta.changes !== 1) {
     const failure: SignInFailure = { error: 'locked', retryAfterSeconds: await secondsUntilUnlocked(db, [subject], now) };
     return json(failure, 429, { 'Retry-After': String(failure.retryAfterSeconds) });
   }
-  const record = await db
-    .prepare('SELECT password_hash AS hash, password_salt AS salt, password_iterations AS iterations FROM accounts WHERE id = ?1')
-    .bind(session.accountId)
-    .first<PasswordRecord>();
-  if (record === null || !(await verifyPassword(currentPassword, record))) {
+  const record = account!.results[0] as PasswordRecord | undefined;
+  if (record === undefined || !(await verifyPassword(currentPassword, record))) {
     const failure: SignInFailure = { error: 'wrong_credentials' };
     return json(failure, 401);
   }
-  await db.prepare('UPDATE sessions SET password_confirmed_at = ?1 WHERE token_hash = ?2').bind(now, session.tokenHash).run();
-  await forgetAccountFailures(db, subject);
+  await db.batch([db.prepare('UPDATE sessions SET password_confirmed_at = ?1 WHERE token_hash = ?2').bind(now, session.tokenHash), forgetAccountFailures(db, subject)]);
   return done();
 }
 
@@ -41,10 +41,9 @@ export async function changePassword(db: D1Database, session: Session, body: Rec
   if (confirmed.meta.changes !== 1) return json({ error: 'not_confirmed' }, 403);
 
   const updated = await hashPassword(newPassword);
-  await db
-    .prepare('UPDATE accounts SET password_hash = ?1, password_salt = ?2, password_iterations = ?3 WHERE id = ?4')
-    .bind(updated.hash, updated.salt, updated.iterations, session.accountId)
-    .run();
-  await endOtherSessions(db, session);
+  await db.batch([
+    db.prepare('UPDATE accounts SET password_hash = ?1, password_salt = ?2, password_iterations = ?3 WHERE id = ?4').bind(updated.hash, updated.salt, updated.iterations, session.accountId),
+    endOtherSessions(db, session),
+  ]);
   return done();
 }

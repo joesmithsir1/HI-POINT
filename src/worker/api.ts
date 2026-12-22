@@ -10,6 +10,7 @@ import { picturesRoute } from './pictures';
 import { addCalendarItem, updateCalendarItem } from './calendar';
 import { readCompany, writeCompany } from './company';
 import { readCultivationStrains, readCustomerReviews, readHeadToHead, readReviews } from './competitors';
+import { readCustomerGroups } from './customer-groups';
 import { readDemographics } from './demographics';
 import { readTeams } from './teams';
 import { searchWorkspace } from './search';
@@ -35,6 +36,7 @@ import { readTraffic } from './traffic';
 import { addTodo, readWorkspace, savePin, updatePin, updateTodo } from './workspace';
 
 const MAX_BODY_CHARACTERS = 16384;
+const RULE_TEXT_PATH = /^\/api\/regulations\/rules\/[1-9]$/;
 const ITEM_PATH = /^\/api\/(pins|todos|calendar|journal)\/([1-9][0-9]{0,14})$/;
 const TABLES: Record<string, AccountTable> = { pins: 'pins', todos: 'todos', calendar: 'calendar_items', journal: 'journal_entries' };
 
@@ -57,6 +59,7 @@ export async function apiRoute(request: Request, env: Env, session: Session, now
     if (path === '/api/reviews') return readReviews(db);
     if (path === '/api/customer-reviews') return readCustomerReviews(db);
     if (path === '/api/demographics') return readDemographics(db);
+    if (path === '/api/customer-groups') return readCustomerGroups(db);
     if (path === '/api/teams') return readTeams(db);
     if (path === '/api/deadlines') return readDeadlines(db, session);
     if (path === '/api/search') return searchWorkspace(db, session, new URL(request.url).searchParams);
@@ -65,7 +68,7 @@ export async function apiRoute(request: Request, env: Env, session: Session, now
     if (path === '/api/st-louis-market') return readStLouisMarket(db);
     if (path === '/api/companies') return readCompanyDirectory(db);
     if (path === '/api/regulations') return readRegulations(db);
-    if (path === '/api/regulations/rules') return readRuleText(db);
+    if (RULE_TEXT_PATH.test(path)) return readRuleText(db, Number(path.at(-1)));
     if (path === '/api/cultivation-strains') return readCultivationStrains(db);
     if (path === '/api/accounts') return listAccountNames(db, session);
     if (path === '/api/lists') return listsRoute(request, db, session, now, path);

@@ -1,5 +1,5 @@
-import type { RegulationArea, RegulationRow, Regulations, RegulationTerm, RegulationTopic, Rule, RuleBlock, RuleSource, RuleSummary, RuleText, ScenarioFactor } from '../shared/api';
-import { json, readJsonObject } from './http';
+import { RULE_PARTS, type RegulationArea, type RegulationRow, type Regulations, type RegulationTerm, type RegulationTopic, type RuleSource, type RuleSummary, type ScenarioFactor } from '../shared/api';
+import { json, jsonText, readJsonObject } from './http';
 import { badRequest, notFound } from './input';
 import type { Session } from './sessions';
 
@@ -71,19 +71,18 @@ export async function readRegulations(db: D1Database): Promise<Response> {
   return json((await readAll(db)) ?? { asOf: '', overview: '', citing: '', areas: [], terms: [], rules: [], ruleSource: null, factors: [] });
 }
 
-export async function readRuleText(db: D1Database): Promise<Response> {
-  const [rules, blocks] = await db.batch([
-    db.prepare('SELECT number, title, purpose, authority, page, source_url AS sourceUrl, source_note AS sourceNote FROM regulation_rules ORDER BY position'),
-    db.prepare('SELECT id, rule, level, cite, kind, text, page FROM regulation_rule_blocks ORDER BY rule, position'),
-  ]);
-  const byRule = new Map<string, RuleBlock[]>();
-  for (const { rule, ...block } of blocks!.results as unknown as Array<RuleBlock & { rule: string }>) {
-    const list = byRule.get(rule) ?? [];
-    list.push(block);
-    byRule.set(rule, list);
-  }
-  const text: RuleText = { rules: (rules!.results as unknown as Array<Omit<Rule, 'blocks'>>).map((rule) => ({ ...rule, blocks: byRule.get(rule.number) ?? [] })) };
-  return json(text);
+export async function readRuleText(db: D1Database, part: number): Promise<Response> {
+  const range = RULE_PARTS[part - 1];
+  if (range === undefined) return notFound();
+  const rules = await db
+    .prepare(
+      `SELECT json_object('number', number, 'title', title, 'purpose', purpose, 'authority', authority, 'page', page, 'sourceUrl', source_url, 'sourceNote', source_note, 'blocks', json(
+         (SELECT json_group_array(json_object('id', id, 'level', level, 'cite', cite, 'kind', kind, 'text', text, 'page', page) ORDER BY position) FROM regulation_rule_blocks WHERE rule = regulation_rules.number))) AS rule
+       FROM regulation_rules WHERE position BETWEEN ?1 AND ?2 ORDER BY position`,
+    )
+    .bind(...range)
+    .all<{ rule: string }>();
+  return jsonText(`{"rules":[${rules.results.map((row) => row.rule).join(',')}]}`);
 }
 
 export async function markRegulationRow(request: Request, db: D1Database, session: Session, now: number, path: string): Promise<Response> {

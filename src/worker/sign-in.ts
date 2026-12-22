@@ -14,7 +14,7 @@ import {
   secondsUntilUnlocked,
   uncountAttempt,
 } from './lockout';
-import { clearedSessionCookie, createSession, deleteExpiredSessions, endSession, findSession, sessionCookie } from './sessions';
+import { clearedSessionCookie, deleteExpiredSessions, endSession, findSession, newSession, sessionCookie } from './sessions';
 
 const MAX_BODY_CHARACTERS = 2048;
 const UNKNOWN_ACCOUNT_SALT = 'AAAAAAAAAAAAAAAAAAAAAA==';
@@ -51,39 +51,44 @@ async function signIn(request: Request, env: Env, now: number): Promise<Response
   const account = credentials.username === null ? null : accountSubject(credentials.username);
   const subjects = account === null ? [address] : [address, account];
 
-  let allowed = await countAttempt(env.DB, address, ADDRESS_FAILURE_LIMIT, now);
-  if (allowed && account !== null) allowed = await countAttempt(env.DB, account, ACCOUNT_FAILURE_LIMIT, now);
-  if (!allowed) {
+  const steps = [countAttempt(env.DB, address, ADDRESS_FAILURE_LIMIT, now)];
+  if (account !== null) {
+    steps.unshift(countAttempt(env.DB, account, ACCOUNT_FAILURE_LIMIT, now, address));
+    steps.push(
+      env.DB.prepare(
+        `SELECT id, username, display_name AS displayName, password_hash AS hash, password_salt AS salt, password_iterations AS iterations,
+                welcome_song = 1 AND welcome_played_at IS NULL AS welcomeDue
+         FROM accounts WHERE username = ?1`,
+      ).bind(credentials.username),
+    );
+  }
+  const answers = await env.DB.batch(steps);
+  if (answers.slice(0, subjects.length).some((answer) => answer.meta.changes !== 1)) {
     const retryAfterSeconds = await secondsUntilUnlocked(env.DB, subjects, now);
     return failure({ error: 'locked', retryAfterSeconds }, 429, { 'Retry-After': String(retryAfterSeconds) });
   }
 
-  const row =
-    credentials.username === null
-      ? null
-      : await env.DB.prepare(
-          `SELECT id, username, display_name AS displayName, password_hash AS hash, password_salt AS salt, password_iterations AS iterations,
-                  welcome_song = 1 AND welcome_played_at IS NULL AS welcomeDue
-           FROM accounts WHERE username = ?1`,
-        )
-          .bind(credentials.username)
-          .first<AccountRow>();
+  const row = account === null ? null : ((answers[2]!.results[0] as AccountRow | undefined) ?? null);
   const record: PasswordRecord = row ?? { hash: UNKNOWN_ACCOUNT_HASH, salt: UNKNOWN_ACCOUNT_SALT, iterations: PASSWORD_HASH_ITERATIONS };
   const matches = await verifyPassword(credentials.password, record);
   if (row === null || !matches) return failure({ error: 'wrong_credentials' }, 401);
 
-  await forgetAccountFailures(env.DB, accountSubject(row.username));
-  await uncountAttempt(env.DB, address, ADDRESS_FAILURE_LIMIT);
+  const session = await newSession(env.DB, row.id, now);
+  const saves = [
+    forgetAccountFailures(env.DB, accountSubject(row.username)),
+    uncountAttempt(env.DB, address, ADDRESS_FAILURE_LIMIT),
+    deleteExpiredSessions(env.DB, now),
+    deleteStaleFailures(env.DB, now),
+    session.save,
+  ];
   if (row.iterations !== PASSWORD_HASH_ITERATIONS) {
     const updated = await hashPassword(credentials.password);
-    await env.DB.prepare('UPDATE accounts SET password_hash = ?1, password_salt = ?2, password_iterations = ?3 WHERE id = ?4')
-      .bind(updated.hash, updated.salt, updated.iterations, row.id)
-      .run();
+    saves.push(
+      env.DB.prepare('UPDATE accounts SET password_hash = ?1, password_salt = ?2, password_iterations = ?3 WHERE id = ?4').bind(updated.hash, updated.salt, updated.iterations, row.id),
+    );
   }
-  await deleteExpiredSessions(env.DB, now);
-  await deleteStaleFailures(env.DB, now);
+  await env.DB.batch(saves);
 
-  const session = await createSession(env.DB, row.id, now);
   const info: SessionInfo = { username: row.username, displayName: row.displayName, expiresAt: session.expiresAt, welcomeDue: row.welcomeDue === 1 };
   return json(info, 200, { 'Set-Cookie': sessionCookie(session.token) });
 }

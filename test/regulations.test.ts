@@ -25,7 +25,7 @@ import {
 } from '../web/app/regulations/search';
 import { matchRoute } from '../web/app/sections';
 import { clearTables, openLocalDatabase, type LocalDatabase } from './support/local-database';
-import { addAccount, createSite, sessionToken, write, type TestSite } from './support/site';
+import { addAccount, createSite, readRules, sessionToken, write, type TestSite } from './support/site';
 
 const PASSWORD = 'correct-horse-battery';
 let database: LocalDatabase;
@@ -52,9 +52,7 @@ beforeAll(async () => {
   await addAccount(database.db, 'gm', PASSWORD);
   gm = sessionToken(await site.signIn('gm', PASSWORD));
   regulations = await read();
-  const rules = await site.signedIn(gm, '/api/regulations/rules');
-  expect(rules.status).toBe(200);
-  ruleText = await rules.json();
+  ruleText = await readRules(site, gm);
 });
 
 afterAll(async () => {
@@ -229,7 +227,18 @@ describe('the rule text', () => {
   const cited = (cite: string) => ruleText.rules.flatMap((candidate) => candidate.blocks).filter((block) => block.cite === cite);
 
   it('is not served without signing in', async () => {
-    expect((await site.request('/api/regulations/rules')).status).toBe(401);
+    for (const part of [1, 2, 3]) expect((await site.request(`/api/regulations/rules/${part}`)).status).toBe(401);
+  });
+
+  it('is sent in three parts of like size that together hold every paragraph once', async () => {
+    const sizes: number[] = [];
+    for (const part of [1, 2, 3]) sizes.push((await (await site.signedIn(gm, `/api/regulations/rules/${part}`)).text()).length);
+    expect(Math.max(...sizes)).toBeLessThan(260_000);
+    const stored = await database.db.prepare('SELECT COUNT(*) AS total FROM regulation_rule_blocks').first<{ total: number }>();
+    const ids = ruleText.rules.flatMap((entry) => entry.blocks.map((block) => block.id));
+    expect(ids).toHaveLength(stored!.total);
+    expect(new Set(ids).size).toBe(stored!.total);
+    for (const path of ['/api/regulations/rules', '/api/regulations/rules/4', '/api/regulations/rules/0']) expect((await site.signedIn(gm, path)).status).toBe(404);
   });
 
   it('holds all twenty rules of 19 CSR 100-1 in order, each with its purpose and authority', () => {
