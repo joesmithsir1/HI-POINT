@@ -6,14 +6,13 @@ import { join } from 'node:path';
 import tls from 'node:tls';
 import { hashPassword } from '../src/shared/password';
 import { buildSite } from './build-site';
-import { earlierVersion, PUBLISHED, readingsFrom, readSettings, refusal, SITE_NAME, withAccount, withDatabase, type Deployment } from './live-settings';
+import { CPU_LIMIT_MS, earlierVersion, PUBLISHED, readingsFrom, readSettings, refusal, SITE_NAME, timesByPath, withAccount, withDatabase, type Deployment } from './live-settings';
 import { ROOT, runTool, runToolAttached, toolCommand } from './tools';
 
 const CONFIG = join(ROOT, 'wrangler.jsonc');
 const OUTPUT = join(ROOT, '.tmp', 'live-output.ndjson');
 const API = process.env.CLOUDFLARE_API_BASE_URL ?? 'https://api.cloudflare.com/client/v4';
 const ADDRESS_NAMES = ['hipointe-stl', 'hi-pointe-stl', 'hipointe-saint-louis'];
-const CPU_LIMIT_MS = 10;
 const CHECK_TRIES = 30;
 const CHECK_WAIT_MS = 4000;
 const SPEED_ACCOUNT = 'speed-check';
@@ -299,8 +298,8 @@ async function measure(): Promise<void> {
     }
     for (let pass = 0; pass < EXTRA_PASSES; pass += 1) {
       await wait(5000);
-      const timedPaths = new Set(readingsFrom(output).filter((reading) => reading.cpuMs !== null).map((reading) => reading.path));
-      const missed = READS.filter((path) => !timedPaths.has(`GET ${path.split('?')[0]}`));
+      const tries = new Map(timesByPath(readingsFrom(output)).map((row) => [row.path, row.tries]));
+      const missed = READS.filter((path) => (tries.get(`GET ${path.split('?')[0]}`) ?? 0) < SPEED_ROUNDS);
       if (missed.length === 0) break;
       for (const path of missed) {
         await send(path, { headers: { Cookie: cookie } });
@@ -316,13 +315,14 @@ async function measure(): Promise<void> {
   const timed = readings.filter((reading) => reading.cpuMs !== null);
   console.log(`${readings.length} of ${sent} requests were reported back.`);
   if (timed.length === 0) fail(`Cloudflare did not report processing times.\n${trouble.trim().slice(0, 1500)}`);
-  const highest = new Map<string, number>();
-  for (const { path, cpuMs } of timed) highest.set(path, Math.max(highest.get(path) ?? 0, cpuMs!));
-  const rows = [...highest].sort((a, b) => b[1] - a[1]);
-  console.log(`\nHighest processing time in ${SPEED_ROUNDS} tries, in milliseconds. The free plan allows ${CPU_LIMIT_MS}.`);
-  for (const [path, ms] of rows.slice(0, 15)) console.log(`${String(ms).padStart(5)}  ${path}${ms > CPU_LIMIT_MS ? '  OVER' : ''}`);
+  const rows = timesByPath(timed);
+  console.log(`\nProcessing time of each address, in milliseconds. The free plan allows ${CPU_LIMIT_MS}. Cloudflare allows a request to go over now and then, and stops an address that keeps going over.`);
+  console.log(' Lowest Highest  Times over');
+  for (const { path, lowest, highest, over, tries } of rows.slice(0, 20)) {
+    console.log(`${String(lowest).padStart(7)} ${String(highest).padStart(7)}  ${`${over} of ${tries}`.padEnd(10)}  ${path}${over === tries && tries > 1 ? '  EVERY TIME' : ''}`);
+  }
   const stopped = readings.filter((reading) => reading.outcome !== 'ok');
-  console.log(`\nOver the limit: ${rows.filter(([, ms]) => ms > CPU_LIMIT_MS).length} of ${rows.length} addresses. Stopped by Cloudflare: ${stopped.length}${stopped.length === 0 ? '' : ` (${[...new Set(stopped.map((reading) => `${reading.path} ${reading.outcome}`))].join(', ')})`}.`);
+  console.log(`\nOver the limit every time: ${rows.filter((row) => row.over === row.tries && row.tries > 1).length} of ${rows.length} addresses. Over at least once: ${rows.filter((row) => row.over > 0).length}. Stopped by Cloudflare: ${stopped.length}${stopped.length === 0 ? '' : ` (${[...new Set(stopped.map((reading) => `${reading.path} ${reading.outcome}`))].join(', ')})`}.`);
 }
 
 const COMMANDS: Record<string, (option?: string) => Promise<void>> = { connect, publish, measure, back };

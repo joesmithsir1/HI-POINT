@@ -98,17 +98,16 @@ export function PhonePage({ tab, title, root, session, holdsMain, children }: Ph
           {children}
         </main>
       )}
-      {!home && (
-        <div class="phone-end" aria-hidden="true">
-          <Relief name={tab === 'hi-pointe' ? 'crest' : 'heart'} />
-          <div class="tailpiece phone-tail">
-            <span class="tailpiece-pair">
-              <span class="tailpiece-mark" />
-              <span class="tailpiece-hand" />
-            </span>
-          </div>
+      <div class="phone-end" aria-hidden="true">
+        {(front || tab !== 'hi-pointe') && <Relief name="heart" />}
+        {(front || tab === 'hi-pointe') && <Relief name="crest" />}
+        <div class="tailpiece phone-tail">
+          <span class="tailpiece-pair">
+            <span class="tailpiece-mark" />
+            <span class="tailpiece-hand" />
+          </span>
         </div>
-      )}
+      </div>
       <nav class="phone-bar" aria-label="Sections">
         {MAIN_SECTIONS.map((section) => (
           <Link key={section.id} class="phone-tab" href={section.path} current={section.id === tab}>

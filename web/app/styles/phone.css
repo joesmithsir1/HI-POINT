@@ -163,6 +163,7 @@
 
   .phone {
     --app-bar: calc(54px + env(safe-area-inset-top));
+    --home-bar: calc(95px + env(safe-area-inset-top));
     --tab-bar: calc(62px + env(safe-area-inset-bottom));
   }
 
@@ -170,6 +171,11 @@
     flex: 1;
     width: 100%;
     padding: 14px max(14px, env(safe-area-inset-right)) 22px max(14px, env(safe-area-inset-left));
+  }
+
+  .phone-content:has(.screen-menu, .market-index, .phone-desk) {
+    flex: none;
+    padding-bottom: 6px;
   }
 
   .phone:has(.app-bar) .phone-content {
@@ -181,29 +187,12 @@
   }
 
   .phone-end {
+    margin-top: auto;
     padding: 10px 14px 22px;
   }
 
   .phone-tail {
     margin: 0;
-  }
-
-  .phone:has(:is(.screen-menu, .market-index, .phone-desk)) .phone-content {
-    flex: none;
-    padding-bottom: 6px;
-  }
-
-  .phone:has(:is(.screen-menu, .market-index, .phone-desk)) .phone-end {
-    flex: 1 1 0;
-    display: grid;
-    align-items: end;
-    min-height: 0;
-    padding-block: 0;
-    container-type: size;
-  }
-
-  .phone:has(:is(.screen-menu, .market-index, .phone-desk)) .phone-tail {
-    margin-bottom: 16px;
   }
 
   .phone-end .relief-heart {
@@ -215,26 +204,6 @@
   .phone-end .relief-crest {
     width: min(100%, 340px);
     margin: 0 auto -10px;
-  }
-
-  .phone:has(:is(.screen-menu, .market-index, .phone-desk)) .phone-end .relief-heart {
-    width: min(230px, calc(100cqh - 84px));
-  }
-
-  .phone:has(:is(.screen-menu, .market-index, .phone-desk)) .phone-end .relief-crest {
-    width: min(100%, 340px, calc((100cqh - 74px) * 1.46));
-  }
-
-  @container (max-height: 199px) {
-    .phone:has(:is(.screen-menu, .market-index, .phone-desk)) .phone-end .relief {
-      display: none;
-    }
-  }
-
-  @container (max-height: 72px) {
-    .phone:has(:is(.screen-menu, .market-index, .phone-desk)) .phone-tail {
-      display: none;
-    }
   }
 
   .phone-tail .tailpiece-mark {
@@ -415,6 +384,8 @@
 
   .phone[data-front] .phone-content:has(.front) {
     display: flex;
+    flex: none;
+    min-height: calc(100svh - var(--tab-bar) - var(--home-bar));
     padding-block: 10px 12px;
   }
 

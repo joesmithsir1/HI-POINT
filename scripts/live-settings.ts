@@ -58,6 +58,24 @@ export function readingsFrom(output: string): Reading[] {
   return readings;
 }
 
+export const CPU_LIMIT_MS = 10;
+
+export interface PathTimes {
+  path: string;
+  tries: number;
+  lowest: number;
+  highest: number;
+  over: number;
+}
+
+export function timesByPath(readings: Reading[]): PathTimes[] {
+  const paths = new Map<string, number[]>();
+  for (const { path, cpuMs } of readings) if (cpuMs !== null) paths.set(path, [...(paths.get(path) ?? []), cpuMs]);
+  return [...paths]
+    .map(([path, times]) => ({ path, tries: times.length, lowest: Math.min(...times), highest: Math.max(...times), over: times.filter((ms) => ms > CPU_LIMIT_MS).length }))
+    .sort((a, b) => b.lowest - a.lowest || b.highest - a.highest);
+}
+
 const UNVERIFIED = '[code: 10034]';
 
 export function refusal(output: string): string {

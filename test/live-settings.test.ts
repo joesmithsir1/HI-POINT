@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { earlierVersion, LOCAL_DATABASE, readingsFrom, readSettings, refusal, withAccount, withDatabase, type Deployment } from '../scripts/live-settings';
+import { earlierVersion, LOCAL_DATABASE, readingsFrom, readSettings, refusal, timesByPath, withAccount, withDatabase, type Deployment } from '../scripts/live-settings';
 import { ROOT } from '../scripts/tools';
 
 const FRESH = `{
@@ -69,5 +69,16 @@ describe('what is shown when Cloudflare refuses', () => {
   it('is the error alone for anything else, and the whole output when there is no error line', () => {
     expect(refusal('+ /index.html\n\u001b[31mX \u001b[0m[ERROR] A request failed.\n\n  Not allowed [code: 1]\n\n  If you think this is a bug, please open an issue\nLogs were written to x')).toBe('A request failed.\n\n  Not allowed [code: 1]');
     expect(refusal(' fetch failed ')).toBe('fetch failed');
+  });
+});
+
+describe('the times of each address', () => {
+  it('keeps every try, puts the address that is slow every time first, and counts the tries over the limit', () => {
+    const reading = (path: string, cpuMs: number | null) => ({ path, outcome: 'ok', cpuMs });
+    expect(timesByPath([reading('GET /a', 25), reading('GET /b', 12), reading('GET /a', 4), reading('GET /b', 14), reading('GET /a', null), reading('GET /c', 10)])).toEqual([
+      { path: 'GET /b', tries: 2, lowest: 12, highest: 14, over: 2 },
+      { path: 'GET /c', tries: 1, lowest: 10, highest: 10, over: 0 },
+      { path: 'GET /a', tries: 2, lowest: 4, highest: 25, over: 1 },
+    ]);
   });
 });

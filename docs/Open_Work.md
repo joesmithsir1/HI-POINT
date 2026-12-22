@@ -21,7 +21,7 @@ Last updated December 22, 2026, after patch 65.
 
 ## Next, on the live site
 
-- [ ] Run `npm run live -- measure` after patch 66. The promotions list (21 ms) and the password change (15 ms) were over the free limit on December 22, 2026: the matching of promotions moved into the database, and the password change became two requests. Both need a new reading. Addresses that are not reported back are now asked for again.
+- [ ] Run `npm run live -- measure` after patch 67, which shows every try of each address and marks those over the limit every time. The promotions list (21 ms) and the password change (15 ms) were over the free limit on December 22, 2026: the matching of promotions moved into the database, and the password change became two requests. Both need a new reading. Addresses that are not reported back are now asked for again.
 - [ ] Measure an AI question on Cloudflare against the 10 ms limit, with the largest parts of the site data and a large project; time waiting on the provider does not count.
 - [ ] Measure each daily league read on Cloudflare against the 10 ms limit. The soccer schedule read grows when the 2027 to 2028 schedule is published.
 
@@ -70,7 +70,7 @@ Last updated December 22, 2026, after patch 65.
 - On a phone the whole neon oval fits the screen, the glow stays close to the tubes, and there is no light mode button. The laptop sign-in is unchanged.
 - The phone version works like an app. Four tabs: Home, Hi-Pointe, Competitors, Workspace. Home is one screen: today at the top, every reference page below as buttons, Settings on the name. Every page opens as a short menu, each entry opens its own screen, and Back goes up one. Table rows fold to one line and open with a tap. The screens are in the address after ?go=, so the phone's own Back button works.
 - There is no facts panel. The figures it cycled through are on their own pages, and the AI still reads them.
-- The 3D heart shows at the end of phone screens, and the 3D sign on the Hi-Pointe ones. On a laptop the two stand side by side at the end of each page without a margin.
+- On a phone the four main tabs end with the 3D heart and the 3D sign, one swipe below the buttons. Every screen opened from them ends with the heart, or the sign on the Hi-Pointe ones. On a laptop the two stand side by side at the end of each page without a margin.
 - The site can be added to a phone's home screen, where it opens without the browser's bars.
 - The hi panel on the Hi-Pointe page shows six facts that are not in the sentence beside them: house brands, hours, deli counter, dispensaries carrying Lush Labs, Google rating, and grows its own flower.
 - Grab is in the left panel above Settings. On a phone it is a button in the top bar. It never covers a page.
