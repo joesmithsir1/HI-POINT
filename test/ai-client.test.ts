@@ -2,7 +2,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ROOT } from '../scripts/tools';
-import { aiOn, answerBlocks, problemText, providerLabel } from '../web/app/ai-store';
+import { aiOn, answerBlocks, chatOfHash, problemText, providerLabel, sectionHeading, tagPieces, unknownTags } from '../web/app/ai-store';
+import { sheetIds, type Sheet } from '../web/app/regulations/scenario';
 
 const ready = { serverReady: true, provider: 'openai' as const, keyEnd: 'WXYZ', model: 'm', webSearch: true, enabled: true };
 
@@ -31,6 +32,44 @@ describe('AI chat in the browser', () => {
       { kind: 'list', lines: ['item'] },
       { kind: 'paragraph', lines: ['More text'] },
     ]);
+  });
+
+  it('turns the six section names into headings, however the model marks them', () => {
+    expect(['Hard rules', '## Gray areas', '**Hi-Pointe best practice**', 'ESCALATION TRIGGERS:', 'Documentation checklist', 'Questions to answer first:'].map(sectionHeading)).toEqual([
+      'Hard rules',
+      'Gray areas',
+      'Hi-Pointe best practice',
+      'Escalation triggers',
+      'Documentation checklist',
+      'Questions to answer first',
+    ]);
+    expect(sectionHeading('Hard rules apply here')).toBeNull();
+    expect(answerBlocks('Hard rules\n- A [R1]\nGray areas\nNothing clear.')).toEqual([
+      { kind: 'heading', lines: ['Hard rules'] },
+      { kind: 'list', lines: ['A [R1]'] },
+      { kind: 'heading', lines: ['Gray areas'] },
+      { kind: 'paragraph', lines: ['Nothing clear.'] },
+    ]);
+  });
+
+  it('finds each citation tag, and the ones that were not sent', () => {
+    expect(tagPieces('Orders online [R1] and [T2], not [X3] or [R0].')).toEqual([
+      { text: 'Orders online ', tag: null },
+      { text: '[R1]', tag: 'R1' },
+      { text: ' and ', tag: null },
+      { text: '[T2]', tag: 'T2' },
+      { text: ', not [X3] or [R0].', tag: null },
+    ]);
+    expect(unknownTags('[R1] [R9] [R9] [T2]', new Set(['R1', 'T2']))).toEqual(['R9']);
+    expect(chatOfHash('#chat-12')).toBe(12);
+    expect(chatOfHash('#chat-0')).toBeNull();
+    expect(chatOfHash('#market-sales')).toBeNull();
+  });
+
+  it('sends exactly the rows and paragraphs on the sheet', () => {
+    const entry = (id: number) => ({ row: { id } }) as never;
+    const sheet = { rules: [{ rows: [entry(4), entry(5)] }], deadlines: [entry(9)], questions: [entry(11)], words: [], text: [{ block: { id: 70 } }], textMore: 3 } as unknown as Sheet;
+    expect(sheetIds(sheet)).toEqual({ rowIds: [4, 5, 9, 11], blockIds: [70] });
   });
 
   it('says what went wrong in plain words, naming the provider', () => {

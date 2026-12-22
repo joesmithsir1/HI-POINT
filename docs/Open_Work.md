@@ -12,10 +12,6 @@ Last updated December 21, 2026, after patch 56.
 
 - [ ] Rule tables, only if a clean source is found.
 
-## Patch 59. Scenario mode with AI
-
-- [ ] The same form sends the filed rows and the matching rule text to the model as its only source, and the answer comes back in six sections with citations. The send must send, the instructions must hold for the whole session, and ending the session must end it.
-
 ## Patch 60. Daily data and scheduled updates
 
 - [ ] What customers say in reviews is refreshed when the reviews are read again. The figures in the site end on November 8, 2026.
@@ -100,3 +96,6 @@ Last updated December 21, 2026, after patch 56.
 - AI mode supports OpenAI, xAI, Anthropic, Google and Meta. Meta's hosted service is the Meta Model API; Meta retired its Llama API in July 2026.
 - AI chat shows as a tab only while AI mode is on. Chats are private to each person.
 - Each question makes two requests to the provider: one picks which site data it needs, one answers with that data and, when on, web search. Answers list the site data used and the web sources.
+- Scenario mode with AI: Analyze with AI sends exactly the rules, deadlines, questions and rule text on the scenario sheet, and nothing else, with no web search. The answer comes in six sections: Hard rules, Gray areas, Hi-Pointe best practice, Escalation triggers, Documentation checklist, Questions to answer first. Each point carries a tag for its source, shown as a link to that rule; a tag that was not sent is shown in magenta and listed under the answer.
+- A scenario session keeps its instructions and sources on every follow-up, however long it runs. End session ends it for good: nothing more can be sent to it, and other chats never carry its instructions.
+- No scenario library or scoring. Saved scenarios already live in the workspace.

@@ -23,6 +23,7 @@ import {
   scenarioOutline,
   scenarioSheet,
   sheetGrid,
+  sheetIds,
   scenarioTitle,
   SITUATIONS,
   toggled,
@@ -33,6 +34,8 @@ import {
 } from '../regulations/scenario';
 import { ruleName, rulePath, topicPath, topicTitle } from '../regulations/search';
 import { Link, navigate } from '../router';
+import { aiOn, chatHash, problemText, providerLabel, startAiScenario, useAiSettings } from '../ai-store';
+import { AI_SECTION } from '../sections';
 import { Exportable } from './Exportable';
 import { ConfirmButton } from './ConfirmButton';
 import { Marked, RuleTable } from './RuleTable';
@@ -296,6 +299,8 @@ function ScenarioEditor({ regulations, rules, saved }: { regulations: Regulation
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
   const me = useAccounts().find((account) => account.isSelf)?.name ?? '';
+  const ai = useAiSettings();
+  const [analyzing, setAnalyzing] = useState(false);
 
   async function save(): Promise<void> {
     setBusy(true);
@@ -320,6 +325,19 @@ function ScenarioEditor({ regulations, rules, saved }: { regulations: Regulation
   }
 
   const unchanged = saved !== null && sameScenario(saved, scenario, title);
+  const sheet = scenarioSheet(regulations, rules, scenario);
+  const sent = sheetIds(sheet);
+  const textPending = sheet.words.length > 0 && rules === null;
+
+  async function analyze(): Promise<void> {
+    setAnalyzing(true);
+    setStatus(`Sending the sheet to ${providerLabel(ai?.provider ?? null)}. The analysis can take a minute or two.`);
+    const result = await startAiScenario({ title: savedInput(scenario, title).title, label: scenarioTitle(scenario), factors: scenario.factors, notes: scenario.notes.trim(), ...sent });
+    setAnalyzing(false);
+    if (!result.ok) return setStatus(problemText(result.problem, ai?.provider ?? ''));
+    setStatus('');
+    navigate(`${AI_SECTION.path}${chatHash(result.value.id)}`);
+  }
 
   return (
     <div class="scenario">
@@ -405,6 +423,23 @@ function ScenarioEditor({ regulations, rules, saved }: { regulations: Regulation
             </>
           )}
         </div>
+        {aiOn(ai) && (
+          <div class="scenario-ai">
+            <button
+              data-hint="Sends the rules, deadlines, questions and rule text on this sheet, and only those, to the AI for an analysis in six sections with citations"
+              class="button"
+              type="button"
+              disabled={analyzing || textPending || sent.rowIds.length + sent.blockIds.length === 0}
+              onClick={() => void analyze()}
+            >
+              {analyzing ? 'Analyzing' : 'Analyze with AI'}
+            </button>
+            <p class="basis">
+              The AI answers only from what is on the sheet below: {sent.rowIds.length} rules, deadlines and questions, and {sent.blockIds.length} paragraphs of rule text. It answers in six sections, hard rules, gray areas, Hi-Pointe best practice,
+              escalation triggers, a documentation checklist and questions to answer first, with each point tied to its source. Follow-up questions keep these instructions until you end the session.
+            </p>
+          </div>
+        )}
         <p class="form-status" role="status">
           {status}
         </p>

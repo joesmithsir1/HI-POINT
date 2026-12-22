@@ -793,6 +793,8 @@ export const LIMITS = {
   aiMessagesPerChat: 200,
   aiTurnsSent: 20,
   aiChatTitle: 80,
+  aiScenarioRows: 400,
+  aiScenarioBlocks: 60,
 } as const;
 
 export interface DistrictYear {
@@ -1447,6 +1449,7 @@ export interface AiMessage {
 
 export interface AiChatSummary {
   id: number;
+  kind: 'chat' | 'scenario';
   title: string;
   updatedAt: number;
 }
@@ -1455,10 +1458,25 @@ export interface AiChats {
   chats: AiChatSummary[];
 }
 
+export interface AiScenarioSource {
+  tag: string;
+  label: string;
+  path: string;
+  blockId: number | null;
+}
+
+export interface AiScenarioInfo {
+  label: string;
+  endedAt: number | null;
+  sources: AiScenarioSource[];
+}
+
 export interface AiChat {
   id: number;
+  kind: 'chat' | 'scenario';
   title: string;
+  scenario: AiScenarioInfo | null;
   messages: AiMessage[];
 }
 
-export type AiFailure = 'ai_off' | 'server_not_ready' | 'key_unreadable' | 'key_refused' | 'model_missing' | 'provider_busy' | 'provider_failed' | 'provider_unreachable';
+export type AiFailure = 'ai_off' | 'scenario_ended' | 'server_not_ready' | 'key_unreadable' | 'key_refused' | 'model_missing' | 'provider_busy' | 'provider_failed' | 'provider_unreachable';

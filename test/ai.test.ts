@@ -7,6 +7,7 @@ import { LIMITS, type AiChat, type AiChats, type AiModels, type AiSettings } fro
 import { answerInstructions, centralNow, chosenDatasets, DATASETS, readDataPack, searchWords } from '../src/worker/ai-context';
 import { newSecret, openKey, sealKey, secretKey } from '../src/worker/ai-keys';
 import { ask, failureOf, listModels } from '../src/worker/ai-providers';
+import { scenarioInput } from '../src/worker/ai-scenario';
 import type { Session } from '../src/worker/sessions';
 import { clearTables, openLocalDatabase, type LocalDatabase } from './support/local-database';
 import { addAccount, createSite, sessionToken, write, type TestSite } from './support/site';
@@ -411,7 +412,7 @@ describe('the AI routes', () => {
     expect(system).toContain('You are talking with Name of gm.');
     expect(answer!.body!.input).toEqual([{ role: 'user', content: 'How far is CODES from us?' }]);
 
-    expect(((await (await site.signedIn(gm, '/api/ai/chats')).json()) as AiChats).chats).toEqual([{ id: chat.id, title: chat.title, updatedAt: site.now }]);
+    expect(((await (await site.signedIn(gm, '/api/ai/chats')).json()) as AiChats).chats).toEqual([{ id: chat.id, kind: 'chat', title: chat.title, updatedAt: site.now }]);
     expect(((await (await site.signedIn(tim, '/api/ai/chats')).json()) as AiChats).chats).toEqual([]);
     expect((await site.signedIn(tim, `/api/ai/chats/${chat.id}`)).status).toBe(404);
     expect((await send('DELETE', `/api/ai/chats/${chat.id}`, undefined, tim)).status).toBe(404);
@@ -535,5 +536,179 @@ describe('reading the site data', () => {
     expect(pack.used).toEqual(['Stores', 'Hi-Pointe facts']);
     expect(pack.left).toEqual(['St. Louis cannabis companies']);
     expect(pack.text).toContain('<dataset name="hi-pointe-facts" label="Hi-Pointe facts">');
+  });
+});
+
+describe('scenario sessions with AI', () => {
+  let database: LocalDatabase;
+  let site: TestSite;
+  let gm: string;
+  let tim: string;
+  const sheet = { title: 'Brand day', label: 'Events and marketing, A planned event', factors: ['event', 'outside'], notes: 'A brand rep table on Saturday', rowIds: [1, 168, 211], blockIds: [1860] };
+  const send = (method: 'POST' | 'PATCH' | 'DELETE', path: string, body?: unknown, token = gm): Promise<Response> => site.signedIn(token, path, write(method, body));
+
+  beforeAll(async () => {
+    database = await openLocalDatabase();
+  });
+
+  afterAll(async () => {
+    await database.close();
+  });
+
+  beforeEach(async () => {
+    await clearTables(database.db);
+    await database.db.prepare('DELETE FROM ai_chats').run();
+    await database.db.prepare('DELETE FROM ai_settings').run();
+    site = createSite(database.db);
+    site.env.AI_KEY_SECRET = newSecret();
+    site.env.FETCH = fakeProvider([]).fetch;
+    await addAccount(database.db, 'gm', PASSWORD);
+    await addAccount(database.db, 'tim', PASSWORD);
+    gm = sessionToken(await site.signIn('gm', PASSWORD));
+    tim = sessionToken(await site.signIn('tim', PASSWORD));
+    for (const token of [gm, tim]) {
+      await send('POST', '/api/ai/key', { provider: 'openai', key: KEY }, token);
+      await send('PATCH', '/api/ai', { model: 'model-1', enabled: true }, token);
+    }
+  });
+
+  async function started(): Promise<{ chat: AiChat; calls: Call[] }> {
+    const replies = fakeProvider([{ body: responsesText('Hard rules\n- Orders may be taken online [R1].\nGray areas\n- Agents at a second licensee [R3] [R9].') }]);
+    site.env.FETCH = replies.fetch;
+    const response = await send('POST', '/api/ai/scenarios', sheet);
+    expect(response.status).toBe(201);
+    return { chat: (await response.json()) as AiChat, calls: replies.calls };
+  }
+
+  it('reads only a whole, known sheet', () => {
+    expect(scenarioInput(sheet)).toEqual(sheet);
+    expect(scenarioInput({ ...sheet, rowIds: [], blockIds: [] })).toBeNull();
+    expect(scenarioInput({ ...sheet, rowIds: [0] })).toBeNull();
+    expect(scenarioInput({ ...sheet, rowIds: ['1'] })).toBeNull();
+    expect(scenarioInput({ ...sheet, title: '' })).toBeNull();
+    expect(scenarioInput({ ...sheet, extra: true })).toBeNull();
+    expect(scenarioInput({ ...sheet, blockIds: Array.from({ length: LIMITS.aiScenarioBlocks + 1 }, (_, index) => index + 1) })).toBeNull();
+    expect(scenarioInput({ ...sheet, rowIds: [1, 1, 168] })!.rowIds).toEqual([1, 168]);
+  });
+
+  it('refuses a sheet with a row, paragraph or factor the site does not have, and asks nothing', async () => {
+    const replies = fakeProvider([]);
+    site.env.FETCH = replies.fetch;
+    expect((await send('POST', '/api/ai/scenarios', { ...sheet, rowIds: [999999] })).status).toBe(400);
+    expect((await send('POST', '/api/ai/scenarios', { ...sheet, blockIds: [99999999] })).status).toBe(400);
+    expect((await send('POST', '/api/ai/scenarios', { ...sheet, factors: ['nothing-like-this'] })).status).toBe(400);
+    expect(replies.calls).toHaveLength(0);
+  });
+
+  it('will not start while AI mode is off', async () => {
+    await send('PATCH', '/api/ai', { enabled: false });
+    expect(await (await send('POST', '/api/ai/scenarios', sheet)).json()).toEqual({ error: 'ai_off', detail: '' });
+  });
+
+  it('sends the sheet as the only source, with the six sections and citation tags, and no web search', async () => {
+    const { chat, calls } = await started();
+    expect(calls).toHaveLength(1);
+    const body = calls[0]!.body!;
+    expect(body).not.toHaveProperty('tools');
+    const system = body.instructions as string;
+    expect(system).toContain('Your only source is the numbered list of Missouri rules and rule text below');
+    expect(system).toContain('Start each section on its own line with its name exactly as written: Hard rules, Gray areas, Hi-Pointe best practice, Escalation triggers, Documentation checklist, Questions to answer first.');
+    expect(system).toContain('Situation: Events and marketing, A planned event\nWhat is present: An event, at the store or elsewhere; Outside vendor, brand or business involved\nDescription from the person: "A brand rep table on Saturday"');
+    expect(system).toContain('Rules that apply:\n[R1] Dispensary operations: Sales channels and formats. Activity: Order channels | Rule: In person, by phone or online, including through a third party. | Source: Art. XIV §2.2(4); 1.180(2)(D)1');
+    expect(system).toContain('Deadlines that could start:\n[R2] ');
+    expect(system).toContain('Questions the rules do not answer:\n[R3] Questions the rules do not answer. Question: May an agent employed by a cultivator');
+    expect(system).toMatch(/Rule text:\n\[T1\] Art\. XIV §2\.4\(1\)\(n\) \(Missouri Constitution, Article XIV, Section 2\), Marijuana legalization, regulation, and taxation: \(n\) Regulate the advertising/);
+    expect(body.input).toEqual([{ role: 'user', content: chat.messages[0]!.text }]);
+    expect(chat.messages[0]!.text).toMatch(/^Analyze this situation in the six sections, from the 1 rule, 1 deadline, 1 open question, 1 paragraph of rule text sent from the scenario sheet\./);
+
+    expect(chat).toMatchObject({ kind: 'scenario', title: 'Scenario: Brand day' });
+    expect(chat.scenario).toEqual({
+      label: 'Events and marketing, A planned event',
+      endedAt: null,
+      sources: [
+        { tag: 'R1', label: 'Art. XIV §2.2(4); 1.180(2)(D)1', path: '/missouri-regulations/dispensary-operations/sales-channels-and-formats', blockId: null },
+        { tag: 'R2', label: '1.100(6)(F)', path: '/missouri-regulations/notification-and-response-deadlines/clocks-that-start-when-something-happens', blockId: null },
+        { tag: 'R3', label: expect.stringMatching(/^Questions the rules do not answer, May an agent employed/), path: '/missouri-regulations/questions-the-rules-do-not-answer', blockId: null },
+        { tag: 'T1', label: 'Art. XIV §2.4(1)(n)', path: '/missouri-regulations/rule-text/art-xiv-2', blockId: 1860 },
+      ],
+    });
+    expect(chat.messages[1]!.dataUsed).toEqual(['Scenario sheet: 1 rule, 1 deadline, 1 open question, 1 paragraph of rule text']);
+    expect(JSON.stringify(chat)).not.toContain('Your only source');
+    expect(((await (await site.signedIn(gm, '/api/ai/chats')).json()) as AiChats).chats).toEqual([{ id: chat.id, kind: 'scenario', title: 'Scenario: Brand day', updatedAt: site.now }]);
+    expect((await site.signedIn(tim, `/api/ai/chats/${chat.id}`)).status).toBe(404);
+  });
+
+  it('keeps the instructions and the sheet for every follow-up, however long the session runs', async () => {
+    const { chat } = await started();
+    await database.db.batch(
+      Array.from({ length: 40 }, (_, index) => database.db.prepare('INSERT INTO ai_messages (chat_id, role, text, created_at) VALUES (?1, ?2, ?3, 1)').bind(chat.id, index % 2 === 0 ? 'person' : 'assistant', `turn ${index}`)),
+    );
+    await send('PATCH', '/api/ai', { webSearch: true });
+    const replies = fakeProvider([{ body: responsesText('Gray areas\n- Still unclear [R3].') }]);
+    site.env.FETCH = replies.fetch;
+    const response = await send('POST', `/api/ai/chats/${chat.id}`, { text: 'What if the rep hands out samples?' });
+    expect(response.status).toBe(200);
+    expect(replies.calls).toHaveLength(1);
+    const body = replies.calls[0]!.body!;
+    expect(body).not.toHaveProperty('tools');
+    expect(body.instructions as string).toContain('Your only source is the numbered list of Missouri rules and rule text below');
+    expect(body.instructions as string).toContain('[T1] Art. XIV §2.4(1)(n)');
+    expect((body.input as unknown[]).length).toBe(LIMITS.aiTurnsSent - 1);
+    expect(((await response.json()) as AiChat).messages.at(-1)!.dataUsed).toEqual(['Scenario sheet: 1 rule, 1 deadline, 1 open question, 1 paragraph of rule text']);
+  });
+
+  it('ends the session for good: nothing more is sent, and other chats never carry its instructions', async () => {
+    const { chat } = await started();
+    site.now += 120;
+    const ended = (await (await send('POST', `/api/ai/chats/${chat.id}/end`)).json()) as AiChat;
+    expect(ended.scenario!.endedAt).toBe(site.now);
+    const later = site.now;
+    site.now += 60;
+    expect(((await (await send('POST', `/api/ai/chats/${chat.id}/end`)).json()) as AiChat).scenario!.endedAt).toBe(later);
+    const replies = fakeProvider([{ body: responsesText('should not be asked') }]);
+    site.env.FETCH = replies.fetch;
+    const refused = await send('POST', `/api/ai/chats/${chat.id}`, { text: 'One more?' });
+    expect(refused.status).toBe(409);
+    expect(await refused.json()).toEqual({ error: 'scenario_ended', detail: '' });
+    expect(replies.calls).toHaveLength(0);
+    expect((await (await site.signedIn(gm, `/api/ai/chats/${chat.id}`)).json()) as AiChat).toMatchObject({ messages: [{ role: 'person' }, { role: 'assistant' }] });
+
+    const plain = fakeProvider([{ body: responsesText('none') }, { body: responsesText('ok') }]);
+    site.env.FETCH = plain.fetch;
+    expect((await send('POST', '/api/ai/chats', { text: 'A normal question' })).status).toBe(201);
+    for (const call of plain.calls) expect(String(call.body!.instructions)).not.toContain('Your only source');
+  });
+
+  it('numbers the rule text in the order the sheet gives it, and stops at the chat limit', async () => {
+    const replies = fakeProvider([{ body: responsesText('Hard rules\\n- None from the sources sent.') }]);
+    site.env.FETCH = replies.fetch;
+    const chat = (await (await send('POST', '/api/ai/scenarios', { ...sheet, rowIds: [], blockIds: [1860, 1627] })).json()) as AiChat;
+    expect(chat.scenario!.sources.map((source) => [source.tag, source.label])).toEqual([
+      ['T1', 'Art. XIV §2.4(1)(n)'],
+      ['T2', 'Art. XIV §1.2'],
+    ]);
+    expect(replies.calls[0]!.body!.instructions as string).toMatch(/\[T1\] Art\. XIV §2\.4\(1\)\(n\)[\s\S]*\[T2\] Art\. XIV §1\.2 /);
+    const account = (await database.db.prepare("SELECT id FROM accounts WHERE username = 'gm'").first<{ id: number }>())!.id;
+    await database.db.batch(Array.from({ length: LIMITS.aiChatsPerAccount - 1 }, () => database.db.prepare("INSERT INTO ai_chats (account_id, title, created_at, updated_at) VALUES (?1, 'x', 1, 1)").bind(account)));
+    const full = fakeProvider([]);
+    site.env.FETCH = full.fetch;
+    expect((await send('POST', '/api/ai/scenarios', sheet)).status).toBe(409);
+    expect(full.calls).toHaveLength(0);
+  });
+
+  it('counts a larger sheet in plurals', async () => {
+    site.env.FETCH = fakeProvider([{ body: responsesText('Hard rules\\n- None from the sources sent.') }]).fetch;
+    const chat = (await (await send('POST', '/api/ai/scenarios', { ...sheet, rowIds: [1, 2], blockIds: [] })).json()) as AiChat;
+    expect(chat.messages[1]!.dataUsed).toEqual(['Scenario sheet: 2 rules, 0 deadlines, 0 open questions, 0 paragraphs of rule text']);
+  });
+
+  it('ends only its owner\'s scenario sessions', async () => {
+    const { chat } = await started();
+    expect((await send('POST', `/api/ai/chats/${chat.id}/end`, undefined, tim)).status).toBe(404);
+    site.env.FETCH = fakeProvider([{ body: responsesText('none') }, { body: responsesText('ok') }]).fetch;
+    const plain = (await (await send('POST', '/api/ai/chats', { text: 'Hello' })).json()) as AiChat;
+    expect(plain).toMatchObject({ kind: 'chat', scenario: null });
+    expect((await send('POST', `/api/ai/chats/${plain.id}/end`)).status).toBe(404);
+    expect((await site.signedIn(gm, `/api/ai/chats/${chat.id}/end`)).status).toBe(405);
   });
 });

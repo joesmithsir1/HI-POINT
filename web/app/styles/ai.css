@@ -333,3 +333,118 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.ai-section {
+  margin-top: 8px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--rule);
+  font-family: var(--font-display);
+  font-size: var(--size-4);
+  font-weight: 500;
+}
+
+.ai-section:first-child {
+  margin-top: 0;
+}
+
+.ai-tag {
+  display: inline-block;
+  margin: 0 2px;
+  padding: 0 5px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 2px;
+  color: var(--cerulean);
+  font-size: var(--size-1);
+  font-weight: 600;
+  line-height: 1.6;
+  text-decoration: none;
+  vertical-align: 1px;
+}
+
+@media (hover: hover) {
+  a.ai-tag:hover {
+    border-color: var(--cerulean);
+  }
+}
+
+.ai-tag.is-unknown {
+  border-color: var(--magenta);
+  color: var(--magenta);
+}
+
+.ai-basis-warning {
+  color: var(--magenta);
+}
+
+.ai-chat-link-kind {
+  justify-self: start;
+  margin-top: 2px;
+  padding: 1px 6px;
+  border: 1px solid var(--violet);
+  border-radius: 2px;
+  color: var(--text-secondary);
+  font-size: 0.6875rem;
+}
+
+.ai-scenario-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin-top: 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 2px;
+  background: var(--well);
+  box-shadow: inset 3px 0 0 var(--violet);
+  font-size: var(--size-2);
+}
+
+.ai-scenario-strip p {
+  flex: 1 1 240px;
+  overflow-wrap: anywhere;
+}
+
+.ai-scenario-strip.is-ended {
+  box-shadow: inset 3px 0 0 var(--rule-strong);
+  color: var(--text-secondary);
+}
+
+.ai-scenario-mark {
+  width: 9px;
+  height: 9px;
+  background: var(--violet);
+  transform: rotate(45deg);
+}
+
+.is-ended .ai-scenario-mark {
+  background: var(--rule-strong);
+}
+
+.ai-scenario-word {
+  font-weight: 700;
+}
+
+.ai-scenario-when {
+  color: var(--text-muted);
+}
+
+.ai-ended-note {
+  margin-top: 20px;
+}
+
+.scenario-ai {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px 16px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--rule);
+}
+
+@media (max-width: 560px) {
+  .scenario-ai {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { AI_PROVIDERS, type AiChat, type AiChats, type AiFailure, type AiModels, type AiProvider, type AiSettings } from '../../src/shared/api';
+import { SCENARIO_SECTIONS, SOURCE_TAG } from '../../src/shared/scenario';
 import { api } from './api';
 
 export interface AiProblem {
@@ -102,6 +103,30 @@ export function askAi(chatId: number | null, text: string): Promise<Done<AiChat>
   return fetchJson<AiChat>('POST', chatId === null ? '/api/ai/chats' : `/api/ai/chats/${chatId}`, { text });
 }
 
+export interface ScenarioRequest {
+  title: string;
+  label: string;
+  factors: string[];
+  notes: string;
+  rowIds: number[];
+  blockIds: number[];
+}
+
+export function startAiScenario(request: ScenarioRequest): Promise<Done<AiChat>> {
+  return fetchJson<AiChat>('POST', '/api/ai/scenarios', request);
+}
+
+export function endAiScenario(id: number): Promise<Done<AiChat>> {
+  return fetchJson<AiChat>('POST', `/api/ai/chats/${id}/end`);
+}
+
+export const chatHash = (id: number): string => `#chat-${id}`;
+
+export function chatOfHash(hash: string): number | null {
+  const found = /^#chat-([1-9][0-9]{0,9})$/.exec(hash);
+  return found === null ? null : Number(found[1]);
+}
+
 export function deleteAiChat(id: number): Promise<Done<null>> {
   return fetchJson<null>('DELETE', `/api/ai/chats/${id}`);
 }
@@ -112,6 +137,8 @@ export function problemText(problem: AiProblem, provider: string): string {
   switch (problem.error) {
     case 'server_not_ready':
       return 'AI mode is not set up on the server yet. The server needs its AI key secret.';
+    case 'scenario_ended':
+      return 'This scenario session has ended. Start a new one from Scenario mode on the regulations page.';
     case 'ai_off':
       return 'AI mode is off. Turn it on in Settings.';
     case 'key_unreadable':
@@ -138,8 +165,36 @@ export function problemText(problem: AiProblem, provider: string): string {
 }
 
 export interface Block {
-  kind: 'paragraph' | 'list';
+  kind: 'paragraph' | 'list' | 'heading';
   lines: string[];
+}
+
+const HEADING = new Map(SCENARIO_SECTIONS.map((name) => [name.toLowerCase(), name]));
+
+export function sectionHeading(line: string): string | null {
+  const bare = line.replace(/^#+\s*/, '').replace(/^\*\*(.*)\*\*$/, '$1').replace(/:$/, '').trim().toLowerCase();
+  return HEADING.get(bare) ?? null;
+}
+
+export interface Piece {
+  text: string;
+  tag: string | null;
+}
+
+export function tagPieces(line: string): Piece[] {
+  const pieces: Piece[] = [];
+  let at = 0;
+  for (const found of line.matchAll(SOURCE_TAG)) {
+    if (found.index > at) pieces.push({ text: line.slice(at, found.index), tag: null });
+    pieces.push({ text: found[0], tag: found[1]! });
+    at = found.index + found[0].length;
+  }
+  if (at < line.length) pieces.push({ text: line.slice(at), tag: null });
+  return pieces;
+}
+
+export function unknownTags(text: string, known: { has: (tag: string) => boolean }): string[] {
+  return [...new Set(tagPieces(text).flatMap((piece) => (piece.tag !== null && !known.has(piece.tag) ? [piece.tag] : [])))];
 }
 
 export function answerBlocks(text: string): Block[] {
@@ -148,6 +203,11 @@ export function answerBlocks(text: string): Block[] {
     const line = raw.trim();
     const item = /^(?:[-*•]|\d+[.)])\s+(.*)$/.exec(line);
     const last = blocks.at(-1);
+    const heading = sectionHeading(line);
+    if (heading !== null) {
+      blocks.push({ kind: 'heading', lines: [heading] });
+      continue;
+    }
     if (line === '') {
       if (last !== undefined && last.kind === 'paragraph' && last.lines.length > 0) blocks.push({ kind: 'paragraph', lines: [] });
       continue;

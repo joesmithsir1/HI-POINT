@@ -4,6 +4,7 @@ import { paragraphsOf, type Outline, type OutlineTable } from '../export/outline
 import type { Grid } from '../export/table';
 import { REGULATIONS_PATH } from '../sections';
 import { topicTitle } from './search';
+import { DEADLINE_TOPICS, QUESTION_TOPICS } from '../../../src/shared/scenario';
 
 export const SCENARIO = 'scenario';
 export const SCENARIO_PATH = `${REGULATIONS_PATH}/${SCENARIO}`;
@@ -40,8 +41,7 @@ export const SITUATIONS: Array<Omit<Choice, 'factors'>> = [
   { slug: 'vetting', label: 'Checking something before going ahead' },
 ];
 
-export const DEADLINE_TOPICS = ['clocks-that-start-when-something-happens', 'recurring-cycles'];
-export const QUESTION_TOPICS = ['questions-the-rules-do-not-answer'];
+export { DEADLINE_TOPICS, QUESTION_TOPICS } from '../../../src/shared/scenario';
 
 const STOP = new Set(
   'about after again also among because been before being between both could does doing during each from have having here into just like more most much must only other over same should some such than that their them then there these they this those through under until very want were what when where which while will with would your yours ours going thing things'.split(' '),
@@ -150,6 +150,13 @@ export function scenarioSheet(regulations: Regulations, rules: Rule[] | null, sc
   for (const entry of found) entry.weight = entry.words.reduce((sum, word) => sum + (rarity.get(word) ?? 0), 0);
   found.sort((a, b) => b.weight - a.weight || b.words.length - a.words.length);
   return { rules: rulesFound, deadlines, questions, words, text: found.slice(0, BLOCKS_SHOWN), textMore: Math.max(0, found.length - BLOCKS_SHOWN) };
+}
+
+export function sheetIds(sheet: Sheet): { rowIds: number[]; blockIds: number[] } {
+  return {
+    rowIds: [...sheet.rules.flatMap((group) => group.rows), ...sheet.deadlines, ...sheet.questions].map((entry) => entry.row.id),
+    blockIds: sheet.text.map((entry) => entry.block.id),
+  };
 }
 
 export function ruleCount(sheet: Sheet): number {
