@@ -53,8 +53,8 @@ const regulations: Regulations = {
 };
 
 const rules: Rule[] = [
-  { number: '1.100', title: 'Facilities', purpose: '', authority: '', page: 1, blocks: [block(1, 'A raffle held at the facility.'), block(2, 'Facility signs and facility doors.'), block(3, 'A raffle table', 'table'), block(4, 'Signs only.')] },
-  { number: '1.180', title: 'Dispensaries', purpose: '', authority: '', page: 1, blocks: [block(5, 'Each facility keeps a raffle log for the raffle.'), block(6, 'The facility must post signs.')] },
+  { number: '1.100', title: 'Facilities', purpose: '', authority: '', page: 1, sourceUrl: '', sourceNote: '', blocks: [block(1, 'A raffle held at the facility.'), block(2, 'Facility signs and facility doors.'), block(3, 'A raffle table', 'table'), block(4, 'Signs only.')] },
+  { number: '1.180', title: 'Dispensaries', purpose: '', authority: '', page: 1, sourceUrl: '', sourceNote: '', blocks: [block(5, 'Each facility keeps a raffle log for the raffle.'), block(6, 'The facility must post signs.')] },
 ];
 
 describe('the scenario form', () => {

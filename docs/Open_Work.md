@@ -8,9 +8,8 @@ Last updated December 21, 2026, after patch 56.
 
 - [ ] One or two more real projects, when Tim names them.
 
-## Patch 57. Regulations: the constitution text
+## Later. Regulations: rule tables
 
-- [ ] Article XIV of the Missouri Constitution, readable and searchable in the regulations tab. About 50 places cite it and none can open it.
 - [ ] Rule tables, only if a clean source is found.
 
 ## Patches 58 and 59. AI mode
@@ -97,3 +96,4 @@ Last updated December 21, 2026, after patch 56.
 - The opening screen plays once per sign-in.
 - The St. Louis market view shows the range of discounts only, never a middle value.
 - The St. Louis market view uses the same day as the six-store pages.
+- Article XIV of the Missouri Constitution is shown in full, both sections, as published by the Revisor of Missouri. Every Art. XIV citation opens its paragraph.

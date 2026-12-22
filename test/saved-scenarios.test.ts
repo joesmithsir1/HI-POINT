@@ -59,7 +59,7 @@ describe('a saved scenario as a Word file', () => {
       { slug: 'clocks', title: 'Deadlines', point: '', basis: '', topics: [{ slug: 'clocks-that-start-when-something-happens', title: 'clocks', point: '', basis: '', notes: [], columns: ['When', 'What', 'Time', 'Source'], checkable: false, rows: [{ id: 2, cells: ['An injury', 'Notify DCR', '24 hours', '1.100(6)(E)'], doneAt: null, doneBy: '', factors: ['event'], filedBy: '', filedAt: null }] }] },
     ],
   };
-  const rules = [{ number: '1.100', title: 'Facilities', purpose: '', authority: '', page: 1, blocks: [{ id: 9, level: 1, cite: '19 CSR 100-1.100(9)', kind: 'text' as const, text: 'A raffle at the facility.', page: 1 }] }];
+  const rules = [{ number: '1.100', title: 'Facilities', purpose: '', authority: '', page: 1, sourceUrl: '', sourceNote: '', blocks: [{ id: 9, level: 1, cite: '19 CSR 100-1.100(9)', kind: 'text' as const, text: 'A raffle at the facility.', page: 1 }] }];
   const kept = saved({ items: [item(1, 'practice', 'No alcohol at all'), item(2, 'questions', 'Who runs the raffle?', true)] });
   const outline = scenarioOutline(kept, scenarioSheet(regulations, rules, scenarioOf(kept)), regulations.factors, 'Name of gm', NOON);
 

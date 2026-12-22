@@ -4,6 +4,7 @@ import {
   areaCountText,
   areaPath,
   citedRules,
+  isConstitution,
   doneCount,
   entriesText,
   entryCount,
@@ -232,7 +233,7 @@ describe('the rule text', () => {
   });
 
   it('holds all twenty rules of 19 CSR 100-1 in order, each with its purpose and authority', () => {
-    expect(ruleText.rules.map((entry) => entry.number)).toEqual(Array.from({ length: 20 }, (_, index) => `1.${String((index + 1) * 10).padStart(3, '0')}`));
+    expect(ruleText.rules.filter((entry) => !isConstitution(entry.number)).map((entry) => entry.number)).toEqual(Array.from({ length: 20 }, (_, index) => `1.${String((index + 1) * 10).padStart(3, '0')}`));
     expect(regulations.rules).toEqual(ruleText.rules.map(({ number, title }) => ({ number, title })));
     expect(rule('1.030').title).toBe('Complaints, Inspections, and Investigations');
     expect(rule('1.130').title).toBe('Inventory Control and Seed-to-Sale Tracking');
@@ -242,9 +243,10 @@ describe('the rule text', () => {
       purpose:
         'Under Article XIV, Sections 1 and 2 of the Missouri Constitution, the Department of Health and Senior Services has the authority to regulate and control medical and marijuana facilities and licensees. This rule explains what regulations apply to dispensary facilities and licensees.',
     });
-    for (const entry of ruleText.rules) {
+    for (const entry of ruleText.rules.filter((rule) => !isConstitution(rule.number))) {
       expect(entry.purpose).not.toBe('');
       expect(entry.authority).toContain('Article XIV');
+      expect([entry.sourceUrl, entry.sourceNote]).toEqual(['', '']);
     }
     expect(regulations.ruleSource).toEqual({
       name: 'Code of State Regulations, 19 CSR 100-1, Missouri Secretary of State',
@@ -255,11 +257,11 @@ describe('the rule text', () => {
   });
 
   it('carries every paragraph, numbered as the rule numbers it', () => {
-    expect(ruleText.rules.map((entry) => entry.blocks.length)).toEqual([126, 51, 59, 174, 46, 153, 38, 15, 67, 120, 186, 49, 74, 70, 15, 24, 21, 80, 43, 212]);
+    expect(ruleText.rules.filter((entry) => !isConstitution(entry.number)).map((entry) => entry.blocks.length)).toEqual([126, 51, 59, 174, 46, 153, 38, 15, 67, 120, 186, 49, 74, 70, 15, 24, 21, 80, 43, 212]);
     expect(rule('1.010').blocks.filter((block) => block.level === 0)).toHaveLength(99);
     const ids = ruleText.rules.flatMap((entry) => entry.blocks.map((block) => block.id));
-    expect(new Set(ids).size).toBe(1623);
-    for (const entry of ruleText.rules) {
+    expect(new Set(ids).size).toBe(1623 + 414);
+    for (const entry of ruleText.rules.filter((rule) => !isConstitution(rule.number))) {
       const sections = entry.blocks.filter((block) => block.level === 0 && block.cite !== '').map((block) => block.cite);
       expect(sections).toEqual(sections.map((_, index) => `${ruleName(entry.number)}(${index + 1})`));
     }
@@ -332,9 +334,10 @@ describe('the rule text', () => {
     expect(located(regulations, ['rule-text', '1-180'])).toMatchObject({ area: null, rule: { number: '1.180', title: 'Dispensary Facilities' }, missing: false });
     expect(located(regulations, ['rule-text'])).toEqual({ area: null, topic: null, rule: null, missing: false });
     expect(located(regulations, ['rule-text', '1-999'])).toMatchObject({ rule: null, missing: true });
-    expect(citedRules(area('cultivation'), regulations.rules).map((entry) => entry.number)).toEqual(['1.090', '1.100', '1.130', '1.160']);
-    expect(citedRules(area('questions-the-rules-do-not-answer'), regulations.rules).map((entry) => entry.number)).toEqual(['1.050', '1.070', '1.100', '1.140', '1.180', '1.190']);
-    expect(neighbors(regulations.rules, '1.010')).toEqual({ previous: null, next: { number: '1.020', title: 'Generally Applicable Provisions' } });
+    expect(citedRules(area('cultivation'), regulations.rules).map((entry) => entry.number)).toEqual(['art-xiv-2', '1.090', '1.100', '1.130', '1.160']);
+    expect(citedRules(area('questions-the-rules-do-not-answer'), regulations.rules).map((entry) => entry.number)).toEqual(['art-xiv-2', '1.050', '1.070', '1.100', '1.140', '1.180', '1.190']);
+    expect(neighbors(regulations.rules, '1.010')).toEqual({ previous: { number: 'art-xiv-2', title: 'Marijuana legalization, regulation, and taxation' }, next: { number: '1.020', title: 'Generally Applicable Provisions' } });
+    expect(neighbors(regulations.rules, 'art-xiv-1').previous).toBeNull();
     expect(neighbors(regulations.rules, '1.200').next).toBeNull();
     expect(neighbors(regulations.rules, '1.180').previous).toEqual({ number: '1.170', title: 'Manufacturing Facilities' });
   });

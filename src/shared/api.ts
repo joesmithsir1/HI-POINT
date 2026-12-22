@@ -687,6 +687,8 @@ export interface Rule extends RuleSummary {
   purpose: string;
   authority: string;
   page: number;
+  sourceUrl: string;
+  sourceNote: string;
   blocks: RuleBlock[];
 }
 

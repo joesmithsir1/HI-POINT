@@ -45,7 +45,7 @@ export async function fileRegulationRow(id: number, factors: string[]): Promise<
 let ruleText: RuleText | null = null;
 let ruleTextPending: Promise<void> | null = null;
 const ruleTextListeners = new Set<() => void>();
-let focus: number | null = null;
+let focus: number | string | null = null;
 
 export function useRuleText(wanted: boolean): RuleText | null {
   const [value, setValue] = useState(ruleText);
@@ -70,11 +70,11 @@ export function useRuleText(wanted: boolean): RuleText | null {
   return value;
 }
 
-export function focusRuleBlock(id: number | null): void {
+export function focusRuleBlock(id: number | string | null): void {
   focus = id;
 }
 
-export function takeRuleBlockFocus(): number | null {
+export function takeRuleBlockFocus(): number | string | null {
   const id = focus;
   focus = null;
   return id;

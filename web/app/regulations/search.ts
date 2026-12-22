@@ -27,8 +27,40 @@ export interface FoundRule {
 
 export const RULE_TEXT = 'rule-text';
 
+export const CONSTITUTION_PREFIX = 'art-xiv-';
+
+export function isConstitution(number: string): boolean {
+  return number.startsWith(CONSTITUTION_PREFIX);
+}
+
 export function ruleName(number: string): string {
-  return `19 CSR 100-${number}`;
+  return isConstitution(number) ? `Missouri Constitution, Article XIV, Section ${number.slice(CONSTITUTION_PREFIX.length)}` : `19 CSR 100-${number}`;
+}
+
+const CITE = /Art\. XIV §(\d+)((?:\.\d+)?(?:\([0-9a-z]+\))*)/g;
+
+export interface CitePiece {
+  text: string;
+  rule: string | null;
+  cite: string;
+}
+
+export function citePieces(text: string): CitePiece[] {
+  const pieces: CitePiece[] = [];
+  let at = 0;
+  for (const found of text.matchAll(CITE)) {
+    if (found.index > at) pieces.push({ text: text.slice(at, found.index), rule: null, cite: '' });
+    pieces.push({ text: found[0], rule: `${CONSTITUTION_PREFIX}${found[1]}`, cite: found[0] });
+    at = found.index + found[0].length;
+  }
+  if (at < text.length) pieces.push({ text: text.slice(at), rule: null, cite: '' });
+  return pieces;
+}
+
+export function blockForCite(blocks: RuleBlock[], cite: string): RuleBlock | null {
+  const exact = blocks.find((block) => block.cite === cite);
+  if (exact !== undefined) return exact;
+  return blocks.filter((block) => block.cite !== '' && cite.startsWith(`${block.cite}(`)).sort((a, b) => b.cite.length - a.cite.length)[0] ?? null;
 }
 
 export function rulePath(number: string): string {
@@ -76,7 +108,7 @@ export function located(regulations: Regulations, trail: string[]): Located {
 
 export function citedRules(area: RegulationArea, rules: RuleSummary[]): RuleSummary[] {
   const text = [area.basis, ...area.topics.flatMap((topic) => [topic.basis, ...topic.rows.flatMap((row) => row.cells)])].join('\n');
-  const cited = new Set(text.match(/(?<![\d.$])1\.\d{3}(?!\d)/g) ?? []);
+  const cited = new Set([...(text.match(/(?<![\d.$])1\.\d{3}(?!\d)/g) ?? []), ...citePieces(text).flatMap((piece) => (piece.rule === null ? [] : [piece.rule]))]);
   return rules.filter((rule) => cited.has(rule.number));
 }
 

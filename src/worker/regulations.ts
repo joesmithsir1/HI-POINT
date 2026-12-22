@@ -73,7 +73,7 @@ export async function readRegulations(db: D1Database): Promise<Response> {
 
 export async function readRuleText(db: D1Database): Promise<Response> {
   const [rules, blocks] = await db.batch([
-    db.prepare('SELECT number, title, purpose, authority, page FROM regulation_rules ORDER BY position'),
+    db.prepare('SELECT number, title, purpose, authority, page, source_url AS sourceUrl, source_note AS sourceNote FROM regulation_rules ORDER BY position'),
     db.prepare('SELECT id, rule, level, cite, kind, text, page FROM regulation_rule_blocks ORDER BY rule, position'),
   ]);
   const byRule = new Map<string, RuleBlock[]>();

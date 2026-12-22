@@ -633,3 +633,9 @@
 .rule-lead .rule-overview {
   font-size: var(--size-3);
 }
+
+.rule-cite-link {
+  color: var(--cerulean);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

@@ -14,7 +14,9 @@ import {
   citedRules,
   doneCount,
   entriesText,
+  blockForCite,
   entryCount,
+  isConstitution,
   foundBlockCount,
   foundCount,
   located,
@@ -188,13 +190,20 @@ function Landing({ regulations }: { regulations: Regulations }) {
           ))}
         </ul>
       </section>
-      {regulations.rules.length > 0 && (
+      {regulations.rules.some((rule) => isConstitution(rule.number)) && (
+        <section class="plate rule-texts" aria-labelledby="rule-constitution-title">
+          <h2 id="rule-constitution-title">The constitution</h2>
+          <p class="basis">Article XIV of the Missouri Constitution, both sections, to read in full. Every Art. XIV citation on these pages opens its paragraph here.</p>
+          <RuleLinks rules={regulations.rules.filter((rule) => isConstitution(rule.number))} />
+        </section>
+      )}
+      {regulations.rules.some((rule) => !isConstitution(rule.number)) && (
         <section class="plate rule-texts" aria-labelledby="rule-texts-title">
           <h2 id="rule-texts-title">The rule text</h2>
           <p class="basis">
-            All {regulations.rules.length} rules of 19 CSR 100-1, to read in full. {sourceLine(regulations)}
+            All {regulations.rules.filter((rule) => !isConstitution(rule.number)).length} rules of 19 CSR 100-1, to read in full. {sourceLine(regulations)}
           </p>
-          <RuleLinks rules={regulations.rules} />
+          <RuleLinks rules={regulations.rules.filter((rule) => !isConstitution(rule.number))} />
         </section>
       )}
       <section class="plate rule-terms" aria-labelledby="rule-terms-title">
@@ -265,11 +274,13 @@ function RulePanel({ regulations, summary, ruleText }: { regulations: Regulation
   const body = useRef<HTMLDivElement>(null);
   const rule = ruleText?.rules.find((candidate) => candidate.number === summary.number);
   const { previous, next } = neighbors(regulations.rules, summary.number);
-  const url = regulations.ruleSource?.url ?? '';
+  const constitution = isConstitution(summary.number);
+  const url = rule !== undefined && rule.sourceUrl !== '' ? rule.sourceUrl : (regulations.ruleSource?.url ?? '');
 
   useEffect(() => {
     if (rule === undefined) return;
-    const id = takeRuleBlockFocus();
+    const focus = takeRuleBlockFocus();
+    const id = typeof focus === 'string' ? (blockForCite(rule.blocks, focus)?.id ?? null) : focus;
     const block = id === null ? null : (body.current?.querySelector(`[data-block="${id}"]`) ?? null);
     if (block === null) return;
     block.classList.add('is-found');
@@ -285,12 +296,12 @@ function RulePanel({ regulations, summary, ruleText }: { regulations: Regulation
         <div class="rule-turn">
           {previous !== null && (
             <Link class="button button-small" href={rulePath(previous.number)} label={`${ruleName(previous.number)} ${previous.title}`}>
-              Previous rule
+              {constitution || isConstitution(previous.number) ? 'Previous' : 'Previous rule'}
             </Link>
           )}
           {next !== null && (
             <Link class="button button-small" href={rulePath(next.number)} label={`${ruleName(next.number)} ${next.title}`}>
-              Next rule
+              {constitution || isConstitution(next.number) ? 'Next' : 'Next rule'}
             </Link>
           )}
         </div>
@@ -300,7 +311,19 @@ function RulePanel({ regulations, summary, ruleText }: { regulations: Regulation
           <p class="chapter-count">{ruleName(summary.number)}</p>
           <h2 id="rule-area-title">{summary.title}</h2>
           {rule !== undefined && <p class="company-statement">{rule.purpose}</p>}
-          <p class="basis">{sourceLine(regulations)} Tables in the rule are not reproduced here; each is marked with its page.</p>
+          <p class="basis">
+            {constitution ? (
+              <>
+                {rule?.sourceNote ?? ''}{' '}
+                <a href={url} target="_blank" rel="noopener noreferrer">
+                  Open the official text
+                  <span class="visually-hidden"> (opens in a new tab)</span>
+                </a>
+              </>
+            ) : (
+              `${sourceLine(regulations)} Tables in the rule are not reproduced here; each is marked with its page.`
+            )}
+          </p>
         </div>
         <PinButton
           item={{ itemKey: `rule-text:${summary.number}`, title: `${ruleName(summary.number)} ${summary.title}`.slice(0, LIMITS.title), detail: (rule?.purpose ?? '').slice(0, LIMITS.detail), path: rulePath(summary.number) }}
@@ -325,7 +348,9 @@ function RulePanel({ regulations, summary, ruleText }: { regulations: Regulation
               </p>
             ),
           )}
-          <p class="rule-authority">Authority: {rule.authority}</p>
+          <p class="rule-authority">
+            {constitution ? 'History' : 'Authority'}: {rule.authority}
+          </p>
         </div>
       )}
     </section>

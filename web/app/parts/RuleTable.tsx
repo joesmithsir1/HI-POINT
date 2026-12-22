@@ -1,8 +1,9 @@
 import { useState } from 'preact/hooks';
 import { LIMITS, type RegulationArea, type RegulationRow, type RegulationTopic } from '../../../src/shared/api';
 import { centralDate } from '../../shared/central-time';
-import { markRegulationDone } from '../regulations-store';
-import { pieces, pinDetail, topicPath } from '../regulations/search';
+import { focusRuleBlock, markRegulationDone } from '../regulations-store';
+import { citePieces, pieces, pinDetail, rulePath, topicPath } from '../regulations/search';
+import { Link } from '../router';
 import { PinButton } from './PinButton';
 
 const SOURCE_COLUMNS = ['Source', 'How it is cited here'];
@@ -16,7 +17,15 @@ function Cell({ text, words }: { text: string; words: string[] }) {
     <>
       {text.split('\n').map((paragraph, index) => (
         <p key={index}>
-          <Marked text={paragraph} words={words} />
+          {citePieces(paragraph).map((piece, at) =>
+            piece.rule === null ? (
+              <Marked key={at} text={piece.text} words={words} />
+            ) : (
+              <Link key={at} class="rule-cite-link" href={rulePath(piece.rule)} hint={`Opens ${piece.cite} in the constitution text`} onNavigate={() => focusRuleBlock(piece.cite)}>
+                <Marked text={piece.text} words={words} />
+              </Link>
+            ),
+          )}
         </p>
       ))}
     </>
