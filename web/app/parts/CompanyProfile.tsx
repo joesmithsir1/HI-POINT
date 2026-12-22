@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { CompanyChapter, CompanyItem } from '../../../src/shared/api';
 import { centralDate } from '../../shared/central-time';
@@ -5,9 +6,12 @@ import { chapterGrid, companyGrid } from '../company-export';
 import { useCompany } from '../company-store';
 import { longDate } from '../dates';
 import { withTransition } from '../motion';
+import { usePhone } from '../phone';
+import { slugOf } from '../trail';
 import { CompanyEditor, type CompanyEdit } from './CompanyEditor';
 import { Exportable } from './Exportable';
 import { PinButton } from './PinButton';
+import { Screen, Screens } from './Screens';
 
 const ANCHOR = 'is-anchor';
 
@@ -118,6 +122,7 @@ function Timeline({ chapter, path, onShowRows, onEdit }: ItemsProps) {
 
 export function CompanyProfile({ path }: { path: string }) {
   const chapters = useCompany();
+  const phone = usePhone();
   const [open, setOpen] = useState<string | null>(null);
   const [list, setList] = useState<CompanyItem | null>(null);
   const [edit, setEdit] = useState<CompanyEdit | null>(null);
@@ -160,90 +165,72 @@ export function CompanyProfile({ path }: { path: string }) {
   const chapter = chapters.find((candidate) => candidate.slug === open);
   const headlines = chapters.flatMap((candidate) => candidate.items.filter((item) => item.headline));
 
-  return (
-    <div class="company" ref={root}>
-      {chapter === undefined ? (
-        <>
-          <section class="plate plate-marked company-lead">
-            <span class="company-art" aria-hidden="true" />
-            <h2 class="visually-hidden">Hi-Pointe Cannabis</h2>
-            <p class="company-statement">{chapters[0]!.point}</p>
-            <Exportable title="Hi-Pointe Cannabis: every fact in every chapter" rows={() => Promise.resolve(companyGrid(chapters))}>
-              <dl class="fact-tiles company-headlines">
-                {headlines.map((item) => (
-                  <div key={item.id}>
-                    <dt>{item.label}</dt>
-                    <dd>{item.value}</dd>
-                  </div>
-                ))}
-              </dl>
-            </Exportable>
-          </section>
-          <section class="company-chapters" aria-labelledby="company-chapters-title">
-            <h2 id="company-chapters-title">Go deeper</h2>
-            <p class="basis">Each chapter opens to its facts. Each fact opens to its detail and its source.</p>
-            <ul class="chapter-grid">
-              {chapters.map((candidate) => (
-                <li key={candidate.slug}>
-                  <button class="plate chapter-card" type="button" data-chapter={candidate.slug} onClick={(event) => openChapter(candidate.slug, event.currentTarget)}>
-                    <span class="chapter-count">{entryCount(candidate)}</span>
-                    <span class="chapter-title">{candidate.title}</span>
-                    <span class="chapter-point">{candidate.point}</span>
-                    <span class="chapter-open">
-                      <span class="chapter-open-mark" aria-hidden="true" />
-                      Open
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        </>
-      ) : (
-        <section class="plate chapter-panel" aria-labelledby="chapter-title">
-          <nav class="chapter-trail" aria-label="Company profile levels">
-            <button data-hint="Returns to the list of chapters" class="button button-small" type="button" onClick={closeChapter}>
-              Back to all chapters
-            </button>
-            <div class="chapter-steps">
-              {chapters.map((candidate) => (
-                <button
-                  key={candidate.slug}
-                  type="button"
-                  class="chapter-step"
-                  aria-current={candidate.slug === chapter.slug ? 'true' : undefined}
-                  aria-label={candidate.title}
-                  title={candidate.title}
-                  onClick={() => void withTransition(() => setOpen(candidate.slug))}
-                />
-              ))}
+  const lead = (
+    <section class="plate plate-marked company-lead">
+      <span class="company-art" aria-hidden="true" />
+      <h2 class="visually-hidden">Hi-Pointe Cannabis</h2>
+      <p class="company-statement">{chapters[0]!.point}</p>
+      <Exportable title="Hi-Pointe Cannabis: every fact in every chapter" rows={() => Promise.resolve(companyGrid(chapters))}>
+        <dl class="fact-tiles company-headlines">
+          {headlines.map((item) => (
+            <div key={item.id}>
+              <dt>{item.label}</dt>
+              <dd>{item.value}</dd>
             </div>
-          </nav>
-          <header class="chapter-head">
-            {chapter.slug === 'brands' && <span class="chapter-art-glass" aria-hidden="true" />}
-            <p class="chapter-count">{entryCount(chapter)}</p>
-            <h2 id="chapter-title">{chapter.title}</h2>
-            <p class="company-statement">{chapter.point}</p>
-            <Changed by={chapter.updatedBy} at={chapter.updatedAt} />
-            <p class="basis">Loaded as of {longDate(chapter.asOf)}. Anything changed since then shows who changed it and when.</p>
-            <button data-hint="Changes the summary of this chapter" class="button button-small chapter-edit" type="button" onClick={() => setEdit({ kind: 'point', chapter })}>
-              Edit summary
-            </button>
-          </header>
-          <Exportable title={`Hi-Pointe Cannabis: ${chapter.title}, as of ${longDate(chapter.asOf)}`} rows={() => Promise.resolve(chapterGrid(chapter))}>
-            {chapter.kind === 'timeline' ? (
-              <Timeline chapter={chapter} path={path} onShowRows={setList} onEdit={(item) => setEdit({ kind: 'item', chapter, item })} />
-            ) : (
-              <Facts chapter={chapter} path={path} onShowRows={setList} onEdit={(item) => setEdit({ kind: 'item', chapter, item })} />
-            )}
-          </Exportable>
-          <div class="chapter-add">
-            <button data-hint={chapter.kind === 'timeline' ? 'Adds a dated event to this chapter' : 'Adds a fact to this chapter'} class="button" type="button" onClick={() => setEdit({ kind: 'new', chapter })}>
-              {chapter.kind === 'timeline' ? 'Add an event' : 'Add a fact'}
-            </button>
+          ))}
+        </dl>
+      </Exportable>
+    </section>
+  );
+  const panel = (chapter: CompanyChapter): ComponentChildren => (
+    <section class="plate chapter-panel" aria-labelledby="chapter-title">
+      {!phone && (
+        <nav class="chapter-trail" aria-label="Company profile levels">
+          <button data-hint="Returns to the list of chapters" class="button button-small" type="button" onClick={closeChapter}>
+            Back to all chapters
+          </button>
+          <div class="chapter-steps">
+            {chapters.map((candidate) => (
+              <button
+                key={candidate.slug}
+                type="button"
+                class="chapter-step"
+                aria-current={candidate.slug === chapter.slug ? 'true' : undefined}
+                aria-label={candidate.title}
+                title={candidate.title}
+                onClick={() => void withTransition(() => setOpen(candidate.slug))}
+              />
+            ))}
           </div>
-        </section>
+        </nav>
       )}
+      <header class="chapter-head">
+        {chapter.slug === 'brands' && <span class="chapter-art-glass" aria-hidden="true" />}
+        <p class="chapter-count">{entryCount(chapter)}</p>
+        <h2 id="chapter-title">{chapter.title}</h2>
+        <p class="company-statement">{chapter.point}</p>
+        <Changed by={chapter.updatedBy} at={chapter.updatedAt} />
+        <p class="basis">Loaded as of {longDate(chapter.asOf)}. Anything changed since then shows who changed it and when.</p>
+        <button data-hint="Changes the summary of this chapter" class="button button-small chapter-edit" type="button" onClick={() => setEdit({ kind: 'point', chapter })}>
+          Edit summary
+        </button>
+      </header>
+      <Exportable title={`Hi-Pointe Cannabis: ${chapter.title}, as of ${longDate(chapter.asOf)}`} rows={() => Promise.resolve(chapterGrid(chapter))}>
+        {chapter.kind === 'timeline' ? (
+          <Timeline chapter={chapter} path={path} onShowRows={setList} onEdit={(item) => setEdit({ kind: 'item', chapter, item })} />
+        ) : (
+          <Facts chapter={chapter} path={path} onShowRows={setList} onEdit={(item) => setEdit({ kind: 'item', chapter, item })} />
+        )}
+      </Exportable>
+      <div class="chapter-add">
+        <button data-hint={chapter.kind === 'timeline' ? 'Adds a dated event to this chapter' : 'Adds a fact to this chapter'} class="button" type="button" onClick={() => setEdit({ kind: 'new', chapter })}>
+          {chapter.kind === 'timeline' ? 'Add an event' : 'Add a fact'}
+        </button>
+      </div>
+    </section>
+  );
+  const dialogs = (
+    <>
       <dialog class="sheet company-list" ref={dialog} aria-labelledby="company-list-title" onClose={() => setList(null)}>
         {list !== null && (
           <div class="sheet-body">
@@ -278,6 +265,56 @@ export function CompanyProfile({ path }: { path: string }) {
         )}
       </dialog>
       <CompanyEditor edit={edit} onClose={() => setEdit(null)} />
+    </>
+  );
+
+  if (phone) {
+    return (
+      <div class="company" ref={root}>
+        <Screens label="Hi-Pointe Cannabis">
+          <Screen id="at-a-glance" title="At a glance" figure={String(headlines.length)} detail="Brands, hours, stores and the headline facts">
+            {lead}
+          </Screen>
+          {chapters.map((candidate) => (
+            <Screen key={candidate.slug} id={slugOf(candidate.slug)} title={candidate.title} figure={String(candidate.items.length)} detail={candidate.point}>
+              {panel(candidate)}
+            </Screen>
+          ))}
+        </Screens>
+        {dialogs}
+      </div>
+    );
+  }
+
+  return (
+    <div class="company" ref={root}>
+      {chapter === undefined ? (
+        <>
+          {lead}
+          <section class="company-chapters" aria-labelledby="company-chapters-title">
+            <h2 id="company-chapters-title">Go deeper</h2>
+            <p class="basis">Each chapter opens to its facts. Each fact opens to its detail and its source.</p>
+            <ul class="chapter-grid">
+              {chapters.map((candidate) => (
+                <li key={candidate.slug}>
+                  <button class="plate chapter-card" type="button" data-chapter={candidate.slug} onClick={(event) => openChapter(candidate.slug, event.currentTarget)}>
+                    <span class="chapter-count">{entryCount(candidate)}</span>
+                    <span class="chapter-title">{candidate.title}</span>
+                    <span class="chapter-point">{candidate.point}</span>
+                    <span class="chapter-open">
+                      <span class="chapter-open-mark" aria-hidden="true" />
+                      Open
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </>
+      ) : (
+        panel(chapter)
+      )}
+      {dialogs}
     </div>
   );
 }

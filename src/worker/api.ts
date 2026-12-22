@@ -16,7 +16,6 @@ import { searchWorkspace } from './search';
 import { listDeals } from './deals';
 import type { Env } from './env';
 import { ideaCardsRoute } from './idea-cards';
-import { listFacts } from './facts';
 import { isSameOrigin, json, readJsonObject } from './http';
 import { badRequest, notFound, removeRow, type AccountTable } from './input';
 import { addJournalEntry, updateJournalEntry } from './journal';
@@ -25,7 +24,7 @@ import { listsRoute } from './lists';
 import { readMarket } from './market';
 import { readNews, refreshNextSource } from './news';
 import { markRegulationRow, readRegulations, readRuleText } from './regulations';
-import { changePassword } from './password-change';
+import { changePassword, confirmPassword } from './password-change';
 import { markWelcomePlayed, type Session } from './sessions';
 import { listAccountNames, projectsRoute, readDeadlines } from './projects';
 import { copyWorkspace, findRecipient, readExtras } from './sharing';
@@ -49,7 +48,6 @@ export async function apiRoute(request: Request, env: Env, session: Session, now
   if (method === 'GET' || method === 'HEAD') {
     if (path === '/api/ai' || path.startsWith('/api/ai/')) return aiRoute(request, env, session, now, path);
     if (path === '/api/desk') return deskRoute(request, db, session, now, path);
-    if (path === '/api/facts') return listFacts(db);
     if (path === '/api/workspace') return readWorkspace(db, account);
     if (path === '/api/deals') return listDeals(db);
     if (path === '/api/status') return readStatus(db, now);
@@ -123,7 +121,7 @@ export async function apiRoute(request: Request, env: Env, session: Session, now
     return json(await readNews(db, now));
   }
 
-  if (!['/api/pins', '/api/todos', '/api/calendar', '/api/journal', '/api/password', '/api/welcome', '/api/workspace/send'].includes(path)) return notFound();
+  if (!['/api/pins', '/api/todos', '/api/calendar', '/api/journal', '/api/password', '/api/password/confirm', '/api/welcome', '/api/workspace/send'].includes(path)) return notFound();
   if (method !== 'POST') return notAllowed('POST');
   const body = await readJsonObject(request, MAX_BODY_CHARACTERS);
   if (body === null) return badRequest();
@@ -140,5 +138,6 @@ export async function apiRoute(request: Request, env: Env, session: Session, now
     await markWelcomePlayed(db, session, now);
     return json({ welcomeDue: false });
   }
+  if (path === '/api/password/confirm') return confirmPassword(db, session, body, now);
   return changePassword(db, session, body, now);
 }

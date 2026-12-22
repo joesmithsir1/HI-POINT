@@ -2,21 +2,23 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ROOT } from '../scripts/tools';
+import { parentPath, phonePath, slugOf, trailOf, withTrail } from '../web/app/trail';
 
 const read = (path: string): string => readFileSync(join(ROOT, path), 'utf8');
 const shell = read('web/app/Shell.tsx');
 const css = read('web/app/styles/shell.css');
+const phone = read('web/app/parts/PhonePage.tsx');
 
 describe('the left panel', () => {
-  it('holds Home, Hi-Pointe and Competitors, then AI chat, then a Workspace button that opens the workspace in its own window', () => {
+  it('holds Home, Hi-Pointe and Competitors, then a Workspace button, with no AI tab, and that opens the workspace in its own window', () => {
     expect(shell).toMatch(
-      /\{MAIN_SECTIONS\.map\([\s\S]*?\)\)\}\s*<Link class="tab" href=\{AI_SECTION\.path\} current=\{current\?\.id === AI_SECTION\.id\} hint=\{narrow \? AI_SECTION\.label : undefined\}>\s*<NavIcon id=\{AI_SECTION\.id\} \/>\s*<span class="tab-label">\{AI_SECTION\.label\}<\/span>\s*<\/Link>\s*<button class="tab" type="button" data-hint="Opens your workspace in its own window" onClick=\{\(\) => openWorkspaceWindow\(\)\}>\s*<NavIcon id="workspace" \/>\s*<span class="tab-label">Workspace<\/span>/,
+      /\{MAIN_SECTIONS\.map\([\s\S]*?\)\)\}\s*<button class="tab" type="button" data-hint="Opens your workspace in its own window" onClick=\{\(\) => openWorkspaceWindow\(\)\}>\s*<NavIcon id="workspace" \/>\s*<span class="tab-label">Workspace<\/span>/,
     );
   });
 
   it('has Grab and then Settings as its last buttons, held at the bottom, Settings opening and closing the settings panel', () => {
     expect(shell).toMatch(
-      /<button class="tab tab-settings" type="button" data-hint="Appearance, AI mode, your account and your password" aria-expanded=\{panel\} aria-controls="side-panel" onClick=\{\(\) => setPanel\(!panel\)\}>\s*<NavIcon id="settings" \/>\s*<span class="tab-label">Settings<\/span>\s*<\/button>\s*<\/div>\s*<\/nav>\s*<div class="stage">/,
+      /<button class="tab tab-settings" type="button" data-hint="Appearance, AI mode, your account and your password" aria-expanded=\{panel\} aria-controls="side-panel" onClick=\{\(\) => setPanel\(!panel\)\}>\s*<NavIcon id="settings" \/>\s*<span class="tab-label">Settings<\/span>\s*<\/button>\s*<\/div>\s*<\/nav>\s*<div class=\{`stage/,
     );
     expect(shell).toMatch(/<span class=\"tab-label\">Grab<\/span>\s*<\/button>\s*<button class=\"tab tab-settings\"/);
     expect(css).toMatch(/\.tab-grab \{\s*margin-top: auto;/);
@@ -49,19 +51,59 @@ describe('the reference panel on the right', () => {
   });
 });
 
-describe('the bar at the bottom of a phone', () => {
-  it('has Home, Hi-Pointe, Competitors, AI chat, Workspace and Reference', () => {
-    expect(shell).toMatch(
-      /<nav class="phone-bar" aria-label="Sections">\s*\{MAIN_SECTIONS\.map\([\s\S]*?\)\)\}\s*<Link class="phone-tab" href=\{AI_SECTION\.path\} current=\{current\?\.id === AI_SECTION\.id\}>\s*<NavIcon id=\{AI_SECTION\.id\} \/>\s*\{AI_SECTION\.label\}\s*<\/Link>\s*<button class="phone-tab" type="button" onClick=\{\(\) => openWorkspaceWindow\(\)\}>\s*<NavIcon id="workspace" \/>\s*Workspace\s*<\/button>\s*<button class=\{`phone-tab\$\{inReference \? ' is-current' : ''\}`\} type="button" onClick=\{\(\) => more\.current\?\.showModal\(\)\}>\s*<NavIcon id="reference" \/>\s*Reference/,
-    );
+describe('the AI button', () => {
+  it('shows beside the name only while AI mode is on, on a laptop and on a phone, and so does the AI tool on the desk', () => {
+    expect(shell).toMatch(/const ai = aiOn\(useAiSettings\(\)\);/);
+    expect(shell).toMatch(/\{ai && \(\s*<Link class="button masthead-ai" href=\{AI_SECTION\.path\}/);
+    expect(phone).toMatch(/if \(!aiOn\(settings\)\) return null;/);
+    expect(read('web/app/pages/DeskPage.tsx')).toContain("const left = ai ? GATHER : GATHER.filter((tool) => tool.id !== 'ai');");
+  });
+});
+
+describe('the phone version', () => {
+  it('has four tabs in its bar: Home, Hi-Pointe, Competitors and Workspace', () => {
+    expect(phone).toMatch(/<nav class="phone-bar" aria-label="Sections">\s*\{MAIN_SECTIONS\.map\([\s\S]*?\)\)\}\s*<Link class="phone-tab" href=\{WORKSPACE_PATH\} current=\{tab === 'workspace'\}>\s*<NavIcon id="workspace" \/>\s*Workspace\s*<\/Link>\s*<\/nav>/);
+    expect(css).toMatch(/\.phone-bar \{[^}]*grid-template-columns: repeat\(4, minmax\(0, 1fr\)\);/);
   });
 
-  it('fits its six buttons in one row', () => {
-    expect(css).toMatch(/\.phone-bar \{[^}]*grid-template-columns: repeat\(6, minmax\(0, 1fr\)\);/);
+  it('puts every reference page on Home, and Settings on the name', () => {
+    const home = read('web/app/pages/PhoneHome.tsx');
+    expect(home).toMatch(/\{REFERENCE_SECTIONS\.map\(\(section\) => \(\s*<Link key=\{section\.id\} class="front-app" href=\{section\.path\}>/);
+    expect(phone).toContain("href={withTrail('/', ['settings'])}");
+    expect(home).toMatch(/<Screen id="settings" title="Settings">/);
   });
 
-  it('opens a list of the reference pages by group, with Settings at the end', () => {
-    expect(shell).toMatch(/<h2 id="more-title">Reference<\/h2>\s*\{REFERENCE_GROUPS\.map\(\(group\) => \(\s*<div class="more-group" key=\{group\.title\}>\s*<h3>\{group\.title\}<\/h3>/);
-    expect(shell).toMatch(/more\.current\?\.close\(\);\s*setPanel\(true\);\s*\}\}\s*>\s*Settings\s*<\/button>/);
+  it('ends every page but the first with the 3D heart or the 3D sign above the hi.', () => {
+    expect(phone).toMatch(/<Relief name=\{tab === 'hi-pointe' \? 'crest' : 'heart'\} \/>\s*<div class="tailpiece phone-tail">/);
+  });
+
+  it('keeps the opened screens in the address, and reads nothing else from it', () => {
+    expect(trailOf('?go=consumers.by-age')).toEqual(['consumers', 'by-age']);
+    expect(trailOf('')).toEqual([]);
+    expect(trailOf('?go=../x')).toEqual([]);
+    expect(trailOf(`?go=${'a.'.repeat(8)}a`)).toEqual([]);
+    expect(withTrail('/hi-pointe', [])).toBe('/hi-pointe');
+    expect(withTrail('/hi-pointe', ['company', 'history'])).toBe('/hi-pointe?go=company.history');
+  });
+
+  it('goes back one screen, then to the page above, then Home', () => {
+    expect(parentPath('/hi-pointe', ['company', 'history'])).toBe('/hi-pointe?go=company');
+    expect(parentPath('/hi-pointe', ['company'])).toBe('/hi-pointe');
+    expect(parentPath('/competitors/reviews', [])).toBe('/competitors');
+    expect(parentPath('/missouri-regulations/deadlines/topic', [])).toBe('/missouri-regulations/deadlines');
+    expect(parentPath('/workspace/projects/7', [])).toBe('/workspace');
+    expect(parentPath('/st-louis-events', [])).toBe('/');
+  });
+
+  it('opens a saved link to a section on that screen', () => {
+    expect(phonePath('/hi-pointe#deals')).toBe('/hi-pointe?go=deals');
+    expect(phonePath('/missouri-market-data#market-districts')).toBe('/missouri-market-data?go=districts');
+    expect(phonePath('/ai-chat#chat-4')).toBe('/ai-chat#chat-4');
+    expect(phonePath('/competitors')).toBe('/competitors');
+  });
+
+  it('names screens after stores and weights without marks', () => {
+    expect(slugOf('CODES (Hampton Avenue)')).toBe('codes-hampton-avenue');
+    expect(slugOf('Whole flower, 3.5 g')).toBe('whole-flower-3-5-g');
   });
 });

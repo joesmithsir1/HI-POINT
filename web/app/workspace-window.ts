@@ -1,4 +1,6 @@
-export const MAIN_WINDOW = 'hi-pointe-main';
+import { isPhone } from './phone';
+import { navigate } from './router';
+
 const WORKSPACE_WINDOW = 'hi-pointe-workspace';
 
 function deskFeatures(): string {
@@ -6,6 +8,7 @@ function deskFeatures(): string {
 }
 
 export function openWorkspaceWindow(path = '/workspace'): void {
+  if (isPhone()) return navigate(path);
   const opened = open(path, WORKSPACE_WINDOW, deskFeatures());
   if (opened === null) location.assign(path);
   else opened.focus();

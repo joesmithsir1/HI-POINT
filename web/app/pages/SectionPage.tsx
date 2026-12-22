@@ -1,4 +1,6 @@
 import { useStores } from '../stores-store';
+import { usePhone } from '../phone';
+import { PhoneCompetitors } from './PhoneCompetitors';
 import { AiChatPage } from './AiChatPage';
 import { CompetitorsOverview } from './CompetitorsOverview';
 import { HeadToHeadPage } from './HeadToHeadPage';
@@ -19,6 +21,8 @@ export function SectionPage({ section, view, trail }: { section: Section; view: 
   const store = stores?.find((candidate) => candidate.name === storeName);
   const isStorePage = section.id === 'hi-pointe' || (view !== null && !['overview', 'head-to-head', 'reviews', 'st-louis-market'].includes(view.id));
 
+  const phone = usePhone();
+
   return (
     <div class="page">
       {section.id !== 'hi-pointe' && (
@@ -26,7 +30,7 @@ export function SectionPage({ section, view, trail }: { section: Section; view: 
           <span>{sectionTitle(section)}</span>
         </h1>
       )}
-      {view !== null && (
+      {view !== null && !phone && (
         <nav class="competitor-views" aria-label="Competitors">
           <div class="competitor-general">
             {generalViews().map((candidate) => (
@@ -60,7 +64,8 @@ export function SectionPage({ section, view, trail }: { section: Section; view: 
       )}
       {isStorePage && stores !== null && store === undefined && <p class="empty">No data has been loaded for this store yet.</p>}
       {isStorePage && store !== undefined && <StorePage key={store.id} store={store} path={path} />}
-      {view?.id === 'overview' && <CompetitorsOverview path={path} />}
+      {view?.id === 'overview' && !phone && <CompetitorsOverview path={path} />}
+      {view?.id === 'overview' && phone && <PhoneCompetitors path={path} />}
       {view?.id === 'head-to-head' && <HeadToHeadPage path={path} />}
       {view?.id === 'reviews' && <ReviewsPage path={path} />}
       {view?.id === 'st-louis-market' && <StLouisMarketPage path={path} />}

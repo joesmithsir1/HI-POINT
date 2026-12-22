@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { LIMITS, type MenuPage, type MenuProduct, type StoreSummary } from '../../../src/shared/api';
 import { api } from '../api';
 import { money } from '../format';
+import { usePhone } from '../phone';
 import { longDate } from '../dates';
 import { everyPage, MENU_HEADERS, menuRow } from '../export/rows';
 import { CategoryChips } from './CategoryChips';
@@ -20,18 +21,19 @@ export function MenuBrowser({ store }: { store: StoreSummary }) {
   const [typed, setTyped] = useState('');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
+  const phone = usePhone();
   const [result, setResult] = useState<MenuPage | null>(null);
 
   useEffect(() => {
     let current = true;
-    const query = new URLSearchParams({ category, search, page: String(page) });
+    const query = new URLSearchParams({ category, search, page: String(page), ...(phone ? { size: String(LIMITS.phonePageSize) } : {}) });
     void api<MenuPage>('GET', `/api/stores/${store.id}/menu?${query}`).then((response) => {
       if (current) setResult(response.data);
     });
     return () => {
       current = false;
     };
-  }, [store.id, category, search, page]);
+  }, [store.id, category, search, page, phone]);
 
   function choose(next: string): void {
     setCategory(next);
@@ -76,7 +78,7 @@ export function MenuBrowser({ store }: { store: StoreSummary }) {
       </form>
       {result !== null && (
         <>
-          <Pager page={result.page} pageSize={result.pageSize} total={result.total} noun="products" onPage={setPage} />
+          {!phone && <Pager page={result.page} pageSize={result.pageSize} total={result.total} noun="products" onPage={setPage} />}
           {result.products.length > 0 && (
             <Exportable
               title={`${store.name} menu${category === '' ? '' : `, ${category}`}${search === '' ? '' : `, matching ${search}`}${store.menuCapturedOn === null ? '' : `, as of ${longDate(store.menuCapturedOn)}`}`}
@@ -113,7 +115,7 @@ export function MenuBrowser({ store }: { store: StoreSummary }) {
                       </th>
                       <td data-label="Brand">{product.brand === '' ? 'Not stated' : product.brand}</td>
                       <td data-label="THC">{product.thc === null ? 'Not stated' : `${product.thc}${product.thcUnit === '%' ? '%' : ' mg'}`}</td>
-                      <td data-label="List price">{money(product.listPrice)}</td>
+                      <td data-label="List price" data-key="">{money(product.listPrice)}</td>
                       <td data-label="Out the door, adult-use">{money(product.listOutTheDoorAdultUse)}</td>
                       <td data-label="Out the door, medical">{money(product.listOutTheDoorMedical)}</td>
                       <td data-label="Tax gap, adult-use over medical">{money(product.listOutTheDoorAdultUse - product.listOutTheDoorMedical)}</td>
@@ -124,7 +126,7 @@ export function MenuBrowser({ store }: { store: StoreSummary }) {
               </table>
             </Exportable>
           )}
-          {result.total > result.pageSize && <Pager page={result.page} pageSize={result.pageSize} total={result.total} noun="products" onPage={setPage} />}
+          {(phone || result.total > result.pageSize) && <Pager page={result.page} pageSize={result.pageSize} total={result.total} noun="products" onPage={setPage} />}
         </>
       )}
     </div>

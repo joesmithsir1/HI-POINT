@@ -52,7 +52,7 @@ describe('the hover hints', () => {
   });
 
   it('are started once for every page, the workspace window included', () => {
-    expect(readFileSync(join(ROOT, 'web/app/main.tsx'), 'utf8')).toMatch(/startSplash\(\);\s*startHints\(\);\s*render\(/);
+    expect(readFileSync(join(ROOT, 'web/app/main.tsx'), 'utf8')).toMatch(/startSplash\(\);\s*startHints\(\);\s*startTaps\(\);\s*render\(/);
   });
 
   it('sit above the button, centered on it', () => {

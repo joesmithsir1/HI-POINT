@@ -32,7 +32,7 @@ Run each from this folder.
 | `src/shared` | Code used by the Worker, the pages and the scripts |
 | `web/sign-in` | The sign-in page, the only page served without a session |
 | `web/app/music/tracks` | The songs in the music player. Every mp3 in this folder is a track; its title is the file name |
-| `web/app` | The site shown after sign-in: the frame, Home, the section pages, the cycling margin, the settings and reference panel, and the workspace window |
+| `web/app` | The site shown after sign-in: the frame, Home, the section pages, the phone screens, the settings and reference panel, and the workspace window |
 | `web/shared` | Design tokens, base styles, fonts, logo |
 | `migrations` | Numbered database migrations. An applied file is never edited. |
 | `scripts` | The commands above |

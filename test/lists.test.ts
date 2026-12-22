@@ -475,7 +475,7 @@ describe('the workspace pages', () => {
   it('link the workspace to the library and open the library at its own address', () => {
     expect(read('web/app/parts/ProjectList.tsx')).toMatch(/href="\/workspace\/library"[^>]*>\s*Library: \{saved\} saved/);
     expect(matchRoute('/workspace/library')).toEqual({ kind: 'library' });
-    expect(read('web/app/main.tsx')).toContain("if (route.kind === 'library') return <LibraryPage />;");
+    expect(read('web/app/main.tsx')).toContain("const page = route.kind === 'library' ? <LibraryPage /> : <ProjectPage key={route.id} id={route.id} />;");
   });
 
   it('offer a copy of a project on its People view and a copy of each list', () => {

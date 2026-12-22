@@ -52,35 +52,60 @@ function sourcesLine(report: NewsReport): string {
   return parts.join(' ');
 }
 
-export function News() {
-  const [report, setReport] = useState<NewsReport | null>(null);
-  const [busy, setBusy] = useState(false);
+let report: NewsReport | null = null;
+let busy = false;
+let asked = false;
+const listeners = new Set<() => void>();
 
-  async function refresh(from: NewsReport | null): Promise<void> {
-    setBusy(true);
-    let current = from;
-    for (let run = 0; run < (from?.sources.length ?? 1); run += 1) {
-      const result = await api<NewsReport>('POST', '/api/news/refresh');
-      if (!result.ok || result.data === null) break;
-      current = result.data;
-      setReport(current);
-      if (!current.stale) break;
-    }
-    setBusy(false);
+function keep(next: NewsReport | null): void {
+  report = next;
+  for (const listener of listeners) listener();
+}
+
+async function refresh(): Promise<void> {
+  if (busy) return;
+  busy = true;
+  const runs = report?.sources.length ?? 1;
+  keep(report);
+  for (let run = 0; run < runs; run += 1) {
+    const result = await api<NewsReport>('POST', '/api/news/refresh');
+    if (!result.ok || result.data === null) break;
+    keep(result.data);
+    if (!result.data.stale) break;
   }
+  busy = false;
+  keep(report);
+}
 
+export function useNews(): { report: NewsReport | null; busy: boolean } {
+  const [value, setValue] = useState({ report, busy });
   useEffect(() => {
-    void api<NewsReport>('GET', '/api/news').then((result) => {
-      setReport(result.data);
-      if (result.data?.stale) void refresh(result.data);
-    });
+    const update = (): void => setValue({ report, busy });
+    listeners.add(update);
+    update();
+    if (!asked) {
+      asked = true;
+      void api<NewsReport>('GET', '/api/news').then((result) => {
+        if (result.data === null) asked = false;
+        keep(result.data);
+        if (result.data?.stale) void refresh();
+      });
+    }
+    return () => {
+      listeners.delete(update);
+    };
   }, []);
+  return value;
+}
+
+export function News() {
+  const { report, busy } = useNews();
 
   return (
     <section class="plate news" aria-labelledby="news-title">
       <header class="news-head">
         <h2 id="news-title">Industry news</h2>
-        <button data-hint="Looks for new stories now" class="button button-small" type="button" disabled={busy || report === null} onClick={() => void refresh(report)}>
+        <button data-hint="Looks for new stories now" class="button button-small" type="button" disabled={busy || report === null} onClick={() => void refresh()}>
           {busy ? 'Checking' : 'Check for news'}
         </button>
       </header>

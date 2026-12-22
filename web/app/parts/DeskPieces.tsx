@@ -15,7 +15,7 @@ import { itemsIn, LIST_TITLES, listProgress, SAVED_PATH, scenarioOf, scenarioTit
 import { Link } from '../router';
 import { useScenarios } from '../scenarios-store';
 import { remindersDue, useWorkspace } from '../workspace-store';
-import { MAIN_WINDOW } from '../workspace-window';
+import { MAIN_WINDOW } from '../window-names';
 import { CalendarItemRow } from './CalendarItemRow';
 import { Progress, TodoAdd, TodoItem } from './WorkspaceDrawers';
 

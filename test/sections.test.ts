@@ -12,7 +12,7 @@ describe('sections', () => {
       ['Groups and offices', ['Organizations', 'Government offices']],
     ]);
     expect(SECTIONS).toEqual([...MAIN_SECTIONS, ...REFERENCE_SECTIONS, AI_SECTION]);
-    expect(AI_SECTION).toEqual({ id: 'ai-chat', path: '/ai-chat', label: 'AI chat' });
+    expect(AI_SECTION).toEqual({ id: 'ai-chat', path: '/ai-chat', label: 'AI chat', tile: 'Ask AI' });
     expect(matchRoute('/ai-chat')).toMatchObject({ kind: 'section', section: AI_SECTION });
     expect(new Set(SECTIONS.map((section) => section.id)).size).toBe(11);
     expect(new Set(SECTIONS.map((section) => section.path)).size).toBe(11);

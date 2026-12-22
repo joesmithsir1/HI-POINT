@@ -1,4 +1,5 @@
 import { useRef } from 'preact/hooks';
+import type { SessionInfo, VersionInfo } from '../../../src/shared/api';
 import logo from '../../shared/hi-pointe-logo.webp';
 import { centralIsoDate } from '../../shared/central-time';
 import { openPlayer } from '../music/music-store';
@@ -8,12 +9,20 @@ import { Calendar } from '../parts/Calendar';
 import { Deals } from '../parts/Deals';
 import { HomeWorkspace } from '../parts/HomeWorkspace';
 import { News } from '../parts/News';
+import { usePhone } from '../phone';
 import { useNow } from '../use-now';
+import { PhoneHome } from './PhoneHome';
 
-export function Home() {
+export function Home({ session, version }: { session: SessionInfo | null; version: VersionInfo | null }) {
   const now = useNow();
   const logoClicks = useRef(quickClicks(5, 2000));
   const today = centralIsoDate(now);
+  const phone = usePhone();
+  const knock = (): void => {
+    if (logoClicks.current(Date.now())) openPlayer();
+  };
+
+  if (phone) return <PhoneHome today={today} session={session} version={version} onLogo={knock} />;
 
   return (
     <div class="page home">
@@ -25,12 +34,7 @@ export function Home() {
         </p>
         <section class="plate plate-marked letterhead" aria-label="Hi-Pointe Cannabis">
           <span class="arrows-mark letterhead-arrows" aria-hidden="true" />
-          <div
-            class="crest letterhead-crest"
-            onClick={() => {
-              if (logoClicks.current(Date.now())) openPlayer();
-            }}
-          >
+          <div class="crest letterhead-crest" onClick={knock}>
             <img src={logo} alt="Hi-Pointe Cannabis" width="960" height="484" draggable={false} />
           </div>
           <span class="arrows-mark letterhead-arrows" aria-hidden="true" />

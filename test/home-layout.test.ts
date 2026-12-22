@@ -94,7 +94,7 @@ describe('the Home page layout', () => {
     const panel = read('web/app/parts/HomeWorkspace.tsx');
     for (const label of ['Projects and events in use', 'To-dos open', 'Reminders due', 'Pinned items open', 'Lists', 'Saved in the library']) expect(panel).toContain(`['${label}'`);
     expect(panel).toMatch(/openWorkspaceWindow\(`\/workspace\/projects\/\$\{project\.id\}`\)/);
-    expect(read('web/app/workspace-window.ts')).toMatch(/openWorkspaceWindow\(path = '\/workspace'\): void \{\s*const opened = open\(path, WORKSPACE_WINDOW/);
+    expect(read('web/app/workspace-window.ts')).toMatch(/openWorkspaceWindow\(path = '\/workspace'\): void \{\s*if \(isPhone\(\)\) return navigate\(path\);\s*const opened = open\(path, WORKSPACE_WINDOW/);
     expect(css).toMatch(/@container \(min-width: 760px\) \{\s*\.home-workspace \.tally \{\s*grid-template-columns: repeat\(6,/);
   });
 });

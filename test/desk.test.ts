@@ -311,10 +311,12 @@ describe('the desk page', () => {
     expect(surface).toContain('Arrow keys move it, Shift moves it farther, Alt with the arrow keys sizes it');
   });
 
-  it('shows one column with up and down buttons on a phone, and the tools as a tray at the bottom', () => {
-    expect(surface).toContain("const PHONE = '(max-width: 699px)';");
+  it('shows one column with up and down buttons on a phone, and the tools as a grid that opens each on its own screen', () => {
+    expect(surface).toContain('const phone = usePhone();');
     expect(surface).toContain('onClick={() => step(item.id, -1)}');
-    expect(css).toMatch(/@media \(max-width: 699px\) \{[\s\S]*'main'\s*'left'\s*'right';/);
+    const page = readFileSync(join(ROOT, 'web/app/pages/DeskPage.tsx'), 'utf8');
+    expect(page).toMatch(/\{tools\.map\(\(tool\) => \(\s*<button key=\{tool\.id\} class="front-app" type="button" onClick=\{\(\) => show\(tool\.id\)\}>/);
+    expect(page).toMatch(/\{all\.map\(\(tool\) => \(\s*<Screen key=\{tool\.id\} id=\{tool\.id\} title=\{TOOL_TITLES\[tool\.id\]\}>/);
   });
 
   it('loads its stylesheet and replaces the old board and long page', () => {

@@ -31,7 +31,8 @@ function PasswordForm({ username }: { username: string }) {
     if (next !== repeat) return setStatus('The two new passwords do not match.');
     if (next === current) return setStatus('The new password is the same as the current one.');
     setBusy(true);
-    const result = await api<SignInFailure>('POST', '/api/password', { currentPassword: current, newPassword: next });
+    const confirmed = await api<SignInFailure>('POST', '/api/password/confirm', { currentPassword: current });
+    const result = confirmed.ok ? await api<SignInFailure>('POST', '/api/password', { newPassword: next }) : confirmed;
     setBusy(false);
     if (result.ok) {
       setCurrent('');
@@ -73,8 +74,50 @@ function PasswordForm({ username }: { username: string }) {
   );
 }
 
-export function SidePanel({ open, onClose, session, version }: SidePanelProps) {
+export function SettingsBody({ session, version }: { session: SessionInfo | null; version: VersionInfo | null }) {
   const [theme, setCurrentTheme] = useState<Theme>(currentTheme());
+
+  function choose(next: Theme): void {
+    setTheme(next);
+    setCurrentTheme(next);
+  }
+
+  return (
+    <div class="panel-body">
+      <section class="panel-section">
+        <h4>Appearance</h4>
+        <div class="segmented" role="group" aria-label="Appearance">
+          {(['dark', 'light'] as const).map((option) => (
+            <button key={option} type="button" class="segment" aria-pressed={theme === option} onClick={() => choose(option)}>
+              {themeLabel(option)}
+            </button>
+          ))}
+        </div>
+      </section>
+      <AiSettings />
+      <section class="panel-section">
+        <h4>Account</h4>
+        <dl class="panel-facts">
+          <dt>Signed in as</dt>
+          <dd>{session === null ? '' : `${session.displayName} (${session.username})`}</dd>
+          <dt>Session ends</dt>
+          <dd>{session === null ? '' : centralDateTime(session.expiresAt)}</dd>
+          <dt>Site version</dt>
+          <dd class="panel-version">{version?.version ?? ''}</dd>
+        </dl>
+        <button data-hint="Signs you out on this device" class="button" type="button" onClick={() => void signOut()}>
+          Sign out
+        </button>
+      </section>
+      <section class="panel-section">
+        <h4>Password</h4>
+        <PasswordForm username={session?.username ?? ''} />
+      </section>
+    </div>
+  );
+}
+
+export function SidePanel({ open, onClose, session, version }: SidePanelProps) {
   const heading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -86,11 +129,6 @@ export function SidePanel({ open, onClose, session, version }: SidePanelProps) {
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
   }, [open]);
-
-  function choose(next: Theme): void {
-    setTheme(next);
-    setCurrentTheme(next);
-  }
 
   return (
     <>
@@ -104,37 +142,7 @@ export function SidePanel({ open, onClose, session, version }: SidePanelProps) {
             Close
           </button>
         </header>
-        <div class="panel-body">
-          <section class="panel-section">
-            <h4>Appearance</h4>
-            <div class="segmented" role="group" aria-label="Appearance">
-              {(['dark', 'light'] as const).map((option) => (
-                <button key={option} type="button" class="segment" aria-pressed={theme === option} onClick={() => choose(option)}>
-                  {themeLabel(option)}
-                </button>
-              ))}
-            </div>
-          </section>
-          <AiSettings />
-          <section class="panel-section">
-            <h4>Account</h4>
-            <dl class="panel-facts">
-              <dt>Signed in as</dt>
-              <dd>{session === null ? '' : `${session.displayName} (${session.username})`}</dd>
-              <dt>Session ends</dt>
-              <dd>{session === null ? '' : centralDateTime(session.expiresAt)}</dd>
-              <dt>Site version</dt>
-              <dd class="panel-version">{version?.version ?? ''}</dd>
-            </dl>
-            <button data-hint="Signs you out on this device" class="button" type="button" onClick={() => void signOut()}>
-              Sign out
-            </button>
-          </section>
-          <section class="panel-section">
-            <h4>Password</h4>
-            <PasswordForm username={session?.username ?? ''} />
-          </section>
-        </div>
+        <SettingsBody session={session} version={version} />
       </aside>
     </>
   );

@@ -282,7 +282,7 @@ describe('the organizations and offices reference pages', () => {
 
   it('shows only the groups on one page and only the government offices on the other', () => {
     expect(view).toContain("const shown = show === 'offices' ? offices(organizations) : organizations.filter((organization) => organization.kind !== 'government');");
-    expect(view).toMatch(/\{show === 'groups' && \(\s*<div class="reference-grid">\s*\{groups\.map\(\(group\) => \(\s*<section class="plate panel-kind" key=\{group\.kind\}/);
+    expect(view).toMatch(/\{show === 'groups' && !drill && <div class="reference-grid">\{groups\.map\(plate\)\}<\/div>\}/);
     expect(view).toMatch(/\{show === 'offices' && found\.length > 0 && \(\s*<section class="plate panel-kind organization-offices"/);
     expect(view).toContain('These are offices to deal with, kept apart from the groups to work with.');
     expect(view).toContain("setEdit({ kind: 'new', section: show === 'offices' ? 'government' : 'community' })");

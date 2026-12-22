@@ -3,6 +3,7 @@ export interface Section {
   path: string;
   label: string;
   title?: string;
+  tile?: string;
 }
 
 export interface SectionGroup {
@@ -25,33 +26,33 @@ export const REFERENCE_GROUPS: SectionGroup[] = [
   {
     title: 'St. Louis area',
     sections: [
-      { id: 'local-demographics', path: '/local-demographics', label: 'Local demographics' },
-      { id: 'st-louis-events', path: '/st-louis-events', label: 'St. Louis events' },
+      { id: 'local-demographics', path: '/local-demographics', label: 'Local demographics', tile: 'Demographics' },
+      { id: 'st-louis-events', path: '/st-louis-events', label: 'St. Louis events', tile: 'Events' },
     ],
   },
   {
     title: 'Cannabis market',
     sections: [
-      { id: 'missouri-market-data', path: '/missouri-market-data', label: 'Missouri market data' },
-      { id: 'st-louis-cannabis-companies', path: '/st-louis-cannabis-companies', label: 'Cannabis companies', title: 'St. Louis cannabis companies' },
+      { id: 'missouri-market-data', path: '/missouri-market-data', label: 'Missouri market data', tile: 'Market data' },
+      { id: 'st-louis-cannabis-companies', path: '/st-louis-cannabis-companies', label: 'Cannabis companies', title: 'St. Louis cannabis companies', tile: 'Companies' },
     ],
   },
   {
     title: 'Rules',
-    sections: [{ id: 'missouri-regulations', path: '/missouri-regulations', label: 'Missouri regulations' }],
+    sections: [{ id: 'missouri-regulations', path: '/missouri-regulations', label: 'Missouri regulations', tile: 'Regulations' }],
   },
   {
     title: 'Groups and offices',
     sections: [
       { id: 'organizations', path: '/organizations', label: 'Organizations', title: 'Business and community organizations' },
-      { id: 'government-offices', path: '/government-offices', label: 'Government offices', title: 'Government offices and authorities' },
+      { id: 'government-offices', path: '/government-offices', label: 'Government offices', title: 'Government offices and authorities', tile: 'Offices' },
     ],
   },
 ];
 
 export const REFERENCE_SECTIONS: Section[] = REFERENCE_GROUPS.flatMap((group) => group.sections);
 
-export const AI_SECTION: Section = { id: 'ai-chat', path: '/ai-chat', label: 'AI chat' };
+export const AI_SECTION: Section = { id: 'ai-chat', path: '/ai-chat', label: 'AI chat', tile: 'Ask AI' };
 
 export const SECTIONS: Section[] = [...MAIN_SECTIONS, ...REFERENCE_SECTIONS, AI_SECTION];
 

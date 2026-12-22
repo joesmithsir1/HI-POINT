@@ -31,7 +31,7 @@ export function PromoSlides() {
     >
       <div class="promo-slides-head">
         <h2 id="promo-slides-title">Competitor promotions</h2>
-        <span class="margin-count">
+        <span class="promo-slides-count">
           {index + 1} of {slides.length}
         </span>
       </div>

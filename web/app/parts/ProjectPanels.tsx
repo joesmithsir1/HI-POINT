@@ -3,7 +3,7 @@ import { PICTURE_PATH, pictureIdOf, LIMITS, type Project, type ProjectPanel } fr
 import { centralIsoDate } from '../../shared/central-time';
 import { PANEL_TITLES } from '../board';
 import { currentView } from '../desk';
-import { MAIN_WINDOW } from '../workspace-window';
+import { MAIN_WINDOW } from '../window-names';
 import { AddRow, IdeaRow, TaskRow, type Change } from '../pages/ProjectPage';
 import { Budget, StatusBar, Timeline } from './Planning';
 import { ShoppingList } from './Shopping';

@@ -1,12 +1,16 @@
+import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import type { AreaEvent } from '../../../src/shared/api';
 import { centralDate, centralIsoDate } from '../../shared/central-time';
 import { calendarInput, countdown, daysUntil, facts, listEntry, monthsAhead, pinInput, split } from '../area-events';
 import { useAreaEvents } from '../area-events-store';
 import { addToEventsOfInterest, listAddText } from '../lists-store';
+import { usePhone } from '../phone';
+import { slugOf } from '../trail';
 import { addCalendarItem } from '../workspace-store';
 import { AreaEventEditor, type EventEdit } from './AreaEventEditor';
 import { PinButton } from './PinButton';
+import { Screen, Screens, WhenClosed } from './Screens';
 
 function EventCard({ event, today, onEdit }: { event: AreaEvent; today: string; onEdit: (event: AreaEvent) => void }) {
   const [status, setStatus] = useState('');
@@ -86,7 +90,8 @@ function EventCard({ event, today, onEdit }: { event: AreaEvent; today: string; 
   );
 }
 
-export function AreaEvents() {
+export function AreaEvents({ after }: { after?: ComponentChildren }) {
+  const phone = usePhone();
   const { events, failed } = useAreaEvents();
   const [edit, setEdit] = useState<EventEdit | null>(null);
   const today = centralIsoDate(Math.floor(Date.now() / 1000));
@@ -98,55 +103,78 @@ export function AreaEvents() {
     ['Held each year, date not yet published', undated],
     ['Already held', past],
   ];
+  const monthsPlate = (
+    <section class="plate plate-marked events-ahead" aria-labelledby="events-ahead-title">
+      <h2 id="events-ahead-title">The next 12 months</h2>
+      <ol class="events-months">
+        {monthsAhead(events, today, 12).map((entry) => (
+          <li key={entry.month} class={entry.events.length > 0 ? 'has-events' : undefined}>
+            <span class="events-month-name">{entry.label}</span>
+            {entry.events.length === 0 ? (
+              <span class="events-month-none">No dated events</span>
+            ) : (
+              entry.events.map((event) => (
+                <span class="events-month-event" key={event.id}>
+                  <span class="events-month-day">{event.day}</span> {event.name}
+                </span>
+              ))
+            )}
+          </li>
+        ))}
+      </ol>
+      <p class="basis">Events with a published date, by the month they start. {undated.length} held each year are not on it until their dates are published.</p>
+    </section>
+  );
+  const plate = (title: string, list: AreaEvent[]): ComponentChildren => (
+    <section class="plate panel-kind" key={title} aria-label={title}>
+      <h2>
+        {title} <span class="area-event-total">{list.length}</span>
+      </h2>
+      <ul class="area-event-list">
+        {list.map((event) => (
+          <EventCard key={event.id} event={event} today={today} onEdit={(chosen) => setEdit({ kind: 'edit', event: chosen })} />
+        ))}
+      </ul>
+    </section>
+  );
+
   return (
     <div class="area-events">
-      <div class="reference-tools">
-        <p class="basis">
-          {events.length} events. Each states only what its organizer or the named source has published. Add one to your workspace list or your calendar in one press.
-        </p>
-        <button data-hint="Adds an event to this list" class="button button-small" type="button" onClick={() => setEdit({ kind: 'new' })}>
-          Add an event
-        </button>
-      </div>
-      {upcoming.length > 0 && (
-        <section class="plate plate-marked events-ahead" aria-labelledby="events-ahead-title">
-          <h2 id="events-ahead-title">The next 12 months</h2>
-          <ol class="events-months">
-            {monthsAhead(events, today, 12).map((entry) => (
-              <li key={entry.month} class={entry.events.length > 0 ? 'has-events' : undefined}>
-                <span class="events-month-name">{entry.label}</span>
-                {entry.events.length === 0 ? (
-                  <span class="events-month-none">No dated events</span>
-                ) : (
-                  entry.events.map((event) => (
-                    <span class="events-month-event" key={event.id}>
-                      <span class="events-month-day">{event.day}</span> {event.name}
-                    </span>
-                  ))
-                )}
-              </li>
-            ))}
-          </ol>
-          <p class="basis">Events with a published date, by the month they start. {undated.length} held each year are not on it until their dates are published.</p>
-        </section>
-      )}
+      <WhenClosed>
+        <div class="reference-tools">
+          <p class="basis">
+            {events.length} events. Each states only what its organizer or the named source has published. Add one to your workspace list or your calendar in one press.
+          </p>
+          <button data-hint="Adds an event to this list" class="button button-small" type="button" onClick={() => setEdit({ kind: 'new' })}>
+            Add an event
+          </button>
+        </div>
+      </WhenClosed>
+      {!phone && upcoming.length > 0 && monthsPlate}
       {events.length === 0 && <p class="empty">No events are listed yet.</p>}
-      <div class="reference-grid">
-        {groups
-          .filter(([, list]) => list.length > 0)
-          .map(([title, list]) => (
-            <section class="plate panel-kind" key={title} aria-label={title}>
-              <h2>
-                {title} <span class="area-event-total">{list.length}</span>
-              </h2>
-              <ul class="area-event-list">
-                {list.map((event) => (
-                  <EventCard key={event.id} event={event} today={today} onEdit={(chosen) => setEdit({ kind: 'edit', event: chosen })} />
-                ))}
-              </ul>
-            </section>
-          ))}
-      </div>
+      {phone ? (
+        <Screens label="St. Louis events">
+          {upcoming.length > 0 && (
+            <Screen id="months" title="The next 12 months" detail="Month by month">
+              {monthsPlate}
+            </Screen>
+          )}
+          {groups
+            .filter(([, list]) => list.length > 0)
+            .map(([title, list]) => (
+              <Screen key={title} id={slugOf(title)} title={title} figure={String(list.length)} detail={list[0]!.name}>
+                {plate(title, list)}
+              </Screen>
+            ))}
+          {after}
+        </Screens>
+      ) : (
+        <div class="reference-grid">
+          {groups
+            .filter(([, list]) => list.length > 0)
+            .map(([title, list]) => plate(title, list))}
+        </div>
+      )}
       <AreaEventEditor edit={edit} onClose={() => setEdit(null)} />
     </div>
   );

@@ -1,7 +1,8 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import type { DeskPlace } from '../../../src/shared/api';
 import { changedPlaces, deskExtent, dragged, inColumn, keyed, raised, swapped, type Grip, type Placed } from '../desk';
+import { usePhone } from '../phone';
 
 export interface DeskItem {
   id: number;
@@ -18,19 +19,6 @@ interface Drag {
   start: DeskPlace;
   fromX: number;
   fromY: number;
-}
-
-const PHONE = '(max-width: 699px)';
-
-function usePhone(): boolean {
-  const [phone, setPhone] = useState(() => matchMedia(PHONE).matches);
-  useEffect(() => {
-    const query = matchMedia(PHONE);
-    const update = (): void => setPhone(query.matches);
-    query.addEventListener('change', update);
-    return () => query.removeEventListener('change', update);
-  }, []);
-  return phone;
 }
 
 export function DeskSurface({

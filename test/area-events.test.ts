@@ -227,7 +227,7 @@ describe('the events reference page', () => {
   const store = read('web/app/lists-store.ts');
 
   it('is its own page, reached from the reference panel', () => {
-    expect(read('web/app/pages/ReferencePages.tsx')).toMatch(/export function EventsPage\(\{ path \}: \{ path: string \}\) \{\s*return \(\s*<div class="reference-page">\s*<AreaEvents \/>/);
+    expect(read('web/app/pages/ReferencePages.tsx')).toMatch(/export function EventsPage\(\{ path \}: \{ path: string \}\) \{[\s\S]*return \(\s*<div class="reference-page">\s*<AreaEvents \/>/);
     expect(read('web/app/pages/SectionPage.tsx')).toContain("{section.id === 'st-louis-events' && <EventsPage path={path} />}");
     expect(panel).not.toContain('AreaEvents');
   });
@@ -247,7 +247,7 @@ describe('the events reference page', () => {
   });
 
   it('groups the events under three titles, each on its own plate, and loads the stylesheet', () => {
-    expect(view).toMatch(/<div class="reference-grid">[\s\S]*?<section class="plate panel-kind" key=\{title\} aria-label=\{title\}>/);
+    expect(view).toMatch(/<section class="plate panel-kind" key=\{title\} aria-label=\{title\}>[\s\S]*?<div class="reference-grid">[\s\S]*?plate\(title, list\)/);
     for (const title of ['With a date, soonest first', 'Held each year, date not yet published', 'Already held']) expect(view).toContain(`'${title}'`);
     expect(read('web/app/styles/index.css')).toContain("@import './area-events.css';");
   });

@@ -98,6 +98,12 @@ const ICONS: Record<string, ComponentChildren> = {
       <path class="nav-icon-accent" d="M16 6.6l1.6 1.6-1.6 1.6-1.6-1.6z" />
     </>
   ),
+  links: (
+    <>
+      <path d="M13.5 18.5l5-5M12 13l-4.6 4.6a5 5 0 007 7L19 20M20 19l4.6-4.6a5 5 0 00-7-7L13 12" />
+      <path class="nav-icon-accent" d="M25.5 23.5l2.2 2.2-2.2 2.2-2.2-2.2z" />
+    </>
+  ),
   reference: (
     <>
       <path d="M5 6h9c1.2 0 2 .8 2 2v18c0-1.2-.8-2-2-2H5zM27 6h-9c-1.2 0-2 .8-2 2v18c0-1.2.8-2 2-2h9z" />

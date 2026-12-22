@@ -1,22 +1,25 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import type { SessionInfo, VersionInfo } from '../../src/shared/api';
+import { aiOn, useAiSettings } from './ai-store';
 import { playWelcome } from './music/music-store';
-import { Margin } from './parts/Margin';
 import { MusicPlayer } from './parts/MusicPlayer';
 import { NavIcon } from './parts/NavIcon';
 import { GrabTool } from './parts/GrabTool';
+import { PhonePage, type PhoneTab } from './parts/PhonePage';
 import { PinDialog } from './parts/PinDialog';
 import { Relief } from './parts/Relief';
 import { MastheadClock } from './parts/MastheadClock';
 import { SidePanel } from './parts/SidePanel';
 import { Wall } from './parts/Wall';
+import { usePhone } from './phone';
 import { Link } from './router';
-import { AI_SECTION, MAIN_SECTIONS, REFERENCE_GROUPS, REFERENCE_SECTIONS, type Section } from './sections';
+import { AI_SECTION, MAIN_SECTIONS, REFERENCE_GROUPS, sectionTitle, type Section } from './sections';
 import { openWorkspaceWindow } from './workspace-window';
 
 interface ShellProps {
   current: Section | null;
+  view?: string;
   session: SessionInfo | null;
   version: VersionInfo | null;
   rail?: ComponentChildren;
@@ -54,12 +57,13 @@ function storedNarrow(): boolean {
   }
 }
 
-export function Shell({ current, session, version, rail, banner, children }: ShellProps) {
+export function Shell({ current, view, session, version, rail, banner, children }: ShellProps) {
   const [panel, setPanelOpen] = useState(storedPanel);
   const [narrow, setNarrowNav] = useState(storedNarrow);
   const [folded, setFoldedReference] = useState(storedFolded);
   const [grabbing, setGrabbing] = useState(false);
-  const more = useRef<HTMLDialogElement>(null);
+  const phone = usePhone();
+  const ai = aiOn(useAiSettings());
 
   useEffect(() => {
     if (session?.welcomeDue === true) playWelcome();
@@ -92,9 +96,14 @@ export function Shell({ current, session, version, rail, banner, children }: She
     }
   }
 
-  const inReference = REFERENCE_SECTIONS.some((section) => section.id === current?.id);
-
-  const heartFirst = current?.id === 'home' || current?.id === 'competitors';
+  if (phone) {
+    const main = MAIN_SECTIONS.some((section) => section.id === current?.id);
+    return (
+      <PhonePage tab={main ? (current!.id as PhoneTab) : 'home'} title={current === null ? 'Page not found' : (view ?? sectionTitle(current))} root={main && location.pathname === current!.path} session={session}>
+        {children}
+      </PhonePage>
+    );
+  }
 
   return (
     <div class="shell" data-panel={panel ? 'open' : 'closed'}>
@@ -110,6 +119,12 @@ export function Shell({ current, session, version, rail, banner, children }: She
         </Link>
         <MastheadClock />
         <div class="masthead-account">
+          {ai && (
+            <Link class="button masthead-ai" href={AI_SECTION.path} current={current?.id === AI_SECTION.id} hint="Opens your AI chats. Turn AI mode off in Settings and this button goes away">
+              <NavIcon id={AI_SECTION.id} />
+              Ask AI
+            </Link>
+          )}
           {session !== null && (
             <p class="name-frame">
               <span class="visually-hidden">Signed in as </span>
@@ -139,10 +154,6 @@ export function Shell({ current, session, version, rail, banner, children }: She
                 <span class="tab-label">{section.label}</span>
               </Link>
             ))}
-            <Link class="tab" href={AI_SECTION.path} current={current?.id === AI_SECTION.id} hint={narrow ? AI_SECTION.label : undefined}>
-              <NavIcon id={AI_SECTION.id} />
-              <span class="tab-label">{AI_SECTION.label}</span>
-            </Link>
             <button class="tab" type="button" data-hint="Opens your workspace in its own window" onClick={() => openWorkspaceWindow()}>
               <NavIcon id="workspace" />
               <span class="tab-label">Workspace</span>
@@ -157,18 +168,19 @@ export function Shell({ current, session, version, rail, banner, children }: She
             </button>
           </div>
         </nav>
-        <div class="stage">
+        <div class={`stage${rail === undefined ? ' is-wide' : ''}`}>
           {banner !== undefined && <header class="stage-banner">{banner}</header>}
           <main class="content" id="content">
             {children}
           </main>
-          <div class="rail">
-            {heartFirst && <Relief name="heart" />}
-            <Margin />
-            {!heartFirst && <Relief name="heart" />}
-            {rail}
-          </div>
+          {rail !== undefined && (
+            <div class="rail">
+              <Relief name="heart" />
+              {rail}
+            </div>
+          )}
           <div class="stage-foot">
+            {rail === undefined && <Relief name="heart" />}
             <Relief name="crest" />
             <div class="tailpiece" aria-hidden="true">
               <span class="tailpiece-pair">
@@ -204,62 +216,6 @@ export function Shell({ current, session, version, rail, banner, children }: She
           </div>
         </nav>
       </div>
-      <nav class="phone-bar" aria-label="Sections">
-        {MAIN_SECTIONS.map((section) => (
-          <Link key={section.id} class="phone-tab" href={section.path} current={section.id === current?.id}>
-            <NavIcon id={section.id} />
-            {section.label}
-          </Link>
-        ))}
-        <Link class="phone-tab" href={AI_SECTION.path} current={current?.id === AI_SECTION.id}>
-          <NavIcon id={AI_SECTION.id} />
-          {AI_SECTION.label}
-        </Link>
-        <button class="phone-tab" type="button" onClick={() => openWorkspaceWindow()}>
-          <NavIcon id="workspace" />
-          Workspace
-        </button>
-        <button class={`phone-tab${inReference ? ' is-current' : ''}`} type="button" onClick={() => more.current?.showModal()}>
-          <NavIcon id="reference" />
-          Reference
-        </button>
-      </nav>
-      <dialog class="sheet more-sheet" ref={more} aria-labelledby="more-title">
-        <div class="sheet-body">
-          <h2 id="more-title">Reference</h2>
-          {REFERENCE_GROUPS.map((group) => (
-            <div class="more-group" key={group.title}>
-              <h3>{group.title}</h3>
-              <ul class="more-list">
-                {group.sections.map((section) => (
-                  <li key={section.id}>
-                    <Link class="more-link" href={section.path} current={section.id === current?.id} onNavigate={() => more.current?.close()}>
-                      <NavIcon id={section.id} />
-                      {section.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-          <div class="sheet-actions">
-            <button
-              data-hint="Appearance, AI mode, your account and your password"
-              class="button"
-              type="button"
-              onClick={() => {
-                more.current?.close();
-                setPanel(true);
-              }}
-            >
-              Settings
-            </button>
-            <button data-hint="Closes this list" class="button" type="button" onClick={() => more.current?.close()}>
-              Close
-            </button>
-          </div>
-        </div>
-      </dialog>
       <SidePanel open={panel} onClose={() => setPanel(false)} session={session} version={version} />
       <GrabTool on={grabbing} setOn={setGrabbing} />
       <PinDialog />

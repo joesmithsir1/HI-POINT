@@ -610,7 +610,6 @@ export interface SiteStatus {
   checkedAt: number;
   database: { ok: boolean };
   menus: { ok: boolean; stores: number; storesCaptured: number; capturedOn: string | null };
-  facts: { ok: boolean; count: number };
   news: { ok: boolean; sources: number; sourcesRead: number; lastCheckedAt: number | null };
 }
 
@@ -751,6 +750,7 @@ export const LIMITS = {
   carriedDeals: 12,
   newsShown: 12,
   pageSize: 30,
+  phonePageSize: 12,
   exportPageSize: 100,
   searchText: 80,
   companyLabel: 120,

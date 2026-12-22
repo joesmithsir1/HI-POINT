@@ -4,13 +4,13 @@ import { json } from './http';
 import { ACCOUNT_FAILURE_LIMIT, accountSubject, countAttempt, forgetAccountFailures, secondsUntilUnlocked } from './lockout';
 import { endOtherSessions, type Session } from './sessions';
 
-export async function changePassword(db: D1Database, session: Session, body: Record<string, unknown>, now: number): Promise<Response> {
-  const { currentPassword, newPassword } = body;
-  if (typeof currentPassword !== 'string' || typeof newPassword !== 'string') return json({ error: 'bad_request' }, 400);
-  if (currentPassword.length === 0 || currentPassword.length > LIMITS.passwordMax) return json({ error: 'bad_request' }, 400);
-  if (newPassword.length < LIMITS.passwordMin || newPassword.length > LIMITS.passwordMax || newPassword === currentPassword) {
-    return json({ error: 'bad_request' }, 400);
-  }
+export const CONFIRMED_SECONDS = 60;
+
+const done = (): Response => new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
+
+export async function confirmPassword(db: D1Database, session: Session, body: Record<string, unknown>, now: number): Promise<Response> {
+  const { currentPassword } = body;
+  if (typeof currentPassword !== 'string' || currentPassword.length === 0 || currentPassword.length > LIMITS.passwordMax) return json({ error: 'bad_request' }, 400);
 
   const subject = accountSubject(session.username);
   if (!(await countAttempt(db, subject, ACCOUNT_FAILURE_LIMIT, now))) {
@@ -25,13 +25,26 @@ export async function changePassword(db: D1Database, session: Session, body: Rec
     const failure: SignInFailure = { error: 'wrong_credentials' };
     return json(failure, 401);
   }
+  await db.prepare('UPDATE sessions SET password_confirmed_at = ?1 WHERE token_hash = ?2').bind(now, session.tokenHash).run();
+  await forgetAccountFailures(db, subject);
+  return done();
+}
+
+export async function changePassword(db: D1Database, session: Session, body: Record<string, unknown>, now: number): Promise<Response> {
+  const { newPassword } = body;
+  if (typeof newPassword !== 'string' || newPassword.length < LIMITS.passwordMin || newPassword.length > LIMITS.passwordMax) return json({ error: 'bad_request' }, 400);
+
+  const confirmed = await db
+    .prepare('UPDATE sessions SET password_confirmed_at = NULL WHERE token_hash = ?1 AND password_confirmed_at > ?2')
+    .bind(session.tokenHash, now - CONFIRMED_SECONDS)
+    .run();
+  if (confirmed.meta.changes !== 1) return json({ error: 'not_confirmed' }, 403);
 
   const updated = await hashPassword(newPassword);
   await db
     .prepare('UPDATE accounts SET password_hash = ?1, password_salt = ?2, password_iterations = ?3 WHERE id = ?4')
     .bind(updated.hash, updated.salt, updated.iterations, session.accountId)
     .run();
-  await forgetAccountFailures(db, subject);
   await endOtherSessions(db, session);
-  return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
+  return done();
 }

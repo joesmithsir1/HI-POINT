@@ -21,7 +21,7 @@ Last updated December 22, 2026, after patch 65.
 
 ## Next, on the live site
 
-- [ ] Run `npm run live -- measure` and fix every address over 10 milliseconds, the password change included.
+- [ ] Run `npm run live -- measure` after patch 66. The promotions list (21 ms) and the password change (15 ms) were over the free limit on December 22, 2026: the matching of promotions moved into the database, and the password change became two requests. Both need a new reading. Addresses that are not reported back are now asked for again.
 - [ ] Measure an AI question on Cloudflare against the 10 ms limit, with the largest parts of the site data and a large project; time waiting on the provider does not count.
 - [ ] Measure each daily league read on Cloudflare against the 10 ms limit. The soccer schedule read grows when the 2027 to 2028 schedule is published.
 
@@ -41,7 +41,6 @@ Last updated December 22, 2026, after patch 65.
 
 - [ ] Open one Word, one PowerPoint and one Excel export in real Office.
 - [ ] Look at the site icon in a browser tab.
-- [ ] Light mode on the phone.
 
 ## Decisions waiting on Tim
 
@@ -68,8 +67,13 @@ Last updated December 22, 2026, after patch 65.
 
 - The workspace offers ready-made projects. Each person adds a copy to their own workspace with one press, once; it then opens like any project they started and can be shared the same way. The first is the Highway 40 and Skinker traffic jam: the idea, the 2025 daily vehicle counts at the interchange, and a note that counts by hour are not yet on the site, with the highway count and Hi-Pointe's location, hours, parking and ordering as its material. Tasks, timeline and budget start empty.
 - The sign-in page shows the arch logo in an oval on the brick. It turns over to an oval neon sign that flickers on and lights the bricks: the framed HI-POINTE CANNABIS logo above the username and password. There is no heading and no crossword.
+- On a phone the whole neon oval fits the screen, the glow stays close to the tubes, and there is no light mode button. The laptop sign-in is unchanged.
+- The phone version works like an app. Four tabs: Home, Hi-Pointe, Competitors, Workspace. Home is one screen: today at the top, every reference page below as buttons, Settings on the name. Every page opens as a short menu, each entry opens its own screen, and Back goes up one. Table rows fold to one line and open with a tap. The screens are in the address after ?go=, so the phone's own Back button works.
+- There is no facts panel. The figures it cycled through are on their own pages, and the AI still reads them.
+- The 3D heart shows at the end of phone screens, and the 3D sign on the Hi-Pointe ones. On a laptop the two stand side by side at the end of each page without a margin.
+- The site can be added to a phone's home screen, where it opens without the browser's bars.
 - The hi panel on the Hi-Pointe page shows six facts that are not in the sentence beside them: house brands, hours, deli counter, dispensaries carrying Lush Labs, Google rating, and grows its own flower.
-- Grab is in the left panel above Settings, so it never covers a page. On a phone it stays above the bottom bar.
+- Grab is in the left panel above Settings. On a phone it is a button in the top bar. It never covers a page.
 
 - The crossword game writes boards on its own. The free writer joins a written setup, which crosses H I P O, to a written ending, which crosses I N T E, in eight kinds plus rhyming, and does not repeat any of the last 400. With AI mode on, it writes new ones on any theme; every board is checked by the same rules as one written by hand before it is shown. The endless wall writes a new board every 15 seconds.
 - The crossword on the Hi-Pointe page opens a game. Each of the eight lines must cross HIPOINTE on its own letter; when a line has that letter more than once, the player picks which one. A game has a name, an optional theme, and rules: most letters on a line, fewest and most words on a line, no word used twice, no word uses a letter twice, and a poem or song hook (lines rhyme in pairs, every other line, or all on one sound). Profanity and sexual words are blocked in every game, in lines and names, checked on the server; cannabis words such as weed, pot and toke are allowed. Rhymes are checked against the Carnegie Mellon pronouncing dictionary. Boards are kept per game; a game can be closed and reopened. The wall shows a game's boards full screen, a new one every 15 seconds, newest first. The first game holds the board from the opening screen.
@@ -103,10 +107,10 @@ Last updated December 22, 2026, after patch 65.
 - Article XIV of the Missouri Constitution is shown in full, both sections, as published by the Revisor of Missouri. Every Art. XIV citation opens its paragraph.
 - AI mode: each person saves their own provider key in Settings. The key is stored encrypted, tied to that person's account, and only its last four characters are ever shown. Every call goes through the server.
 - AI mode supports OpenAI, xAI, Anthropic, Google and Meta. Meta's hosted service is the Meta Model API; Meta retired its Llama API in July 2026.
-- AI chat is always a tab. While AI mode is off it holds the setup and the On and Off switch, which are also in Settings and in the AI tool on the desk. Chats are private to each person.
+- AI chat is a button, not a tab: Ask AI, beside the name on a laptop and in the top bar on a phone. AI mode is off until a key is saved and On is pressed in Settings. While it is off, that button, the AI tool on the desk and every other AI option are not shown. Chats are private to each person.
 - Each question makes two requests to the provider: one picks which site data it needs, up to eight parts, and one answers with that data and, when on, web search. Answers list the site data used and the web sources. At most 200,000 characters of site data go with one question.
 - The AI can read every part of the site and everything the person asking can see in the workspace: the inside of every project they are on, their desk, journal, lists, contacts, saved scenarios and idea cards. It reads the names and notes of pictures, not the pictures.
-- AI is a tool at the edge of the desk. It works on whatever is on the desk: the whole project, or the person's own desk, goes with every question. The same help is in the AI chat tab.
+- AI is a tool at the edge of the desk. It works on whatever is on the desk: the whole project, or the person's own desk, goes with every question. The same help is in AI chat.
 - The AI suggests and the person adds. Suggestions can be tasks, changes to tasks, ideas, notes, written sections, timeline dates, costs, shopping items, people, desk pieces, to-dos, reminders, events, journal entries, contacts, list entries, idea cards and whole new projects. Nothing goes in until Add is pressed, each goes in once, and the AI cannot remove anything.
 - Scenario mode with AI: Analyze with AI sends exactly the rules, deadlines, questions and rule text on the scenario sheet, and nothing else, with no web search. The answer comes in six sections: Hard rules, Gray areas, Hi-Pointe best practice, Escalation triggers, Documentation checklist, Questions to answer first. Each point carries a tag for its source, shown as a link to that rule; a tag that was not sent is shown in magenta and listed under the answer.
 - A scenario session keeps its instructions and sources on every follow-up, however long it runs. End session ends it for good: nothing more can be sent to it, and other chats never carry its instructions.

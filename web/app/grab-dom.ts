@@ -83,7 +83,8 @@ export function grabSource(element: Element): GrabSource {
     const table = element.closest('table');
     const headers = table === null ? [] : [...table.querySelectorAll('thead tr:last-child th')].map(textOf);
     const cells = [...element.children].map((cell, index) => ({ header: headers[index] ?? '', value: linesOf(cell).join(' ') }));
-    const rowHeader = textOf(element.querySelector('th'));
+    const headerCell = element.querySelector('th');
+    const rowHeader = headerCell === null ? '' : linesOf(headerCell).join(', ');
     return { kind: 'row', heading: textOf(table?.querySelector('caption') ?? null) || heading, rowHeader, cells };
   }
   if (element.matches('dl > div')) {

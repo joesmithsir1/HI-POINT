@@ -252,11 +252,13 @@ async function back(): Promise<void> {
 }
 
 const READS = [
-  '/', '/api/session', '/api/facts', '/api/workspace', '/api/deals', '/api/status', '/api/news', '/api/company', '/api/head-to-head', '/api/reviews', '/api/customer-reviews', '/api/demographics', '/api/teams',
+  '/', '/api/session', '/api/workspace', '/api/deals', '/api/status', '/api/news', '/api/company', '/api/head-to-head', '/api/reviews', '/api/customer-reviews', '/api/demographics', '/api/teams',
   '/api/deadlines', '/api/search?q=hi', '/api/traffic', '/api/market', '/api/st-louis-market', '/api/companies', '/api/regulations', '/api/regulations/rules', '/api/cultivation-strains', '/api/lists', '/api/house-promotions',
   '/api/events', '/api/organizations', '/api/contacts', '/api/scenarios', '/api/crossword', '/api/crossword/games/1', '/api/ready-projects', '/api/pictures', '/api/idea-cards', '/api/projects', '/api/desk', '/api/stores',
   '/api/stores/1/menu', '/api/stores/1/price-points', '/api/ai', '/api/ai/chats',
 ];
+
+const EXTRA_PASSES = 4;
 
 const query = (sql: string): string => cloudflare(['d1', 'execute', 'DB', '--remote', '--json', '--command', sql]);
 
@@ -292,9 +294,20 @@ async function measure(): Promise<void> {
       cookie = response.headers.get('Set-Cookie')!.split(';')[0]!;
       for (const path of READS) await send(path, { headers: { Cookie: cookie } });
       const next = randomBytes(18).toString('base64url');
-      if ((await send('/api/password', write({ currentPassword: current, newPassword: next }, cookie))).status === 204) current = next;
+      await send('/api/password/confirm', write({ currentPassword: current }, cookie));
+      if ((await send('/api/password', write({ newPassword: next }, cookie))).status === 204) current = next;
     }
-    await wait(8000);
+    for (let pass = 0; pass < EXTRA_PASSES; pass += 1) {
+      await wait(5000);
+      const timedPaths = new Set(readingsFrom(output).filter((reading) => reading.cpuMs !== null).map((reading) => reading.path));
+      const missed = READS.filter((path) => !timedPaths.has(`GET ${path.split('?')[0]}`));
+      if (missed.length === 0) break;
+      for (const path of missed) {
+        await send(path, { headers: { Cookie: cookie } });
+        await wait(700);
+      }
+    }
+    await wait(5000);
   } finally {
     tail.kill();
     query(remove);

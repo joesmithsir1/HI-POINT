@@ -471,8 +471,7 @@
   font-size: var(--size-2);
 }
 
-.deals-summary a,
-.margin-sheet a {
+.deals-summary a {
   color: var(--text);
   text-decoration-color: var(--rule-strong);
   text-underline-offset: 4px;
@@ -617,4 +616,10 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
+}
+
+.promo-slides-count {
+  flex: none;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
 }

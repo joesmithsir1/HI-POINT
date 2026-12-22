@@ -64,13 +64,14 @@ const glow = document.querySelector<HTMLDivElement>('#entry-glow')!;
 const LOGO_MS = 2800;
 const LOGO_STILL_MS = 1600;
 const TURN_MS = 900;
+const touch = matchMedia('(pointer: coarse)').matches;
 
 function openForm(): void {
   if (stage.classList.contains('is-open')) return;
   stage.classList.add('is-open');
   document.documentElement.setAttribute('data-lit', '');
   removeEventListener('keydown', openForm);
-  setTimeout(() => username.focus(), TURN_MS);
+  if (!touch) setTimeout(() => username.focus(), TURN_MS);
 }
 
 function placeGlow(): void {
@@ -98,4 +99,4 @@ themeSwitch.addEventListener('click', () => {
 });
 
 showThemeSwitch();
-username.focus();
+if (!touch) username.focus();

@@ -22,6 +22,7 @@ import { PinButton } from '../parts/PinButton';
 import { Link } from '../router';
 import { COMPETITOR_VIEWS, viewPath } from '../sections';
 import { useStores } from '../stores-store';
+import { Screen, Screens, WhenClosed } from '../parts/Screens';
 
 const WEIGHTS = ['3.5 g', '28 g'];
 const STANDING = { lowest: 'Lowest', between: '', highest: 'Highest' };
@@ -397,43 +398,57 @@ export function StLouisMarketPage({ path }: { path: string }) {
 
   return (
     <div class="st-louis-market">
-      <p class="basis">
-        {market.dispensaries.length} St. Louis-area dispensaries under {names.length} store names. Menus as of {longDate(market.capturedOn)}.
-        {siteDate !== null && siteDate !== market.capturedOn && ` Home, Hi-Pointe and the competitor pages use the menus of ${longDate(siteDate)}, so a figure for the same store can differ between the two.`}
-      </p>
-      <dl class="fact-tiles">
-        <div>
-          <dt>Dispensaries</dt>
-          <dd>{market.dispensaries.length}</dd>
-        </div>
-        <div>
-          <dt>Store names</dt>
-          <dd>{names.length}</dd>
-        </div>
-        <div>
-          <dt>Products listed</dt>
-          <dd>{count(market.listings)}</dd>
-        </div>
-        <div>
-          <dt>Brands</dt>
-          <dd>{count(market.brands)}</dd>
-        </div>
-        <div>
-          <dt>Google ratings</dt>
-          <dd>
-            {market.ratingLow} to {market.ratingHigh} stars
-          </dd>
-        </div>
-        <div>
-          <dt>Menus as of</dt>
-          <dd>{longDate(market.capturedOn)}</dd>
-        </div>
-      </dl>
-      <Ranking market={market} path={path} />
-      <Owners market={market} path={path} />
-      <Shelves market={market} path={path} />
-      <FlowerPrices market={market} path={path} />
-      <Reviews market={market} path={path} />
+      <WhenClosed>
+        <p class="basis">
+          {market.dispensaries.length} St. Louis-area dispensaries under {names.length} store names. Menus as of {longDate(market.capturedOn)}.
+          {siteDate !== null && siteDate !== market.capturedOn && ` Home, Hi-Pointe and the competitor pages use the menus of ${longDate(siteDate)}, so a figure for the same store can differ between the two.`}
+        </p>
+        <dl class="fact-tiles">
+          <div>
+            <dt>Dispensaries</dt>
+            <dd>{market.dispensaries.length}</dd>
+          </div>
+          <div>
+            <dt>Store names</dt>
+            <dd>{names.length}</dd>
+          </div>
+          <div>
+            <dt>Products listed</dt>
+            <dd>{count(market.listings)}</dd>
+          </div>
+          <div>
+            <dt>Brands</dt>
+            <dd>{count(market.brands)}</dd>
+          </div>
+          <div>
+            <dt>Google ratings</dt>
+            <dd>
+              {market.ratingLow} to {market.ratingHigh} stars
+            </dd>
+          </div>
+          <div>
+            <dt>Menus as of</dt>
+            <dd>{longDate(market.capturedOn)}</dd>
+          </div>
+        </dl>
+      </WhenClosed>
+      <Screens label="St. Louis market">
+        <Screen id="ranking" title="The dispensaries, ranked" figure={String(market.dispensaries.length)} detail="By promotions, strains or menu size">
+          <Ranking market={market} path={path} />
+        </Screen>
+        <Screen id="owners" title="Store names and who owns them" figure={String(names.length)} detail="Store names">
+          <Owners market={market} path={path} />
+        </Screen>
+        <Screen id="shelves" title="What is on the shelves" figure={count(market.brands)} detail="Brands">
+          <Shelves market={market} path={path} />
+        </Screen>
+        <Screen id="flower-prices" title="Flower prices" detail="The lowest and highest regular prices listed">
+          <FlowerPrices market={market} path={path} />
+        </Screen>
+        <Screen id="google-reviews" title="Google reviews" figure={`${market.ratingLow} to ${market.ratingHigh}`} detail="Lowest and highest star ratings">
+          <Reviews market={market} path={path} />
+        </Screen>
+      </Screens>
     </div>
   );
 }

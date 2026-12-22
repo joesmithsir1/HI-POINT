@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { LIMITS, type Fact, type Pin, type Todo, type Workspace } from '../src/shared/api';
+import { listFacts } from '../src/worker/facts';
 import { clearTables, openLocalDatabase, type LocalDatabase } from './support/local-database';
 import { addAccount, createSite, sessionToken, write, type TestSite } from './support/site';
 
@@ -31,9 +32,9 @@ async function workspace(token: string): Promise<Workspace> {
   return (await site.signedIn(token, '/api/workspace')).json();
 }
 
-describe('facts for the margin', () => {
+describe('the Hi-Pointe facts the AI reads', () => {
   it('lists every fact in order, each with a value and its basis', async () => {
-    const facts = (await (await site.signedIn(gm, '/api/facts')).json()) as Fact[];
+    const facts = (await (await listFacts(database.db)).json()) as Fact[];
     expect(facts.length).toBe(52);
     expect(facts[0]).toEqual({
       slug: 'competitors-codes-hampton-avenue-google-rating',
@@ -52,7 +53,7 @@ describe('facts for the margin', () => {
   });
 
   it('names the source of public figures and no source for menu, promotion or competitor figures', async () => {
-    const facts = (await (await site.signedIn(gm, '/api/facts')).json()) as Fact[];
+    const facts = (await (await listFacts(database.db)).json()) as Fact[];
     const bySlug = new Map(facts.map((fact) => [fact.slug, fact.basis]));
     expect(bySlug.get('local-demographics-hi-pointe-residents')).toBe('U.S. Census Bureau, American Community Survey, 2020 to 2024 five-year estimates');
     expect(bySlug.get('local-demographics-hi-pointe-users')).toBe(
@@ -67,7 +68,7 @@ describe('facts for the margin', () => {
   });
 
   it('calls people who buy cannabis consumers', async () => {
-    const facts = (await (await site.signedIn(gm, '/api/facts')).json()) as Fact[];
+    const facts = (await (await listFacts(database.db)).json()) as Fact[];
     expect(facts.find((fact) => fact.slug === 'local-demographics-hi-pointe-users')!.label).toBe('Estimated past-month cannabis consumers in the Hi-Pointe neighborhood');
     expect(facts.find((fact) => fact.slug === 'local-demographics-seven-users')!.label).toBe('Estimated past-month cannabis consumers across the seven areas');
     for (const fact of facts) expect([fact.label, fact.value, fact.basis].join(' ')).not.toMatch(/\busers?\b/i);

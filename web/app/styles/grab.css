@@ -1,4 +1,3 @@
-.grab-toggle,
 .grab-bar {
   position: fixed;
   bottom: 22px;
@@ -12,19 +11,6 @@
   box-shadow: var(--shadow-deep);
   color: var(--text);
   transform: translateX(-50%);
-}
-
-.grab-toggle {
-  min-height: 40px;
-  padding: 0 18px 0 14px;
-  border-radius: 999px;
-  font-size: var(--size-2);
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.grab-toggle:hover {
-  border-color: var(--magenta);
 }
 
 .grab-bar {
@@ -61,14 +47,7 @@
   outline-offset: 3px;
 }
 
-@media (min-width: 700px) {
-  .grab-toggle {
-    display: none;
-  }
-}
-
 @media (max-width: 699px) {
-  .grab-toggle,
   .grab-bar {
     bottom: calc(76px + env(safe-area-inset-bottom));
   }
@@ -79,7 +58,6 @@
 }
 
 @media print {
-  .grab-toggle,
   .grab-bar {
     display: none;
   }

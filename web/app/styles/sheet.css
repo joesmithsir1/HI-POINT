@@ -31,10 +31,6 @@ dialog.sheet::backdrop {
   margin-top: 6px;
 }
 
-.margin-sheet .sheet-actions {
-  margin-top: 18px;
-}
-
 .pin-summary {
   margin-bottom: 18px;
   padding: 12px 14px;
@@ -52,41 +48,6 @@ dialog.sheet::backdrop {
   margin-top: 4px;
   color: var(--text-muted);
   font-size: var(--size-2);
-}
-
-.more-list {
-  display: grid;
-  gap: 8px;
-  margin: 0 0 18px;
-  padding: 0;
-  list-style: none;
-}
-
-.more-link {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 52px;
-  padding: 8px 14px;
-  border: 1px solid var(--rule);
-  border-radius: 2px;
-  background: var(--well);
-  color: var(--tab-ink);
-  font-weight: 600;
-  line-height: 1.3;
-  text-decoration: none;
-}
-
-.more-link .nav-icon {
-  color: var(--text-secondary);
-}
-
-.more-link[aria-current='page'] {
-  border-color: var(--rule-strong);
-  background: var(--tab-selected);
-  box-shadow: inset 0 -2px 0 var(--tab-selected-ink);
-  color: var(--tab-selected-ink);
-  font-weight: 700;
 }
 
 @media (max-width: 699px) {
@@ -110,16 +71,5 @@ dialog.sheet::backdrop {
   .sheet-actions .button {
     flex: 1 1 auto;
   }
-}
-
-.more-group + .more-group {
-  margin-top: 14px;
-}
-
-.more-group h3 {
-  margin-bottom: 6px;
-  color: var(--text-muted);
-  font-size: var(--size-1);
-  font-weight: 600;
 }
 

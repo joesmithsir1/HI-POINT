@@ -5,10 +5,13 @@ import { centralDate, centralIsoDate } from '../../shared/central-time';
 import { longDate } from '../dates';
 import { calendarInput, DEALS_PATH, everyDay, grouped, hours, nextRun, pinInput, scheduleText, shortDate, weekFrom } from '../house-promotions';
 import { useHousePromotions } from '../house-promotions-store';
+import { usePhone } from '../phone';
 import { Link } from '../router';
+import { slugOf } from '../trail';
 import { addCalendarItem } from '../workspace-store';
 import { HousePromotionEditor, type PromotionEdit } from './HousePromotionEditor';
 import { PinButton } from './PinButton';
+import { Screen, Screens, WhenClosed } from './Screens';
 
 function CalendarButton({ promotion, today }: { promotion: HousePromotion; today: string }) {
   const [open, setOpen] = useState(false);
@@ -135,6 +138,7 @@ function Week({ promotions, today }: { promotions: HousePromotion[]; today: stri
 export function HousePromotions({ compact }: { compact?: boolean }) {
   const { report, failed } = useHousePromotions();
   const [edit, setEdit] = useState<PromotionEdit | null>(null);
+  const phone = usePhone();
   const today = centralIsoDate(Math.floor(Date.now() / 1000));
 
   if (report === null) {
@@ -143,6 +147,53 @@ export function HousePromotions({ compact }: { compact?: boolean }) {
 
   const groups = grouped(report.promotions);
   const onEdit = compact ? undefined : (promotion: HousePromotion): void => setEdit({ kind: 'edit', promotion });
+
+  const rules = (
+    <section class="plate offer-rules" aria-labelledby="offer-rules-title">
+      <h2 id="offer-rules-title">Rules that apply to every promotion</h2>
+      <ul>
+        {report.rules.map((rule) => (
+          <li key={rule.id}>{rule.rule}</li>
+        ))}
+      </ul>
+      <p class="basis">Source: {report.rules[0]?.source}.</p>
+    </section>
+  );
+
+  if (phone && !compact) {
+    const always = everyDay(report.promotions).length;
+    return (
+      <div class="offers">
+        <Screens label="Deals and rewards">
+          <Screen id="week" title="The next seven days" figure={String(report.promotions.length - always)} detail="Promotions tied to a day">
+            <Week promotions={report.promotions} today={today} />
+          </Screen>
+          {groups.map((group) => (
+            <Screen key={group.kind} id={slugOf(group.kind)} title={group.title} figure={String(group.promotions.length)} detail={group.promotions.map((promotion) => promotion.name).join(', ')}>
+              <section class="plate offer-groups">
+                <ul class="offer-list">
+                  {group.promotions.map((promotion) => (
+                    <Offer key={promotion.id} promotion={promotion} today={today} onEdit={onEdit} />
+                  ))}
+                </ul>
+              </section>
+            </Screen>
+          ))}
+          {report.rules.length > 0 && (
+            <Screen id="rules" title="Rules that apply to every promotion" figure={String(report.rules.length)}>
+              {rules}
+            </Screen>
+          )}
+        </Screens>
+        <WhenClosed>
+          <button class="button phone-add" type="button" data-hint="Adds a promotion to this list" onClick={() => setEdit({ kind: 'new' })}>
+            Add a promotion
+          </button>
+        </WhenClosed>
+        <HousePromotionEditor edit={edit} onClose={() => setEdit(null)} />
+      </div>
+    );
+  }
 
   return (
     <div class={`offers${compact ? ' is-compact' : ''}`}>
@@ -195,17 +246,7 @@ export function HousePromotions({ compact }: { compact?: boolean }) {
           ),
         )}
       </section>
-      {!compact && report.rules.length > 0 && (
-        <section class="plate offer-rules" aria-labelledby="offer-rules-title">
-          <h2 id="offer-rules-title">Rules that apply to every promotion</h2>
-          <ul>
-            {report.rules.map((rule) => (
-              <li key={rule.id}>{rule.rule}</li>
-            ))}
-          </ul>
-          <p class="basis">Source: {report.rules[0]!.source}.</p>
-        </section>
-      )}
+      {!compact && report.rules.length > 0 && rules}
       {!compact && <HousePromotionEditor edit={edit} onClose={() => setEdit(null)} />}
     </div>
   );

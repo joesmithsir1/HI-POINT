@@ -8,6 +8,9 @@ import { CustomerVoices, StoreVoicePanel } from '../parts/CustomerVoices';
 import { Exportable } from '../parts/Exportable';
 import { PinButton } from '../parts/PinButton';
 import { ReviewChart } from '../parts/ReviewChart';
+import { Screen, Screens } from '../parts/Screens';
+import { usePhone } from '../phone';
+import { slugOf } from '../trail';
 
 function StoreReviews({ store, voice, path }: { store: ReviewHistory; voice: StoreVoice | undefined; path: string }) {
   const first = store.months[0];
@@ -101,8 +104,30 @@ function StoreReviews({ store, voice, path }: { store: ReviewHistory; voice: Sto
 export function ReviewsPage({ path }: { path: string }) {
   const reviews = useReviews();
   const voices = useCustomerReviews();
+  const phone = usePhone();
   if (reviews === null) return <p class="empty">Loading the reviews.</p>;
   if (reviews.length === 0) return <p class="empty">No review data has been loaded yet.</p>;
+  if (phone) {
+    return (
+      <div class="reviews">
+        <Screens label="Customer reviews">
+          {voices !== null && (
+            <Screen id="every-store" title="Every store together" figure={count(voices.reviewsRead)} detail="Reviews read, and what they say">
+              <CustomerVoices report={voices} path={path} />
+            </Screen>
+          )}
+          {reviews.map((store) => {
+            const voice = voices === null ? undefined : voiceOf(voices.stores, store.storeId);
+            return (
+              <Screen key={store.storeId} id={slugOf(store.name)} title={store.name} figure={store.googleRating === null ? '' : String(store.googleRating)} detail={voice === undefined ? `${count(store.googleReviewCount ?? 0)} Google reviews` : voice.lead}>
+                <StoreReviews store={store} voice={voice} path={path} />
+              </Screen>
+            );
+          })}
+        </Screens>
+      </div>
+    );
+  }
   return (
     <div class="reviews">
       {voices !== null && <CustomerVoices report={voices} path={path} />}

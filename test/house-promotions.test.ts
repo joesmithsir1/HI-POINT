@@ -266,14 +266,14 @@ describe('where the promotions show', () => {
     expect(store).toContain("useState<Tab>(store.isHiPointe && hash === DEALS_HASH ? 'deals' : tabs[0]![0])");
     expect(store).toContain("{tab === 'deals' && <HousePromotions />}");
     expect(read('web/app/pages/DeskPage.tsx')).toContain("case 'promotions':\n      return <HousePromotions compact />;");
-    expect(read('web/app/router.tsx')).toContain("if (path !== location.pathname + location.hash) history.pushState(null, '', path);");
+    expect(read('web/app/router.tsx')).toContain("if (path !== location.pathname + location.search + location.hash) {");
   });
 
   it('opens with the seven-day picture, then the groups, then the rules, and lets a promotion be pinned, dated and edited', () => {
     const part = read('web/app/parts/HousePromotions.tsx');
     expect(part.indexOf('<Week promotions')).toBeGreaterThan(-1);
-    expect(part.indexOf('<Week promotions')).toBeLessThan(part.indexOf('offer-groups-title'));
-    expect(part.indexOf('offer-groups-title')).toBeLessThan(part.indexOf('offer-rules-title'));
+    expect(part.indexOf('{!compact && <Week promotions')).toBeLessThan(part.indexOf('offer-groups-title'));
+    expect(part.indexOf('offer-groups-title')).toBeLessThan(part.indexOf('{!compact && report.rules.length > 0 && rules}'));
     expect(part).toContain('<PinButton item={pinInput(promotion)} />');
     expect(part).toContain('addCalendarItem(calendarInput(promotion, onDate))');
     expect(part).toContain('{!compact && <HousePromotionEditor edit={edit} onClose={() => setEdit(null)} />}');

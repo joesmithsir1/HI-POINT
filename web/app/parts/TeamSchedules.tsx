@@ -3,9 +3,12 @@ import type { Team, TeamGame } from '../../../src/shared/api';
 import { centralIsoDate } from '../../shared/central-time';
 import { longDate, monthGrid, monthTitle } from '../dates';
 import { AWAY_LABEL, barShare, firstInSeason, gameLine, gameResult, gameTime, gameTitle, gameWhen, HOME_LABEL, nextGame, nextHomeGame, opponentLine, ourStanding, placeText, seasonMonths, standingText, standingValue, tally } from '../teams';
+import { usePhone } from '../phone';
 import { useTeams } from '../teams-store';
+import { slugOf } from '../trail';
 import { Exportable } from './Exportable';
 import { PinButton } from './PinButton';
+import { Screen, Screens } from './Screens';
 import { TeamSymbol } from './TeamSymbol';
 
 function Side({ home }: { home: boolean }) {
@@ -33,7 +36,7 @@ function Next({ label, team, game }: { label: string; team: Team; game: TeamGame
   );
 }
 
-function TeamCard({ team, today, chosen, onChoose }: { team: Team; today: string; chosen: boolean; onChoose: () => void }) {
+function TeamCard({ team, today, chosen, onChoose }: { team: Team; today: string; chosen: boolean; onChoose: (() => void) | null }) {
   const next = nextGame(team, today);
   const home = nextHomeGame(team, today);
   const counts = tally(team, today);
@@ -58,15 +61,17 @@ function TeamCard({ team, today, chosen, onChoose }: { team: Team; today: string
       <p class="team-split-text">
         {counts.homeLeft} home and {counts.awayLeft} away games left of {counts.games}
       </p>
-      <button
-        data-hint={chosen ? 'This team’s full schedule and standings are shown below' : 'Shows this team’s full schedule and standings below'}
-        class="button button-small"
-        type="button"
-        aria-pressed={chosen}
-        onClick={onChoose}
-      >
-        Schedule and standings
-      </button>
+      {onChoose !== null && (
+        <button
+          data-hint={chosen ? 'This team’s full schedule and standings are shown below' : 'Shows this team’s full schedule and standings below'}
+          class="button button-small"
+          type="button"
+          aria-pressed={chosen}
+          onClick={onChoose}
+        >
+          Schedule and standings
+        </button>
+      )}
     </div>
   );
 }
@@ -200,10 +205,28 @@ function Full({ team, today, path }: { team: Team; today: string; path: string }
 export function TeamSchedules({ path }: { path: string }) {
   const { teams, failed } = useTeams();
   const [key, setKey] = useState<string | null>(null);
+  const phone = usePhone();
   const today = centralIsoDate(Math.floor(Date.now() / 1000));
   if (failed) return <p class="notice">The team schedules did not load. Reload this page.</p>;
   if (teams === null) return <p class="empty">Loading the team schedules.</p>;
   if (teams.length === 0) return null;
+  if (phone) {
+    return (
+      <Screens label="St. Louis teams">
+        {teams.map((team) => {
+          const next = nextGame(team, today);
+          return (
+            <Screen key={team.key} id={slugOf(team.key)} title={team.name} detail={next === null ? placeText(team) : `Next: ${opponentLine(next)}, ${longDate(next.onDate)}`}>
+              <section class="plate teams">
+                <TeamCard team={team} today={today} chosen onChoose={null} />
+                <Full team={team} today={today} path={path} />
+              </section>
+            </Screen>
+          );
+        })}
+      </Screens>
+    );
+  }
   const chosen = teams.find((team) => team.key === key) ?? firstInSeason(teams, today)!;
   return (
     <section class="plate plate-marked teams" aria-labelledby="teams-title">

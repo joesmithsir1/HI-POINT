@@ -10,21 +10,25 @@ import { ProjectPage } from './pages/ProjectPage';
 import { Crossword } from './parts/Crossword';
 import { CultivationStrains } from './parts/CultivationStrains';
 import { HomeLinks } from './parts/HomeLinks';
+import { PhonePage } from './parts/PhonePage';
 import { PromoSlides } from './parts/PromoSlides';
 import { SiteStatus } from './parts/SiteStatus';
 import { Wordmark } from './parts/Wordmark';
 import { SectionPage } from './pages/SectionPage';
 import { DeskPage } from './pages/DeskPage';
-import { Link, usePath } from './router';
+import { usePhone } from './phone';
+import { Link, startRouter, usePath } from './router';
 import { matchRoute, sectionTitle } from './sections';
 import { Shell } from './Shell';
 import { startSplash } from './splash';
+import { startTaps } from './taps';
 import { loadWorkspace } from './workspace-store';
-import { MAIN_WINDOW } from './workspace-window';
+import { MAIN_WINDOW } from './window-names';
 import './styles/index.css';
 
 function App() {
   const route = matchRoute(usePath());
+  const phone = usePhone();
   const [session, setSession] = useState<SessionInfo | null>(null);
   const [version, setVersion] = useState<VersionInfo | null>(null);
 
@@ -43,8 +47,15 @@ function App() {
 
   const name = session?.displayName ?? '';
   if (route.kind === 'workspace') return <DeskPage name={name} />;
-  if (route.kind === 'library') return <LibraryPage />;
-  if (route.kind === 'project') return <ProjectPage key={route.id} id={route.id} />;
+  if (route.kind === 'library' || route.kind === 'project') {
+    const page = route.kind === 'library' ? <LibraryPage /> : <ProjectPage key={route.id} id={route.id} />;
+    if (!phone) return page;
+    return (
+      <PhonePage tab="workspace" title={route.kind === 'library' ? 'Library' : 'Project'} root={false} holdsMain>
+        {page}
+      </PhonePage>
+    );
+  }
   if (route.kind === 'board') return <DeskPage key={route.id} name={name} projectId={route.id} />;
   if (route.kind === 'endless-wall') return <CrosswordEndlessWall />;
   if (route.kind === 'wall') return <CrosswordWall key={route.id} id={route.id} />;
@@ -52,6 +63,7 @@ function App() {
   return (
     <Shell
       current={route.kind === 'section' ? route.section : null}
+      view={route.kind === 'section' && route.view !== null && route.view.id !== 'overview' ? route.view.label : undefined}
       session={session}
       version={version}
       rail={
@@ -88,7 +100,7 @@ function App() {
           </div>
         </div>
       ) : route.section.id === 'home' ? (
-        <Home />
+        <Home session={session} version={version} />
       ) : (
         <SectionPage section={route.section} view={route.view} trail={route.trail} />
       )}
@@ -96,6 +108,8 @@ function App() {
   );
 }
 
+startRouter();
 startSplash();
 startHints();
+startTaps();
 render(<App />, document.querySelector('#app')!);

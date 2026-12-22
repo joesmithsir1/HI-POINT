@@ -51,19 +51,7 @@ export function GrabTool({ on, setOn }: { on: boolean; setOn: (on: boolean) => v
     };
   }, [on]);
 
-  if (!on) {
-    return (
-      <button
-        data-hint="Turns on grabbing: then click any row, figure, card or chart to save it to your workspace or a project desk"
-        class="grab-toggle"
-        type="button"
-        onClick={() => setOn(true)}
-      >
-        <span class="grab-mark" aria-hidden="true" />
-        Grab
-      </button>
-    );
-  }
+  if (!on) return null;
   return (
     <div class="grab-bar" role="region" aria-label="Grab">
       <span class="grab-mark" aria-hidden="true" />

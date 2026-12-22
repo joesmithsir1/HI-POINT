@@ -190,7 +190,7 @@ describe('the consumer view', () => {
   it('opens on the consumer view, calls people consumers and names where the shares come from', () => {
     const page = read('web/app/pages/DemographicsPage.tsx');
     expect(page).toMatch(/useState<Part>\('consumers'\)/);
-    expect(page).toMatch(/\['consumers', 'Who consumes what'\],\n\s+\['people'/);
+    expect(page).toMatch(/\['consumers', 'Who consumes what', '[^']+'\],\n\s+\['people'/);
     const part = read('web/app/parts/Consumers.tsx');
     expect(`${part}${read('web/app/demographics/consumers.ts')}`.match(/\busers?\b/gi)).toBeNull();
     expect(part).toContain('Only age is applied.');

@@ -21,7 +21,7 @@ import {
   updateTodo,
   useWorkspace,
 } from '../workspace-store';
-import { MAIN_WINDOW } from '../workspace-window';
+import { MAIN_WINDOW } from '../window-names';
 
 export function Progress({ done, total }: { done: number; total: number }) {
   const { label, percent } = progress(done, total);

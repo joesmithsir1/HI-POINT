@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { District, Market } from '../../../src/shared/api';
+import { useBarTitle } from '../bar-store';
 import { monthYear } from '../dates';
 import { count, money } from '../format';
 import {
@@ -25,12 +26,14 @@ import { DistrictCompare, STATE_STUDIES } from '../parts/DistrictCompare';
 import { Exportable } from '../parts/Exportable';
 import { FigureTable } from '../parts/FigureTable';
 import { PinButton } from '../parts/PinButton';
-import { useHash } from '../router';
+import { openScreen } from '../parts/Screens';
+import { usePhone } from '../phone';
+import { useHash, useTrail } from '../router';
 
 const PHASE_1 = 'Missouri Division of Cannabis Regulation, Phase 1 Cannabis Market Study, October 2026';
 const PHASE_2 = 'Missouri Division of Cannabis Regulation, Phase 2 Economic Impact Study, December 2026';
 
-function Plate({ id, open, title, basis, children }: { id: MarketSection; open: MarketSection | 'all'; title: string; basis: string; children: preact.ComponentChildren }) {
+function Plate({ id, open, title, basis, children }: { id: MarketSection; open: MarketSection | 'all' | null; title: string; basis: string; children: preact.ComponentChildren }) {
   if (open !== 'all' && open !== id) return null;
   return (
     <section class="plate market-plate" id={`market-${id}`}>
@@ -166,15 +169,21 @@ export function MarketPage({ path }: { path: string }) {
   const [year, setYear] = useState(0);
   const [chosen, setChosen] = useState(0);
   const hash = useHash();
-  const [open, setOpen] = useState<MarketSection | 'all'>(() => sectionOfHash(location.hash) ?? 'sales');
+  const [picked, setOpen] = useState<MarketSection | 'all'>(() => sectionOfHash(location.hash) ?? 'sales');
+  const phone = usePhone();
+  const trail = useTrail();
+  const step = phone ? sectionOfHash(sectionHash((trail[0] ?? '') as MarketSection)) : null;
+  const open = phone ? step : picked;
   useEffect(() => {
     const chosen = sectionOfHash(hash);
     if (chosen !== null) setOpen(chosen);
   }, [hash]);
   const choose = (section: MarketSection | 'all'): void => {
+    if (phone) return openScreen(trail, 0, section);
     setOpen(section);
-    history.replaceState(null, '', `${location.pathname}${sectionHash(section)}`);
+    history.replaceState(history.state, '', `${location.pathname}${sectionHash(section)}`);
   };
+  useBarTitle(market === null || step === null ? null : (sectionIndex(market).find((entry) => entry.id === step)?.title ?? null), 0);
   if (failed) return <p class="notice">The market data did not load. Reload this page.</p>;
   if (market === null) return <p class="empty">Loading the market data.</p>;
 
@@ -189,23 +198,27 @@ export function MarketPage({ path }: { path: string }) {
   const homeYear = inYear(home, latest.year);
 
   return (
-    <div class="market">
-      <nav class="market-index" aria-label="Sections of Missouri market data">
-        {sectionIndex(market).map((entry, position) => (
-          <button key={entry.id} type="button" class="market-index-entry" aria-pressed={open === entry.id} onClick={() => choose(entry.id)}>
-            <span class="market-index-place" aria-hidden="true">
-              {position + 1}
-            </span>
-            <span class="market-index-title">{entry.title}</span>
-            <span class="market-index-figure">{entry.figure}</span>
-            <span class="market-index-label">{entry.label}</span>
-          </button>
-        ))}
-        <button type="button" class="market-index-entry market-index-all" aria-pressed={open === 'all'} onClick={() => choose('all')}>
-          <span class="market-index-title">Every section on one page</span>
-          <span class="market-index-label">All seven, one after another</span>
-        </button>
-      </nav>
+    <div class={`market${step === null ? '' : ' screen'}`}>
+      {step === null && (
+        <nav class="market-index" aria-label="Sections of Missouri market data">
+          {sectionIndex(market).map((entry, position) => (
+            <button key={entry.id} type="button" class="market-index-entry" aria-pressed={open === entry.id} onClick={() => choose(entry.id)}>
+              <span class="market-index-place" aria-hidden="true">
+                {position + 1}
+              </span>
+              <span class="market-index-title">{entry.title}</span>
+              <span class="market-index-figure">{entry.figure}</span>
+              <span class="market-index-label">{entry.label}</span>
+            </button>
+          ))}
+          {!phone && (
+            <button type="button" class="market-index-entry market-index-all" aria-pressed={open === 'all'} onClick={() => choose('all')}>
+              <span class="market-index-title">Every section on one page</span>
+              <span class="market-index-label">All seven, one after another</span>
+            </button>
+          )}
+        </nav>
+      )}
       <Plate id="sales" open={open} title="Statewide sales" basis={`Yearly figures: ${PHASE_1}, from the state's track-and-trace records. Monthly figures: the state's monthly sales totals, which are counted separately from the study.`}>
         <SalesByYear market={market} />
         <dl class="fact-tiles">

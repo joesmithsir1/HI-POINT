@@ -9,6 +9,7 @@ import { money } from '../format';
 import { useMarket } from '../market-store';
 import { Exportable } from './Exportable';
 import { PinButton } from './PinButton';
+import { Screen, Screens } from './Screens';
 
 const KIND_TITLES: Record<UseRate['kind'], string> = { all: 'All adults', age: 'By age', sex: 'By sex', education: 'By education', race: 'By race and ethnicity' };
 const KINDS: Array<UseRate['kind']> = ['all', 'age', 'sex', 'education', 'race'];
@@ -211,60 +212,74 @@ export function Consumers({ data, path, map }: { data: DemographicData; path: st
   if (data.useRates.length === 0 || sum.estimatedConsumers <= 0) return <p class="empty">No figures on how consumers use cannabis are loaded.</p>;
   return (
     <div class="demographics consumers">
-      <section class="plate plate-marked">
-        <header class="section-plate-head">
-          <div>
-            <h2>Consumers around the store</h2>
-            <p class="basis">Estimates. Survey shares of who consumes cannabis and how, applied to the adults living in each zip code. A consumer can count under more than one product.</p>
-          </div>
-        </header>
-        <div class="field reach-switch">
-          <span class="field-label" id="reach-label">
-            Zip codes counted, by distance from the store at their nearest point
-          </span>
-          <div class="segmented" role="group" aria-labelledby="reach-label">
-            {REACHES.map((candidate) => (
-              <button key={candidate.id} type="button" class="segment" aria-pressed={candidate.id === reachId} onClick={() => setReachId(candidate.id)}>
-                {candidate.label}
-              </button>
-            ))}
-          </div>
-        </div>
-        <Reached sum={sum} reach={reach} path={path} />
-      </section>
-      <section class="plate">
-        <header class="section-plate-head">
-          <div>
-            <h2>Consumers by age, and what each age consumes</h2>
-            <p class="basis">
-              The count is consumers living in the {sum.areas} zip codes {reach.label.toLowerCase()}. The bars under it are the share of consumers that age who consume each way, from the survey.
-            </p>
-          </div>
-        </header>
-        <Ages sum={sum} rates={data.useRates} />
-      </section>
-      {map}
-      <section class="plate">
-        <header class="section-plate-head">
-          <div>
-            <h2>What the figures say</h2>
-            <p class="basis">Written from the figures for the {sum.areas} zip codes {reach.label.toLowerCase()} of the store. Zip codes are followed by their estimated count.</p>
-          </div>
-        </header>
-        <ul class="finding-list">
-          {findings(zips, data.useRates, reach).map((finding) => (
-            <li class="finding" key={finding.id}>
+      <Screens label="Who consumes what">
+        <Screen id="around-the-store" title="Consumers around the store" figure={rounded(sum.estimatedConsumers)} detail="What they consume and how often">
+          <section class="plate plate-marked">
+            <header class="section-plate-head">
               <div>
-                <h3 class="finding-title">{finding.title}</h3>
-                <p class="finding-text">{finding.text}</p>
+                <h2>Consumers around the store</h2>
+                <p class="basis">Estimates. Survey shares of who consumes cannabis and how, applied to the adults living in each zip code. A consumer can count under more than one product.</p>
               </div>
-              <PinButton item={{ itemKey: `consumers:finding:${finding.id}:${reach.id}`, title: finding.title, detail: finding.text, path }} />
-            </li>
-          ))}
-        </ul>
-      </section>
-      <Spending />
-      <Rates data={data} />
+            </header>
+            <div class="field reach-switch">
+              <span class="field-label" id="reach-label">
+                Zip codes counted, by distance from the store at their nearest point
+              </span>
+              <div class="segmented" role="group" aria-labelledby="reach-label">
+                {REACHES.map((candidate) => (
+                  <button key={candidate.id} type="button" class="segment" aria-pressed={candidate.id === reachId} onClick={() => setReachId(candidate.id)}>
+                    {candidate.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <Reached sum={sum} reach={reach} path={path} />
+          </section>
+        </Screen>
+        <Screen id="by-age" title="By age" detail="What each age group consumes">
+          <section class="plate">
+            <header class="section-plate-head">
+              <div>
+                <h2>Consumers by age, and what each age consumes</h2>
+                <p class="basis">
+                  The count is consumers living in the {sum.areas} zip codes {reach.label.toLowerCase()}. The bars under it are the share of consumers that age who consume each way, from the survey.
+                </p>
+              </div>
+            </header>
+            <Ages sum={sum} rates={data.useRates} />
+          </section>
+        </Screen>
+        <Screen id="where-they-live" title="Where they live" figure={String(data.zips.length)} detail="Zip codes on the map, by product">
+          {map}
+        </Screen>
+        <Screen id="findings" title="What the figures say" detail="The findings, in a few sentences each">
+          <section class="plate">
+            <header class="section-plate-head">
+              <div>
+                <h2>What the figures say</h2>
+                <p class="basis">Written from the figures for the {sum.areas} zip codes {reach.label.toLowerCase()} of the store. Zip codes are followed by their estimated count.</p>
+              </div>
+            </header>
+            <ul class="finding-list">
+              {findings(zips, data.useRates, reach).map((finding) => (
+                <li class="finding" key={finding.id}>
+                  <div>
+                    <h3 class="finding-title">{finding.title}</h3>
+                    <p class="finding-text">{finding.text}</p>
+                  </div>
+                  <PinButton item={{ itemKey: `consumers:finding:${finding.id}:${reach.id}`, title: finding.title, detail: finding.text, path }} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        </Screen>
+        <Screen id="spending" title="What they spend in a month" detail="By product, adult-use and medical">
+          <Spending />
+        </Screen>
+        <Screen id="how-figured" title="How these figures are made" detail="The survey and the method">
+          <Rates data={data} />
+        </Screen>
+      </Screens>
     </div>
   );
 }

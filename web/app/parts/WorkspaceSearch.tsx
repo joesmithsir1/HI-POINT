@@ -4,7 +4,7 @@ import { api } from '../api';
 import { showWorkspaceSection } from '../desk-context';
 import { navigate } from '../router';
 import { allText, canSearch, cleanQuery, countText, groupHits, marked, openWay, totalText, whereText } from '../search';
-import { MAIN_WINDOW } from '../workspace-window';
+import { MAIN_WINDOW } from '../window-names';
 
 const WAIT_MS = 250;
 

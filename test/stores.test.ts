@@ -123,7 +123,7 @@ describe('menu', () => {
     expect((await get<MenuPage>(`/api/stores/${id}/menu?page=34`)).products).toEqual([]);
   });
 
-  it('can be read 100 at a time for an export, in the same order, and in no other size', async () => {
+  it('can be read 100 at a time for an export and 12 at a time on a phone, in the same order, and in no other size', async () => {
     const id = store('Hi-Pointe Cannabis').id;
     const small = [1, 2, 3, 4].map((page) => get<MenuPage>(`/api/stores/${id}/menu?page=${page}`));
     const firstHundred = (await Promise.all(small)).flatMap((page) => page.products).slice(0, 100);
@@ -131,6 +131,9 @@ describe('menu', () => {
     expect(large).toMatchObject({ total: 977, page: 1, pageSize: 100 });
     expect(large.products.map((product) => product.id)).toEqual(firstHundred.map((product) => product.id));
     expect((await get<MenuPage>(`/api/stores/${id}/menu?size=100&page=10`)).products).toHaveLength(77);
+    const onPhone = await get<MenuPage>(`/api/stores/${id}/menu?size=12&page=2`);
+    expect(onPhone).toMatchObject({ total: 977, page: 2, pageSize: 12 });
+    expect(onPhone.products.map((product) => product.id)).toEqual(firstHundred.slice(12, 24).map((product) => product.id));
     const promotions = await get<PromotionPage>(`/api/stores/${id}/promotions?size=100`);
     expect(promotions.pageSize).toBe(100);
     expect(promotions.promotions).toHaveLength(Math.min(100, promotions.total));

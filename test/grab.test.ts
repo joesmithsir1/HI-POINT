@@ -145,13 +145,12 @@ describe('the grab tool on the page', () => {
   it('takes rows, single figures, list entries, cards and whole sections, and leaves the bars, windows and forms alone', () => {
     for (const part of ['tbody tr', 'dl > div', 'li', 'figure', 'article', '[class$="-card"]', '[class$="-entry"]', '.plate']) expect(GRAB_SELECTOR.split(', '), part).toContain(part);
     expect(GRAB_SELECTOR.split(', ').at(-1)).toBe('.plate');
-    for (const part of ['.masthead', 'nav', 'dialog', '.phone-bar', '.grab-bar', '.grab-toggle', 'form']) expect(GRAB_SKIP.split(', '), part).toContain(part);
+    for (const part of ['.masthead', 'nav', 'dialog', '.phone-bar', '.app-bar', '.grab-bar', 'form']) expect(GRAB_SKIP.split(', '), part).toContain(part);
   });
 
   it('is on every page of the main window, saves what is clicked instead of following it, and turns off with Escape', () => {
     expect(read('web/app/Shell.tsx')).toMatch(/<GrabTool on=\{grabbing\} setOn=\{setGrabbing\} \/>\s*<PinDialog \/>/);
     expect(read('web/app/Shell.tsx')).toMatch(/<button class="tab tab-grab" type="button" aria-pressed=\{grabbing\} data-hint="Turns on grabbing[^"]*" onClick=\{\(\) => setGrabbing\(!grabbing\)\}>/);
-    expect(read('web/app/styles/grab.css')).toMatch(/@media \(min-width: 700px\) \{\s*\.grab-toggle \{\s*display: none;/);
     const tool = read('web/app/parts/GrabTool.tsx');
     expect(tool).toContain("document.addEventListener('click', press, true);");
     expect(tool).toContain("document.removeEventListener('click', press, true);");
@@ -167,7 +166,7 @@ describe('the grab tool on the page', () => {
     expect(dom).toContain("return target === null || target.closest('main') === null ? null : target;");
     const css = read('web/app/styles/grab.css');
     expect(css).toMatch(/\[data-grab-over\] \{\s*outline: 2px solid var\(--magenta\);/);
-    expect(css).toMatch(/@media \(max-width: 699px\) \{\s*\.grab-toggle,\s*\.grab-bar \{\s*bottom: calc\(76px \+ env\(safe-area-inset-bottom\)\);/);
+    expect(css).toMatch(/@media \(max-width: 699px\) \{\s*\.grab-bar \{\s*bottom: calc\(76px \+ env\(safe-area-inset-bottom\)\);/);
     expect(read('web/app/styles/index.css')).toContain("@import './grab.css';");
   });
 

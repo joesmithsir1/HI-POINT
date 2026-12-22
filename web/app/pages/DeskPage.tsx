@@ -6,7 +6,9 @@ import { currentView, type Placed } from '../desk';
 import { DESK_OPEN_EVENT, DeskContext, type DeskHands, type DeskOffer } from '../desk-context';
 import { addDeskPiece, arrangeDesk, removeDeskPiece, useDesk } from '../desk-store';
 import { changeProject, putOnBoard, useProject, useProjects } from '../projects-store';
-import { navigate } from '../router';
+import { aiOn, useAiSettings } from '../ai-store';
+import { usePhone } from '../phone';
+import { navigate, useTrail } from '../router';
 import { Alerts } from '../parts/Alerts';
 import { Contacts } from '../parts/Contacts';
 import { CopyNotices } from '../parts/CopyNotices';
@@ -16,17 +18,20 @@ import { DeskPieceBody, DeskPieceTitle, deskLabel } from '../parts/DeskPieces';
 import { DeskSurface, type DeskItem } from '../parts/DeskSurface';
 import { HousePromotions } from '../parts/HousePromotions';
 import { IdeaRolodex } from '../parts/IdeaRolodex';
+import { NavIcon } from '../parts/NavIcon';
+import { PhonePage } from '../parts/PhonePage';
 import { Pictures } from '../parts/Pictures';
 import { PanelBody, PanelTitle } from '../parts/ProjectPanels';
 import { ProjectList } from '../parts/ProjectList';
 import { SavedScenarios } from '../parts/SavedScenarios';
 import { SaveMark } from '../parts/SaveMark';
+import { openScreen, Screen, Screens } from '../parts/Screens';
 import { SendWorkspace } from '../parts/SendWorkspace';
 import { WorkLists } from '../parts/WorkLists';
 import { WorkspaceSearch } from '../parts/WorkspaceSearch';
 import { CalendarDrawer, JournalDrawer, PinsDrawer, TodosDrawer } from '../parts/WorkspaceDrawers';
 import { useWorkspace } from '../workspace-store';
-import { MAIN_WINDOW } from '../workspace-window';
+import { MAIN_WINDOW } from '../window-names';
 
 interface ToolSpec {
   id: DeskTool;
@@ -188,15 +193,19 @@ interface FrameProps {
   project: Project | null;
   hands: DeskHands | null;
   noteReady: boolean;
+  pieces: number;
   onNewNote: () => Promise<boolean>;
   children: ComponentChildren;
 }
 
-function DeskFrame({ name, title, projectId, project, hands, noteReady, onNewNote, children }: FrameProps) {
+function DeskFrame({ name, title, projectId, project, hands, noteReady, pieces, onNewNote, children }: FrameProps) {
   const projects = useProjects();
   const [open, setOpen] = useState<DeskTool | null>(null);
   const [status, setStatus] = useState('');
-  const left = GATHER;
+  const ai = aiOn(useAiSettings());
+  const phone = usePhone();
+  const trail = useTrail();
+  const left = ai ? GATHER : GATHER.filter((tool) => tool.id !== 'ai');
   const right = projectId === null ? PLAN : [PANELS, ...PLAN];
   const all = [...left, ...right];
   const side: 'left' | 'right' = open !== null && left.some((tool) => tool.id === open) ? 'left' : 'right';
@@ -215,7 +224,8 @@ function DeskFrame({ name, title, projectId, project, hands, noteReady, onNewNot
     const clean = id.replace(/^#/, '');
     const tool = all.find((entry) => entry.sections.includes(clean));
     if (tool === undefined) return false;
-    setOpen(tool.id);
+    if (phone) openScreen(trail, 0, tool.id);
+    else setOpen(tool.id);
     setTimeout(() => document.getElementById(clean)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
     return true;
   }
@@ -242,6 +252,94 @@ function DeskFrame({ name, title, projectId, project, hands, noteReady, onNewNot
   const current = projectId === null ? 'mine' : String(projectId);
   const choices = (projects ?? []).filter((entry) => !entry.archived);
 
+  const picker = (
+    <>
+      <label class="visually-hidden" for="desk-choice">
+        What is on the desk
+      </label>
+      <select
+        id="desk-choice"
+        class="desk-choice"
+        value={current}
+        onChange={(event) => {
+          const value = event.currentTarget.value;
+          navigate(value === 'mine' ? '/workspace' : `/workspace/projects/${value}/board`);
+        }}
+      >
+        <option value="mine">My desk</option>
+        {choices.map((entry) => (
+          <option key={entry.id} value={String(entry.id)}>
+            {entry.title}
+          </option>
+        ))}
+      </select>
+    </>
+  );
+  const newNote = (
+    <>
+      <button data-hint="Puts a blank note on the desk" class="button button-solid" type="button" disabled={!noteReady} onClick={() => void onNewNote().then((ok) => setStatus(ok ? '' : 'The note was not added. Try again.'))}>
+        New note
+      </button>
+      <p class="form-status desk-bar-status" role="status">
+        {status}
+      </p>
+    </>
+  );
+
+  if (phone) {
+    return (
+      <DeskContext.Provider value={hands}>
+        <PhonePage tab="workspace" title={title} root={projectId === null}>
+          <h1 class="visually-hidden">{title}</h1>
+          <Screens
+            menu={(show) => (
+              <div class="phone-desk">
+                <CopyNotices onOpen={navigate} />
+                <div class="phone-desk-top">{picker}</div>
+                <button class="today-tile phone-desk-open" type="button" onClick={() => show('desk')}>
+                  <span class="today-tile-title">
+                    <NavIcon id="workspace" />
+                    On the desk
+                  </span>
+                  <span class="today-tile-figure">{pieces}</span>
+                  <span class="today-tile-detail">{pieces === 1 ? 'piece' : 'pieces'} gathered. Open to read, move and add notes</span>
+                </button>
+                {[left, right].map((tools, index) => (
+                  <section key={index} aria-label={index === 0 ? 'Gather' : 'Plan'}>
+                    <h2 class="phone-heading">{index === 0 ? 'Gather' : 'Plan'}</h2>
+                    <div class="front-reference">
+                      {tools.map((tool) => (
+                        <button key={tool.id} class="front-app" type="button" onClick={() => show(tool.id)}>
+                          <DeskIcon tool={tool.id} />
+                          <span>{tool.label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </section>
+                ))}
+              </div>
+            )}
+          >
+            <Screen id="desk" title="On the desk">
+              <div class="phone-desk-bar">
+                <SaveMark />
+                {newNote}
+              </div>
+              {children}
+            </Screen>
+            {all.map((tool) => (
+              <Screen key={tool.id} id={tool.id} title={TOOL_TITLES[tool.id]}>
+                <div class="phone-tool">
+                  <DrawerBody tool={tool.id} project={project} />
+                </div>
+              </Screen>
+            ))}
+          </Screens>
+        </PhonePage>
+      </DeskContext.Provider>
+    );
+  }
+
   return (
     <DeskContext.Provider value={hands}>
       <div class={`desk${open === null ? '' : ` has-drawer is-${side}-open`}`}>
@@ -256,31 +354,8 @@ function DeskFrame({ name, title, projectId, project, hands, noteReady, onNewNot
             <h1 class="desk-title">{title}</h1>
           </div>
           <SaveMark />
-          <label class="visually-hidden" for="desk-choice">
-            What is on the desk
-          </label>
-          <select
-            id="desk-choice"
-            class="desk-choice"
-            value={current}
-            onChange={(event) => {
-              const value = event.currentTarget.value;
-              navigate(value === 'mine' ? '/workspace' : `/workspace/projects/${value}/board`);
-            }}
-          >
-            <option value="mine">My desk</option>
-            {choices.map((entry) => (
-              <option key={entry.id} value={String(entry.id)}>
-                {entry.title}
-              </option>
-            ))}
-          </select>
-          <button data-hint="Puts a blank note on the desk" class="button button-solid" type="button" disabled={!noteReady} onClick={() => void onNewNote().then((ok) => setStatus(ok ? '' : 'The note was not added. Try again.'))}>
-            New note
-          </button>
-          <p class="form-status desk-bar-status" role="status">
-            {status}
-          </p>
+          {picker}
+          {newNote}
         </header>
         <div class="desk-notices">
           <CopyNotices onOpen={navigate} />
@@ -318,7 +393,7 @@ function MyDesk({ name }: { name: string }) {
     body: <DeskPieceBody piece={piece} />,
   }));
   return (
-    <DeskFrame name={name} title="Workspace" projectId={null} project={null} hands={hands} noteReady={desk !== null} onNewNote={() => addDeskPiece({ kind: 'note' })}>
+    <DeskFrame name={name} title="Workspace" projectId={null} project={null} hands={hands} noteReady={desk !== null} pieces={items.length} onNewNote={() => addDeskPiece({ kind: 'note' })}>
       {desk === null ? (
         <p class="empty desk-notice">{failed && !loaded ? 'The desk did not load. Reload this page.' : 'Loading the desk.'}</p>
       ) : (
@@ -397,6 +472,7 @@ function ProjectDesk({ name, projectId }: { name: string; projectId: number }) {
       project={project}
       hands={hands}
       noteReady={project !== null}
+      pieces={project?.panels.length ?? 0}
       onNewNote={() => change('POST', '/panels', { kind: 'note', view: currentView() })}
     >
       {surface}

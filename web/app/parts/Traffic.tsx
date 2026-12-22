@@ -4,8 +4,10 @@ import { longDate } from '../dates';
 import { count } from '../format';
 import { amount, barShare, besideStore, customersNeeded, grouped, roadLabel } from '../traffic';
 import { useTraffic } from '../traffic-store';
+import { slugOf } from '../trail';
 import { Exportable } from './Exportable';
 import { PinButton } from './PinButton';
+import { Screen, Screens } from './Screens';
 import { TrafficHours } from './TrafficHours';
 
 function directionsText(row: TrafficCount): string {
@@ -94,92 +96,104 @@ export function Traffic({ path }: { path: string }) {
   const basis = `${traffic.source}${traffic.readOn === null ? '' : `, read ${longDate(traffic.readOn)}`}.`;
   return (
     <div class="traffic">
-      <section class="plate plate-marked traffic-plate" aria-labelledby="traffic-title">
-        <header class="section-plate-head">
-          <div>
-            <h2 id="traffic-title">Vehicles a day past the store, {traffic.countYear}</h2>
-            <p class="basis">
-              {basis} Each figure is the count for an average day of the year. These counts are for an average day; the counts by hour below come from a federal counter on I-64.
-            </p>
-          </div>
-          {highway !== undefined && (
-            <PinButton
-              item={{
-                itemKey: 'traffic:highway',
-                title: `Highway 40 (I-64) past the store: ${count(highway.vehiclesPerDay)} vehicles a day`,
-                detail: `${directionsText(highway)}. ${traffic.countYear}.`,
-                path,
-              }}
-            />
-          )}
-        </header>
-        <dl class="fact-tiles traffic-tiles">
-          {highway !== undefined && (
-            <div class="traffic-lead">
-              <dt>Highway 40 (I-64), {highway.stretch}</dt>
-              <dd>{count(highway.vehiclesPerDay)}</dd>
-            </div>
-          )}
-          {highway?.directions.map((direction) => (
-            <div key={direction.name}>
-              <dt>{direction.name} on Highway 40</dt>
-              <dd>{count(direction.vehiclesPerDay)}</dd>
-            </div>
-          ))}
-          {street !== undefined && (
-            <div>
-              <dt>
-                {street.road}, {street.stretch.charAt(0).toLowerCase()}
-                {street.stretch.slice(1)}
-              </dt>
-              <dd>{count(street.vehiclesPerDay)}</dd>
-            </div>
-          )}
-        </dl>
-      </section>
-      {traffic.counter !== null && <TrafficHours counter={traffic.counter} path={path} />}
-      {grouped(traffic.counts).map((group) => {
-        const largest = group.counts[0]!.vehiclesPerDay;
-        const title = `${group.title}: vehicles a day, ${traffic.countYear}`;
-        return (
-          <section key={group.kind} class="plate traffic-plate" aria-labelledby={`traffic-${group.kind}`}>
-            <h2 id={`traffic-${group.kind}`}>{group.title}</h2>
-            <Exportable title={title} note={basis}>
-              <table class="data-table traffic-table">
-                <thead>
-                  <tr>
-                    <th scope="col">Road</th>
-                    <th scope="col">Stretch</th>
-                    <th scope="col">Vehicles a day, both directions</th>
-                    <th scope="col">By direction</th>
-                    <th scope="col">Miles from the store</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {group.counts.map((row) => (
-                    <tr key={row.id} class={row.passesStore ? 'is-home' : undefined}>
-                      <th scope="row">{row.road}</th>
-                      <td data-label="Stretch">
-                        {row.stretch}
-                        {row.passesStore && <span class="traffic-passes">Passes the store</span>}
-                      </td>
-                      <td data-label="Vehicles a day">
-                        <span class="traffic-bar" aria-hidden="true">
-                          <span style={{ width: `${barShare(row.vehiclesPerDay, largest)}%` }} />
-                        </span>
-                        <span class="traffic-value">{count(row.vehiclesPerDay)}</span>
-                      </td>
-                      <td data-label="By direction">{directionsText(row)}</td>
-                      <td data-label="Miles from the store">{row.milesFromStore.toFixed(1)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </Exportable>
+      <Screens label="Traffic past the store">
+        <Screen id="a-day" title="Vehicles a day past the store" figure={highway === undefined ? '' : count(highway.vehiclesPerDay)} detail="On Highway 40 (I-64)">
+          <section class="plate plate-marked traffic-plate" aria-labelledby="traffic-title">
+            <header class="section-plate-head">
+              <div>
+                <h2 id="traffic-title">Vehicles a day past the store, {traffic.countYear}</h2>
+                <p class="basis">
+                  {basis} Each figure is the count for an average day of the year. These counts are for an average day; the counts by hour below come from a federal counter on I-64.
+                </p>
+              </div>
+              {highway !== undefined && (
+                <PinButton
+                  item={{
+                    itemKey: 'traffic:highway',
+                    title: `Highway 40 (I-64) past the store: ${count(highway.vehiclesPerDay)} vehicles a day`,
+                    detail: `${directionsText(highway)}. ${traffic.countYear}.`,
+                    path,
+                  }}
+                />
+              )}
+            </header>
+            <dl class="fact-tiles traffic-tiles">
+              {highway !== undefined && (
+                <div class="traffic-lead">
+                  <dt>Highway 40 (I-64), {highway.stretch}</dt>
+                  <dd>{count(highway.vehiclesPerDay)}</dd>
+                </div>
+              )}
+              {highway?.directions.map((direction) => (
+                <div key={direction.name}>
+                  <dt>{direction.name} on Highway 40</dt>
+                  <dd>{count(direction.vehiclesPerDay)}</dd>
+                </div>
+              ))}
+              {street !== undefined && (
+                <div>
+                  <dt>
+                    {street.road}, {street.stretch.charAt(0).toLowerCase()}
+                    {street.stretch.slice(1)}
+                  </dt>
+                  <dd>{count(street.vehiclesPerDay)}</dd>
+                </div>
+              )}
+            </dl>
           </section>
-        );
-      })}
-      <Calculator report={traffic} />
+        </Screen>
+        {traffic.counter !== null && (
+          <Screen id="by-hour" title="The busiest hours" detail="Eastbound and westbound, any day of the week">
+            <TrafficHours counter={traffic.counter} path={path} />
+          </Screen>
+        )}
+        {grouped(traffic.counts).map((group) => {
+          const largest = group.counts[0]!.vehiclesPerDay;
+          const title = `${group.title}: vehicles a day, ${traffic.countYear}`;
+          return (
+            <Screen key={group.kind} id={slugOf(group.kind)} title={group.title} figure={String(group.counts.length)} detail={`Up to ${count(largest)} vehicles a day`}>
+              <section class="plate traffic-plate" aria-labelledby={`traffic-${group.kind}`}>
+                <h2 id={`traffic-${group.kind}`}>{group.title}</h2>
+                <Exportable title={title} note={basis}>
+                  <table class="data-table traffic-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">Road</th>
+                        <th scope="col">Stretch</th>
+                        <th scope="col">Vehicles a day, both directions</th>
+                        <th scope="col">By direction</th>
+                        <th scope="col">Miles from the store</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {group.counts.map((row) => (
+                        <tr key={row.id} class={row.passesStore ? 'is-home' : undefined}>
+                          <th scope="row">{row.road}</th>
+                          <td data-label="Stretch">
+                            {row.stretch}
+                            {row.passesStore && <span class="traffic-passes">Passes the store</span>}
+                          </td>
+                          <td data-label="Vehicles a day">
+                            <span class="traffic-bar" aria-hidden="true">
+                              <span style={{ width: `${barShare(row.vehiclesPerDay, largest)}%` }} />
+                            </span>
+                            <span class="traffic-value">{count(row.vehiclesPerDay)}</span>
+                          </td>
+                          <td data-label="By direction">{directionsText(row)}</td>
+                          <td data-label="Miles from the store">{row.milesFromStore.toFixed(1)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </Exportable>
+              </section>
+            </Screen>
+          );
+        })}
+        <Screen id="customers-needed" title="Customers a promotion needs" detail="Enter a cost and see how many it takes">
+          <Calculator report={traffic} />
+        </Screen>
+      </Screens>
     </div>
   );
 }

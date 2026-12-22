@@ -20,47 +20,59 @@ interface DealRow {
 
 const MAIN_CATEGORIES = 5;
 
-interface MenuRow {
+interface OfferRow {
   id: number;
   storeId: number;
   category: string;
-  categoryOrder: number;
   brand: string;
   productName: string;
   form: string;
   weightOrSize: string;
-  extractTier: string;
-  flowerGrade: string;
   listCents: number;
-  promoCents: number | null;
+  promoCents: number;
+  percentOff: number;
   adultUseCents: number | null;
   medicalCents: number | null;
 }
 
-const MENU_COLUMNS = `id, store_id AS storeId, category, category_order AS categoryOrder, brand, product_name AS productName, form,
-  weight_or_size AS weightOrSize, extract_tier AS extractTier, flower_grade AS flowerGrade, list_cents AS listCents, promo_cents AS promoCents,
-  promo_out_the_door_adult_use_cents AS adultUseCents, promo_out_the_door_medical_cents AS medicalCents`;
-
-const branded = (row: MenuRow): boolean => row.brand.trim() !== '';
-
-const sameProduct = (row: MenuRow): string =>
-  [row.category, row.brand.toLowerCase(), row.form, row.weightOrSize, row.extractTier, row.flowerGrade].join('\u0001');
-
-const percentOff = (row: MenuRow): number => Math.round(((row.listCents - row.promoCents!) / row.listCents) * 100);
-
-function largestFirst(a: MenuRow, b: MenuRow): number {
-  return (
-    percentOff(b) - percentOff(a) ||
-    b.listCents - b.promoCents! - (a.listCents - a.promoCents!) ||
-    a.storeId - b.storeId ||
-    a.categoryOrder - b.categoryOrder ||
-    a.productName.localeCompare(b.productName) ||
-    a.id - b.id
-  );
+interface CarriedRow extends OfferRow {
+  products: number;
+  listed: string;
+  promoted: string;
 }
 
+interface StandingRow {
+  storeId: number;
+  deepest: number;
+  alsoHere: number;
+}
+
+const SAME_PRODUCT = ['category', 'brand_key', 'form', 'weight_or_size', 'extract_tier', 'flower_grade'].map((column) => `ours.${column} = offers.${column}`).join(' AND ');
+
+const PERCENT_OFF = 'CAST(ROUND((list_cents - promo_cents) * 1.0 / list_cents * 100) AS INTEGER)';
+
+const OFFERS = `offers AS MATERIALIZED (
+    SELECT id, store_id, category, category_order, brand, LOWER(brand) AS brand_key, product_name, form, weight_or_size, extract_tier, flower_grade, list_cents, promo_cents,
+           promo_out_the_door_adult_use_cents, promo_out_the_door_medical_cents, ${PERCENT_OFF} AS percent_off
+    FROM products
+    WHERE store_id IN (SELECT id FROM stores WHERE is_hi_pointe = 0) AND promo_cents IS NOT NULL AND is_single = 1 AND category_order < ?1 AND list_cents > promo_cents
+  )`;
+
+const OURS = `ours AS MATERIALIZED (
+    SELECT category, LOWER(brand) AS brand_key, form, weight_or_size, extract_tier, flower_grade, COUNT(*) AS products, JSON_GROUP_ARRAY(list_cents) AS listed, JSON_GROUP_ARRAY(promo_cents) AS promoted
+    FROM products
+    WHERE store_id IN (SELECT id FROM stores WHERE is_hi_pointe = 1) AND is_single = 1 AND category_order < ?1 AND TRIM(brand) <> ''
+    GROUP BY category, LOWER(brand), form, weight_or_size, extract_tier, flower_grade
+  )`;
+
+const OFFER_COLUMNS = `offers.id AS id, offers.store_id AS storeId, offers.category AS category, offers.brand AS brand, offers.product_name AS productName, offers.form AS form,
+  offers.weight_or_size AS weightOrSize, offers.list_cents AS listCents, offers.promo_cents AS promoCents, offers.percent_off AS percentOff,
+  offers.promo_out_the_door_adult_use_cents AS adultUseCents, offers.promo_out_the_door_medical_cents AS medicalCents`;
+
+const LARGEST_FIRST = 'offers.percent_off DESC, offers.list_cents - offers.promo_cents DESC, offers.store_id, offers.category_order, offers.product_name COLLATE NOCASE, offers.id';
+
 export async function listDeals(db: D1Database): Promise<Response> {
-  const [top, storeRows, counts, promoted, ours] = await db.batch([
+  const [top, storeRows, counts, standingRows, largestRows, carriedRows] = await db.batch([
     db
       .prepare(
         `SELECT * FROM (
@@ -85,39 +97,41 @@ export async function listDeals(db: D1Database): Promise<Response> {
     db.prepare('SELECT store_id AS storeId, COUNT(*) AS listed, COUNT(promo_cents) AS promoted FROM products GROUP BY store_id'),
     db
       .prepare(
-        `SELECT ${MENU_COLUMNS} FROM products
-         WHERE store_id IN (SELECT id FROM stores WHERE is_hi_pointe = 0) AND promo_cents IS NOT NULL AND is_single = 1 AND category_order < ?1 AND list_cents > promo_cents`,
+        `WITH ${OFFERS}, ${OURS}
+         SELECT offers.store_id AS storeId, MAX(offers.percent_off) AS deepest, COUNT(ours.products) AS alsoHere
+         FROM offers LEFT JOIN ours ON ${SAME_PRODUCT}
+         GROUP BY offers.store_id`,
       )
       .bind(MAIN_CATEGORIES),
+    db.prepare(`WITH ${OFFERS} SELECT ${OFFER_COLUMNS} FROM offers ORDER BY ${LARGEST_FIRST} LIMIT ?2`).bind(MAIN_CATEGORIES, LIMITS.largestDeals),
     db
       .prepare(
-        `SELECT ${MENU_COLUMNS} FROM products
-         WHERE store_id IN (SELECT id FROM stores WHERE is_hi_pointe = 1) AND is_single = 1 AND category_order < ?1`,
+        `WITH ${OFFERS}, ${OURS}
+         SELECT ${OFFER_COLUMNS}, ours.products AS products, ours.listed AS listed, ours.promoted AS promoted
+         FROM offers JOIN ours ON ${SAME_PRODUCT}
+         ORDER BY ${LARGEST_FIRST} LIMIT ?2`,
       )
-      .bind(MAIN_CATEGORIES),
+      .bind(MAIN_CATEGORIES, LIMITS.carriedDeals),
   ]);
   const results = (top?.results ?? []) as unknown as DealRow[];
   const storeList = (storeRows?.results ?? []) as Array<{ id: number; name: string; isHiPointe: number }>;
   const countOf = new Map(((counts?.results ?? []) as Array<{ storeId: number; listed: number; promoted: number }>).map((row) => [row.storeId, row]));
   const nameOf = new Map(storeList.map((store) => [store.id, store.name]));
-  const onOffer = ((promoted?.results ?? []) as unknown as MenuRow[]).sort(largestFirst);
-  const carriedHere = new Map<string, MenuRow[]>();
-  for (const row of ((ours?.results ?? []) as unknown as MenuRow[]).filter(branded)) carriedHere.set(sameProduct(row), [...(carriedHere.get(sameProduct(row)) ?? []), row]);
+  const standingOf = new Map(((standingRows?.results ?? []) as unknown as StandingRow[]).map((row) => [row.storeId, row]));
 
   const stores: StoreDeals[] = [];
   for (const row of results) {
     let store = stores.find((candidate) => candidate.store === row.store);
     if (store === undefined) {
       const id = storeList.find((candidate) => candidate.name === row.store)!.id;
-      const mine = onOffer.filter((offer) => offer.storeId === id);
       store = {
         store: row.store,
         milesFromHiPointe: row.miles,
         singleItemsOnPromotion: row.onPromotion,
         productsListed: countOf.get(id)?.listed ?? 0,
         productsOnPromotion: countOf.get(id)?.promoted ?? 0,
-        deepestPercentOff: mine.length === 0 ? 0 : percentOff(mine[0]!),
-        alsoAtHiPointe: mine.filter((offer) => carriedHere.has(sameProduct(offer))).length,
+        deepestPercentOff: standingOf.get(id)?.deepest ?? 0,
+        alsoAtHiPointe: standingOf.get(id)?.alsoHere ?? 0,
         deals: [],
       };
       stores.push(store);
@@ -136,7 +150,7 @@ export async function listDeals(db: D1Database): Promise<Response> {
     });
   }
 
-  const deal = (row: MenuRow): StoreDeal => ({
+  const deal = (row: OfferRow): StoreDeal => ({
     id: row.id,
     store: nameOf.get(row.storeId) ?? '',
     category: row.category,
@@ -144,31 +158,27 @@ export async function listDeals(db: D1Database): Promise<Response> {
     productName: row.productName,
     formWeight: `${row.form}, ${row.weightOrSize}`,
     listPrice: row.listCents / 100,
-    promoPrice: row.promoCents! / 100,
-    percentOff: percentOff(row),
+    promoPrice: row.promoCents / 100,
+    percentOff: row.percentOff,
     outTheDoorAdultUse: (row.adultUseCents ?? 0) / 100,
     outTheDoorMedical: (row.medicalCents ?? 0) / 100,
   });
   const prices = (cents: Array<number | null>): number[] =>
     [...new Set(cents.filter((value): value is number => value !== null))].sort((a, b) => a - b).map((value) => value / 100);
-  const carriedRows = onOffer.filter((offer) => carriedHere.has(sameProduct(offer)));
-  const carried: CarriedDeal[] = carriedRows.slice(0, LIMITS.carriedDeals).map((row) => {
-    const here = carriedHere.get(sameProduct(row))!;
-    return {
-      ...deal(row),
-      hiPointeProducts: here.length,
-      hiPointeListPrices: prices(here.map((product) => product.listCents)),
-      hiPointePromoPrices: prices(here.map((product) => product.promoCents)),
-    };
-  });
+  const carried: CarriedDeal[] = ((carriedRows?.results ?? []) as unknown as CarriedRow[]).map((row) => ({
+    ...deal(row),
+    hiPointeProducts: row.products,
+    hiPointeListPrices: prices(JSON.parse(row.listed) as number[]),
+    hiPointePromoPrices: prices(JSON.parse(row.promoted) as Array<number | null>),
+  }));
   const home = storeList.find((store) => store.isHiPointe === 1);
   const report: DealsReport = {
     capturedOn: results[0]?.capturedOn ?? null,
     stores,
     hiPointe: home === undefined ? null : { productsListed: countOf.get(home.id)?.listed ?? 0, productsOnPromotion: countOf.get(home.id)?.promoted ?? 0 },
-    largest: onOffer.slice(0, LIMITS.largestDeals).map(deal),
+    largest: ((largestRows?.results ?? []) as unknown as OfferRow[]).map(deal),
     carried,
-    carriedTotal: carriedRows.length,
+    carriedTotal: [...standingOf.values()].reduce((sum, row) => sum + row.alsoHere, 0),
   };
   return json(report);
 }

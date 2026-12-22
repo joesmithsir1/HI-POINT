@@ -13,6 +13,7 @@ import {
 } from '../../../src/shared/api';
 import { centralDate, centralIsoDate } from '../../shared/central-time';
 import { BOARD_PATH } from '../board';
+import { useBarTitle } from '../bar-store';
 import { longDate } from '../dates';
 import { downloadProject, type ExportKind } from '../export/download';
 import { withTransition } from '../motion';
@@ -25,7 +26,8 @@ import { SendCopy } from '../parts/SendCopy';
 import { changeProject, useAccounts, useProject, useProjectSummary } from '../projects-store';
 import { Link, navigate } from '../router';
 import { useWorkspace } from '../workspace-store';
-import { MAIN_WINDOW, openBoardWindow } from '../workspace-window';
+import { MAIN_WINDOW } from '../window-names';
+import { openBoardWindow } from '../workspace-window';
 
 type View = 'brainstorm' | 'material' | 'plan' | 'people' | 'preview';
 
@@ -721,6 +723,7 @@ export function ProjectPage({ id }: { id: number }) {
   const [view, setView] = useState<View | null>(null);
   const [editing, setEditing] = useState(false);
   const unseen = project?.copyUnseen === true;
+  useBarTitle(project?.title ?? null, 0);
 
   useEffect(() => {
     if (unseen) void changeProject(id, 'POST', '/seen', {});

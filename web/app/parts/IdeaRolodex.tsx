@@ -9,7 +9,7 @@ import { addMaterial, changeProject, createProject, useProjects } from '../proje
 import { navigate } from '../router';
 import { anotherCard, cardsBehind, ideasOnHand, placeOf, searchCards, SET_ASIDE_TAB, tabsOf, turn } from '../rolodex';
 import { findPin, savePin, useWorkspace } from '../workspace-store';
-import { MAIN_WINDOW } from '../workspace-window';
+import { MAIN_WINDOW } from '../window-names';
 import { ConfirmButton } from './ConfirmButton';
 
 type Turn = 'forward' | 'back' | 'still';

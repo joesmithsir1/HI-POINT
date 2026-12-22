@@ -4,6 +4,7 @@ import { api } from '../api';
 import { longDate } from '../dates';
 import { DEAL_HEADERS, dealRow, everyPage } from '../export/rows';
 import { money } from '../format';
+import { usePhone } from '../phone';
 import { CategoryChips } from './CategoryChips';
 import { Exportable } from './Exportable';
 import { Pager } from './Pager';
@@ -11,18 +12,19 @@ import { Pager } from './Pager';
 export function PromotionList({ store }: { store: StoreSummary }) {
   const [category, setCategory] = useState('');
   const [page, setPage] = useState(1);
+  const phone = usePhone();
   const [result, setResult] = useState<PromotionPage | null>(null);
 
   useEffect(() => {
     let current = true;
-    const query = new URLSearchParams({ category, page: String(page) });
+    const query = new URLSearchParams({ category, page: String(page), ...(phone ? { size: String(LIMITS.phonePageSize) } : {}) });
     void api<PromotionPage>('GET', `/api/stores/${store.id}/promotions?${query}`).then((response) => {
       if (current) setResult(response.data);
     });
     return () => {
       current = false;
     };
-  }, [store.id, category, page]);
+  }, [store.id, category, page, phone]);
 
   return (
     <div class="promotion-list">
@@ -42,7 +44,7 @@ export function PromotionList({ store }: { store: StoreSummary }) {
       />
       {result !== null && (
         <>
-          <Pager page={result.page} pageSize={result.pageSize} total={result.total} noun="promotions" onPage={setPage} />
+          {!phone && <Pager page={result.page} pageSize={result.pageSize} total={result.total} noun="promotions" onPage={setPage} />}
           {result.promotions.length > 0 && (
             <Exportable
               title={`${store.name} promotions today${category === '' ? '' : `, ${category}`}${store.menuCapturedOn === null ? '' : `, as of ${longDate(store.menuCapturedOn)}`}`}
@@ -78,7 +80,7 @@ export function PromotionList({ store }: { store: StoreSummary }) {
                       </th>
                       <td data-label="Brand">{row.brand === '' ? 'Not stated' : row.brand}</td>
                       <td data-label="List price">{money(row.listPrice)}</td>
-                      <td data-label="Promotional price">
+                      <td data-label="Promotional price" data-key="">
                         <span>
                           {money(row.promoPrice)}
                           <span class="deal-off">{row.percentOff}% off</span>
@@ -93,7 +95,7 @@ export function PromotionList({ store }: { store: StoreSummary }) {
               </table>
             </Exportable>
           )}
-          {result.total > result.pageSize && <Pager page={result.page} pageSize={result.pageSize} total={result.total} noun="promotions" onPage={setPage} />}
+          {(phone || result.total > result.pageSize) && <Pager page={result.page} pageSize={result.pageSize} total={result.total} noun="promotions" onPage={setPage} />}
         </>
       )}
     </div>

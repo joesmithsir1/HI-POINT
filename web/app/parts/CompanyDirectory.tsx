@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import type { AreaDispensary, Company, CompanyDirectory as Directory } from '../../../src/shared/api';
 import {
@@ -17,7 +18,9 @@ import {
 import { useCompanyDirectory } from '../competitors-store';
 import { longDate } from '../dates';
 import { barShare } from '../market/st-louis';
+import { usePhone } from '../phone';
 import { PinButton } from './PinButton';
+import { Screen, Screens } from './Screens';
 import { centralTime, centralWeekday } from '../../shared/central-time';
 import { minutesOf } from '../../../src/shared/store-hours';
 import { matches, openState, servicesLine, type ServiceFilter } from '../store-services';
@@ -116,6 +119,8 @@ function DispensaryEntry({ dispensary, weekday, minute, onEdit }: { dispensary: 
   );
 }
 
+const PHONE_ROWS = 20;
+
 function Loaded({ directory }: { directory: Directory }) {
   const [view, setView] = useState<DirectoryView>('companies');
   const [typed, setTyped] = useState('');
@@ -123,6 +128,9 @@ function Loaded({ directory }: { directory: Directory }) {
   const [service, setService] = useState<ServiceFilter | null>(null);
   const [editing, setEditing] = useState<AreaDispensary | null>(null);
   const { weekday, minute } = useMinute();
+  const phone = usePhone();
+  const [rows, setRoom] = useState(PHONE_ROWS);
+  const room = phone ? rows : Infinity;
   const counts = ownershipCounts(directory.dispensaries);
   const most = counts[0]?.dispensaries ?? 0;
   const companies = searchCompanies(directory.companies, typed, group);
@@ -131,7 +139,74 @@ function Loaded({ directory }: { directory: Directory }) {
   const licenses = searchLicenses(directory.licenses, typed);
   const found = { companies: companies.length, dispensaries: dispensaries.length, brands: brands.length, licenses: licenses.length };
 
-  return (
+  const lists = (view: DirectoryView): ComponentChildren => (
+    <>
+      {view === 'dispensaries' && (
+        <>
+          <ServiceTiles dispensaries={directory.dispensaries} weekday={weekday} minute={minute} chosen={service} onChoose={setService} />
+          {!phone && <HoursChart dispensaries={directory.dispensaries} today={weekday} minute={minute} />}
+        </>
+      )}
+      {found[view] === 0 && <p class="empty">Nothing matches. Clear the search, the ownership group or the service.</p>}
+      {view === 'companies' && companies.slice(0, room).map((company) => <CompanyEntry key={company.id} company={company} dispensaries={directory.dispensaries} details={directory.details} />)}
+      {view === 'dispensaries' && dispensaries.slice(0, room).map((dispensary) => <DispensaryEntry key={dispensary.id} dispensary={dispensary} weekday={weekday} minute={minute} onEdit={() => setEditing(dispensary)} />)}
+      {view === 'brands' &&
+        brands.slice(0, room).map((brand) => (
+          <details class="company-more directory-entry" key={brand.id}>
+            <summary>
+              <span class="company-more-mark" aria-hidden="true" />
+              <span class="directory-name">
+                {brand.brand}
+                <span class="directory-group">{brand.maker}</span>
+              </span>
+            </summary>
+            <Facts
+              rows={[
+                ['Maker', brand.maker],
+                ['Ownership group', brand.ownershipGroup],
+                ['Maker grows in Missouri', brand.makerGrowsInMissouri],
+              ]}
+            />
+          </details>
+        ))}
+      {view === 'licenses' &&
+        licenses.slice(0, room).map((license) => (
+          <details class="company-more directory-entry" key={license.id}>
+            <summary>
+              <span class="company-more-mark" aria-hidden="true" />
+              <span class="directory-name">
+                {license.originalLicensee}
+                <span class="directory-group">{license.brandGrown}</span>
+              </span>
+            </summary>
+            <Facts
+              rows={[
+                ['Original licensee, 2019', license.originalLicensee],
+                ['Address', license.address],
+                ['Operator today', license.operatorToday],
+                ['Brand grown', license.brandGrown],
+              ]}
+            />
+          </details>
+        ))}
+      {view === 'brands' && <p class="basis">Brands on shelves near Hi-Pointe.</p>}
+      {view === 'licenses' && <p class="basis">The original 2019 St. Louis-area cultivation licensees and who operates each today.</p>}
+      {found[view] > room && (
+        <button data-hint="Shows the next entries in this list" class="button phone-add" type="button" onClick={() => setRoom(room + PHONE_ROWS)}>
+          Show more, {found[view] - room} left
+        </button>
+      )}
+    </>
+  );
+  const search = (
+    <div class="search-row directory-search" role="search">
+      <label class="visually-hidden" for="directory-search">
+        Search companies, dispensaries, brands and cultivation licenses
+      </label>
+      <input id="directory-search" type="search" placeholder="Search a name, brand, city or owner" value={typed} onInput={(event) => setTyped(event.currentTarget.value)} />
+    </div>
+  );
+  const owners = (
     <>
       <p class="basis directory-basis">
         {directory.dispensaries.length} dispensary entries in the seven-county St. Louis area on the state Verified Dispensary Map
@@ -155,6 +230,43 @@ function Loaded({ directory }: { directory: Directory }) {
           </button>
         ))}
       </div>
+    </>
+  );
+
+  if (phone) {
+    return (
+      <>
+        <Screens label="St. Louis cannabis companies">
+          <Screen id="owners" title="Who owns the dispensaries" figure={String(counts.length)} detail={most === 0 ? 'Ownership groups' : `${counts[0]!.group} holds the most, ${most}`}>
+            <section class="plate reference-directory">{owners}</section>
+          </Screen>
+          <Screen id="hours" title="Who is open today" detail="Hours of every dispensary near the store">
+            <section class="plate reference-directory">
+              <HoursChart dispensaries={directory.dispensaries} today={weekday} minute={minute} />
+            </section>
+          </Screen>
+          {DIRECTORY_VIEWS.map(([id, label]) => (
+            <Screen key={id} id={id} title={label} figure={String(found[id])} detail={group === null ? undefined : `Only ${group}`}>
+              <section class="plate reference-directory">
+                {search}
+                {group !== null && (
+                  <button data-hint="Shows every ownership group again" class="button button-small directory-clear" type="button" onClick={() => setGroup(null)}>
+                    Only {group}. Show all
+                  </button>
+                )}
+                {lists(id)}
+              </section>
+            </Screen>
+          ))}
+        </Screens>
+        <StoreEditor dispensary={editing} onClose={() => setEditing(null)} />
+      </>
+    );
+  }
+
+  return (
+    <>
+      {owners}
       <div class="segmented directory-views" role="group" aria-label="List to show">
         {DIRECTORY_VIEWS.map(([id, label]) => (
           <button key={id} type="button" class="segment" aria-pressed={view === id} onClick={() => setView(id)}>
@@ -162,62 +274,8 @@ function Loaded({ directory }: { directory: Directory }) {
           </button>
         ))}
       </div>
-      <div class="search-row directory-search" role="search">
-        <label class="visually-hidden" for="directory-search">
-          Search companies, dispensaries, brands and cultivation licenses
-        </label>
-        <input id="directory-search" type="search" placeholder="Search a name, brand, city or owner" value={typed} onInput={(event) => setTyped(event.currentTarget.value)} />
-      </div>
-      {view === 'dispensaries' && (
-        <>
-          <ServiceTiles dispensaries={directory.dispensaries} weekday={weekday} minute={minute} chosen={service} onChoose={setService} />
-          <HoursChart dispensaries={directory.dispensaries} today={weekday} minute={minute} />
-        </>
-      )}
-      {found[view] === 0 && <p class="empty">Nothing matches. Clear the search, the ownership group or the service.</p>}
-      {view === 'companies' && companies.map((company) => <CompanyEntry key={company.id} company={company} dispensaries={directory.dispensaries} details={directory.details} />)}
-      {view === 'dispensaries' && dispensaries.map((dispensary) => <DispensaryEntry key={dispensary.id} dispensary={dispensary} weekday={weekday} minute={minute} onEdit={() => setEditing(dispensary)} />)}
-      {view === 'brands' &&
-        brands.map((brand) => (
-          <details class="company-more directory-entry" key={brand.id}>
-            <summary>
-              <span class="company-more-mark" aria-hidden="true" />
-              <span class="directory-name">
-                {brand.brand}
-                <span class="directory-group">{brand.maker}</span>
-              </span>
-            </summary>
-            <Facts
-              rows={[
-                ['Maker', brand.maker],
-                ['Ownership group', brand.ownershipGroup],
-                ['Maker grows in Missouri', brand.makerGrowsInMissouri],
-              ]}
-            />
-          </details>
-        ))}
-      {view === 'licenses' &&
-        licenses.map((license) => (
-          <details class="company-more directory-entry" key={license.id}>
-            <summary>
-              <span class="company-more-mark" aria-hidden="true" />
-              <span class="directory-name">
-                {license.originalLicensee}
-                <span class="directory-group">{license.brandGrown}</span>
-              </span>
-            </summary>
-            <Facts
-              rows={[
-                ['Original licensee, 2019', license.originalLicensee],
-                ['Address', license.address],
-                ['Operator today', license.operatorToday],
-                ['Brand grown', license.brandGrown],
-              ]}
-            />
-          </details>
-        ))}
-      {view === 'brands' && <p class="basis">Brands on shelves near Hi-Pointe.</p>}
-      {view === 'licenses' && <p class="basis">The original 2019 St. Louis-area cultivation licensees and who operates each today.</p>}
+      {search}
+      {lists(view)}
       <StoreEditor dispensary={editing} onClose={() => setEditing(null)} />
     </>
   );

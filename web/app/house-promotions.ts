@@ -2,6 +2,7 @@ import { HOUSE_PROMOTION_KINDS, type CalendarInput, type HousePromotion, type Ho
 import { addDays, clockLabel, longDate, WEEKDAYS } from './dates';
 
 export const DEALS_HASH = '#deals';
+export const DEALS_SCREEN = 'deals';
 export const DEALS_PATH = `/hi-pointe${DEALS_HASH}`;
 
 export const KIND_TITLES: Record<HousePromotionKind, string> = {

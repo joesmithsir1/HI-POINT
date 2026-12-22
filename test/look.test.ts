@@ -186,7 +186,7 @@ describe('the Home name panel', () => {
 
   it('sets the name inside the deco frame from their sign, at the right of the top bar, with no words before it', () => {
     expect(bar).toMatch(
-      /<div class="masthead-account">\s*\{session !== null && \(\s*<p class="name-frame">\s*<span class="visually-hidden">Signed in as <\/span>\s*<span class="name-frame-art" aria-hidden="true" \/>\s*<span class="name-frame-name">\{session\.displayName\}<\/span>\s*<\/p>\s*\)\}\s*<\/div>\s*<\/header>/,
+      /<div class="masthead-account">\s*\{ai && \([\s\S]*?\)\}\s*\{session !== null && \(\s*<p class="name-frame">\s*<span class="visually-hidden">Signed in as <\/span>\s*<span class="name-frame-art" aria-hidden="true" \/>\s*<span class="name-frame-name">\{session\.displayName\}<\/span>\s*<\/p>\s*\)\}\s*<\/div>\s*<\/header>/,
     );
     expect(bar).not.toContain('signed-in');
     expect(barStyles).not.toContain('signed-in');
@@ -210,7 +210,7 @@ describe('the Home name panel', () => {
   });
 
   it('still opens the music player from the logo', () => {
-    expect(page).toMatch(/class="crest letterhead-crest"\s*onClick=\{\(\) => \{\s*if \(logoClicks\.current\(Date\.now\(\)\)\) openPlayer\(\);/);
+    expect(page).toMatch(/const knock = \(\): void => \{\s*if \(logoClicks\.current\(Date\.now\(\)\)\) openPlayer\(\);[\s\S]*class="crest letterhead-crest" onClick=\{knock\}>/);
     expect(read('web/app/styles/music.css')).toMatch(/\.letterhead-crest \{/);
   });
 });
@@ -290,7 +290,7 @@ describe('the top of every page', () => {
     expect(shell).toMatch(
       /<div class="frame">\s*<nav class="tabs" aria-label="Sections" data-fold=\{narrow \? 'narrow' : 'wide'\}>\s*<Wall \/>\s*<div class="tab-list">\s*<button\s+class="tabs-fold"[\s\S]*?onClick=\{\(\) => setNarrow\(!narrow\)\}\s*>\s*<span class="tabs-fold-mark" aria-hidden="true" \/>\s*<\/button>\s*\{MAIN_SECTIONS\.map\(\(section\) => \(\s*<Link key=\{section\.id\} class="tab" href=\{section\.path\} current=\{section\.id === current\?\.id\} hint=\{narrow \? section\.label : undefined\}>\s*<NavIcon id=\{section\.id\} \/>\s*<span class="tab-label">\{section\.label\}<\/span>/,
     );
-    expect(shell).toMatch(/<\/nav>\s*<div class="stage">/);
+    expect(shell).toMatch(/<\/nav>\s*<div class=\{`stage\$\{rail === undefined \? ' is-wide' : ''\}`\}>/);
     expect(css).toMatch(/\.frame \{\s*display: flex;/);
     expect(css).toMatch(/\.tab-list \{\s*position: sticky;\s*top: 0;\s*display: flex;\s*flex-direction: column;/);
     expect(css).toMatch(/\.tab \{[^}]*border: 1px solid var\(--rule\);[^}]*0 3px 0 var\(--slab-edge\),/);
@@ -314,9 +314,7 @@ describe('the top of every page', () => {
     expect(icons).toContain('<svg class="nav-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false">');
     expect(css).toMatch(/\.nav-icon \{[^}]*fill: none;\s*stroke: currentColor;\s*stroke-width: 1\.5;/);
     expect(css).toMatch(/\.tab\[aria-current='page'\] \.nav-icon-accent,[^{]*\{\s*stroke: var\(--cerulean\);/);
-    expect(shell).toMatch(/class="phone-tab" href=\{section\.path\} current=\{section\.id === current\?\.id\}>\s*<NavIcon id=\{section\.id\} \/>/);
-    expect(shell).toContain('<NavIcon id="reference" />');
-    expect(shell).not.toContain('<NavIcon id="more" />');
+    expect(read('web/app/parts/PhonePage.tsx')).toMatch(/class="phone-tab" href=\{section\.path\} current=\{section\.id === tab\}>\s*<NavIcon id=\{section\.id\} \/>/);
   });
 
   it('draws the line under the top bar and the border of the left panel in the three accent colors', () => {
@@ -329,12 +327,11 @@ describe('the top of every page', () => {
     expect(css).toMatch(/\.shell\[data-panel='open'\] \.masthead,\s*\.shell\[data-panel='open'\] \.frame \{\s*margin-right: 420px;/);
   });
 
-  it('gives the facts in the margin a narrower column and a shorter card', () => {
+  it('gives the page its whole width where there is nothing for the margin, and has no facts panel', () => {
     expect(css).toMatch(/grid-template-columns: minmax\(0, 1fr\) 272px;/);
-    const margin = read('web/app/styles/margin.css');
-    expect(margin).toMatch(/\.margin-fact \{\s*min-height: 8\.75rem;/);
-    expect(margin).toMatch(/\.margin-value \{[^}]*font-size: 2rem;/);
-    expect(margin).toMatch(/\.margin-category \{\s*color: var\(--cerulean\);/);
+    expect(css).toMatch(/\.stage\.is-wide \{\s*grid-template-columns: minmax\(0, 1fr\);/);
+    expect(existsSync(join(ROOT, 'web/app/parts/Margin.tsx'))).toBe(false);
+    expect(shell).not.toMatch(/Margin/);
   });
 });
 
@@ -380,7 +377,7 @@ describe('the top of the Hi-Pointe page', () => {
     expect(read('web/app/main.tsx')).toMatch(
       /banner=\{\s*route\.kind === 'section' && route\.section\.id === 'hi-pointe' \? \(\s*<>\s*<h1 class="page-wordmark">\s*<Wordmark \/>\s*<\/h1>\s*<span class="skyline" aria-hidden="true" \/>\s*<Crossword \/>\s*<\/>\s*\) : undefined\s*\}/,
     );
-    expect(read('web/app/Shell.tsx')).toMatch(/<div class="stage">\s*\{banner !== undefined && <header class="stage-banner">\{banner\}<\/header>\}\s*<main class="content" id="content">/);
+    expect(read('web/app/Shell.tsx')).toMatch(/<div class=\{`stage\$\{rail === undefined \? ' is-wide' : ''\}`\}>\s*\{banner !== undefined && <header class="stage-banner">\{banner\}<\/header>\}\s*<main class="content" id="content">/);
     expect(shell).toMatch(/\.stage-banner \{\s*order: -2;\s*display: flex;[^}]*grid-column: 1 \/ -1;/);
     expect(read('web/app/pages/SectionPage.tsx')).toContain("{section.id !== 'hi-pointe' && (");
   });
@@ -422,7 +419,7 @@ describe('the end of every tab page', () => {
   it('is the hi. in the text color with the hand pointing up beside it, centered between two rules', () => {
     const css = read('web/app/styles/art.css');
     expect(read('web/app/Shell.tsx')).toMatch(
-      /<div class="stage-foot">\s*<Relief name="crest" \/>\s*<div class="tailpiece" aria-hidden="true">\s*<span class="tailpiece-pair">\s*<span class="tailpiece-mark" \/>\s*<span class="tailpiece-hand" \/>\s*<\/span>\s*<\/div>\s*<\/div>\s*<\/div>\s*<nav class="tabs reference"/,
+      /<div class="stage-foot">\s*\{rail === undefined && <Relief name="heart" \/>\}\s*<Relief name="crest" \/>\s*<div class="tailpiece" aria-hidden="true">\s*<span class="tailpiece-pair">\s*<span class="tailpiece-mark" \/>\s*<span class="tailpiece-hand" \/>\s*<\/span>\s*<\/div>\s*<\/div>\s*<\/div>\s*<nav class="tabs reference"/,
     );
     expect(css).toMatch(/\.tailpiece-mark \{[^}]*background: var\(--text\);\s*mask: url\('\.\.\/\.\.\/shared\/art\/hi-letters\.webp'\) center \/ contain no-repeat;/);
     expect(css).toMatch(/\.tailpiece-hand \{[^}]*aspect-ratio: 264 \/ 520;\s*background: url\('\.\.\/\.\.\/shared\/art\/hand-up\.webp'\) center \/ contain no-repeat;/);
@@ -434,7 +431,7 @@ describe('the end of every tab page', () => {
 
   it('is centered under the whole page, the margin column included, not under the main column alone', () => {
     const shell = read('web/app/Shell.tsx');
-    expect(shell).toMatch(/\{children\}\s*<\/main>\s*<div class="rail">/);
+    expect(shell).toMatch(/\{children\}\s*<\/main>\s*\{rail !== undefined && \(\s*<div class="rail">/);
     expect(shell.indexOf('<div class="stage-foot">')).toBeGreaterThan(shell.indexOf('<div class="rail">'));
     expect(read('web/app/styles/shell.css')).toMatch(/\.stage-foot \{\s*grid-column: 1 \/ -1;\s*order: 3;/);
   });
@@ -446,7 +443,6 @@ describe('the words on tabs', () => {
   it('are in the site blue on the main tabs, the phone bar, the sub-tabs, the switches and the idea categories', () => {
     expect(read('web/app/styles/shell.css')).toMatch(/\.tab-label \{\s*color: var\(--tab-ink\);/);
     expect(read('web/app/styles/shell.css')).toMatch(/\.phone-tab \{[^}]*color: var\(--tab-ink\);/);
-    expect(read('web/app/styles/sheet.css')).toMatch(/\.more-link \{[^}]*color: var\(--tab-ink\);/);
     expect(read('web/app/styles/pages.css')).toMatch(/\.view-link \{[^}]*color: var\(--tab-ink\);/);
     expect(read('web/app/styles/panel.css')).toMatch(/\.segment \{[^}]*color: var\(--tab-ink\);/);
     expect(read('web/app/styles/rolodex.css')).toMatch(/\.rolodex-tab \{[^}]*color: var\(--tab-ink\);/);
@@ -457,9 +453,8 @@ describe('the words on tabs', () => {
     expect(read('web/app/styles/pages.css')).toMatch(new RegExp(`\\.view-link\\[aria-current='page'\\],\\s*\\.view-link\\[aria-pressed='true'\\] ${selected.source}`));
     expect(read('web/app/styles/panel.css')).toMatch(new RegExp(`\\.segment\\[aria-pressed='true'\\] ${selected.source}`));
     expect(read('web/app/styles/rolodex.css')).toMatch(new RegExp(`\\.rolodex-tab\\[aria-pressed='true'\\] ${selected.source}`));
-    expect(read('web/app/styles/sheet.css')).toMatch(new RegExp(`\\.more-link\\[aria-current='page'\\] ${selected.source}`));
     for (const file of ['pages', 'panel', 'rolodex', 'sheet', 'home']) {
-      expect(read(`web/app/styles/${file}.css`)).not.toMatch(/(view-link|segment|rolodex-tab|more-link)\[aria-(current|pressed)=[^{]*\{[^}]*var\(--(on-)?solid\)/);
+      expect(read(`web/app/styles/${file}.css`)).not.toMatch(/(view-link|segment|rolodex-tab)\[aria-(current|pressed)=[^{]*\{[^}]*var\(--(on-)?solid\)/);
     }
   });
 
@@ -510,7 +505,7 @@ describe('the Missouri market data page', () => {
   const page = read('web/app/pages/MarketPage.tsx');
 
   it('opens on an index of its sections and shows one section at a time, or all of them', () => {
-    expect(page).toMatch(/const \[open, setOpen\] = useState<MarketSection \| 'all'>\(\(\) => sectionOfHash\(location\.hash\) \?\? 'sales'\);/);
+    expect(page).toMatch(/const \[picked, setOpen\] = useState<MarketSection \| 'all'>\(\(\) => sectionOfHash\(location\.hash\) \?\? 'sales'\);/);
     expect(page).toMatch(/if \(open !== 'all' && open !== id\) return null;/);
     expect(page).toMatch(/<nav class="market-index" aria-label="Sections of Missouri market data">\s*\{sectionIndex\(market\)\.map\(\(entry, position\) => \(\s*<button key=\{entry\.id\} type="button" class="market-index-entry" aria-pressed=\{open === entry\.id\} onClick=\{\(\) => choose\(entry\.id\)\}>/);
     expect(page).toMatch(/class="market-index-entry market-index-all" aria-pressed=\{open === 'all'\} onClick=\{\(\) => choose\('all'\)\}/);

@@ -6,10 +6,14 @@ import { CompareTable } from '../parts/CompareTable';
 import { Exportable } from '../parts/Exportable';
 import { PinButton } from '../parts/PinButton';
 import { PriceSplit } from '../parts/PriceSplit';
+import { Screen, Screens, WhenClosed } from '../parts/Screens';
 import { Link } from '../router';
 import { useStores } from '../stores-store';
+import { slugOf, withTrail } from '../trail';
+import { usePhone } from '../phone';
 
 const GAPS_SHOWN = 3;
+const HEAD_TO_HEAD = '/competitors/head-to-head';
 
 function rating(store: StoreSummary): string {
   return store.googleRating === null ? 'Not stated' : `${store.googleRating} stars`;
@@ -26,6 +30,7 @@ export function storeRows(home: StoreSummary, store: StoreSummary, match: HeadTo
 }
 
 function CompetitorPlate({ home, store, match, path }: { home: StoreSummary; store: StoreSummary; match: HeadToHead; path: string }) {
+  const phone = usePhone();
   const gaps = [...match.lowerPriced].sort((a, b) => b.list.hiPointe - b.list.competitor - (a.list.hiPointe - a.list.competitor)).slice(0, GAPS_SHOWN);
   return (
     <section class="plate overview-plate">
@@ -75,7 +80,7 @@ function CompetitorPlate({ home, store, match, path }: { home: StoreSummary; sto
           )}
         </div>
       </div>
-      <Link class="button overview-open" href="/competitors/head-to-head" onNavigate={() => chooseCompetitor(store.name)}>
+      <Link class="button overview-open" href={phone ? withTrail(HEAD_TO_HEAD, [slugOf(store.name)]) : HEAD_TO_HEAD} onNavigate={() => chooseCompetitor(store.name)}>
         Open the full head to head
       </Link>
     </section>
@@ -92,14 +97,22 @@ export function CompetitorsOverview({ path }: { path: string }) {
 
   return (
     <div class="overview">
-      <p class="basis">
-        Hi-Pointe against each of its five nearest competitors, one at a time, nearest first. Menus as of {longDate(capturedOn)}. Price counts compare
-        only the same brand, category, form and weight, single items, list price against list price. Prices within $1 count as the same.
-      </p>
-      {report.map((match) => {
-        const store = stores.find((candidate) => candidate.id === match.storeId);
-        return store === undefined ? null : <CompetitorPlate key={match.storeId} home={home} store={store} match={match} path={path} />;
-      })}
+      <WhenClosed>
+        <p class="basis">
+          Hi-Pointe against each of its five nearest competitors, one at a time, nearest first. Menus as of {longDate(capturedOn)}. Price counts compare
+          only the same brand, category, form and weight, single items, list price against list price. Prices within $1 count as the same.
+        </p>
+      </WhenClosed>
+      <Screens label="Hi-Pointe against each competitor">
+        {report.map((match) => {
+          const store = stores.find((candidate) => candidate.id === match.storeId);
+          return store === undefined ? null : (
+            <Screen key={match.storeId} id={slugOf(store.name)} title={store.name} figure={String(match.competitorLower)} detail={`Lists for less, of ${match.sharedProducts} identical products`}>
+              <CompetitorPlate home={home} store={store} match={match} path={path} />
+            </Screen>
+          );
+        })}
+      </Screens>
     </div>
   );
 }

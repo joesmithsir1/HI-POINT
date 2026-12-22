@@ -145,7 +145,7 @@ describe('how many customers a promotion has to bring in', () => {
 describe('where the traffic shows', () => {
   it('is the third view of Local demographics, after who consumes what and the people who live here', () => {
     const page = read('web/app/pages/DemographicsPage.tsx');
-    expect(page).toMatch(/const PARTS: Array<\[Part, string\]> = \[\s*\['consumers', 'Who consumes what'\],\s*\['people', 'People who live here'\],\s*\['traffic', 'Traffic past the store'\],\s*\];/);
+    expect(page).toMatch(/const PARTS: Array<\[Part, string, string\]> = \[\s*\['consumers', 'Who consumes what', '[^']+'\],\s*\['people', 'People who live here', '[^']+'\],\s*\['traffic', 'Traffic past the store', '[^']+'\],\s*\];/);
     expect(page).toContain("const [part, setPart] = useState<Part>('consumers');");
     expect(page).toContain("{part === 'traffic' ? <Traffic path={path} /> : <Loaded key={part} path={path} part={part} />}");
   });

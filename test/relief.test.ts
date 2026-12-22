@@ -130,10 +130,9 @@ describe('the 3D pieces on the page', () => {
     expect(viewer).toMatch(/spun \+= \(\(now - last\) \/ 1000\) \* SPIN_RATE;/);
   });
 
-  it('puts the heart above the stats card on Home and Competitors and under it elsewhere, and the silver sign at the end of every tab page, above the hi.', () => {
-    expect(shell).toMatch(/<div class="rail">\s*\{heartFirst && <Relief name="heart" \/>\}\s*<Margin \/>\s*\{!heartFirst && <Relief name="heart" \/>\}\s*\{rail\}\s*<\/div>/);
-    expect(shell).toMatch(/const heartFirst = current\?\.id === 'home' \|\| current\?\.id === 'competitors';/);
-    expect(shell).toMatch(/<div class="stage-foot">\s*<Relief name="crest" \/>\s*<div class="tailpiece" aria-hidden="true">/);
+  it('puts the heart at the top of the margin where there is one, and beside the silver sign at the end of the page where there is not', () => {
+    expect(shell).toMatch(/\{rail !== undefined && \(\s*<div class="rail">\s*<Relief name="heart" \/>\s*\{rail\}\s*<\/div>\s*\)\}/);
+    expect(shell).toMatch(/<div class="stage-foot">\s*\{rail === undefined && <Relief name="heart" \/>\}\s*<Relief name="crest" \/>\s*<div class="tailpiece" aria-hidden="true">/);
   });
 
   it('turns the heart all the way round, matte, and rocks the sign, as metal', () => {

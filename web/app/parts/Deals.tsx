@@ -4,11 +4,14 @@ import { leaders, leads, menuShare, priceList } from '../deals';
 import { useDeals } from '../deals-store';
 import { longDate } from '../dates';
 import { money, productTitle } from '../format';
+import { usePhone } from '../phone';
 import { Link } from '../router';
 import { COMPETITOR_VIEWS, viewPath } from '../sections';
 import { DEAL_HEADERS, dealRow } from '../export/rows';
 import { Exportable } from './Exportable';
 import { PinButton } from './PinButton';
+import { Screen, Screens } from './Screens';
+import { slugOf } from '../trail';
 
 function storePath(store: string): string {
   const view = COMPETITOR_VIEWS.find((candidate) => candidate.label === store);
@@ -179,7 +182,7 @@ function Carried({ report }: { report: DealsReport }) {
               <tr key={deal.id}>
                 <ProductCell deal={deal} />
                 <td data-label="Competitor list price">{money(deal.listPrice)}</td>
-                <td data-label="Competitor promotional price">
+                <td data-label="Competitor promotional price" data-key="">
                   <span>
                     {money(deal.promoPrice)}
                     <span class="deal-off">{deal.percentOff}% off</span>
@@ -233,7 +236,7 @@ function Largest({ report }: { report: DealsReport }) {
               <tr key={deal.id}>
                 <ProductCell deal={deal} />
                 <td data-label="List price">{money(deal.listPrice)}</td>
-                <td data-label="Promotional price">
+                <td data-label="Promotional price" data-key="">
                   <span>
                     {money(deal.promoPrice)}
                     <span class="deal-off">{deal.percentOff}% off</span>
@@ -253,12 +256,105 @@ function Largest({ report }: { report: DealsReport }) {
   );
 }
 
+function StoreDealsTable({ store, capturedOn }: { store: StoreDeals; capturedOn: string | null }) {
+  return (
+    <>
+      <p class="deals-summary">
+        {store.milesFromHiPointe} miles from Hi-Pointe. {store.singleItemsOnPromotion} single items on promotion.{' '}
+        <Link href={storePath(store.store)}>Open {store.store}</Link>
+      </p>
+      <Exportable
+        title={`Largest promotions today at ${store.store}${capturedOn === null ? '' : `, ${longDate(capturedOn)}`}`}
+        note="The largest discounts on single items in flower, vape, pre-rolls, concentrates and edibles."
+        rows={async () => ({ headers: DEAL_HEADERS, rows: store.deals.map(dealRow) })}
+      >
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">Product</th>
+              <th scope="col">List price</th>
+              <th scope="col">Promotional price</th>
+              <th scope="col">Out the door, adult-use</th>
+              <th scope="col">Out the door, medical</th>
+              <th scope="col">Tax gap, adult-use over medical</th>
+              <th scope="col">
+                <span class="visually-hidden">Pin</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {store.deals.map((deal) => (
+              <tr key={deal.id}>
+                <th scope="row">
+                  <span class="deal-category">{deal.category}</span>
+                  <span class="deal-product">{productLine(deal)}</span>
+                  {deal.formWeight !== '' && <span class="deal-form">{deal.formWeight}</span>}
+                </th>
+                <td data-label="List price">{money(deal.listPrice)}</td>
+                <td data-label="Promotional price" data-key="">
+                  <span>
+                    {money(deal.promoPrice)}
+                    <span class="deal-off">{deal.percentOff}% off</span>
+                  </span>
+                </td>
+                <td data-label="Out the door, adult-use">{money(deal.outTheDoorAdultUse)}</td>
+                <td data-label="Out the door, medical">{money(deal.outTheDoorMedical)}</td>
+                <td data-label="Tax gap, adult-use over medical">{money(deal.outTheDoorAdultUse - deal.outTheDoorMedical)}</td>
+                <td class="deal-pin">
+                  <PinButton
+                    item={{
+                      itemKey: `promotion:${store.store}:${deal.brand}:${deal.productName}:${deal.formWeight}`.slice(0, 200),
+                      title: `${store.store}: ${productLine(deal)}`.slice(0, 200),
+                      detail: `${deal.formWeight === '' ? deal.category : deal.formWeight}. List price ${money(deal.listPrice)}, promotional price ${money(deal.promoPrice)}${capturedOn === null ? '' : `, ${longDate(capturedOn)}`}`,
+                      path: storePath(store.store),
+                    }}
+                  />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Exportable>
+    </>
+  );
+}
+
 export function Deals() {
   const report = useDeals();
+  const phone = usePhone();
   const [selected, setSelected] = useState(0);
   const [view, setView] = useState<DealView>('carried');
 
   const store = report?.stores[selected];
+
+  if (phone && report !== null && report.stores.length > 0) {
+    return (
+      <Screens label="Competitor promotions today">
+        <Screen id="who-leads" title="Who leads today" detail="Store by store: how many, how much of the menu, how deep">
+          <section class="plate deals">
+            <Standing report={report} />
+          </section>
+        </Screen>
+        <Screen id="also-at-hi-pointe" title="Products Hi-Pointe also carries" figure={String(report.carriedTotal)} detail="On promotion at a competitor today">
+          <section class="plate deals">
+            <Carried report={report} />
+          </section>
+        </Screen>
+        <Screen id="largest" title="Largest discounts" figure={report.largest[0] === undefined ? '' : `${report.largest[0].percentOff}%`} detail="The deepest single-item discounts today">
+          <section class="plate deals">
+            <Largest report={report} />
+          </section>
+        </Screen>
+        {report.stores.map((each) => (
+          <Screen key={each.store} id={slugOf(each.store)} title={each.store} figure={String(each.productsOnPromotion)} detail={`On promotion, ${menuShare(each.productsOnPromotion, each.productsListed)}% of its menu`}>
+            <section class="plate deals">
+              <StoreDealsTable store={each} capturedOn={report.capturedOn} />
+            </section>
+          </Screen>
+        ))}
+      </Screens>
+    );
+  }
 
   return (
     <section class="plate deals" aria-labelledby="deals-title">
@@ -291,62 +387,7 @@ export function Deals() {
                   </button>
                 ))}
               </div>
-              <p class="deals-summary">
-                {store.milesFromHiPointe} miles from Hi-Pointe. {store.singleItemsOnPromotion} single items on promotion.{' '}
-                <Link href={storePath(store.store)}>Open {store.store}</Link>
-              </p>
-              <Exportable
-                title={`Largest promotions today at ${store.store}${report.capturedOn === null ? '' : `, ${longDate(report.capturedOn)}`}`}
-                note="The largest discounts on single items in flower, vape, pre-rolls, concentrates and edibles."
-                rows={async () => ({ headers: DEAL_HEADERS, rows: store.deals.map(dealRow) })}
-              >
-                <table class="data-table">
-                  <thead>
-                    <tr>
-                      <th scope="col">Product</th>
-                      <th scope="col">List price</th>
-                      <th scope="col">Promotional price</th>
-                      <th scope="col">Out the door, adult-use</th>
-                      <th scope="col">Out the door, medical</th>
-                      <th scope="col">Tax gap, adult-use over medical</th>
-                      <th scope="col">
-                        <span class="visually-hidden">Pin</span>
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {store.deals.map((deal) => (
-                      <tr key={deal.id}>
-                        <th scope="row">
-                          <span class="deal-category">{deal.category}</span>
-                          <span class="deal-product">{productLine(deal)}</span>
-                          {deal.formWeight !== '' && <span class="deal-form">{deal.formWeight}</span>}
-                        </th>
-                        <td data-label="List price">{money(deal.listPrice)}</td>
-                        <td data-label="Promotional price">
-                          <span>
-                            {money(deal.promoPrice)}
-                            <span class="deal-off">{deal.percentOff}% off</span>
-                          </span>
-                        </td>
-                        <td data-label="Out the door, adult-use">{money(deal.outTheDoorAdultUse)}</td>
-                        <td data-label="Out the door, medical">{money(deal.outTheDoorMedical)}</td>
-                        <td data-label="Tax gap, adult-use over medical">{money(deal.outTheDoorAdultUse - deal.outTheDoorMedical)}</td>
-                        <td class="deal-pin">
-                          <PinButton
-                            item={{
-                              itemKey: `promotion:${store.store}:${deal.brand}:${deal.productName}:${deal.formWeight}`.slice(0, 200),
-                              title: `${store.store}: ${productLine(deal)}`.slice(0, 200),
-                              detail: `${deal.formWeight === '' ? deal.category : deal.formWeight}. List price ${money(deal.listPrice)}, promotional price ${money(deal.promoPrice)}${report.capturedOn === null ? '' : `, ${longDate(report.capturedOn)}`}`,
-                              path: storePath(store.store),
-                            }}
-                          />
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </Exportable>
+              <StoreDealsTable store={store} capturedOn={report.capturedOn} />
             </>
           )}
         </>

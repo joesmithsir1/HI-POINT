@@ -6,7 +6,7 @@ import { strainGrid } from '../export/rows';
 import { Exportable } from './Exportable';
 import { PinButton } from './PinButton';
 
-const WIDE = '(min-width: 1100px)';
+const WIDE = '(min-width: 1100px), (max-width: 699px)';
 
 function thc(low: number | null, high: number | null): string {
   if (low === null || high === null) return 'THC not stated';

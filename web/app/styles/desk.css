@@ -646,76 +646,6 @@
 }
 
 @media (max-width: 699px) {
-  .desk {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto minmax(0, 1fr) auto auto;
-    grid-template-areas:
-      'bar'
-      'notices'
-      'main'
-      'left'
-      'right';
-  }
-
-  .desk-bar .neon-word {
-    font-size: 1rem;
-  }
-
-  .desk-title {
-    font-size: var(--size-4);
-  }
-
-  .desk-bar-text {
-    flex: 1 1 0;
-    padding-left: 10px;
-  }
-
-  .desk-save {
-    flex: none;
-  }
-
-  .desk-choice {
-    flex: 1 1 160px;
-    max-width: none;
-  }
-
-  .desk-rail {
-    flex-direction: row;
-    gap: 2px;
-    scrollbar-width: none;
-    padding: 4px max(6px, env(safe-area-inset-left));
-    overflow-x: auto;
-    overflow-y: hidden;
-  }
-
-  .desk-rail.is-left,
-  .desk-rail.is-right {
-    border: 0;
-    border-top: 1px solid var(--rule-strong);
-    box-shadow: none;
-  }
-
-  .desk-rail.is-right {
-    padding-bottom: max(4px, env(safe-area-inset-bottom));
-  }
-
-  .desk-tool {
-    flex: 1 0 56px;
-    gap: 3px;
-    width: auto;
-    padding: 5px 2px;
-    white-space: nowrap;
-  }
-
-  .desk-icon {
-    width: 20px;
-    height: 20px;
-  }
-
-  .desk-rail .desk-tool[aria-expanded='true']::after {
-    display: none;
-  }
-
   .desk-mat.is-column {
     padding: 12px 12px 24px;
   }
@@ -747,11 +677,5 @@
     left: auto;
     width: auto;
     padding: 18px 20px;
-  }
-
-  .desk-drawer {
-    inset: 0;
-    width: auto;
-    border: 0;
   }
 }

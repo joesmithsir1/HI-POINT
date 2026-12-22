@@ -42,7 +42,7 @@ export type GrabSource =
   | { kind: 'section'; title: string; lines: string[] };
 
 export const GRAB_SELECTOR = 'tbody tr, dl > div, li, figure, article, .season-day.is-game[title], .use-bar, .reach-count, [class$="-card"], [class*="-card "], [class$="-entry"], [class*="-entry "], .plate';
-export const GRAB_SKIP = '.masthead, nav, dialog, .phone-bar, .grab-bar, .grab-toggle, form';
+export const GRAB_SKIP = '.masthead, nav, dialog, .phone-bar, .app-bar, .grab-bar, form';
 export const GRAB_PROJECT_KEY = 'hp-grab-project';
 
 export function clean(text: string): string {

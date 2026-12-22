@@ -1,45 +1,101 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { withTransition } from './motion';
+import { isPhone } from './phone';
+import { parentPath, phonePath, trailOf } from './trail';
+import { MAIN_WINDOW } from './window-names';
 
 const CHANGE = 'hp-navigate';
 
-export function navigate(path: string): void {
-  void withTransition(() => {
-    if (path !== location.pathname + location.hash) history.pushState(null, '', path);
+interface Entry {
+  step: number;
+  y: number;
+}
+
+function entry(): Entry {
+  const state = history.state as Partial<Entry> | null;
+  return { step: state?.step ?? 0, y: state?.y ?? 0 };
+}
+
+function moving(way: 'forward' | 'back', update: () => void): void {
+  document.documentElement.dataset.move = way;
+  void withTransition(update).then(() => document.documentElement.removeAttribute('data-move'));
+}
+
+export function navigate(to: string): void {
+  const path = isPhone() ? phonePath(to) : to;
+  if (isPhone()) (document.activeElement as HTMLElement | null)?.blur();
+  moving('forward', () => {
+    if (path !== location.pathname + location.search + location.hash) {
+      const from = entry();
+      history.replaceState({ ...from, y: scrollY }, '');
+      history.pushState({ step: from.step + 1, y: 0 }, '', path);
+    }
     dispatchEvent(new Event(CHANGE));
     scrollTo(0, 0);
   });
 }
 
-export function usePath(): string {
-  const [path, setPath] = useState(location.pathname);
-  useEffect(() => {
-    const update = (): void => setPath(location.pathname);
-    addEventListener('popstate', update);
-    addEventListener(CHANGE, update);
-    return () => {
-      removeEventListener('popstate', update);
-      removeEventListener(CHANGE, update);
-    };
-  }, []);
-  return path;
+export function goBack(): void {
+  if (entry().step > 0) return history.back();
+  moving('back', () => {
+    history.replaceState({ step: 0, y: 0 }, '', parentPath(location.pathname, trailOf(location.search)));
+    dispatchEvent(new Event(CHANGE));
+    scrollTo(0, 0);
+  });
 }
 
-export function useHash(): string {
-  const [hash, setHash] = useState(location.hash);
+export function startRouter(): void {
+  const manual = (): void => {
+    history.scrollRestoration = isPhone() ? 'manual' : 'auto';
+  };
+  manual();
+  const wanted = location.pathname + location.hash;
+  if (isPhone() && location.hash !== '' && phonePath(wanted) !== wanted) history.replaceState(history.state, '', phonePath(wanted));
+  addEventListener('resize', manual);
+  addEventListener('popstate', (event) => {
+    const { y } = entry();
+    const update = (): void => {
+      dispatchEvent(new Event(CHANGE));
+      if (isPhone()) requestAnimationFrame(() => scrollTo(0, y));
+    };
+    if (!isPhone() || event.hasUAVisualTransition) return update();
+    moving('back', update);
+  });
+  addEventListener('click', (event) => {
+    if (!isPhone() || event.defaultPrevented || !(event.target instanceof Element)) return;
+    const link = event.target.closest<HTMLAnchorElement>(`a[target="${MAIN_WINDOW}"]`);
+    if (link === null || link.origin !== location.origin) return;
+    event.preventDefault();
+    navigate(link.pathname + link.search + link.hash);
+  });
+}
+
+function useAddress<T extends string>(read: () => T): T {
+  const [value, setValue] = useState(read);
   useEffect(() => {
-    const update = (): void => setHash(location.hash);
-    addEventListener('popstate', update);
+    const update = (): void => setValue(read());
+    update();
     addEventListener('hashchange', update);
     addEventListener(CHANGE, update);
     return () => {
-      removeEventListener('popstate', update);
       removeEventListener('hashchange', update);
       removeEventListener(CHANGE, update);
     };
   }, []);
-  return hash;
+  return value;
+}
+
+export function usePath(): string {
+  return useAddress(() => location.pathname);
+}
+
+export function useHash(): string {
+  return useAddress(() => location.hash);
+}
+
+export function useTrail(): string[] {
+  return trailOf(useAddress(() => location.search));
 }
 
 interface LinkProps {

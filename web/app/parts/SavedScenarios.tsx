@@ -3,7 +3,7 @@ import { PutOnDesk } from './PutOnDesk';
 import { centralDate } from '../../shared/central-time';
 import { itemsIn, LIST_TITLES, listProgress, SAVED_PATH, SCENARIO_PATH, scenarioOf, scenarioTitle } from '../regulations/scenario';
 import { changeScenarios, useScenarios } from '../scenarios-store';
-import { MAIN_WINDOW } from '../workspace-window';
+import { MAIN_WINDOW } from '../window-names';
 import { ConfirmButton } from './ConfirmButton';
 
 export function SavedScenarios() {

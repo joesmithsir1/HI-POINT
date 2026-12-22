@@ -128,7 +128,7 @@ function pageNumber(value: string | null): number | null {
 
 function pageSize(value: string | null): number | null {
   if (value === null) return LIMITS.pageSize;
-  return value === String(LIMITS.exportPageSize) ? LIMITS.exportPageSize : null;
+  return [LIMITS.phonePageSize, LIMITS.exportPageSize].find((size) => value === String(size)) ?? null;
 }
 
 async function menu(db: D1Database, store: StoreRow, query: URLSearchParams): Promise<Response> {
