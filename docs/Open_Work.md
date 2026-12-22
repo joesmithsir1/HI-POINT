@@ -2,7 +2,7 @@
 
 Everything asked for that is not finished, in the order it will be built. Each numbered heading is one patch. An item is removed from this file by the patch that finishes it.
 
-Last updated December 21, 2026, after patch 62.
+Last updated December 21, 2026, after patch 63.
 
 ## Waiting on Tim. More ready-made projects
 
@@ -19,7 +19,7 @@ Last updated December 21, 2026, after patch 62.
 - [ ] Receive the daily menu and promotions update for Hi-Pointe and its 5 competitors. Needs the sending side and its key to exist.
 - [ ] Missouri monthly sales: the state publishes them only in a dashboard that needs a viewer token, not as a file the site can read. Market figures are updated by a patch when new reports are out.
 
-## Patch 63. Cloudflare
+## Patch 64. Cloudflare
 
 - [ ] Written checklist for connecting the new Cloudflare account.
 - [ ] Measure the password hash on Cloudflare against the 10 ms limit.
@@ -27,10 +27,6 @@ Last updated December 21, 2026, after patch 62.
 - [ ] Set the AI key secret on Cloudflare before AI mode can be used there. The local site makes its own in .dev.vars.
 - [ ] Measure an AI question on Cloudflare against the 10 ms limit, with the largest parts of the site data and a large project; time waiting on the provider does not count.
 - [ ] Measure each daily league read on Cloudflare against the 10 ms limit. The soccer schedule read grows when the 2027 to 2028 schedule is published.
-
-## Later. Small layout fix
-
-- [ ] Home runs wider than the window when the window is about 700 pixels wide, because the promotion tables do not shrink. Phones and laptops are not affected.
 
 ## Later. Customer groups
 
@@ -100,7 +96,7 @@ Last updated December 21, 2026, after patch 62.
 - Consumers by product use the age of the adults in each zip code and nothing else. The survey publishes shares by sex, education, and race and ethnicity, but not for age and those together, and not by income. The shares are from 22 states, Missouri not among them.
 - Pictures come first on every page: bars, maps and cards, with the table behind them.
 - The jar photo is not used. The words on it are wrong.
-- The opening screen plays once per sign-in.
+- The opening screen plays once per sign-in. HIPOINT is written down the middle of the crossword first. Then the lines write themselves across it: it waits one second after the dots of "in st louis...", goes on, waits one second after the dots of "a contest...", shows the E of HIPOINTE alone, then writes "but we win".
 - The St. Louis market view shows the range of discounts only, never a middle value.
 - The St. Louis market view uses the same day as the six-store pages.
 - Article XIV of the Missouri Constitution is shown in full, both sections, as published by the Revisor of Missouri. Every Art. XIV citation opens its paragraph.

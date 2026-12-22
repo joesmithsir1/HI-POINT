@@ -77,8 +77,33 @@ describe('the opening screen', () => {
   it('stays up four seconds after the last line is written', () => {
     const script = read('web/app/splash.ts');
     expect(script).toContain('const HOLD_MS = 4000;');
-    expect(script).toContain('const LONGEST_MS = 10000;');
-    expect(read('web/app/styles/splash.css')).toContain('animation: splash-expire 1ms 12s forwards;');
+    expect(script).toContain('const LONGEST_MS = 12000;');
+    expect(script).toContain("splash.querySelector('.splash-row:nth-child(8)')");
+    expect(read('web/app/styles/splash.css')).toContain('animation: splash-expire 1ms 14s forwards;');
+  });
+
+  it('writes HIPOINT down the middle first, one letter at a time, then the lines across it', () => {
+    const splash = read('web/app/styles/splash.css');
+    const [, length, start] = /\.splash-point \{[^}]*animation: splash-point (\d+)ms steps\(7, start\) (\d+)ms both/.exec(splash)!;
+    expect(Number(/splash-row-1 \d+ms steps\(11, start\) (\d+)ms both/.exec(splash)![1])).toBeGreaterThan(Number(start) + Number(length));
+    expect(splash).toMatch(/@keyframes splash-point \{[\s\S]*?to \{\s*clip-path: inset\(0 46\.6667% 12\.5% 46\.6667%\);/);
+  });
+
+  it('waits one second after the dots of St. Louis and of contest, shows the E alone, then writes but we win', () => {
+    const splash = read('web/app/styles/splash.css');
+    const starts = [...splash.matchAll(/splash-row-(\d) (\d+)ms (?:steps\(\d+, start\) )?(\d+)ms both/g)].map((match) => ({ length: Number(match[2]), start: Number(match[3]) }));
+    const letter = Number(/\.splash-letter \{[^}]*animation: splash-show 1ms linear (\d+)ms both;/.exec(splash)![1]);
+    const lastDot = (line: number): number => {
+      const { length, start } = starts[line - 1]!;
+      const split = Number(new RegExp(`@keyframes splash-row-${line} \\{[\\s\\S]*?\\n  ([\\d.]+)% \\{[\\s\\S]*?steps\\(3, start\\)`).exec(splash)![1]) / 100;
+      return Math.round(start + length * split + ((length * (1 - split)) / 3) * 2);
+    };
+    expect(starts).toHaveLength(8);
+    expect(starts[4]!.start - lastDot(4)).toBe(1000);
+    expect(letter - lastDot(7)).toBe(1000);
+    expect(starts[7]!.start - letter).toBe(600);
+    expect(splash).toMatch(/\.splash-letter \{[^}]*clip-path: inset\(0 46\.6667% 0 46\.6667%\);/);
+    expect(read('web/app/index.html')).toMatch(/(?:<span class="splash-row"><\/span>\s*){8}<span class="splash-letter"><\/span>\s*<span class="splash-point"><\/span>/);
   });
 });
 

@@ -184,6 +184,11 @@
   font-weight: 600;
 }
 
+.deals .exportable {
+  position: relative;
+  overflow-x: auto;
+}
+
 .deals-table td.deal-lead {
   color: var(--text);
   font-weight: 700;
