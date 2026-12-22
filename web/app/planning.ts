@@ -1,9 +1,9 @@
-import { LIMITS, TASK_STATUSES, type Deadline, type Project, type ProjectCost, type ProjectTask, type TaskStatus } from '../../src/shared/api';
+import { LIMITS, TASK_STATUS_LABEL, TASK_STATUSES, type Deadline, type Project, type ProjectCost, type ProjectTask, type TaskStatus } from '../../src/shared/api';
 import { isIsoDate } from '../../src/shared/dates';
 import { addDays, longDate } from './dates';
 import { parsePrice, priceText, shoppingTotals } from './outside';
 
-export const STATUS_LABEL: Record<TaskStatus, string> = { not_started: 'Not started', in_progress: 'In progress', waiting: 'Waiting', done: 'Done' };
+export const STATUS_LABEL = TASK_STATUS_LABEL;
 export const STATUS_ORDER: TaskStatus[] = ['done', 'in_progress', 'waiting', 'not_started'];
 
 export interface StatusPart {

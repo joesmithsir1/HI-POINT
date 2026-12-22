@@ -1,118 +1,13 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { LIMITS, type AiChat, type AiChatSummary, type AiMessage, type AiScenarioSource } from '../../../src/shared/api';
+import type { AiChat, AiChatSummary } from '../../../src/shared/api';
 import { centralDate, centralDateTime } from '../../shared/central-time';
-import { aiOn, answerBlocks, askAi, chatHash, chatOfHash, deleteAiChat, endAiScenario, loadAiChat, loadAiChats, problemText, providerLabel, tagPieces, unknownTags, useAiSettings } from '../ai-store';
-import { focusRuleBlock } from '../regulations-store';
+import { aiOn, askAi, chatHash, chatOfHash, deleteAiChat, endAiScenario, loadAiChat, loadAiChats, problemText, providerLabel, useAiSettings } from '../ai-store';
 import { Link } from '../router';
 import { SCENARIO_PATH } from '../regulations/scenario';
+import { AiSettings } from '../parts/AiSettings';
+import { Compose, Message, Waiting } from '../parts/AiMessages';
 import { ConfirmButton } from '../parts/ConfirmButton';
-
-function Line({ text, sources }: { text: string; sources: Map<string, AiScenarioSource> | null }) {
-  if (sources === null) return <>{text}</>;
-  return (
-    <>
-      {tagPieces(text).map((piece, index) => {
-        if (piece.tag === null) return piece.text;
-        const source = sources.get(piece.tag);
-        if (source === undefined)
-          return (
-            <span key={index} class="ai-tag is-unknown" title="Not one of the sources sent">
-              {piece.text}
-            </span>
-          );
-        return (
-          <Link key={index} class="ai-tag" href={source.path} hint={`Opens ${source.label} in the regulations`} onNavigate={() => focusRuleBlock(source.blockId)}>
-            {source.label}
-          </Link>
-        );
-      })}
-    </>
-  );
-}
-
-function Answer({ message, sources }: { message: AiMessage; sources: Map<string, AiScenarioSource> | null }) {
-  const unknown = sources === null ? [] : unknownTags(message.text, sources);
-  return (
-    <div class="ai-answer">
-      {answerBlocks(message.text).map((block, index) =>
-        block.kind === 'heading' ? (
-          <h4 key={index} class="ai-section">
-            {block.lines[0]}
-          </h4>
-        ) : block.kind === 'list' ? (
-          <ul key={index}>
-            {block.lines.map((line, item) => (
-              <li key={item}>
-                <Line text={line} sources={sources} />
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p key={index}>
-            <Line text={block.lines.join(' ')} sources={sources} />
-          </p>
-        ),
-      )}
-      {(message.dataUsed.length > 0 || message.sources.length > 0 || unknown.length > 0) && (
-        <dl class="ai-basis">
-          {message.dataUsed.length > 0 && (
-            <>
-              <dt>Site data used</dt>
-              <dd>{message.dataUsed.join(', ')}</dd>
-            </>
-          )}
-          {unknown.length > 0 && (
-            <>
-              <dt>Citations not in the sources sent</dt>
-              <dd class="ai-basis-warning">{unknown.join(', ')}</dd>
-            </>
-          )}
-          {message.sources.length > 0 && (
-            <>
-              <dt>Web sources</dt>
-              <dd>
-                <ol class="ai-sources">
-                  {message.sources.map((source) => (
-                    <li key={source.url}>
-                      <a href={source.url} target="_blank" rel="noopener noreferrer">
-                        {source.title}
-                      </a>
-                    </li>
-                  ))}
-                </ol>
-              </dd>
-            </>
-          )}
-        </dl>
-      )}
-    </div>
-  );
-}
-
-function Message({ message, sources }: { message: AiMessage; sources: Map<string, AiScenarioSource> | null }) {
-  const person = message.role === 'person';
-  return (
-    <li class={`ai-message ${person ? 'is-person' : 'is-assistant'}`}>
-      <p class="ai-message-head">
-        <span class="ai-message-who">{person ? 'You' : `${providerLabel(message.provider)}, ${message.model}`}</span>
-        <span class="ai-message-when">{centralDateTime(message.createdAt)}</span>
-      </p>
-      {person ? <p class="ai-question">{message.text}</p> : <Answer message={message} sources={sources} />}
-    </li>
-  );
-}
-
-function useSeconds(running: boolean): number {
-  const [seconds, setSeconds] = useState(0);
-  useEffect(() => {
-    setSeconds(0);
-    if (!running) return;
-    const started = Date.now();
-    const timer = setInterval(() => setSeconds(Math.floor((Date.now() - started) / 1000)), 1000);
-    return () => clearInterval(timer);
-  }, [running]);
-  return seconds;
-}
+import { openWorkspaceWindow } from '../workspace-window';
 
 export function AiChatPage() {
   const settings = useAiSettings();
@@ -121,8 +16,7 @@ export function AiChatPage() {
   const [draft, setDraft] = useState('');
   const [asking, setAsking] = useState<string | null>(null);
   const [status, setStatus] = useState('');
-  const seconds = useSeconds(asking !== null);
-  const end = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLOListElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
 
   async function open(id: number): Promise<void> {
@@ -153,7 +47,7 @@ export function AiChatPage() {
 
   useEffect(() => {
     if ((chat?.messages.length ?? 0) === 0 && asking === null) return;
-    end.current?.scrollIntoView({ block: 'end' });
+    list.current?.lastElementChild?.scrollIntoView({ block: 'start' });
   }, [chat?.messages.length, asking]);
 
   if (settings === null) return null;
@@ -161,7 +55,8 @@ export function AiChatPage() {
     return (
       <section class="plate ai-off">
         <h2>AI mode is off</h2>
-        <p class="empty">To use AI chat, open Settings, save a key from a provider, choose a model and turn AI mode on.</p>
+        <p class="basis">It reads everything in this site and everything you can see in the workspace, and it can search the web. The key comes from the provider you choose, and each question is billed to it. A ChatGPT or Claude subscription does not include one.</p>
+        <AiSettings />
       </section>
     );
   }
@@ -219,7 +114,8 @@ export function AiChatPage() {
               <li key={entry.id} class={entry.id === chat?.id ? 'is-current' : undefined}>
                 <button data-hint="Opens this chat" class="ai-chat-link" type="button" aria-current={entry.id === chat?.id ? 'true' : undefined} onClick={() => void open(entry.id)}>
                   <span class="ai-chat-link-title">{entry.title}</span>
-                {entry.kind === 'scenario' && <span class="ai-chat-link-kind">Scenario session</span>}
+                  {entry.kind === 'scenario' && <span class="ai-chat-link-kind">Scenario session</span>}
+                  {entry.desk !== '' && <span class="ai-chat-link-kind">{entry.desk === 'mine' ? 'Your desk' : 'Project desk'}</span>}
                   <span class="ai-chat-link-date">{centralDate(entry.updatedAt)}</span>
                 </button>
                 <ConfirmButton label="Delete" confirmLabel="Delete it" describes={`the chat ${entry.title}`} onConfirm={() => void remove(entry.id)} />
@@ -254,65 +150,28 @@ export function AiChatPage() {
               )}
             </div>
           )}
-          {messages.length === 0 && asking === null && <p class="empty ai-conversation-empty">Ask about Hi-Pointe, its competitors, the market, the regulations, the area or your workspace. Answers say which site data they used.</p>}
-          <ol class="ai-messages">
+          {messages.length === 0 && asking === null && <p class="empty ai-conversation-empty">Ask about anything in the site or your workspace, including what is inside your projects. Answers say which site data they used. Ask for help with a project and the answer comes with suggestions you can add.</p>}
+          <ol class="ai-messages" ref={list}>
             {messages.map((message) => (
-              <Message key={message.id} message={message} sources={sources} />
+              <Message key={message.id} message={message} sources={sources} provider={settings.provider ?? ''} onChat={setChat} onOpen={openWorkspaceWindow} />
             ))}
-            {asking !== null && (
-              <>
-                <li class="ai-message is-person is-waiting">
-                  <p class="ai-message-head">
-                    <span class="ai-message-who">You</span>
-                  </p>
-                  <p class="ai-question">{asking}</p>
-                </li>
-                <li class="ai-message is-assistant is-waiting" aria-live="polite">
-                  <p class="ai-working">
-                    <span class="ai-working-mark" aria-hidden="true" />
-                    Working on the answer, {seconds} {seconds === 1 ? 'second' : 'seconds'}
-                  </p>
-                </li>
-              </>
-            )}
+            {asking !== null && <Waiting question={asking} />}
           </ol>
-          <div ref={end} />
           <p class="form-status" role="status">
             {status}
           </p>
           {ended ? (
             <p class="empty ai-ended-note">This session has ended, so no more questions can be sent to it. The answers stay here.</p>
           ) : (
-            <form
-              class="ai-compose"
-              onSubmit={(event) => {
-                event.preventDefault();
-                void sendDraft();
-              }}
-            >
-              <label class="visually-hidden" for="ai-draft">
-                Your question
-              </label>
-              <textarea
-                id="ai-draft"
-                ref={box}
-                rows={3}
-                maxLength={LIMITS.aiMessage}
-                placeholder="Ask a question. Enter sends. Shift and Enter starts a new line."
-                value={draft}
-                disabled={asking !== null}
-                onInput={(event) => setDraft(event.currentTarget.value)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
-                    event.preventDefault();
-                    void sendDraft();
-                  }
-                }}
-              />
-              <button data-hint="Sends your question" class="button button-solid" type="submit" disabled={asking !== null || draft.trim() === ''}>
-                Send
-              </button>
-            </form>
+            <Compose
+              id="ai-draft"
+              box={box}
+              draft={draft}
+              busy={asking !== null}
+              placeholder="Ask a question. Enter sends. Shift and Enter starts a new line."
+              onDraft={setDraft}
+              onSend={() => void sendDraft()}
+            />
           )}
         </section>
       </div>

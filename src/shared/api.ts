@@ -347,6 +347,7 @@ export interface ProjectSection {
 
 export const TASK_STATUSES = ['not_started', 'in_progress', 'waiting', 'done'] as const;
 export type TaskStatus = (typeof TASK_STATUSES)[number];
+export const TASK_STATUS_LABEL: Record<TaskStatus, string> = { not_started: 'Not started', in_progress: 'In progress', waiting: 'Waiting', done: 'Done' };
 
 export interface ProjectTask {
   id: number;
@@ -819,6 +820,7 @@ export const LIMITS = {
   aiMessagesPerChat: 200,
   aiTurnsSent: 20,
   aiChatTitle: 80,
+  aiSuggestions: 20,
   aiScenarioRows: 400,
   aiScenarioBlocks: 60,
 } as const;
@@ -1468,14 +1470,36 @@ export interface AiMessage {
   text: string;
   sources: AiSource[];
   dataUsed: string[];
+  suggestions: AiSuggestion[];
+  suggestionsUnread: number;
   provider: string;
   model: string;
   createdAt: number;
 }
 
+export const AI_SUGGESTION_KINDS = [
+  'task', 'task_change', 'idea', 'note', 'section', 'milestone', 'cost', 'shopping', 'person', 'part',
+  'todo', 'reminder', 'event', 'journal', 'contact', 'list_entry', 'place', 'idea_card', 'project',
+] as const;
+export type AiSuggestionKind = (typeof AI_SUGGESTION_KINDS)[number];
+
+export interface AiSuggestion {
+  kind: AiSuggestionKind;
+  label: string;
+  where: string;
+  title: string;
+  details: string[];
+  state: 'open' | 'added' | 'declined';
+  path: string;
+}
+
+export type AiDesk = '' | 'mine' | 'project';
+
 export interface AiChatSummary {
   id: number;
   kind: 'chat' | 'scenario';
+  desk: AiDesk;
+  projectId: number | null;
   title: string;
   updatedAt: number;
 }
@@ -1500,9 +1524,11 @@ export interface AiScenarioInfo {
 export interface AiChat {
   id: number;
   kind: 'chat' | 'scenario';
+  desk: AiDesk;
+  projectId: number | null;
   title: string;
   scenario: AiScenarioInfo | null;
   messages: AiMessage[];
 }
 
-export type AiFailure = 'ai_off' | 'scenario_ended' | 'server_not_ready' | 'key_unreadable' | 'key_refused' | 'model_missing' | 'provider_busy' | 'provider_failed' | 'provider_unreachable';
+export type AiFailure = 'project_gone' | 'already_added' | 'not_added' | 'ai_off' | 'scenario_ended' | 'server_not_ready' | 'key_unreadable' | 'key_refused' | 'model_missing' | 'provider_busy' | 'provider_failed' | 'provider_unreachable';

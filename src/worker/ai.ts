@@ -1,8 +1,11 @@
-import { AI_PROVIDERS, LIMITS, type AiChat, type AiScenarioInfo, type AiChats, type AiFailure, type AiMessage, type AiModels, type AiProvider, type AiSettings, type AiSource } from '../shared/api';
-import { answerInstructions, choiceInstructions, chosenDatasets, readDataPack, searchWords } from './ai-context';
+import { AI_PROVIDERS, LIMITS, type AiChat, type AiDesk, type AiScenarioInfo, type AiChats, type AiFailure, type AiMessage, type AiModels, type AiProvider, type AiSettings, type AiSource } from '../shared/api';
+import { answerInstructions, choiceInstructions, chosenDatasets, DATA_BUDGET, DATASETS, readDataPack, searchWords } from './ai-context';
 import { openKey, sealKey, secretKey } from './ai-keys';
 import { readScenario, scenarioDataUsed, scenarioInput, scenarioInstructions, scenarioOpening, type StoredScenario } from './ai-scenario';
 import { ask, listModels, type Fetcher, type Turn } from './ai-providers';
+import { addSuggestion, keepSuggestions, projectNames, readKept, shownSuggestion, splitAnswer, suggestedLines, suggestionInstructions, type KeptSuggestions } from './ai-suggestions';
+import { readFocus } from './ai-workspace';
+import { readView } from './desk';
 import type { Env } from './env';
 import { json, readJsonObject } from './http';
 import { badRequest, limitReached, notFound, removed, text } from './input';
@@ -11,6 +14,7 @@ import type { Session } from './sessions';
 const MAX_BODY_CHARACTERS = 8192;
 const SCENARIO_BODY_CHARACTERS = 16384;
 const CHAT_PATH = /^\/api\/ai\/chats(?:\/([1-9][0-9]{0,9})(\/end)?)?$/;
+const SUGGESTION_PATH = /^\/api\/ai\/messages\/([1-9][0-9]{0,9})\/suggestions$/;
 const CHOICE_OUTPUT = 200;
 const ANSWER_OUTPUT = 16_000;
 const KEY_END = 4;
@@ -105,6 +109,7 @@ interface MessageRow {
   text: string;
   sources: string;
   dataUsed: string;
+  suggestions: string;
   provider: string;
   model: string;
   createdAt: number;
@@ -122,6 +127,8 @@ function parsedList<T>(value: string): T[] {
 interface ChatRow {
   id: number;
   kind: 'chat' | 'scenario';
+  desk: AiDesk;
+  projectId: number | null;
   title: string;
   scenario: string;
   endedAt: number | null;
@@ -137,24 +144,27 @@ function storedScenario(value: string): StoredScenario | null {
 }
 
 async function readChatRow(db: D1Database, accountId: number, id: number): Promise<ChatRow | null> {
-  return db.prepare('SELECT id, kind, title, scenario, ended_at AS endedAt FROM ai_chats WHERE id = ?1 AND account_id = ?2').bind(id, accountId).first<ChatRow>();
+  return db.prepare('SELECT id, kind, desk, project_id AS projectId, title, scenario, ended_at AS endedAt FROM ai_chats WHERE id = ?1 AND account_id = ?2').bind(id, accountId).first<ChatRow>();
 }
 
 async function readChat(db: D1Database, accountId: number, id: number): Promise<AiChat | null> {
   const chat = await readChatRow(db, accountId, id);
   if (chat === null) return null;
   const { results } = await db
-    .prepare('SELECT id, role, text, sources, data_used AS dataUsed, provider, model, created_at AS createdAt FROM ai_messages WHERE chat_id = ?1 ORDER BY id')
+    .prepare('SELECT id, role, text, sources, data_used AS dataUsed, suggestions, provider, model, created_at AS createdAt FROM ai_messages WHERE chat_id = ?1 ORDER BY id')
     .bind(id)
     .all<MessageRow>();
-  const messages = results.map((row): AiMessage => ({ ...row, sources: parsedList<AiSource>(row.sources), dataUsed: parsedList<string>(row.dataUsed) }));
+  const messages = results.map((row): AiMessage => {
+    const kept = readKept(row.suggestions);
+    return { ...row, sources: parsedList<AiSource>(row.sources), dataUsed: parsedList<string>(row.dataUsed), suggestions: kept.items.map(shownSuggestion), suggestionsUnread: kept.unread };
+  });
   const stored = storedScenario(chat.scenario);
   const scenario: AiScenarioInfo | null = stored === null ? null : { label: stored.label, endedAt: chat.endedAt, sources: stored.sources };
-  return { id: chat.id, kind: chat.kind, title: chat.title, scenario, messages };
+  return { id: chat.id, kind: chat.kind, desk: chat.desk, projectId: chat.projectId, title: chat.title, scenario, messages };
 }
 
 async function listChats(db: D1Database, accountId: number): Promise<Response> {
-  const { results } = await db.prepare('SELECT id, kind, title, updated_at AS updatedAt FROM ai_chats WHERE account_id = ?1 ORDER BY updated_at DESC, id DESC').bind(accountId).all<AiChats['chats'][number]>();
+  const { results } = await db.prepare('SELECT id, kind, desk, project_id AS projectId, title, updated_at AS updatedAt FROM ai_chats WHERE account_id = ?1 ORDER BY updated_at DESC, id DESC').bind(accountId).all<AiChats['chats'][number]>();
   const body: AiChats = { chats: results };
   return json(body);
 }
@@ -189,19 +199,33 @@ function sentTurns(history: Turn[], question: string): Turn[] {
   return turns;
 }
 
-async function keep(db: D1Database, id: number, question: string, answer: { text: string; sources: AiSource[] }, dataUsed: string[], row: SettingsRow, now: number): Promise<void> {
+async function keep(db: D1Database, id: number, question: string, answer: { text: string; sources: AiSource[] }, dataUsed: string[], row: SettingsRow, now: number, kept: KeptSuggestions | null = null): Promise<void> {
   await db.batch([
     db.prepare("INSERT INTO ai_messages (chat_id, role, text, created_at) VALUES (?1, 'person', ?2, ?3)").bind(id, question, now),
     db
-      .prepare("INSERT INTO ai_messages (chat_id, role, text, sources, data_used, provider, model, created_at) VALUES (?1, 'assistant', ?2, ?3, ?4, ?5, ?6, ?7)")
-      .bind(id, answer.text, JSON.stringify(answer.sources), JSON.stringify(dataUsed), row.provider, row.model, now),
+      .prepare("INSERT INTO ai_messages (chat_id, role, text, sources, data_used, provider, model, created_at, suggestions) VALUES (?1, 'assistant', ?2, ?3, ?4, ?5, ?6, ?7, ?8)")
+      .bind(id, answer.text, JSON.stringify(answer.sources), JSON.stringify(dataUsed), row.provider, row.model, now, kept === null || (kept.items.length === 0 && kept.unread === 0) ? '' : JSON.stringify(kept)),
     db.prepare('UPDATE ai_chats SET updated_at = ?2 WHERE id = ?1').bind(id, now),
   ]);
 }
 
+async function turnsOf(db: D1Database, chatId: number): Promise<Turn[]> {
+  const { results } = await db.prepare('SELECT role, text, suggestions FROM ai_messages WHERE chat_id = ?1 ORDER BY id').bind(chatId).all<Pick<MessageRow, 'role' | 'text' | 'suggestions'>>();
+  return results.map((row) => ({ role: row.role, text: `${row.text}${suggestedLines(readKept(row.suggestions))}` }));
+}
+
+function readPlace(body: Record<string, unknown>): { desk: AiDesk; projectId: number | null } | null {
+  if (body.desk === undefined && body.projectId === undefined) return { desk: '', projectId: null };
+  if (body.desk === 'mine' && body.projectId === undefined) return { desk: 'mine', projectId: null };
+  const id = body.projectId;
+  return body.desk === 'project' && typeof id === 'number' && Number.isInteger(id) && id > 0 ? { desk: 'project', projectId: id } : null;
+}
+
 async function send(env: Env, session: Session, chatId: number | null, body: Record<string, unknown>, now: number): Promise<Response> {
   const question = text(body.text, LIMITS.aiMessage);
-  if (question === null || Object.keys(body).some((key) => key !== 'text')) return badRequest();
+  const allowed = chatId === null ? ['text', 'desk', 'projectId'] : ['text'];
+  let place = chatId === null ? readPlace(body) : { desk: '' as AiDesk, projectId: null };
+  if (question === null || place === null || Object.keys(body).some((key) => !allowed.includes(key))) return badRequest();
   const db = env.DB;
   const ready = await readyToAsk(env, session.accountId);
   if (ready instanceof Response) return ready;
@@ -217,9 +241,9 @@ async function send(env: Env, session: Session, chatId: number | null, body: Rec
       scenario = storedScenario(chatRow.scenario);
       if (scenario === null) return failed('scenario_ended');
     }
-    const chat = (await readChat(db, session.accountId, chatId))!;
-    if (chat.messages.length + 2 > LIMITS.aiMessagesPerChat) return limitReached();
-    history = chat.messages.map((message) => ({ role: message.role, text: message.text }));
+    place = { desk: chatRow.desk, projectId: chatRow.projectId };
+    history = await turnsOf(db, chatId);
+    if (history.length + 2 > LIMITS.aiMessagesPerChat) return limitReached();
   } else if (await chatCountReached(db, session.accountId)) return limitReached();
 
   const turns = sentTurns(history, question);
@@ -230,20 +254,70 @@ async function send(env: Env, session: Session, chatId: number | null, body: Rec
     await keep(db, chatId!, question, answer.value, scenarioDataUsed(scenario), row, now);
     return json(await readChat(db, session.accountId, chatId!));
   }
-  const choice = await ask(fetcher, row.provider, key, row.model, { system: choiceInstructions(now), turns, webSearch: false, maxOutput: CHOICE_OUTPUT });
+  const focus = await readFocus(db, session.accountId, place.desk, place.projectId);
+  if (focus === null && place.desk === 'project') return failed('project_gone');
+  const choice = await ask(fetcher, row.provider, key, row.model, { system: choiceInstructions(now, focus?.line), turns, webSearch: false, maxOutput: CHOICE_OUTPUT });
   if (!choice.ok) return failed(choice.failure, choice.detail);
   const lastPerson = history.filter((turn) => turn.role === 'person').at(-1)?.text ?? '';
-  const pack = await readDataPack({ db, session, now, words: searchWords(question, lastPerson) }, chosenDatasets(choice.value.text));
-  const answer = await ask(fetcher, row.provider, key, row.model, { system: answerInstructions(now, session.displayName, pack, row.webSearch === 1), turns, webSearch: row.webSearch === 1, maxOutput: ANSWER_OUTPUT });
+  const wanted = [...new Set([...DATASETS.filter((dataset) => focus?.datasets.includes(dataset.name)), ...chosenDatasets(choice.value.text)])];
+  const pack = await readDataPack({ db, session, now, words: searchWords(question, lastPerson) }, wanted, DATA_BUDGET, focus);
+  const projects = await projectNames(db, session.accountId);
+  const workspace = [...(focus === null ? [] : [focus.line]), ...suggestionInstructions(projects)];
+  const answer = await ask(fetcher, row.provider, key, row.model, {
+    system: answerInstructions(now, session.displayName, pack, row.webSearch === 1, workspace),
+    turns,
+    webSearch: row.webSearch === 1,
+    maxOutput: ANSWER_OUTPUT,
+  });
   if (!answer.ok) return failed(answer.failure, answer.detail);
+  const split = splitAnswer(answer.value.text);
+  const kept = split.found ? await keepSuggestions(db, session.accountId, split.raw, projects) : null;
+  const words = split.text === '' ? 'Here is what I suggest.' : split.text;
 
   let id = chatId;
   if (id === null) {
-    const created = await db.prepare('INSERT INTO ai_chats (account_id, title, created_at, updated_at) VALUES (?1, ?2, ?3, ?3) RETURNING id').bind(session.accountId, titleOf(question), now).first<{ id: number }>();
+    const created = await db
+      .prepare('INSERT INTO ai_chats (account_id, title, desk, project_id, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?5) RETURNING id')
+      .bind(session.accountId, titleOf(question), place.desk, place.projectId, now)
+      .first<{ id: number }>();
     id = created!.id;
   }
-  await keep(db, id, question, answer.value, pack.used, row, now);
+  await keep(db, id, question, { text: words, sources: answer.value.sources }, pack.used, row, now, kept);
   return json(await readChat(db, session.accountId, id), chatId === null ? 201 : 200);
+}
+
+async function decide(db: D1Database, session: Session, messageId: number, body: Record<string, unknown>, now: number): Promise<Response> {
+  const { index, add } = body;
+  const view = readView(body.view);
+  if (typeof index !== 'number' || !Number.isInteger(index) || index < 0 || typeof add !== 'boolean' || view === null) return badRequest();
+  const row = await db
+    .prepare('SELECT ai_messages.chat_id AS chatId, ai_messages.suggestions AS suggestions FROM ai_messages JOIN ai_chats ON ai_chats.id = ai_messages.chat_id WHERE ai_messages.id = ?1 AND ai_chats.account_id = ?2')
+    .bind(messageId, session.accountId)
+    .first<{ chatId: number; suggestions: string }>();
+  const item = row === null ? undefined : readKept(row.suggestions).items[index];
+  if (row === null || item === undefined) return notFound();
+  if (item.state === 'added') return failed('already_added');
+  const mark = async (state: 'open' | 'added' | 'declined', path = ''): Promise<boolean> => {
+    const result = await db
+      .prepare("UPDATE ai_messages SET suggestions = json_set(suggestions, ?2, ?3, ?4, ?5) WHERE id = ?1 AND (json_extract(suggestions, ?2) <> 'added' OR ?3 = 'open' OR ?5 <> '')")
+      .bind(messageId, `$.items[${index}].state`, state, `$.items[${index}].path`, path)
+      .run();
+    return result.meta.changes === 1;
+  };
+  if (!add) {
+    await mark('declined');
+    return json(await readChat(db, session.accountId, row.chatId));
+  }
+  if (!(await mark('added'))) return failed('already_added');
+  let result = { ok: false, path: '' };
+  try {
+    result = await addSuggestion(db, session, item, view, now);
+  } finally {
+    if (!result.ok) await mark('open');
+  }
+  if (!result.ok) return failed('not_added');
+  if (result.path !== '') await mark('added', result.path);
+  return json(await readChat(db, session.accountId, row.chatId));
 }
 
 async function startScenario(env: Env, session: Session, body: Record<string, unknown>, now: number): Promise<Response> {
@@ -299,6 +373,12 @@ async function chatsRoute(request: Request, env: Env, session: Session, now: num
 export async function aiRoute(request: Request, env: Env, session: Session, now: number, path: string): Promise<Response> {
   const method = request.method;
   if (path.startsWith('/api/ai/chats')) return chatsRoute(request, env, session, now, path);
+  const suggestion = SUGGESTION_PATH.exec(path);
+  if (suggestion !== null) {
+    if (method !== 'POST') return methodNotAllowed('POST');
+    const body = await readJsonObject(request, MAX_BODY_CHARACTERS);
+    return body === null ? badRequest() : decide(env.DB, session, Number(suggestion[1]), body, now);
+  }
   if (path === '/api/ai/scenarios') {
     if (method !== 'POST') return methodNotAllowed('POST');
     const body = await readJsonObject(request, SCENARIO_BODY_CHARACTERS);

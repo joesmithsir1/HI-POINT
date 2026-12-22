@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'preact/hooks';
-import { AI_PROVIDERS, type AiChat, type AiChats, type AiFailure, type AiModels, type AiProvider, type AiSettings } from '../../src/shared/api';
+import { AI_PROVIDERS, type AiChat, type AiChats, type AiFailure, type AiModels, type AiProvider, type AiSettings, type AiSuggestionKind } from '../../src/shared/api';
 import { SCENARIO_SECTIONS, SOURCE_TAG } from '../../src/shared/scenario';
-import { api } from './api';
+import { api, noteSave } from './api';
+import { reloadContacts } from './contacts-store';
+import { currentView } from './desk';
 
 export interface AiProblem {
   error: AiFailure | 'bad_request' | 'not_found' | 'limit_reached' | 'offline';
@@ -41,6 +43,12 @@ export function useAiSettings(): AiSettings | null {
 }
 
 export const aiOn = (value: AiSettings | null): boolean => value !== null && value.serverReady && value.enabled && value.model !== '';
+
+export function aiNeeds(value: AiSettings): string {
+  if (!value.serverReady) return 'AI mode is not set up on the server yet. The server needs its AI key secret before a key can be saved.';
+  if (value.provider === null) return 'To turn it on, choose a provider below and save a key from it. Then choose a model.';
+  return value.model === '' ? 'The key is saved. Choose a model below, then press On.' : '';
+}
 
 export function providerLabel(provider: AiProvider | string | null): string {
   return AI_PROVIDERS.find((entry) => entry.id === provider)?.label ?? 'The provider';
@@ -99,8 +107,49 @@ export function loadAiChat(id: number): Promise<Done<AiChat>> {
   return fetchJson<AiChat>('GET', `/api/ai/chats/${id}`);
 }
 
-export function askAi(chatId: number | null, text: string): Promise<Done<AiChat>> {
-  return fetchJson<AiChat>('POST', chatId === null ? '/api/ai/chats' : `/api/ai/chats/${chatId}`, { text });
+export type AiPlace = { desk: 'mine' } | { desk: 'project'; projectId: number };
+
+export function askAi(chatId: number | null, text: string, place?: AiPlace): Promise<Done<AiChat>> {
+  return chatId === null ? fetchJson<AiChat>('POST', '/api/ai/chats', { text, ...place }) : fetchJson<AiChat>('POST', `/api/ai/chats/${chatId}`, { text });
+}
+
+const PROJECTS = ['hp-projects'];
+const WORKSPACE = ['hp-workspace'];
+export const CHANGED_BY: Record<AiSuggestionKind, string[]> = {
+  task: PROJECTS,
+  task_change: PROJECTS,
+  idea: PROJECTS,
+  note: ['hp-projects', 'hp-desk'],
+  section: PROJECTS,
+  milestone: PROJECTS,
+  cost: PROJECTS,
+  shopping: PROJECTS,
+  person: PROJECTS,
+  part: PROJECTS,
+  project: PROJECTS,
+  todo: WORKSPACE,
+  reminder: WORKSPACE,
+  event: WORKSPACE,
+  journal: WORKSPACE,
+  contact: [],
+  list_entry: ['hp-lists'],
+  place: ['hp-desk'],
+  idea_card: ['hp-idea-cards'],
+};
+
+export async function decideSuggestion(messageId: number, index: number, add: boolean, kind: AiSuggestionKind): Promise<Done<AiChat>> {
+  noteSave('start');
+  const result = await fetchJson<AiChat>('POST', `/api/ai/messages/${messageId}/suggestions`, { index, add, view: currentView() });
+  noteSave(result.ok ? 'done' : 'failed');
+  if (result.ok && add) {
+    for (const name of CHANGED_BY[kind]) {
+      const changed = new BroadcastChannel(name);
+      changed.postMessage('changed');
+      changed.close();
+    }
+    if (kind === 'contact') void reloadContacts();
+  }
+  return result;
 }
 
 export interface ScenarioRequest {
@@ -139,6 +188,12 @@ export function problemText(problem: AiProblem, provider: string): string {
       return 'AI mode is not set up on the server yet. The server needs its AI key secret.';
     case 'scenario_ended':
       return 'This scenario session has ended. Start a new one from Scenario mode on the regulations page.';
+    case 'project_gone':
+      return 'This project is gone, or this account is no longer on it.';
+    case 'already_added':
+      return 'This was already added.';
+    case 'not_added':
+      return 'This could not be added. What it goes into may be full or gone.';
     case 'ai_off':
       return 'AI mode is off. Turn it on in Settings.';
     case 'key_unreadable':

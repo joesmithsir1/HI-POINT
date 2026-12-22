@@ -112,10 +112,12 @@ describe('moving and sizing pieces on the desk', () => {
     expect(changedPlaces(before, before)).toEqual([]);
   });
 
-  it('makes the desk at least as large as the window and grows it past the farthest piece', () => {
-    expect(deskExtent([], 1200, 800)).toEqual({ width: 1200, height: 800 });
-    expect(deskExtent([at(1, 1500, 900)], 1200, 800)).toEqual({ width: 2040, height: 1340 });
-    expect(deskExtent([at(1, 3800, 2900, 200, 100)], 1200, 800)).toEqual({ width: DESK.width, height: DESK.height });
+  it('sizes the desk from its pieces alone, never from a measurement of the window, which would make it shake', () => {
+    expect(deskExtent([])).toEqual({ width: 40, height: 40 });
+    expect(deskExtent([at(1, 1500, 900)])).toEqual({ width: 1840, height: 1140 });
+    expect(deskExtent([at(1, 3800, 2900, 200, 100)])).toEqual({ width: DESK.width, height: DESK.height });
+    expect(read('web/app/parts/DeskSurface.tsx')).not.toMatch(/ResizeObserver|clientWidth|clientHeight/);
+    expect(read('web/app/styles/desk.css')).toMatch(/\.desk-surface \{[^}]*min-width: 100%;\s*min-height: 100%;/);
   });
 
   it('puts a new piece in the first free spot inside the part of the desk in view, clear of the others', () => {
@@ -279,6 +281,19 @@ describe('the desk page', () => {
     expect(page).toContain("sections: ['workspace-reminders', 'workspace-schedule']");
     expect(read('web/app/parts/WorkspaceSearch.tsx')).toContain('showWorkspaceSection(id);');
     expect(page).toContain("if (location.hash !== '') openSection(location.hash);");
+  });
+
+  it('shows the arrows logo faintly under everything on the desk, and the neon sign at the top', () => {
+    expect(page).toMatch(/<span class="desk-ghost" aria-hidden="true" \/>\s*\{children\}/);
+    expect(css).toMatch(/\.desk-ghost \{[^}]*opacity: 0\.\d+;\s*pointer-events: none;\s*mask: url\('\.\.\/\.\.\/shared\/art\/hp-stl-arrows\.webp'\) center \/ contain no-repeat;/);
+    expect(/\.desk-piece \{([^}]*)\}/.exec(css)![1]).toContain('background: var(--surface);');
+    expect(/\.desk-mat \{([^}]*)\}/.exec(css)![1]).not.toContain('background');
+    expect(page).toMatch(/<a class="neon" href="\/" target=\{MAIN_WINDOW\} aria-label="Hi-Pointe Cannabis, Home"/);
+    expect(page).not.toContain('hi-pointe-logo');
+  });
+
+  it('never scrolls the desk itself when something inside a drawer is brought into view', () => {
+    expect(css).toMatch(/\.desk \{[^}]*height: 100dvh;\s*overflow: clip;/);
   });
 
   it('moves a piece by its top edge and sizes it by its corner, saving only when the pointer is let go', () => {

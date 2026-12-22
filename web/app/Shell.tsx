@@ -1,7 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { SessionInfo, VersionInfo } from '../../src/shared/api';
-import { aiOn, useAiSettings } from './ai-store';
 import { playWelcome } from './music/music-store';
 import { Margin } from './parts/Margin';
 import { MusicPlayer } from './parts/MusicPlayer';
@@ -60,7 +59,6 @@ export function Shell({ current, session, version, rail, banner, children }: She
   const [narrow, setNarrowNav] = useState(storedNarrow);
   const [folded, setFoldedReference] = useState(storedFolded);
   const more = useRef<HTMLDialogElement>(null);
-  const chatOn = aiOn(useAiSettings());
 
   useEffect(() => {
     if (session?.welcomeDue === true) playWelcome();
@@ -140,12 +138,10 @@ export function Shell({ current, session, version, rail, banner, children }: She
                 <span class="tab-label">{section.label}</span>
               </Link>
             ))}
-            {chatOn && (
-              <Link class="tab" href={AI_SECTION.path} current={current?.id === AI_SECTION.id} hint={narrow ? AI_SECTION.label : undefined}>
-                <NavIcon id={AI_SECTION.id} />
-                <span class="tab-label">{AI_SECTION.label}</span>
-              </Link>
-            )}
+            <Link class="tab" href={AI_SECTION.path} current={current?.id === AI_SECTION.id} hint={narrow ? AI_SECTION.label : undefined}>
+              <NavIcon id={AI_SECTION.id} />
+              <span class="tab-label">{AI_SECTION.label}</span>
+            </Link>
             <button class="tab" type="button" data-hint="Opens your workspace in its own window" onClick={() => openWorkspaceWindow()}>
               <NavIcon id="workspace" />
               <span class="tab-label">Workspace</span>
@@ -203,19 +199,17 @@ export function Shell({ current, session, version, rail, banner, children }: She
           </div>
         </nav>
       </div>
-      <nav class="phone-bar" aria-label="Sections" data-tabs={chatOn ? 6 : 5}>
+      <nav class="phone-bar" aria-label="Sections">
         {MAIN_SECTIONS.map((section) => (
           <Link key={section.id} class="phone-tab" href={section.path} current={section.id === current?.id}>
             <NavIcon id={section.id} />
             {section.label}
           </Link>
         ))}
-        {chatOn && (
-          <Link class="phone-tab" href={AI_SECTION.path} current={current?.id === AI_SECTION.id}>
-            <NavIcon id={AI_SECTION.id} />
-            {AI_SECTION.label}
-          </Link>
-        )}
+        <Link class="phone-tab" href={AI_SECTION.path} current={current?.id === AI_SECTION.id}>
+          <NavIcon id={AI_SECTION.id} />
+          {AI_SECTION.label}
+        </Link>
         <button class="phone-tab" type="button" onClick={() => openWorkspaceWindow()}>
           <NavIcon id="workspace" />
           Workspace

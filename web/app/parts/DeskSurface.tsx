@@ -49,18 +49,6 @@ export function DeskSurface({
   const [status, setStatus] = useState('');
   const [moving, setMoving] = useState<number | null>(null);
   const drag = useRef<Drag | null>(null);
-  const mat = useRef<HTMLDivElement>(null);
-  const [view, setView] = useState({ width: 1200, height: 800 });
-
-  useEffect(() => {
-    const element = mat.current;
-    if (element === null) return;
-    const measure = (): void => setView({ width: element.clientWidth, height: element.clientHeight });
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [phone]);
 
   const saved: Placed[] = items.map((item) => ({ id: item.id, ...item.place }));
   const shown = preview ?? saved;
@@ -125,11 +113,11 @@ export function DeskSurface({
     if (moved.length > 0) void commit(shown.map((entry) => moved.find((change) => change.id === entry.id) ?? entry));
   }
 
-  const extent = deskExtent(shown, view.width, view.height);
+  const extent = deskExtent(shown);
   const ordered = phone ? inColumn(items.map((item) => ({ ...item, ...placeOf(item.id) }))) : [...items].sort((a, b) => a.id - b.id);
 
   return (
-    <div class={`desk-mat${phone ? ' is-column' : ''}`} ref={mat}>
+    <div class={`desk-mat${phone ? ' is-column' : ''}`}>
       <p class="form-status desk-status" role="status">
         {status}
       </p>

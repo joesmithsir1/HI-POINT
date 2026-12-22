@@ -8,6 +8,7 @@ export type Grip = 'move' | 'size';
 
 export const KEY_STEP = 16;
 export const BIG_STEP = 64;
+const EDGE_ROOM = 40;
 
 export function clampPlace(place: DeskPlace): DeskPlace {
   const w = Math.round(Math.min(DESK.maxWidth, Math.max(DESK.minWidth, place.w)));
@@ -61,10 +62,10 @@ export function swapped(pieces: Placed[], id: number, direction: -1 | 1): Placed
   ].map((entry) => ({ ...entry, ...clampPlace(entry) }));
 }
 
-export function deskExtent(pieces: DeskPlace[], viewWidth: number, viewHeight: number): { width: number; height: number } {
+export function deskExtent(pieces: DeskPlace[]): { width: number; height: number } {
   const right = pieces.reduce((edge, piece) => Math.max(edge, piece.x + piece.w), 0);
   const bottom = pieces.reduce((edge, piece) => Math.max(edge, piece.y + piece.h), 0);
-  return { width: Math.min(DESK.width, Math.max(viewWidth, right + 240)), height: Math.min(DESK.height, Math.max(viewHeight, bottom + 240)) };
+  return { width: Math.min(DESK.width, right + EDGE_ROOM), height: Math.min(DESK.height, bottom + EDGE_ROOM) };
 }
 
 export function changedPlaces(before: Placed[], after: Placed[]): Placed[] {

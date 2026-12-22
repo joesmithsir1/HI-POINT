@@ -1,8 +1,14 @@
 import type { JSX } from 'preact';
 
-export type DeskTool = 'search' | 'pins' | 'ideas' | 'pictures' | 'contacts' | 'promotions' | 'scenarios' | 'panels' | 'projects' | 'lists' | 'todos' | 'calendar' | 'journal' | 'alerts' | 'send';
+export type DeskTool = 'ai' | 'search' | 'pins' | 'ideas' | 'pictures' | 'contacts' | 'promotions' | 'scenarios' | 'panels' | 'projects' | 'lists' | 'todos' | 'calendar' | 'journal' | 'alerts' | 'send';
 
 const ICONS: Record<DeskTool, JSX.Element> = {
+  ai: (
+    <>
+      <path d="M4 5h16v11h-8l-5 4v-4H4z" />
+      <path d="M12 7.5l1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1z" />
+    </>
+  ),
   search: (
     <>
       <circle cx="10.5" cy="10.5" r="6" />

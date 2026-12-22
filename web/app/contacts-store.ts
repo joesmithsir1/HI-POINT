@@ -26,6 +26,11 @@ export const removeContact = (id: number): Promise<boolean> => write('DELETE', `
 export const linkIdea = (id: number, ideaId: number): Promise<boolean> => write('POST', `/api/contacts/${id}/ideas`, { ideaId });
 export const unlinkIdea = (id: number, ideaId: number): Promise<boolean> => write('DELETE', `/api/contacts/${id}/ideas/${ideaId}`);
 
+export async function reloadContacts(): Promise<void> {
+  const result = await api<Contact[]>('GET', '/api/contacts');
+  if (result.data !== null) set(result.data);
+}
+
 export async function sendContact(id: number, accountId: number): Promise<string | null> {
   const result = await api<{ to: string }>('POST', `/api/contacts/${id}/send`, { accountId });
   return result.ok && result.data !== null ? `${result.data.to} received a copy.` : null;

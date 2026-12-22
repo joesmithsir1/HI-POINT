@@ -10,7 +10,7 @@
     'notices notices notices'
     'left main right';
   height: 100dvh;
-  overflow: hidden;
+  overflow: clip;
   background: var(--page);
 }
 
@@ -27,9 +27,20 @@
     linear-gradient(180deg, var(--surface), var(--surface-low));
 }
 
-.desk-crest {
-  width: auto;
-  height: 34px;
+.desk-bar .neon {
+  padding: 11px 16px 9px;
+}
+
+.desk-bar .neon::before {
+  inset: 3px;
+}
+
+.desk-bar .neon::after {
+  inset: 6px;
+}
+
+.desk-bar .neon-word {
+  font-size: 1.375rem;
 }
 
 .desk-bar-text {
@@ -53,6 +64,35 @@
   line-height: 1.15;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.desk-save {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-secondary);
+  font-size: var(--size-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.desk-save::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--cerulean);
+}
+
+.desk-save.is-saving::before {
+  background: var(--violet);
+}
+
+.desk-save.is-failed {
+  color: var(--text);
+}
+
+.desk-save.is-failed::before {
+  background: var(--magenta);
 }
 
 .desk-choice {
@@ -192,13 +232,26 @@
   position: relative;
   min-width: 0;
   min-height: 0;
+  background: var(--surface-low);
+}
+
+.desk-ghost {
+  position: absolute;
+  inset: 5% 6%;
+  background: var(--text);
+  opacity: 0.085;
+  pointer-events: none;
+  mask: url('../../shared/art/hp-stl-arrows.webp') center / contain no-repeat;
+}
+
+:root[data-theme='light'] .desk-ghost {
+  opacity: 0.12;
 }
 
 .desk-mat {
   position: absolute;
   inset: 0;
   overflow: auto;
-  background: var(--surface-low);
   scrollbar-color: var(--rule-strong) transparent;
 }
 
@@ -215,8 +268,7 @@
     linear-gradient(90deg, var(--rule-faint) 1px, transparent 1px) 0 0 / var(--major) var(--major),
     linear-gradient(180deg, var(--rule-faint) 1px, transparent 1px) 0 0 / var(--major) var(--major),
     linear-gradient(90deg, var(--engraving) 1px, transparent 1px) 0 0 / var(--minor) var(--minor),
-    linear-gradient(180deg, var(--engraving) 1px, transparent 1px) 0 0 / var(--minor) var(--minor),
-    var(--surface-low);
+    linear-gradient(180deg, var(--engraving) 1px, transparent 1px) 0 0 / var(--minor) var(--minor);
 }
 
 .desk-status {
@@ -234,22 +286,20 @@
 
 .desk-empty {
   position: absolute;
-  top: 50%;
-  left: 50%;
+  bottom: 28px;
+  left: 28px;
   z-index: 1;
-  width: min(56ch, calc(100% - 48px));
-  padding: 28px 30px 30px;
+  width: min(270px, calc(100% - 56px));
+  padding: 18px 20px 20px;
   border: 1px solid var(--rule-strong);
   background: var(--surface);
   box-shadow: var(--shadow-deep);
-  text-align: center;
-  transform: translate(-50%, -50%);
 }
 
 .desk-empty h2 {
   margin-bottom: 10px;
   font-family: var(--font-display);
-  font-size: var(--size-5);
+  font-size: var(--size-4);
   font-weight: 500;
   line-height: 1.2;
 }
@@ -389,6 +439,7 @@
 }
 
 .desk-piece-body {
+  position: relative;
   flex: 1;
   min-height: 0;
   padding: 12px 14px 18px;
@@ -529,6 +580,7 @@
 }
 
 .desk-drawer-body {
+  position: relative;
   flex: 1;
   min-height: 0;
   padding: 18px 20px 40px;
@@ -605,12 +657,21 @@
       'right';
   }
 
-  .desk-crest {
-    height: 26px;
+  .desk-bar .neon-word {
+    font-size: 1rem;
   }
 
   .desk-title {
     font-size: var(--size-4);
+  }
+
+  .desk-bar-text {
+    flex: 1 1 0;
+    padding-left: 10px;
+  }
+
+  .desk-save {
+    flex: none;
   }
 
   .desk-choice {
@@ -682,11 +743,10 @@
 
   .desk-empty {
     position: relative;
-    top: auto;
+    bottom: auto;
     left: auto;
     width: auto;
-    padding: 22px 20px;
-    transform: none;
+    padding: 18px 20px;
   }
 
   .desk-drawer {

@@ -132,12 +132,13 @@ describe('the Home name panel', () => {
     const clock = read('web/app/parts/MastheadClock.tsx');
     expect(clock).toMatch(/\{centralWeekday\(now\)\}, \{centralDate\(now\)\}/);
     expect(clock).toMatch(/\{centralTime\(now\)\} <span class="masthead-zone">Central time<\/span>/);
+    expect(barStyles).toMatch(/\.masthead-clock \{\s*flex: none;\s*min-width: 0;\s*margin-left: 54px;/);
     expect(barStyles).toMatch(/\.masthead-clock \{\s*display: flex;\s*flex: 1 0 100%;\s*order: 3;/);
   });
 
   it('still opens the music player from the logo', () => {
     expect(page).toMatch(/class="crest letterhead-crest"\s*onClick=\{\(\) => \{\s*if \(logoClicks\.current\(Date\.now\(\)\)\) openPlayer\(\);/);
-    expect(read('web/app/styles/music.css')).toMatch(/\.nameplate-crest,\s*\.letterhead-crest \{/);
+    expect(read('web/app/styles/music.css')).toMatch(/\.letterhead-crest \{/);
   });
 });
 

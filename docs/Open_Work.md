@@ -2,7 +2,7 @@
 
 Everything asked for that is not finished, in the order it will be built. Each numbered heading is one patch. An item is removed from this file by the patch that finishes it.
 
-Last updated December 21, 2026, after patch 61.
+Last updated December 21, 2026, after patch 62.
 
 ## Waiting on Tim. More ready-made projects
 
@@ -19,25 +19,24 @@ Last updated December 21, 2026, after patch 61.
 - [ ] Receive the daily menu and promotions update for Hi-Pointe and its 5 competitors. Needs the sending side and its key to exist.
 - [ ] Missouri monthly sales: the state publishes them only in a dashboard that needs a viewer token, not as a file the site can read. Market figures are updated by a patch when new reports are out.
 
-## Patch 62. AI everywhere
-
-- [ ] The AI chat can read everything in the site and in the workspace that the person asking can see, including the inside of every project, idea cards, saved scenarios and picture names.
-- [ ] An AI tool at the edge of the desk that works on the project in front of the person. It proposes tasks, ideas, notes and desk pieces; each goes in only when it is accepted.
-
 ## Patch 63. Cloudflare
 
 - [ ] Written checklist for connecting the new Cloudflare account.
 - [ ] Measure the password hash on Cloudflare against the 10 ms limit.
 - [ ] First deploy: upload a version, check it, then send traffic to it.
 - [ ] Set the AI key secret on Cloudflare before AI mode can be used there. The local site makes its own in .dev.vars.
-- [ ] Measure an AI chat question on Cloudflare against the 10 ms limit; most of its time is waiting on the provider, which does not count.
+- [ ] Measure an AI question on Cloudflare against the 10 ms limit, with the largest parts of the site data and a large project; time waiting on the provider does not count.
 - [ ] Measure each daily league read on Cloudflare against the 10 ms limit. The soccer schedule read grows when the 2027 to 2028 schedule is published.
+
+## Later. Small layout fix
+
+- [ ] Home runs wider than the window when the window is about 700 pixels wide, because the promotion tables do not shrink. Phones and laptops are not affected.
 
 ## Later. Customer groups
 
 - [ ] Read the full Missouri Cannabis Market Study, Phase 1, and add what it measures about what consumers buy, spend and value.
 - [ ] Marijuana use by age in Missouri from the federal survey, using the marijuana tables and not the illicit drug tables.
-- [ ] A page of customer groups: where each is concentrated, what it buys, what it spends and what it values, with every figure marked measured or estimated. Measured groups need Hi-Pointe's own sales or loyalty export: zip code, age and purchases, no names.
+- [ ] A page of customer groups: where each is concentrated, what it buys, what it spends and what it values, with every figure marked measured or estimated. Built from public sources first, because Hi-Pointe's own sales or loyalty records are not available yet. With them (zip code, age and purchases, no names) the groups can be measured.
 
 ## Later. Traffic on the map
 
@@ -63,6 +62,8 @@ Last updated December 21, 2026, after patch 61.
 
 ## Decided
 
+- The arrows logo sits faintly behind the desk and does not scroll. Pieces cover it. The desk has the neon sign at the top, which opens the main site.
+- The workspace saves each change as it is made. The top of the desk says when the last change was saved, or that it was not.
 - The workspace is a desk. The tools sit at the left and right edges; each opens a drawer over the desk and folds back. Pieces are placed freely, like paper: dragged anywhere, overlapped, brought to the front, sized, and left where they are put. Each person has their own desk, and any project can be laid out on the desk in its place. A project's desk is shared by the people on it. Taking a piece off the desk does not remove what it shows; removing the thing itself takes its piece off every desk. On a phone the tools are two rows at the bottom and the pieces are one column that can be reordered.
 
 - Sections that are mostly figures or reading now open with a picture of the main point: the regulations page with the entries in each area of the business, the events page with the next 12 months, and statewide sales with sales by year. The organization and government office pages stay as lists, because they are directories to look a name up in.
@@ -105,8 +106,11 @@ Last updated December 21, 2026, after patch 61.
 - Article XIV of the Missouri Constitution is shown in full, both sections, as published by the Revisor of Missouri. Every Art. XIV citation opens its paragraph.
 - AI mode: each person saves their own provider key in Settings. The key is stored encrypted, tied to that person's account, and only its last four characters are ever shown. Every call goes through the server.
 - AI mode supports OpenAI, xAI, Anthropic, Google and Meta. Meta's hosted service is the Meta Model API; Meta retired its Llama API in July 2026.
-- AI chat shows as a tab only while AI mode is on. Chats are private to each person.
-- Each question makes two requests to the provider: one picks which site data it needs, one answers with that data and, when on, web search. Answers list the site data used and the web sources.
+- AI chat is always a tab. While AI mode is off it holds the setup and the On and Off switch, which are also in Settings and in the AI tool on the desk. Chats are private to each person.
+- Each question makes two requests to the provider: one picks which site data it needs, up to eight parts, and one answers with that data and, when on, web search. Answers list the site data used and the web sources. At most 200,000 characters of site data go with one question.
+- The AI can read every part of the site and everything the person asking can see in the workspace: the inside of every project they are on, their desk, journal, lists, contacts, saved scenarios and idea cards. It reads the names and notes of pictures, not the pictures.
+- AI is a tool at the edge of the desk. It works on whatever is on the desk: the whole project, or the person's own desk, goes with every question. The same help is in the AI chat tab.
+- The AI suggests and the person adds. Suggestions can be tasks, changes to tasks, ideas, notes, written sections, timeline dates, costs, shopping items, people, desk pieces, to-dos, reminders, events, journal entries, contacts, list entries, idea cards and whole new projects. Nothing goes in until Add is pressed, each goes in once, and the AI cannot remove anything.
 - Scenario mode with AI: Analyze with AI sends exactly the rules, deadlines, questions and rule text on the scenario sheet, and nothing else, with no web search. The answer comes in six sections: Hard rules, Gray areas, Hi-Pointe best practice, Escalation triggers, Documentation checklist, Questions to answer first. Each point carries a tag for its source, shown as a link to that rule; a tag that was not sent is shown in magenta and listed under the answer.
 - A scenario session keeps its instructions and sources on every follow-up, however long it runs. End session ends it for good: nothing more can be sent to it, and other chats never carry its instructions.
 - No scenario library or scoring. Saved scenarios already live in the workspace.

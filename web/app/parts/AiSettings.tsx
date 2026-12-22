@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { AI_PROVIDERS, LIMITS, type AiModel, type AiProvider } from '../../../src/shared/api';
-import { aiOn, changeAi, loadAiModels, problemText, providerLabel, removeAiKey, saveAiKey, useAiSettings } from '../ai-store';
+import { aiNeeds, aiOn, changeAi, loadAiModels, problemText, providerLabel, removeAiKey, saveAiKey, useAiSettings } from '../ai-store';
 import { ConfirmButton } from './ConfirmButton';
 
 export function AiSettings() {
@@ -57,12 +57,21 @@ export function AiSettings() {
 
   const on = aiOn(settings);
   const saved = settings.provider !== null;
+  const need = aiNeeds(settings);
   const chosen = models?.some((model) => model.id === settings.model) ? settings.model : '';
 
   return (
     <section class="panel-section ai-settings" aria-labelledby="ai-settings-title">
       <h4 id="ai-settings-title">AI mode</h4>
-      {!settings.serverReady && <p class="ai-settings-note">AI mode is not set up on the server yet. The server needs its AI key secret before a key can be saved.</p>}
+      <div class="segmented" role="group" aria-label="AI mode">
+        <button type="button" class="segment" aria-pressed={on} disabled={busy || need !== ''} onClick={() => void set({ enabled: true }, 'AI mode is on.')}>
+          On
+        </button>
+        <button type="button" class="segment" aria-pressed={!on} disabled={busy || !settings.enabled} onClick={() => void set({ enabled: false }, 'AI mode is off.')}>
+          Off
+        </button>
+      </div>
+      <p class="ai-settings-need">{on ? `On, with ${providerLabel(settings.provider)}, ${settings.model}.` : need === '' ? 'Ready. Press On to start.' : need}</p>
       <form class="panel-form" onSubmit={(event) => void save(event)}>
         <div class="field">
           <label for="ai-provider">Provider</label>
@@ -120,17 +129,6 @@ export function AiSettings() {
             <input type="checkbox" checked={settings.webSearch} disabled={busy} onChange={(event) => void set({ webSearch: event.currentTarget.checked }, event.currentTarget.checked ? 'Web search is on.' : 'Web search is off.')} />
             Let the AI search the web
           </label>
-          <p class="field-label" id="ai-mode-label">
-            AI mode
-          </p>
-          <div class="segmented" role="group" aria-labelledby="ai-mode-label">
-            <button type="button" class="segment" aria-pressed={on} disabled={busy || settings.model === '' || !settings.serverReady} onClick={() => void set({ enabled: true }, 'AI mode is on. AI chat is in the tabs.')}>
-              On
-            </button>
-            <button type="button" class="segment" aria-pressed={!on} disabled={busy} onClick={() => void set({ enabled: false }, 'AI mode is off.')}>
-              Off
-            </button>
-          </div>
           <p class="ai-settings-note">Each question is sent to {providerLabel(settings.provider)} and billed to this key. A question makes two requests: one to choose the site data it needs, one to answer.</p>
         </>
       )}

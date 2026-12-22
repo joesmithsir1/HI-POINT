@@ -10,6 +10,7 @@ import { navigate } from '../router';
 import { Alerts } from '../parts/Alerts';
 import { Contacts } from '../parts/Contacts';
 import { CopyNotices } from '../parts/CopyNotices';
+import { DeskAi } from '../parts/DeskAi';
 import { DeskIcon, type DeskTool } from '../parts/DeskIcon';
 import { DeskPieceBody, DeskPieceTitle, deskLabel } from '../parts/DeskPieces';
 import { DeskSurface, type DeskItem } from '../parts/DeskSurface';
@@ -19,12 +20,13 @@ import { Pictures } from '../parts/Pictures';
 import { PanelBody, PanelTitle } from '../parts/ProjectPanels';
 import { ProjectList } from '../parts/ProjectList';
 import { SavedScenarios } from '../parts/SavedScenarios';
+import { SaveMark } from '../parts/SaveMark';
 import { SendWorkspace } from '../parts/SendWorkspace';
 import { WorkLists } from '../parts/WorkLists';
 import { WorkspaceSearch } from '../parts/WorkspaceSearch';
 import { CalendarDrawer, JournalDrawer, PinsDrawer, TodosDrawer } from '../parts/WorkspaceDrawers';
 import { useWorkspace } from '../workspace-store';
-import logo from '../../shared/hi-pointe-logo.webp';
+import { MAIN_WINDOW } from '../workspace-window';
 
 interface ToolSpec {
   id: DeskTool;
@@ -34,6 +36,7 @@ interface ToolSpec {
 }
 
 const GATHER: ToolSpec[] = [
+  { id: 'ai', label: 'AI', hint: 'Helps with what is on the desk, using everything in the site', sections: [] },
   { id: 'search', label: 'Search', hint: 'Searches everything in the workspace', sections: ['workspace-search'] },
   { id: 'pins', label: 'Pinned', hint: 'Pinned items and saved links', sections: ['workspace-pins'] },
   { id: 'ideas', label: 'Ideas', hint: 'The idea cards', sections: ['workspace-ideas'] },
@@ -56,6 +59,7 @@ const PLAN: ToolSpec[] = [
 const PANELS: ToolSpec = { id: 'panels', label: 'Project', hint: 'Adds pieces of this project to the desk', sections: [] };
 
 const TOOL_TITLES: Record<DeskTool, string> = {
+  ai: 'AI',
   search: 'Search the workspace',
   pins: 'Pinned items and links',
   ideas: 'Idea cards',
@@ -75,6 +79,8 @@ const TOOL_TITLES: Record<DeskTool, string> = {
 
 function DrawerBody({ tool, project }: { tool: DeskTool; project: Project | null }) {
   switch (tool) {
+    case 'ai':
+      return <DeskAi project={project} />;
     case 'search':
       return <WorkspaceSearch />;
     case 'pins':
@@ -240,11 +246,16 @@ function DeskFrame({ name, title, projectId, project, hands, noteReady, onNewNot
     <DeskContext.Provider value={hands}>
       <div class={`desk${open === null ? '' : ` has-drawer is-${side}-open`}`}>
         <header class="desk-bar">
-          <img class="desk-crest" src={logo} alt="Hi-Pointe Cannabis" width="960" height="484" draggable={false} />
+          <a class="neon" href="/" target={MAIN_WINDOW} aria-label="Hi-Pointe Cannabis, Home" data-hint="Opens the main site">
+            <span class="neon-word" aria-hidden="true">
+              HI-POINTE
+            </span>
+          </a>
           <div class="desk-bar-text">
             <p class="desk-owner">{name}</p>
             <h1 class="desk-title">{title}</h1>
           </div>
+          <SaveMark />
           <label class="visually-hidden" for="desk-choice">
             What is on the desk
           </label>
@@ -276,6 +287,7 @@ function DeskFrame({ name, title, projectId, project, hands, noteReady, onNewNot
         </div>
         <Rail side="left" tools={left} open={open} onOpen={toggle} />
         <main class="desk-main" id="content" onPointerDown={(event) => open !== null && (event.target as HTMLElement).closest('.desk-drawer') === null && setOpen(null)}>
+          <span class="desk-ghost" aria-hidden="true" />
           {children}
           {open !== null && (
             <Drawer tool={open} side={side} onClose={close}>
@@ -315,7 +327,7 @@ function MyDesk({ name }: { name: string }) {
           empty={
             <>
               <h2>The desk is clear.</h2>
-              <p>Open a tool at either edge and put what you need on the desk: a project, a list, a contact, a picture, an idea card, the to-do list. Start a note from the top. Drag a piece by its top edge and size it from its lower right corner.</p>
+              <p>Open a tool at the edge of the desk and put what you need on the desk: a project, a list, a contact, a picture, an idea card, the to-do list. Start a note from the top. Drag a piece by its top edge and size it from its lower right corner.</p>
             </>
           }
           onArrange={arrangeDesk}
@@ -368,7 +380,7 @@ function ProjectDesk({ name, projectId }: { name: string; projectId: number }) {
         empty={
           <>
             <h2>Nothing from {project.title} is on the desk yet.</h2>
-            <p>Open Project at the right edge to put its tasks, ideas, timeline or budget here, or start a note from the top. Drag a piece by its top edge and size it from its lower right corner.</p>
+            <p>Open Project at the edge of the desk to put its tasks, ideas, timeline or budget here, or start a note from the top. Drag a piece by its top edge and size it from its lower right corner.</p>
           </>
         }
         onArrange={(moved: Placed[]) => change('POST', '/layout', { pieces: moved })}

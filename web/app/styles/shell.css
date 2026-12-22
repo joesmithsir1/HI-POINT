@@ -169,7 +169,7 @@
 .masthead-clock {
   flex: none;
   min-width: 0;
-  margin-left: 6px;
+  margin-left: 54px;
   text-shadow: 0 1px 2px var(--page);
 }
 
@@ -765,17 +765,13 @@ button.tab {
     left: 0;
     z-index: 30;
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
     border-top: 1px solid var(--rule-strong);
     background: var(--page);
     box-shadow:
       0 -4px 0 var(--page),
       0 -5px 0 var(--rule);
-  }
-
-  .phone-bar[data-tabs='6'] {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 
   .phone-tab {

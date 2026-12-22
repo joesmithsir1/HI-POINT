@@ -2,7 +2,9 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ROOT } from '../scripts/tools';
-import { aiOn, answerBlocks, chatOfHash, problemText, providerLabel, sectionHeading, tagPieces, unknownTags } from '../web/app/ai-store';
+import { aiNeeds, aiOn, answerBlocks, chatOfHash, problemText, providerLabel, sectionHeading, tagPieces, unknownTags } from '../web/app/ai-store';
+import { noteSave, saveState, type SaveState } from '../web/app/api';
+import { saveText } from '../web/app/save-text';
 import { sheetIds, type Sheet } from '../web/app/regulations/scenario';
 
 const ready = { serverReady: true, provider: 'openai' as const, keyEnd: 'WXYZ', model: 'm', webSearch: true, enabled: true };
@@ -92,5 +94,46 @@ describe('AI chat in the browser', () => {
     const settings = readFileSync(join(ROOT, 'web/app/parts/AiSettings.tsx'), 'utf8');
     expect(settings).toMatch(/id="ai-key"\s+type="password"\s+autocomplete="off"/);
     expect(settings).toContain("setKey('');");
+  });
+});
+
+describe('the AI switch', () => {
+  const off = { serverReady: true, provider: null, keyEnd: '', model: '', webSearch: true, enabled: false } as const;
+
+  it('always shows, and says what is still needed before it can be on', () => {
+    expect(aiNeeds({ ...off, serverReady: false })).toContain('not set up on the server');
+    expect(aiNeeds(off)).toBe('To turn it on, choose a provider below and save a key from it. Then choose a model.');
+    expect(aiNeeds({ ...off, provider: 'openai', keyEnd: 'WXYZ' })).toBe('The key is saved. Choose a model below, then press On.');
+    expect(aiNeeds({ ...off, provider: 'openai', keyEnd: 'WXYZ', model: 'model-1' })).toBe('');
+    const part = readFileSync(join(ROOT, 'web/app/parts/AiSettings.tsx'), 'utf8');
+    expect(part.indexOf('aria-label="AI mode"')).toBeLessThan(part.indexOf('{saved && ('));
+  });
+
+  it('is in Settings, on the AI chat page while it is off, and in the AI tool on the desk', () => {
+    for (const path of ['parts/SidePanel.tsx', 'pages/AiChatPage.tsx', 'parts/DeskAi.tsx']) expect(readFileSync(join(ROOT, 'web/app', path), 'utf8'), path).toContain('<AiSettings />');
+  });
+});
+
+describe('the saved mark on the desk', () => {
+  const now = (): SaveState['state'] | undefined => saveState()?.state;
+
+  it('says saving, then saved with the time, and keeps saying a change was missed until the next one', () => {
+    expect(saveText(saveState())).toBe('Saves by itself');
+    noteSave('start');
+    noteSave('start');
+    noteSave('done');
+    expect(now()).toBe('saving');
+    noteSave('done');
+    expect(now()).toBe('saved');
+    noteSave('start');
+    noteSave('start');
+    noteSave('failed');
+    noteSave('done');
+    expect(now()).toBe('failed');
+    noteSave('start');
+    noteSave('done');
+    expect(now()).toBe('saved');
+    expect(saveText({ state: 'saved', at: 1_800_000_000 })).toBe('Saved 2:00 AM');
+    expect(saveText({ state: 'failed', at: 1 })).toBe('The last change was not saved');
   });
 });

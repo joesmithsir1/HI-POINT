@@ -1,6 +1,6 @@
 import { handleRequest } from './app';
 import type { Env } from './env';
-import { refreshNextSource } from './news';
+import { runScheduled } from './scheduled';
 
 const now = (): number => Math.floor(Date.now() / 1000);
 
@@ -9,6 +9,6 @@ export default {
     return handleRequest(request, env, now);
   },
   async scheduled(_controller: ScheduledController, env: Env): Promise<void> {
-    await refreshNextSource(env.DB, now(), (url, init) => fetch(url, init));
+    await runScheduled(env.DB, now(), (url, init) => fetch(url, init));
   },
 } satisfies ExportedHandler<Env>;

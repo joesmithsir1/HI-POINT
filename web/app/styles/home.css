@@ -216,51 +216,6 @@
   }
 }
 
-.nameplate {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-}
-
-.nameplate-crest {
-  width: min(250px, 72%);
-}
-
-.nameplate-rule {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: min(280px, 82%);
-  margin: 16px 0 12px;
-}
-
-.nameplate-rule::before,
-.nameplate-rule::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: var(--rule-strong);
-}
-
-.nameplate-rule span {
-  width: 7px;
-  height: 7px;
-  border: 1px solid var(--text-secondary);
-  transform: rotate(45deg);
-}
-
-.nameplate-name {
-  min-height: 1.5em;
-  margin-right: -0.24em;
-  font-family: var(--font-display);
-  font-size: var(--size-4);
-  font-weight: 500;
-  line-height: 1.5;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-}
-
 .home-head {
   display: grid;
   gap: 18px;

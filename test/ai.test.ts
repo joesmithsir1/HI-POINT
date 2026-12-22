@@ -412,7 +412,7 @@ describe('the AI routes', () => {
     expect(system).toContain('You are talking with Name of gm.');
     expect(answer!.body!.input).toEqual([{ role: 'user', content: 'How far is CODES from us?' }]);
 
-    expect(((await (await site.signedIn(gm, '/api/ai/chats')).json()) as AiChats).chats).toEqual([{ id: chat.id, kind: 'chat', title: chat.title, updatedAt: site.now }]);
+    expect(((await (await site.signedIn(gm, '/api/ai/chats')).json()) as AiChats).chats).toEqual([{ id: chat.id, kind: 'chat', desk: '', projectId: null, title: chat.title, updatedAt: site.now }]);
     expect(((await (await site.signedIn(tim, '/api/ai/chats')).json()) as AiChats).chats).toEqual([]);
     expect((await site.signedIn(tim, `/api/ai/chats/${chat.id}`)).status).toBe(404);
     expect((await send('DELETE', `/api/ai/chats/${chat.id}`, undefined, tim)).status).toBe(404);
@@ -439,7 +439,7 @@ describe('the AI routes', () => {
     ]);
     const system = answer.body!.instructions as string;
     expect(system).toContain('<dataset name="regulation-text" label="Regulation text">');
-    expect(system).toMatch(/"cite":"Art\. XIV §2\.4\(1\)\(n\)","text":"\(n\) Regulate the advertising/);
+    expect(system).toMatch(/\{"columns":\["rule","ruleTitle","cite","text"\],"rows":\[[\s\S]*"Art\. XIV §2\.4\(1\)\(n\)","\(n\) Regulate the advertising/);
     expect(((await (await site.signedIn(gm, '/api/ai/chats')).json()) as AiChats).chats[0]!.updatedAt).toBe(site.now);
   });
 
@@ -531,10 +531,10 @@ describe('reading the site data', () => {
   });
 
   it('leaves out a part that would go over the budget and says so', async () => {
-    const parts = chosenDatasets('stores\nst-louis-companies\nhi-pointe-facts');
+    const parts = chosenDatasets('stores\nregulations\nhi-pointe-facts');
     const pack = await readDataPack({ db: database.db, session, now: 0, words: [] }, parts, 50_000);
     expect(pack.used).toEqual(['Stores', 'Hi-Pointe facts']);
-    expect(pack.left).toEqual(['St. Louis cannabis companies']);
+    expect(pack.left).toEqual(['Missouri regulations']);
     expect(pack.text).toContain('<dataset name="hi-pointe-facts" label="Hi-Pointe facts">');
   });
 });
@@ -634,7 +634,7 @@ describe('scenario sessions with AI', () => {
     });
     expect(chat.messages[1]!.dataUsed).toEqual(['Scenario sheet: 1 rule, 1 deadline, 1 open question, 1 paragraph of rule text']);
     expect(JSON.stringify(chat)).not.toContain('Your only source');
-    expect(((await (await site.signedIn(gm, '/api/ai/chats')).json()) as AiChats).chats).toEqual([{ id: chat.id, kind: 'scenario', title: 'Scenario: Brand day', updatedAt: site.now }]);
+    expect(((await (await site.signedIn(gm, '/api/ai/chats')).json()) as AiChats).chats).toEqual([{ id: chat.id, kind: 'scenario', desk: '', projectId: null, title: 'Scenario: Brand day', updatedAt: site.now }]);
     expect((await site.signedIn(tim, `/api/ai/chats/${chat.id}`)).status).toBe(404);
   });
 

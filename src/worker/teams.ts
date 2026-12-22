@@ -12,7 +12,7 @@ export async function readTeams(db: D1Database): Promise<Response> {
               standings_read_on AS standingsReadOn, standings_basis AS standingsBasis, ranked_by AS rankedBy, extra_label AS extraLabel
        FROM teams ORDER BY id`,
     ),
-    db.prepare('SELECT id, team_id AS teamId, on_date AS onDate, at_time AS atTime, opponent, home, team_score AS teamScore, opponent_score AS opponentScore FROM team_games ORDER BY on_date, id'),
+    db.prepare('SELECT id, team_id AS teamId, on_date AS onDate, at_time AS atTime, opponent, home, team_score AS teamScore, opponent_score AS opponentScore FROM team_games ORDER BY on_date, at_time IS NULL, at_time, id'),
     db.prepare('SELECT team_id AS teamId, position, club, is_team AS isTeam, wins, losses, extra, points FROM team_standings ORDER BY team_id, position'),
   ]);
   const result: Team[] = (teams!.results as unknown as TeamRow[]).map((team) => ({
