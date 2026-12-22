@@ -3,6 +3,7 @@ export interface Env {
   ASSETS: Fetcher;
   VERSION?: WorkerVersionMetadata;
   FETCH?: (url: string, init: RequestInit) => Promise<Response>;
+  AI_KEY_SECRET?: string;
 }
 
 export type Clock = () => number;

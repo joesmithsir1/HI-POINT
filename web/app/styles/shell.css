@@ -774,6 +774,10 @@ button.tab {
       0 -5px 0 var(--rule);
   }
 
+  .phone-bar[data-tabs='6'] {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
   .phone-tab {
     position: relative;
     display: flex;

@@ -59,6 +59,13 @@ const ICONS: Record<string, ComponentChildren> = {
       <path class="nav-icon-accent" d="M21 18.5h4M21 22h4" />
     </>
   ),
+  'ai-chat': (
+    <>
+      <path d="M4 6h24v15H15l-6 6v-6H4z" />
+      <path d="M9 11.5h9M9 15.5h6" />
+      <path class="nav-icon-accent" d="M22.5 10.5l2.5 2.5-2.5 2.5-2.5-2.5z" />
+    </>
+  ),
   settings: (
     <>
       <path d="M4 9h13M23 9h5M4 16h5M15 16h13M4 23h11M21 23h7" />

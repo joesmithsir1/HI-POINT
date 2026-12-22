@@ -786,6 +786,13 @@ export const LIMITS = {
   ideaCardText: 600,
   passwordMin: 12,
   passwordMax: 200,
+  aiKey: 400,
+  aiModel: 200,
+  aiMessage: 4000,
+  aiChatsPerAccount: 200,
+  aiMessagesPerChat: 200,
+  aiTurnsSent: 20,
+  aiChatTitle: 80,
 } as const;
 
 export interface DistrictYear {
@@ -1393,3 +1400,65 @@ export interface ReadyProject {
   materials: string[];
   projectId: number | null;
 }
+
+export const AI_PROVIDERS = [
+  { id: 'openai', label: 'OpenAI (ChatGPT)' },
+  { id: 'xai', label: 'xAI (Grok)' },
+  { id: 'anthropic', label: 'Anthropic (Claude)' },
+  { id: 'google', label: 'Google (Gemini)' },
+  { id: 'meta', label: 'Meta' },
+] as const;
+
+export type AiProvider = (typeof AI_PROVIDERS)[number]['id'];
+
+export interface AiSettings {
+  serverReady: boolean;
+  provider: AiProvider | null;
+  keyEnd: string;
+  model: string;
+  webSearch: boolean;
+  enabled: boolean;
+}
+
+export interface AiModel {
+  id: string;
+  name: string;
+}
+
+export interface AiModels {
+  models: AiModel[];
+}
+
+export interface AiSource {
+  title: string;
+  url: string;
+}
+
+export interface AiMessage {
+  id: number;
+  role: 'person' | 'assistant';
+  text: string;
+  sources: AiSource[];
+  dataUsed: string[];
+  provider: string;
+  model: string;
+  createdAt: number;
+}
+
+export interface AiChatSummary {
+  id: number;
+  title: string;
+  updatedAt: number;
+}
+
+export interface AiChats {
+  chats: AiChatSummary[];
+}
+
+export interface AiChat {
+  id: number;
+  title: string;
+  messages: AiMessage[];
+}
+
+export type AiFailure = 'ai_off' | 'server_not_ready' | 'key_unreadable' | 'key_refused' | 'model_missing' | 'provider_busy' | 'provider_failed' | 'provider_unreachable';

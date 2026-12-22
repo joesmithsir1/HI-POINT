@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { nextIndex, previousIndex, progress } from '../web/app/cycle';
-import { COMPETITOR_VIEWS, generalViews, MAIN_SECTIONS, matchRoute, REFERENCE_GROUPS, REFERENCE_SECTIONS, SECTIONS, sectionTitle, storeNameParts, storeViews, viewPath } from '../web/app/sections';
+import { AI_SECTION, COMPETITOR_VIEWS, generalViews, MAIN_SECTIONS, matchRoute, REFERENCE_GROUPS, REFERENCE_SECTIONS, SECTIONS, sectionTitle, storeNameParts, storeViews, viewPath } from '../web/app/sections';
 
 describe('sections', () => {
   it('are in the agreed order: three on the left, then the reference pages in four groups', () => {
@@ -11,9 +11,11 @@ describe('sections', () => {
       ['Rules', ['Missouri regulations']],
       ['Groups and offices', ['Organizations', 'Government offices']],
     ]);
-    expect(SECTIONS).toEqual([...MAIN_SECTIONS, ...REFERENCE_SECTIONS]);
-    expect(new Set(SECTIONS.map((section) => section.id)).size).toBe(10);
-    expect(new Set(SECTIONS.map((section) => section.path)).size).toBe(10);
+    expect(SECTIONS).toEqual([...MAIN_SECTIONS, ...REFERENCE_SECTIONS, AI_SECTION]);
+    expect(AI_SECTION).toEqual({ id: 'ai-chat', path: '/ai-chat', label: 'AI chat' });
+    expect(matchRoute('/ai-chat')).toMatchObject({ kind: 'section', section: AI_SECTION });
+    expect(new Set(SECTIONS.map((section) => section.id)).size).toBe(11);
+    expect(new Set(SECTIONS.map((section) => section.path)).size).toBe(11);
   });
 
   it('gives a reference page its full name as the page title where the button name is shorter', () => {

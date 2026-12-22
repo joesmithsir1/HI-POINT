@@ -51,7 +51,9 @@ export const REFERENCE_GROUPS: SectionGroup[] = [
 
 export const REFERENCE_SECTIONS: Section[] = REFERENCE_GROUPS.flatMap((group) => group.sections);
 
-export const SECTIONS: Section[] = [...MAIN_SECTIONS, ...REFERENCE_SECTIONS];
+export const AI_SECTION: Section = { id: 'ai-chat', path: '/ai-chat', label: 'AI chat' };
+
+export const SECTIONS: Section[] = [...MAIN_SECTIONS, ...REFERENCE_SECTIONS, AI_SECTION];
 
 export function sectionTitle(section: Section): string {
   return section.title ?? section.label;

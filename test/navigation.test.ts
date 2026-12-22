@@ -8,15 +8,16 @@ const shell = read('web/app/Shell.tsx');
 const css = read('web/app/styles/shell.css');
 
 describe('the left panel', () => {
-  it('holds Home, Hi-Pointe and Competitors, then a Workspace button that opens the workspace in its own window', () => {
+  it('holds Home, Hi-Pointe and Competitors, then AI chat only while AI mode is on, then a Workspace button that opens the workspace in its own window', () => {
+    expect(shell).toContain('const chatOn = aiOn(useAiSettings());');
     expect(shell).toMatch(
-      /\{MAIN_SECTIONS\.map\([\s\S]*?\)\)\}\s*<button class="tab" type="button" data-hint="Opens your workspace in its own window" onClick=\{\(\) => openWorkspaceWindow\(\)\}>\s*<NavIcon id="workspace" \/>\s*<span class="tab-label">Workspace<\/span>/,
+      /\{MAIN_SECTIONS\.map\([\s\S]*?\)\)\}\s*\{chatOn && \(\s*<Link class="tab" href=\{AI_SECTION\.path\} current=\{current\?\.id === AI_SECTION\.id\} hint=\{narrow \? AI_SECTION\.label : undefined\}>\s*<NavIcon id=\{AI_SECTION\.id\} \/>\s*<span class="tab-label">\{AI_SECTION\.label\}<\/span>\s*<\/Link>\s*\)\}\s*<button class="tab" type="button" data-hint="Opens your workspace in its own window" onClick=\{\(\) => openWorkspaceWindow\(\)\}>\s*<NavIcon id="workspace" \/>\s*<span class="tab-label">Workspace<\/span>/,
     );
   });
 
   it('has Settings as its last button, held at the bottom, opening and closing the settings panel', () => {
     expect(shell).toMatch(
-      /<button class="tab tab-settings" type="button" data-hint="Appearance, your account and your password" aria-expanded=\{panel\} aria-controls="side-panel" onClick=\{\(\) => setPanel\(!panel\)\}>\s*<NavIcon id="settings" \/>\s*<span class="tab-label">Settings<\/span>\s*<\/button>\s*<\/div>\s*<\/nav>\s*<div class="stage">/,
+      /<button class="tab tab-settings" type="button" data-hint="Appearance, AI mode, your account and your password" aria-expanded=\{panel\} aria-controls="side-panel" onClick=\{\(\) => setPanel\(!panel\)\}>\s*<NavIcon id="settings" \/>\s*<span class="tab-label">Settings<\/span>\s*<\/button>\s*<\/div>\s*<\/nav>\s*<div class="stage">/,
     );
     expect(css).toMatch(/\.tab-settings \{\s*margin-top: auto;/);
     expect(css).toMatch(/\.tabs:not\(\.reference\) \.tab-list \{\s*min-height: calc\(100dvh - var\(--bar-height\)\);/);
@@ -49,14 +50,15 @@ describe('the reference panel on the right', () => {
 });
 
 describe('the bar at the bottom of a phone', () => {
-  it('has Home, Hi-Pointe, Competitors, Workspace and Reference', () => {
+  it('has Home, Hi-Pointe, Competitors, AI chat while AI mode is on, Workspace and Reference', () => {
     expect(shell).toMatch(
-      /<nav class="phone-bar" aria-label="Sections">\s*\{MAIN_SECTIONS\.map\([\s\S]*?\)\)\}\s*<button class="phone-tab" type="button" onClick=\{\(\) => openWorkspaceWindow\(\)\}>\s*<NavIcon id="workspace" \/>\s*Workspace\s*<\/button>\s*<button class=\{`phone-tab\$\{inReference \? ' is-current' : ''\}`\} type="button" onClick=\{\(\) => more\.current\?\.showModal\(\)\}>\s*<NavIcon id="reference" \/>\s*Reference/,
+      /<nav class="phone-bar" aria-label="Sections" data-tabs=\{chatOn \? 6 : 5\}>\s*\{MAIN_SECTIONS\.map\([\s\S]*?\)\)\}\s*\{chatOn && \(\s*<Link class="phone-tab" href=\{AI_SECTION\.path\} current=\{current\?\.id === AI_SECTION\.id\}>\s*<NavIcon id=\{AI_SECTION\.id\} \/>\s*\{AI_SECTION\.label\}\s*<\/Link>\s*\)\}\s*<button class="phone-tab" type="button" onClick=\{\(\) => openWorkspaceWindow\(\)\}>\s*<NavIcon id="workspace" \/>\s*Workspace\s*<\/button>\s*<button class=\{`phone-tab\$\{inReference \? ' is-current' : ''\}`\} type="button" onClick=\{\(\) => more\.current\?\.showModal\(\)\}>\s*<NavIcon id="reference" \/>\s*Reference/,
     );
   });
 
-  it('fits its five buttons in one row', () => {
+  it('fits its five buttons, or six with AI chat, in one row', () => {
     expect(css).toMatch(/\.phone-bar \{[^}]*grid-template-columns: repeat\(5, minmax\(0, 1fr\)\);/);
+    expect(css).toMatch(/\.phone-bar\[data-tabs='6'\] \{\s*grid-template-columns: repeat\(6, minmax\(0, 1fr\)\);/);
   });
 
   it('opens a list of the reference pages by group, with Settings at the end', () => {

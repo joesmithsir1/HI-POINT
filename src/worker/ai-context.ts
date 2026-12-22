@@ -1,0 +1,228 @@
+import { readAreaEvents } from './area-events';
+import { readCompany } from './company';
+import { readCultivationStrains, readCustomerReviews, readHeadToHead, readReviews } from './competitors';
+import { contactsRoute } from './contacts';
+import { listDeals } from './deals';
+import { readDemographics } from './demographics';
+import { listFacts } from './facts';
+import { readHousePromotions } from './house-promotions';
+import { listsRoute } from './lists';
+import { readMarket } from './market';
+import { readNews } from './news';
+import { readOrganizations } from './organizations';
+import { projectsRoute } from './projects';
+import { readRegulations } from './regulations';
+import type { Session } from './sessions';
+import { readCompanyDirectory, readStLouisMarket } from './st-louis';
+import { listStores, storeRoute } from './stores';
+import { readTeams } from './teams';
+import { readTraffic } from './traffic';
+import { readWorkspace } from './workspace';
+
+export interface Reading {
+  db: D1Database;
+  session: Session;
+  now: number;
+  words: string[];
+}
+
+export interface Dataset {
+  name: string;
+  label: string;
+  about: string;
+  read: (reading: Reading) => Promise<string>;
+}
+
+export const DATA_BUDGET = 120_000;
+const RULE_PARAGRAPHS = 40;
+const MENU_PRODUCTS = 80;
+const SEARCH_WORDS = 8;
+const STOP_WORDS = new Set(
+  'about after again also among and any are around because been before being between both but can could did does doing down during each else ever every few for from had has have having her here hers him his how into its itself just let like made make many may more most much must near need not now off once only other our ours out over own per same she should since some such than that the their theirs them then there these they this those through too under until upon very was were what when where which while who whom why will with within without would you your yours hi-pointe hipointe store stores tell show give please know want'.split(' '),
+);
+
+const text = async (response: Response | Promise<Response>): Promise<string> => (await response).text();
+const get = (path: string): Request => new Request(`https://site.internal${path}`, { method: 'GET' });
+
+export function searchWords(...texts: string[]): string[] {
+  const found: string[] = [];
+  for (const entry of texts) {
+    for (const word of entry.toLowerCase().match(/[a-z0-9§][a-z0-9.§()'-]*[a-z0-9)]/g) ?? []) {
+      const clean = word.replace(/'s$/, '');
+      if ((clean.length < 3 && !/[0-9]/.test(clean)) || STOP_WORDS.has(clean) || found.includes(clean)) continue;
+      found.push(clean);
+    }
+  }
+  return found.slice(0, SEARCH_WORDS);
+}
+
+const likeOf = (word: string): string => `%${word.replace(/[\\%_]/g, (character) => `\\${character}`)}%`;
+
+async function ruleParagraphs({ db, words }: Reading): Promise<string> {
+  if (words.length === 0) return '[]';
+  const score = words.map((_, index) => `(blocks.cite || ' ' || blocks.text LIKE ?${index + 1} ESCAPE '\\')`).join(' + ');
+  const { results } = await db
+    .prepare(
+      `SELECT rules.number AS rule, rules.title AS ruleTitle, blocks.cite AS cite, blocks.text AS text, ${score} AS score
+       FROM regulation_rule_blocks AS blocks JOIN regulation_rules AS rules ON rules.number = blocks.rule
+       WHERE ${score} > 0 ORDER BY score DESC, rules.position, blocks.position LIMIT ${RULE_PARAGRAPHS}`,
+    )
+    .bind(...words.map(likeOf))
+    .all<{ rule: string; ruleTitle: string; cite: string; text: string }>();
+  return JSON.stringify(
+    results.map((row) => ({
+      rule: row.rule.startsWith('art-xiv-') ? `Missouri Constitution, Article XIV, Section ${row.rule.slice('art-xiv-'.length)}` : `19 CSR 100-${row.rule}`,
+      ruleTitle: row.ruleTitle,
+      cite: row.cite,
+      text: row.text,
+    })),
+  );
+}
+
+async function menuProducts({ db, words }: Reading): Promise<string> {
+  if (words.length === 0) return '[]';
+  const score = words.map((_, index) => `(products.brand || ' ' || products.product_name LIKE ?${index + 1} ESCAPE '\\')`).join(' + ');
+  const { results } = await db
+    .prepare(
+      `SELECT stores.name AS store, products.captured_on AS menuDate, products.category AS category, products.brand AS brand, products.product_name AS product,
+              products.form AS form, products.weight_or_size AS weightOrSize, products.is_single AS single, products.pack_count AS packCount,
+              products.thc AS thc, products.thc_unit AS thcUnit, products.list_cents / 100.0 AS shelfPrice,
+              products.list_out_the_door_adult_use_cents / 100.0 AS shelfOutTheDoorAdultUse, products.list_out_the_door_medical_cents / 100.0 AS shelfOutTheDoorMedical,
+              products.promo_cents / 100.0 AS promotionalPriceBeforeTax, ${score} AS score
+       FROM products JOIN stores ON stores.id = products.store_id
+       WHERE ${score} > 0 ORDER BY score DESC, products.category_order, products.brand, products.product_name LIMIT ${MENU_PRODUCTS}`,
+    )
+    .bind(...words.map(likeOf))
+    .all<Record<string, unknown>>();
+  return JSON.stringify(results.map(({ score: _score, ...row }) => row));
+}
+
+async function storePricePoints({ db }: Reading): Promise<string> {
+  const { results } = await db.prepare('SELECT id, name FROM stores ORDER BY is_hi_pointe DESC, miles_from_hi_pointe').all<{ id: number; name: string }>();
+  const parts: string[] = [];
+  for (const store of results) parts.push(`{"store":${JSON.stringify(store.name)},"pricePoints":${await text(storeRoute(db, `/api/stores/${store.id}/price-points`, new URLSearchParams()))}}`);
+  return `[${parts.join(',')}]`;
+}
+
+async function myWorkspace({ db, session, now }: Reading): Promise<string> {
+  const [workspace, lists, contacts, projects] = await Promise.all([
+    text(readWorkspace(db, session.accountId)),
+    text(listsRoute(get('/api/lists'), db, session, now, '/api/lists')),
+    text(contactsRoute(get('/api/contacts'), db, session, now, '/api/contacts')),
+    text(projectsRoute(get('/api/projects'), db, session, now, '/api/projects')),
+  ]);
+  return `{"workspace":${workspace},"lists":${lists},"contacts":${contacts},"projects":${projects}}`;
+}
+
+export const DATASETS: Dataset[] = [
+  { name: 'hi-pointe-facts', label: 'Hi-Pointe facts', about: 'Hi-Pointe facts and figures shown across the site', read: ({ db }) => text(listFacts(db)) },
+  { name: 'hi-pointe-company', label: 'Hi-Pointe company', about: 'Hi-Pointe the company: ownership, management, history, licenses and leadership', read: ({ db }) => text(readCompany(db)) },
+  { name: 'hi-pointe-promotions', label: 'Hi-Pointe promotions', about: "Hi-Pointe's own standing promotions and discounts, and the rules that apply to them", read: ({ db }) => text(readHousePromotions(db)) },
+  {
+    name: 'stores',
+    label: 'Stores',
+    about: 'Hi-Pointe and its five closest competitors: address, miles from Hi-Pointe, medical, pickup, delivery, Google rating, tax area and tax rates, products listed by category',
+    read: ({ db }) => text(listStores(db)),
+  },
+  { name: 'competitor-deals', label: 'Competitor promotions', about: 'Promotions at each of the five closest competitors, deepest discounts, and which promoted products Hi-Pointe also carries', read: ({ db }) => text(listDeals(db)) },
+  { name: 'head-to-head', label: 'Head to head', about: 'Products sold at both Hi-Pointe and a competitor, by category, with where each is priced lower', read: ({ db }) => text(readHeadToHead(db)) },
+  { name: 'price-points', label: 'Price points', about: 'Every distinct price at each category, form and weight for each of the six stores, with product counts; shelf and promotional prices kept apart', read: storePricePoints },
+  {
+    name: 'menu-products',
+    label: 'Menus',
+    about: 'Products on the six store menus whose brand or product name matches words in the question, with shelf prices out the door for adult use and medical',
+    read: menuProducts,
+  },
+  { name: 'reviews', label: 'Reviews', about: 'Google ratings over time for the six stores, and what reviewers praise and complain about', read: async ({ db }) => `{"ratings":${await text(readReviews(db))},"readings":${await text(readCustomerReviews(db))}}` },
+  { name: 'flower-strains', label: 'Flower strains', about: 'Flower strains listed at each of the six stores', read: ({ db }) => text(readCultivationStrains(db)) },
+  { name: 'st-louis-market', label: 'St. Louis market', about: 'The St. Louis dispensary market: dispensaries, discounts, flower prices, common brands, review counts', read: ({ db }) => text(readStLouisMarket(db)) },
+  {
+    name: 'st-louis-companies',
+    label: 'St. Louis cannabis companies',
+    about: 'All St. Louis-area dispensaries with owner, address, hours, drive-through, delivery and miles from Hi-Pointe; cannabis companies, brands, cultivation, leaders, partnerships and events',
+    read: ({ db }) => text(readCompanyDirectory(db)),
+  },
+  { name: 'missouri-market', label: 'Missouri market data', about: 'Missouri cannabis sales by year and month, adult use and medical, districts, jobs and taxes, consumer spending and purchase factors', read: ({ db }) => text(readMarket(db)) },
+  { name: 'demographics', label: 'Local demographics', about: 'Hi-Pointe area demographics by area and ZIP code: population, adults 21 and over, income, rent, estimated consumers, cannabis use rates', read: ({ db }) => text(readDemographics(db)) },
+  { name: 'regulations', label: 'Missouri regulations', about: 'Missouri cannabis regulations by area and topic: what licensees may and may not do, with citations', read: ({ db }) => text(readRegulations(db)) },
+  { name: 'regulation-text', label: 'Regulation text', about: 'Paragraphs of Missouri Constitution Article XIV and 19 CSR 100-1 that match words in the question', read: ruleParagraphs },
+  { name: 'st-louis-events', label: 'St. Louis events', about: 'Large St. Louis events: dates, place, attendance, audience', read: ({ db }) => text(readAreaEvents(db)) },
+  { name: 'organizations', label: 'Organizations and government offices', about: 'Business and community organizations, and government offices and authorities', read: ({ db }) => text(readOrganizations(db)) },
+  { name: 'teams', label: 'St. Louis teams', about: 'St. Louis sports teams: schedules, scores and standings', read: ({ db }) => text(readTeams(db)) },
+  { name: 'traffic', label: 'Traffic', about: 'Vehicle counts on roads near Hi-Pointe, and Highway 40 at Skinker by hour and day of the week', read: ({ db }) => text(readTraffic(db)) },
+  { name: 'news', label: 'News', about: 'Recent cannabis news headlines on the site', read: async ({ db, now }) => JSON.stringify(await readNews(db, now)) },
+  { name: 'my-workspace', label: 'Your workspace', about: "The person's own workspace: pins, to-dos, calendar, journal, lists, contacts and projects", read: myWorkspace },
+];
+
+export function datasetCatalog(): string {
+  return DATASETS.map((dataset) => `${dataset.name}: ${dataset.about}`).join('\n');
+}
+
+export function chosenDatasets(reply: string): Dataset[] {
+  const lower = reply.toLowerCase();
+  return DATASETS.map((dataset) => ({ dataset, at: lower.search(new RegExp(`(^|[^a-z-])${dataset.name}($|[^a-z-])`)) }))
+    .filter((entry) => entry.at >= 0)
+    .sort((a, b) => a.at - b.at)
+    .map((entry) => entry.dataset);
+}
+
+export interface DataPack {
+  text: string;
+  used: string[];
+  left: string[];
+}
+
+export async function readDataPack(reading: Reading, datasets: Dataset[], budget = DATA_BUDGET): Promise<DataPack> {
+  const parts: string[] = [];
+  const used: string[] = [];
+  const left: string[] = [];
+  let spent = 0;
+  for (const dataset of datasets) {
+    const body = await dataset.read(reading);
+    if (spent + body.length > budget) {
+      left.push(dataset.label);
+      continue;
+    }
+    spent += body.length;
+    used.push(dataset.label);
+    parts.push(`<dataset name="${dataset.name}" label="${dataset.label}">\n${body}\n</dataset>`);
+  }
+  return { text: parts.join('\n\n'), used, left };
+}
+
+const CENTRAL = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+
+export function centralNow(now: number): string {
+  return `${CENTRAL.format(new Date(now * 1000))} Central`;
+}
+
+const RULES = [
+  'You answer questions inside the private Hi-Pointe Cannabis dashboard. Hi-Pointe Cannabis is a dispensary at 1015 McCausland Ave, St. Louis, Missouri 63117. The readers are its general manager, area manager and CEO, who are cannabis industry executives. Do not explain the industry to them.',
+  'Answer from the site data first. Say which part of the site each fact comes from, by its label. If the site data does not answer the question, say so plainly.',
+  'When you use the web, say so, and only state what the web results say.',
+  'Never guess. If something is not known, say it is not known.',
+  'Never say where competitor, menu, price or promotion data comes from or how it was gathered, and never name a company or service as its source.',
+  'Prices: compare only the same brand, category, form and weight. Never give a median, average or percentile of prices. Never compare a promotional price with a shelf price, and never price a bundle or pack against a single item. Give product counts with prices. Give prices out the door for adult use and for medical, with the gap between them.',
+  'List product categories in this order: Flower, Vape, Pre-Rolls, Concentrates, Edibles, then the rest.',
+  'Write dates as Month Day, Year, for example January 5, 2027. Give times in Central time.',
+  'Call people who buy cannabis consumers or patients, never users.',
+  'Be plain, literal and neutral. State facts. Do not give opinions about people or businesses.',
+  'Write plain text in short paragraphs. Start each list item on its own line with "- ". Do not use headings, tables, bold or other markdown.',
+];
+
+export function answerInstructions(now: number, displayName: string, pack: DataPack, webSearch: boolean): string {
+  const lines = [...RULES, `Today is ${centralNow(now)}. You are talking with ${displayName}.`];
+  lines.push(webSearch ? 'You can search the web.' : 'Web search is off. Answer from the site data and say when that is not enough.');
+  if (pack.left.length > 0) lines.push(`These parts of the site were relevant but did not fit and are not included: ${pack.left.join(', ')}. Say so if they would change the answer.`);
+  return `${lines.join('\n')}\n\nSite data:\n${pack.text === '' ? '(none was needed for this question)' : pack.text}`;
+}
+
+export function choiceInstructions(now: number): string {
+  return [
+    'You choose which parts of a dashboard\'s data are needed to answer the last question in a conversation. The dashboard is for Hi-Pointe Cannabis, a dispensary in St. Louis, Missouri.',
+    `Today is ${centralNow(now)}.`,
+    'The parts are:',
+    datasetCatalog(),
+    'Reply with only the names of the parts needed, most important first, one per line. Choose as few as will answer the question, and at most five. Reply with the single word none if no part is needed.',
+  ].join('\n');
+}

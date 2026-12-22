@@ -12,12 +12,9 @@ Last updated December 21, 2026, after patch 56.
 
 - [ ] Rule tables, only if a clean source is found.
 
-## Patches 58 and 59. AI mode
+## Patch 59. Scenario mode with AI
 
-- [ ] Settings section to add a key and turn AI mode on. Nothing shows until both are done.
-- [ ] OpenAI, xAI, Anthropic, Google and Meta. Keys stored encrypted; every call goes through the server.
-- [ ] Chat connected to the site's data and the web. Chat history private to each person.
-- [ ] Patch 59. Scenario mode with AI: the same form sends the filed rows and the matching rule text to the model as its only source, and the answer comes back in six sections with citations. The send must send, the instructions must hold for the whole session, and ending the session must end it.
+- [ ] The same form sends the filed rows and the matching rule text to the model as its only source, and the answer comes back in six sections with citations. The send must send, the instructions must hold for the whole session, and ending the session must end it.
 
 ## Patch 60. Daily data and scheduled updates
 
@@ -34,6 +31,8 @@ Last updated December 21, 2026, after patch 56.
 - [ ] Written checklist for connecting the new Cloudflare account.
 - [ ] Measure the password hash on Cloudflare against the 10 ms limit.
 - [ ] First deploy: upload a version, check it, then send traffic to it.
+- [ ] Set the AI key secret on Cloudflare before AI mode can be used there. The local site makes its own in .dev.vars.
+- [ ] Measure an AI chat question on Cloudflare against the 10 ms limit; most of its time is waiting on the provider, which does not count.
 
 ## Later. Traffic on the map
 
@@ -97,3 +96,7 @@ Last updated December 21, 2026, after patch 56.
 - The St. Louis market view shows the range of discounts only, never a middle value.
 - The St. Louis market view uses the same day as the six-store pages.
 - Article XIV of the Missouri Constitution is shown in full, both sections, as published by the Revisor of Missouri. Every Art. XIV citation opens its paragraph.
+- AI mode: each person saves their own provider key in Settings. The key is stored encrypted, tied to that person's account, and only its last four characters are ever shown. Every call goes through the server.
+- AI mode supports OpenAI, xAI, Anthropic, Google and Meta. Meta's hosted service is the Meta Model API; Meta retired its Llama API in July 2026.
+- AI chat shows as a tab only while AI mode is on. Chats are private to each person.
+- Each question makes two requests to the provider: one picks which site data it needs, one answers with that data and, when on, web search. Answers list the site data used and the web sources.

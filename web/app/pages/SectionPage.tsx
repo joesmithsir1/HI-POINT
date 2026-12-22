@@ -1,4 +1,5 @@
 import { useStores } from '../stores-store';
+import { AiChatPage } from './AiChatPage';
 import { CompetitorsOverview } from './CompetitorsOverview';
 import { HeadToHeadPage } from './HeadToHeadPage';
 import { DemographicsPage } from './DemographicsPage';
@@ -70,6 +71,7 @@ export function SectionPage({ section, view, trail }: { section: Section; view: 
       {section.id === 'st-louis-cannabis-companies' && <CompaniesPage />}
       {section.id === 'organizations' && <OrganizationsPage />}
       {section.id === 'government-offices' && <OfficesPage />}
+      {section.id === 'ai-chat' && <AiChatPage />}
     </div>
   );
 }

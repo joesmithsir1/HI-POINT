@@ -3,6 +3,7 @@ import { LIMITS, type SessionInfo, type SignInFailure, type VersionInfo } from '
 import { centralDateTime } from '../../shared/central-time';
 import { currentTheme, setTheme, themeLabel, type Theme } from '../../shared/theme';
 import { api } from '../api';
+import { AiSettings } from './AiSettings';
 
 interface SidePanelProps {
   open: boolean;
@@ -114,6 +115,7 @@ export function SidePanel({ open, onClose, session, version }: SidePanelProps) {
               ))}
             </div>
           </section>
+          <AiSettings />
           <section class="panel-section">
             <h4>Account</h4>
             <dl class="panel-facts">

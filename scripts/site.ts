@@ -1,6 +1,8 @@
 import { buildSite } from './build-site';
+import { ensureLocalSecrets } from './local-secrets';
 import { runTool, runToolAttached } from './tools';
 
+if (ensureLocalSecrets()) console.log('Made the local AI key secret in .dev.vars.');
 const built = buildSite();
 if (!built.ok) {
   console.log(built.output.trim());
