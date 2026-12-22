@@ -24,7 +24,7 @@ import { COMPETITOR_VIEWS, viewPath } from '../sections';
 import { useStores } from '../stores-store';
 import { Screen, Screens, WhenClosed } from '../parts/Screens';
 
-const WEIGHTS = ['3.5 g', '28 g'];
+const weightsOf = (market: StLouisMarket): string[] => [...new Set(market.flowerPrices.map((price) => price.weight))];
 const STANDING = { lowest: 'Lowest', between: '', highest: 'Highest' };
 
 function pageOf(dispensary: MarketDispensary): string | null {
@@ -76,7 +76,7 @@ function Ranking({ market, path }: { market: StLouisMarket; path: string }) {
           All {all.length}
         </button>
         <button type="button" class="view-link" aria-pressed={nearestOnly} onClick={() => setNearestOnly(true)}>
-          Hi-Pointe and its five nearest
+          Hi-Pointe and its nearest
         </button>
       </div>
       <ol class="rank-list" aria-label={`${column}, highest first`}>
@@ -88,13 +88,13 @@ function Ranking({ market, path }: { market: StLouisMarket; path: string }) {
               <span class="rank-name">
                 {dispensary.isHiPointe && <span class="district-home" aria-hidden="true" />}
                 {page === null ? dispensary.name : <Link href={page}>{dispensary.name}</Link>}
-                {dispensary.nearest && <span class="rank-tag">One of the five nearest</span>}
+                {dispensary.nearest && <span class="rank-tag">One of the nearest</span>}
               </span>
               <span class="rank-track" aria-hidden="true">
                 <span class="rank-fill" style={{ width: `${barShare(measureValue(dispensary, measure), most)}%` }} />
               </span>
               <span class="rank-value">{measureText(dispensary, measure)}</span>
-              {measure === 'promotion' && dispensary.discountHighPercent !== null && <span class="rank-note">Discounts where on promotion: {discountRange(dispensary).toLowerCase()}</span>}
+              {measure === 'promotion' && dispensary.discountHighPercent !== null && <span class="rank-note">Discounts where there is a sale price: {discountRange(dispensary).toLowerCase()}</span>}
             </li>
           );
         })}
@@ -103,7 +103,7 @@ function Ranking({ market, path }: { market: StLouisMarket; path: string }) {
         title={`St. Louis market: ${all.length} dispensaries, menus as of ${asOf}`}
         note="Distinct flower strains count each strain once, however many weights it is sold in. Products listed counts every weight."
         rows={async () => ({
-          headers: ['Dispensary', 'Store name', 'Ownership group', 'Share of the menu on promotion', 'Discounts where on promotion', 'Distinct flower strains', 'Products listed'],
+          headers: ['Dispensary', 'Store name', 'Ownership group', 'Share of the menu with a sale price', 'Discounts where there is a sale price', 'Distinct flower strains', 'Products listed'],
           rows: ranked(all, measure, false).map((dispensary) => [
             dispensary.name,
             dispensary.storeName,
@@ -124,8 +124,8 @@ function Ranking({ market, path }: { market: StLouisMarket; path: string }) {
             <thead>
               <tr>
                 <th scope="col">Dispensary</th>
-                <th scope="col">Share of the menu on promotion</th>
-                <th scope="col">Discounts where on promotion</th>
+                <th scope="col">Share of the menu with a sale price</th>
+                <th scope="col">Discounts where there is a sale price</th>
                 <th scope="col">Distinct flower strains</th>
                 <th scope="col">Products listed</th>
               </tr>
@@ -134,8 +134,8 @@ function Ranking({ market, path }: { market: StLouisMarket; path: string }) {
               {ranked(all, measure, false).map((dispensary) => (
                 <tr key={dispensary.name} class={dispensary.isHiPointe ? 'is-home' : undefined}>
                   <th scope="row">{dispensary.name}</th>
-                  <td data-label="Share of the menu on promotion">{dispensary.promotionPercent}%</td>
-                  <td data-label="Discounts where on promotion">{discountRange(dispensary)}</td>
+                  <td data-label="Share of the menu with a sale price">{dispensary.promotionPercent}%</td>
+                  <td data-label="Discounts where there is a sale price">{discountRange(dispensary)}</td>
                   <td data-label="Distinct flower strains">{dispensary.flowerStrains}</td>
                   <td data-label="Products listed">{count(dispensary.listings)}</td>
                 </tr>
@@ -311,7 +311,7 @@ function FlowerPrices({ market, path }: { market: StLouisMarket; path: string })
         />
       </header>
       <div class="market-owner-columns">
-        {WEIGHTS.map((weight) => (
+        {weightsOf(market).map((weight) => (
           <div key={weight}>
             <h3>Flower, {weight}</h3>
             <Exportable title={`St. Louis market: regular flower prices, ${weight}, ${longDate(market.capturedOn)}`}>
@@ -433,7 +433,7 @@ export function StLouisMarketPage({ path }: { path: string }) {
         </dl>
       </WhenClosed>
       <Screens label="St. Louis market">
-        <Screen id="ranking" title="The dispensaries, ranked" figure={String(market.dispensaries.length)} detail="By promotions, strains or menu size">
+        <Screen id="ranking" title="The dispensaries, ranked" figure={String(market.dispensaries.length)} detail="By sale prices, strains or menu size">
           <Ranking market={market} path={path} />
         </Screen>
         <Screen id="owners" title="Store names and who owns them" figure={String(names.length)} detail="Store names">

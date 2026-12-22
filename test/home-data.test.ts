@@ -89,7 +89,7 @@ describe("today's competitor promotions", () => {
   });
 
   it('counts for each store the products it lists, the products on promotion, its largest discount and the promoted items Hi-Pointe also carries', async () => {
-    expect(report.hiPointe).toEqual({ productsListed: 977, productsOnPromotion: 97 });
+    expect(report.hiPointe).toEqual({ productsListed: 977, productsOnPromotion: 97, productsOnOtherSale: null, menuAsOf: '2026-12-19' });
     expect(report.stores.map((store) => [store.productsOnPromotion, store.productsListed, store.deepestPercentOff, store.alsoAtHiPointe])).toEqual([
       [104, 1401, 50, 26],
       [369, 817, 33, 14],
@@ -140,7 +140,7 @@ describe("today's competitor promotions", () => {
         .prepare(
           `SELECT list_cents AS list, promo_cents AS promo FROM products
            WHERE store_id = (SELECT id FROM stores WHERE is_hi_pointe = 1) AND is_single = 1 AND category = ?1 AND lower(brand) = lower(?2)
-             AND form = ?3 AND weight_or_size = ?4 AND extract_tier = ?5 AND flower_grade = ?6`,
+             AND form = ?3 AND weight_or_size = ?4 AND extract_tier = ?5 AND flower_grade = ?6 AND weight_agrees = 1`,
         )
         .bind(theirs!.category, theirs!.brand, theirs!.form, theirs!.weight, theirs!.tier, theirs!.grade)
         .all<{ list: number; promo: number | null }>();
@@ -162,8 +162,8 @@ describe("today's competitor promotions", () => {
         .prepare(
           `INSERT INTO products (id, store_id, captured_on, category, category_order, form, weight_or_size, extract_tier, flower_grade, brand, product_name,
              strain_type, thc_unit, is_single, list_cents, promo_cents, list_out_the_door_adult_use_cents, list_out_the_door_medical_cents,
-             promo_out_the_door_adult_use_cents, promo_out_the_door_medical_cents)
-           VALUES (?1, ?2, '2026-12-19', 'Edibles', 4, 'Test form', '7 g', '', '', ?3, 'Test product', '', '', ?4, 10000, ?5, 11000, 10400, ?6, ?7)`,
+             promo_out_the_door_adult_use_cents, promo_out_the_door_medical_cents, on_promotion)
+           VALUES (?1, ?2, '2026-12-19', 'Edibles', 4, 'Test form', '7 g', '', '', ?3, 'Test product', '', '', ?4, 10000, ?5, 11000, 10400, ?6, ?7, ?5 IS NOT NULL)`,
         )
         .bind(id, store, brand, single, promo, promo === null ? null : 1100, promo === null ? null : 1040);
     try {

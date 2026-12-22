@@ -88,3 +88,26 @@ export function refusal(output: string): string {
   const end = lines.findIndex((line, index) => index > start && /If you think this is a bug|Logs were written/.test(line));
   return lines.slice(start, end === -1 ? undefined : end).join('\n').replace(/^.*\[ERROR\]\s*/, '').trim();
 }
+
+export function menuAddress(typed: string): string | null {
+  try {
+    const url = new URL(typed);
+    return url.protocol === 'https:' && url.pathname === '/' && url.search === '' && url.hash === '' && url.username === '' ? url.origin : null;
+  } catch {
+    return null;
+  }
+}
+
+export interface DailyRead {
+  job: string;
+  okAt: number | null;
+  triedAt: number | null;
+  error: string;
+}
+
+const READ_TIME = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', month: 'long', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+
+export function readLine(read: DailyRead): string {
+  const at = (seconds: number | null): string => (seconds === null ? 'never' : READ_TIME.format(new Date(seconds * 1000)));
+  return `${read.job.padEnd(28)} last worked: ${at(read.okAt)}${read.error === '' ? '' : `\n${' '.repeat(28)} last try ${at(read.triedAt)} stopped: ${read.error}`}`;
+}

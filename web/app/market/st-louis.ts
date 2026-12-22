@@ -3,7 +3,7 @@ import type { MarketDispensary } from '../../../src/shared/api';
 export type MarketMeasure = 'promotion' | 'strains' | 'listings';
 
 export const MEASURES: Array<{ id: MarketMeasure; label: string; column: string }> = [
-  { id: 'promotion', label: 'Share of menu on promotion', column: 'Share of the menu on promotion' },
+  { id: 'promotion', label: 'Share of menu with a sale price', column: 'Share of the menu with a sale price' },
   { id: 'strains', label: 'Distinct flower strains', column: 'Distinct flower strains' },
   { id: 'listings', label: 'Products listed', column: 'Products listed' },
 ];
@@ -77,7 +77,7 @@ export function ownershipGroups(dispensaries: MarketDispensary[]): Array<{ group
 
 export function standingOf(dispensaries: MarketDispensary[], dispensary: MarketDispensary, measure: MarketMeasure): string {
   const place = `${ordinal(placeOf(dispensaries, dispensary, measure))} of ${dispensaries.length}`;
-  if (measure === 'promotion') return `${dispensary.promotionPercent}% of its menu on promotion, ${place.replace(' of ', ' highest of ')}`;
+  if (measure === 'promotion') return `${dispensary.promotionPercent}% of its menu with a sale price, ${place.replace(' of ', ' highest of ')}`;
   return `${measureText(dispensary, measure)} ${measure === 'strains' ? 'distinct flower strains' : 'products listed'}, ${place}`;
 }
 

@@ -55,6 +55,10 @@ function Standing({ report }: { report: DealsReport }) {
   const rows: Array<[StoreDeals, boolean]> = report.stores.map((store) => [store, false]);
   const top = leaders(report);
   const mark = (store: StoreDeals, value: (store: StoreDeals) => number): string | undefined => (leads(report, store, value) ? 'deal-lead' : undefined);
+  const others = [report.hiPointe, ...report.stores].some((store) => store !== null && store.productsOnOtherSale !== null);
+  const other = (store: { productsOnOtherSale: number | null }): string => (store.productsOnOtherSale === null ? 'Not recorded' : String(store.productsOnOtherSale));
+  const dates = new Set([report.hiPointe, ...report.stores].map((store) => store?.menuAsOf ?? null));
+  const asOf = (date: string | null): string => (date === null ? '' : `Menu as of ${longDate(date)}`);
   return (
     <div class="deals-standing">
       <h3>Who leads today</h3>
@@ -73,16 +77,18 @@ function Standing({ report }: { report: DealsReport }) {
         title={`Promotions today, store by store${report.capturedOn === null ? '' : `, ${longDate(report.capturedOn)}`}`}
         note="Promoted items Hi-Pointe also carries are single items of the same brand, category, form and weight."
         rows={async () => ({
-          headers: ['Store', 'Miles from Hi-Pointe', 'Products on promotion', 'Share of its menu on promotion', 'Largest discount on a single item', 'Promoted single items Hi-Pointe also carries'],
+          headers: ['Store', 'Miles from Hi-Pointe', 'Products on promotion', 'Share of its menu on promotion', ...(others ? ['Other products with a sale price'] : []), 'Menu as of', 'Largest discount on a single item', 'Promoted single items Hi-Pointe also carries'],
           rows: [
             ...(report.hiPointe === null
               ? []
-              : [['Hi-Pointe Cannabis', '0', String(report.hiPointe.productsOnPromotion), `${menuShare(report.hiPointe.productsOnPromotion, report.hiPointe.productsListed)}%`, '', '']]),
+              : [['Hi-Pointe Cannabis', '0', String(report.hiPointe.productsOnPromotion), `${menuShare(report.hiPointe.productsOnPromotion, report.hiPointe.productsListed)}%`, ...(others ? [other(report.hiPointe)] : []), report.hiPointe.menuAsOf === null ? '' : longDate(report.hiPointe.menuAsOf), '', '']]),
             ...rows.map(([store]) => [
               store.store,
               String(store.milesFromHiPointe),
               String(store.productsOnPromotion),
               `${menuShare(store.productsOnPromotion, store.productsListed)}%`,
+              ...(others ? [other(store)] : []),
+              store.menuAsOf === null ? '' : longDate(store.menuAsOf),
               `${store.deepestPercentOff}%`,
               String(store.alsoAtHiPointe),
             ]),
@@ -95,6 +101,7 @@ function Standing({ report }: { report: DealsReport }) {
               <th scope="col">Store</th>
               <th scope="col">Products on promotion</th>
               <th scope="col">Share of its menu on promotion</th>
+              {others && <th scope="col">Other products with a sale price</th>}
               <th scope="col">Largest discount on a single item</th>
               <th scope="col">Promoted single items Hi-Pointe also carries</th>
             </tr>
@@ -102,9 +109,13 @@ function Standing({ report }: { report: DealsReport }) {
           <tbody>
             {report.hiPointe !== null && (
               <tr class="deals-home-row">
-                <th scope="row">Hi-Pointe Cannabis</th>
+                <th scope="row">
+                  Hi-Pointe Cannabis
+                  {dates.size > 1 && <span class="deal-form">{asOf(report.hiPointe.menuAsOf)}</span>}
+                </th>
                 <td data-label="Products on promotion">{report.hiPointe.productsOnPromotion}</td>
                 <td data-label="Share of its menu on promotion">{menuShare(report.hiPointe.productsOnPromotion, report.hiPointe.productsListed)}%</td>
+                {others && <td data-label="Other products with a sale price">{other(report.hiPointe)}</td>}
                 <td data-label="Largest discount on a single item" />
                 <td data-label="Promoted single items Hi-Pointe also carries" />
               </tr>
@@ -114,6 +125,7 @@ function Standing({ report }: { report: DealsReport }) {
                 <th scope="row">
                   <Link href={storePath(store.store)}>{store.store}</Link>
                   <span class="deal-form">{store.milesFromHiPointe} miles from Hi-Pointe</span>
+                  {dates.size > 1 && <span class="deal-form">{asOf(store.menuAsOf)}</span>}
                 </th>
                 <td data-label="Products on promotion" class={mark(store, (each) => each.productsOnPromotion)}>
                   {store.productsOnPromotion}
@@ -121,6 +133,7 @@ function Standing({ report }: { report: DealsReport }) {
                 <td data-label="Share of its menu on promotion" class={mark(store, (each) => (each.productsListed === 0 ? 0 : each.productsOnPromotion / each.productsListed))}>
                   {menuShare(store.productsOnPromotion, store.productsListed)}%
                 </td>
+                {others && <td data-label="Other products with a sale price">{other(store)}</td>}
                 <td data-label="Largest discount on a single item" class={mark(store, (each) => each.deepestPercentOff)}>
                   {store.deepestPercentOff}%
                 </td>
@@ -132,6 +145,7 @@ function Standing({ report }: { report: DealsReport }) {
           </tbody>
         </table>
       </Exportable>
+      {others && <p class="basis">Other products with a sale price are listed below their list price without being marked as a promotion.</p>}
     </div>
   );
 }
@@ -212,7 +226,7 @@ function Carried({ report }: { report: DealsReport }) {
 function Largest({ report }: { report: DealsReport }) {
   return (
     <>
-      <p class="basis">The {report.largest.length} largest discounts today across all five competitors, single items in flower, vape, pre-rolls, concentrates and edibles.</p>
+      <p class="basis">The {report.largest.length} largest discounts today across all competitors, single items in flower, vape, pre-rolls, concentrates and edibles.</p>
       <Exportable
         title={`Largest competitor discounts today${report.capturedOn === null ? '' : `, ${longDate(report.capturedOn)}`}`}
         note="Single items in flower, vape, pre-rolls, concentrates and edibles."

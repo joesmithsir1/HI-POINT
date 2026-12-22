@@ -121,7 +121,7 @@ async function menuProducts({ db, words }: Reading): Promise<string> {
               products.form AS form, products.weight_or_size AS weightOrSize, products.is_single AS single, products.pack_count AS packCount,
               products.thc AS thc, products.thc_unit AS thcUnit, products.list_cents / 100.0 AS shelfPrice,
               products.list_out_the_door_adult_use_cents / 100.0 AS shelfOutTheDoorAdultUse, products.list_out_the_door_medical_cents / 100.0 AS shelfOutTheDoorMedical,
-              products.promo_cents / 100.0 AS promotionalPriceBeforeTax, ${score} AS score
+              products.promo_cents / 100.0 AS salePriceBeforeTax, products.on_promotion AS salePriceIsPromotion, ${score} AS score
        FROM products JOIN stores ON stores.id = products.store_id
        WHERE ${score} > 0 ORDER BY score DESC, products.category_order, products.brand, products.product_name LIMIT ${MENU_PRODUCTS}`,
     )
@@ -170,10 +170,10 @@ export const DATASETS: Dataset[] = [
   {
     name: 'stores',
     label: 'Stores',
-    about: 'Hi-Pointe and its five closest competitors: address, miles from Hi-Pointe, medical, pickup, delivery, Google rating, tax area and tax rates, products listed by category',
+    about: 'Hi-Pointe and its closest competitors: address, miles from Hi-Pointe, medical, pickup, delivery, Google rating, tax area and tax rates, products listed by category',
     read: ({ db }) => text(listStores(db)),
   },
-  { name: 'competitor-deals', label: 'Competitor promotions', about: 'Promotions at each of the five closest competitors, deepest discounts, and which promoted products Hi-Pointe also carries', read: ({ db }) => text(listDeals(db)) },
+  { name: 'competitor-deals', label: 'Competitor promotions', about: 'Promotions at each of the closest competitors, deepest discounts, and which promoted products Hi-Pointe also carries', read: ({ db }) => text(listDeals(db)) },
   { name: 'head-to-head', label: 'Head to head', about: 'Products sold at both Hi-Pointe and a competitor, by category, with where each is priced lower', read: ({ db }) => text(readHeadToHead(db)) },
   { name: 'price-points', label: 'Price points', about: 'Every distinct price at each category, form and weight for each of the six stores, with product counts; shelf and promotional prices kept apart', read: storePricePoints },
   {

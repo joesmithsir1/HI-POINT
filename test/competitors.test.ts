@@ -32,11 +32,11 @@ const against = (name: string): HeadToHead => report.find((candidate) => candida
 describe('head to head', () => {
   it('covers the five competitors, nearest first, with the counts on identical products', () => {
     expect(report.map((row) => [row.name, row.sharedProducts, row.hiPointeLower, row.samePrice, row.competitorLower])).toEqual([
-      ['CODES (Hampton Avenue)', 33, 10, 14, 9],
-      ['Key Missouri (Richmond Heights)', 27, 5, 16, 6],
-      ['Kind Goods (Hampton Avenue)', 71, 17, 14, 40],
-      ['Good Day Farm (Clayton)', 30, 9, 9, 12],
-      ['Good Day Farm (Central West End)', 31, 10, 10, 11],
+      ['CODES (Hampton Avenue)', 33, 7, 21, 5],
+      ['Key Missouri (Richmond Heights)', 27, 4, 19, 4],
+      ['Kind Goods (Hampton Avenue)', 73, 11, 22, 40],
+      ['Good Day Farm (Clayton)', 29, 6, 16, 7],
+      ['Good Day Farm (Central West End)', 32, 7, 18, 7],
     ]);
     for (const row of report) {
       expect(row.hiPointeLower + row.samePrice + row.competitorLower).toBe(row.sharedProducts);
@@ -47,9 +47,9 @@ describe('head to head', () => {
   it('splits each competitor by category in the fixed order, and the categories add up', () => {
     const codes = against('CODES (Hampton Avenue)');
     expect(codes.categories).toEqual([
-      { category: 'Flower', sharedProducts: 9, hiPointeLower: 4, samePrice: 1, competitorLower: 4 },
-      { category: 'Vape', sharedProducts: 8, hiPointeLower: 2, samePrice: 5, competitorLower: 1 },
-      { category: 'Pre-Rolls', sharedProducts: 7, hiPointeLower: 2, samePrice: 1, competitorLower: 4 },
+      { category: 'Flower', sharedProducts: 9, hiPointeLower: 2, samePrice: 4, competitorLower: 3 },
+      { category: 'Vape', sharedProducts: 8, hiPointeLower: 2, samePrice: 6, competitorLower: 0 },
+      { category: 'Pre-Rolls', sharedProducts: 7, hiPointeLower: 1, samePrice: 4, competitorLower: 2 },
       { category: 'Concentrates', sharedProducts: 8, hiPointeLower: 2, samePrice: 6, competitorLower: 0 },
       { category: 'Edibles', sharedProducts: 1, hiPointeLower: 0, samePrice: 1, competitorLower: 0 },
     ]);
@@ -68,7 +68,7 @@ describe('head to head', () => {
         expect([row.name, category.category, named.length]).toEqual([row.name, category.category, category.competitorLower]);
         const gaps = named.map((product) => Math.round((product.list.hiPointe - product.list.competitor) * 100));
         expect(gaps).toEqual([...gaps].sort((a, b) => b - a));
-        expect(gaps.every((gap) => gap > 0)).toBe(true);
+        expect(gaps.every((gap) => gap > 100)).toBe(true);
       }
     }
     expect(against('Key Missouri (Richmond Heights)').lowerPriced[0]).toMatchObject({

@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import tls from 'node:tls';
 import { hashPassword } from '../src/shared/password';
 import { buildSite } from './build-site';
-import { CPU_LIMIT_MS, earlierVersion, PUBLISHED, readingsFrom, readSettings, refusal, SITE_NAME, timesByPath, withAccount, withDatabase, type Deployment } from './live-settings';
+import { CPU_LIMIT_MS, earlierVersion, menuAddress, PUBLISHED, readLine, readingsFrom, readSettings, refusal, SITE_NAME, timesByPath, withAccount, withDatabase, type DailyRead, type Deployment } from './live-settings';
 import { ROOT, runTool, runToolAttached, toolCommand } from './tools';
 
 const CONFIG = join(ROOT, 'wrangler.jsonc');
@@ -22,6 +22,9 @@ const USAGE = `Commands:
   npm run live -- connect    Signs this folder in to the Hi-Pointe Cloudflare account. Creates nothing
   npm run live -- publish    Puts the site on Cloudflare: database, checks, then the live address
   npm run live -- measure    Times each page's data on the live site against the free plan's 10 milliseconds
+  npm run live -- menus <address>    Turns on the daily menus from that address. Makes a new key and puts it on the clipboard
+  npm run live -- menus off          Turns the daily menus off
+  npm run live -- reads      Lists each daily read, when it last worked, and what stopped it if it did not
   npm run live -- back       Returns the live site to the version before the current one`;
 
 tls.setDefaultCACertificates([...new Set([...tls.getCACertificates('default'), ...tls.getCACertificates('system')])]);
@@ -325,7 +328,37 @@ async function measure(): Promise<void> {
   console.log(`\nOver the limit every time: ${rows.filter((row) => row.over === row.tries && row.tries > 1).length} of ${rows.length} addresses. Over at least once: ${rows.filter((row) => row.over > 0).length}. Stopped by Cloudflare: ${stopped.length}${stopped.length === 0 ? '' : ` (${[...new Set(stopped.map((reading) => `${reading.path} ${reading.outcome}`))].join(', ')})`}.`);
 }
 
-const COMMANDS: Record<string, (option?: string) => Promise<void>> = { connect, publish, measure, back };
+const CLIPBOARD: Record<string, string> = { win32: 'clip', darwin: 'pbcopy' };
+
+function toClipboard(words: string): void {
+  const command = process.env.CLIPBOARD_COMMAND ?? CLIPBOARD[process.platform];
+  const result = command === undefined ? null : spawnSync(command, [], { input: words, encoding: 'utf8' });
+  if (result === null || result.status !== 0) fail('The key could not be put on the clipboard, so nothing was changed.');
+}
+
+async function menus(option: string | undefined): Promise<void> {
+  if (settings().databaseId === null) fail('The site is not on Cloudflare yet. Run: npm run live -- publish');
+  if (option === 'off') {
+    cloudflare(['secret', 'put', 'MENU_ADDRESS'], 'off');
+    console.log('The daily menus are off. The site keeps the last menus it read.');
+    return;
+  }
+  const address = menuAddress(option ?? '');
+  if (address === null) fail('Give the address the menus come from, starting with https:// and with nothing after the name.');
+  const key = randomBytes(32).toString('base64url');
+  toClipboard(key);
+  cloudflare(['secret', 'put', 'MENU_KEY'], key);
+  cloudflare(['secret', 'put', 'MENU_ADDRESS'], address);
+  console.log('The daily menus are on. The new key is on the clipboard: paste it into the setting on the other site now, and nowhere else.');
+}
+
+async function reads(): Promise<void> {
+  const [answer] = jsonIn<Array<{ results: DailyRead[] }>>(query('SELECT job, last_ok_at AS okAt, last_tried_at AS triedAt, last_error AS error FROM scheduled_reads ORDER BY job'));
+  const rows = answer?.results ?? [];
+  console.log(rows.length === 0 ? 'No daily read has run yet.' : rows.map(readLine).join('\n'));
+}
+
+const COMMANDS: Record<string, (option?: string) => Promise<void>> = { connect, publish, measure, menus, reads, back };
 
 const [command = '', option] = process.argv.slice(2);
 try {

@@ -103,6 +103,8 @@ export interface StoreDeals {
   singleItemsOnPromotion: number;
   productsListed: number;
   productsOnPromotion: number;
+  productsOnOtherSale: number | null;
+  menuAsOf: string | null;
   deepestPercentOff: number;
   alsoAtHiPointe: number;
   deals: Deal[];
@@ -121,7 +123,7 @@ export interface CarriedDeal extends StoreDeal {
 export interface DealsReport {
   capturedOn: string | null;
   stores: StoreDeals[];
-  hiPointe: { productsListed: number; productsOnPromotion: number } | null;
+  hiPointe: { productsListed: number; productsOnPromotion: number; productsOnOtherSale: number | null; menuAsOf: string | null } | null;
   largest: StoreDeal[];
   carried: CarriedDeal[];
   carriedTotal: number;
@@ -144,6 +146,7 @@ export interface StoreSummary {
   medicalTaxRate: number;
   productsListed: number;
   productsOnPromotion: number;
+  productsOnOtherSale: number | null;
   categories: Array<{ category: string; products: number }>;
 }
 
@@ -194,6 +197,7 @@ export interface MenuPage {
 
 export interface PromotionRow extends Deal {
   isSingle: boolean;
+  onPromotion: boolean;
 }
 
 export interface PromotionPage {

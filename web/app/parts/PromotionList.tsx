@@ -9,6 +9,8 @@ import { CategoryChips } from './CategoryChips';
 import { Exportable } from './Exportable';
 import { Pager } from './Pager';
 
+const NOT_MARKED = 'Sale price, not marked as a promotion';
+
 export function PromotionList({ store }: { store: StoreSummary }) {
   const [category, setCategory] = useState('');
   const [page, setPage] = useState(1);
@@ -29,7 +31,7 @@ export function PromotionList({ store }: { store: StoreSummary }) {
   return (
     <div class="promotion-list">
       <p class="basis">
-        Every product discounted today, largest discount first within each category. List and promotional prices are shown side by side for the same
+        Every product listed below its list price, largest discount first within each category. A sale price the store does not mark as a promotion is labeled. List and sale prices are shown side by side for the same
         product only. Packs and bundles are marked.
       </p>
       <CategoryChips
@@ -55,7 +57,7 @@ export function PromotionList({ store }: { store: StoreSummary }) {
                   (found) => found.promotions,
                   report,
                 );
-                return promotions === null ? null : { headers: DEAL_HEADERS, rows: promotions.map(dealRow) };
+                return promotions === null ? null : { headers: [...DEAL_HEADERS, 'Marked as a promotion'], rows: promotions.map((row) => [...dealRow(row), row.onPromotion ? 'Yes' : 'No']) };
               }}
             >
               <table class="data-table">
@@ -64,7 +66,7 @@ export function PromotionList({ store }: { store: StoreSummary }) {
                     <th scope="col">Product</th>
                     <th scope="col">Brand</th>
                     <th scope="col">List price</th>
-                    <th scope="col">Promotional price</th>
+                    <th scope="col">Sale price</th>
                     <th scope="col">Out the door, adult-use</th>
                     <th scope="col">Out the door, medical</th>
                     <th scope="col">Tax gap, adult-use over medical</th>
@@ -76,11 +78,11 @@ export function PromotionList({ store }: { store: StoreSummary }) {
                       <th scope="row">
                         <span class="deal-category">{row.category}</span>
                         <span class="deal-product">{row.productName}</span>
-                        <span class="deal-form">{[row.formWeight, row.isSingle ? '' : 'Pack or bundle'].filter((part) => part !== '').join(', ')}</span>
+                        <span class="deal-form">{[row.formWeight, row.isSingle ? '' : 'Pack or bundle', row.onPromotion ? '' : NOT_MARKED].filter((part) => part !== '').join(', ')}</span>
                       </th>
                       <td data-label="Brand">{row.brand === '' ? 'Not stated' : row.brand}</td>
                       <td data-label="List price">{money(row.listPrice)}</td>
-                      <td data-label="Promotional price" data-key="">
+                      <td data-label="Sale price" data-key="">
                         <span>
                           {money(row.promoPrice)}
                           <span class="deal-off">{row.percentOff}% off</span>

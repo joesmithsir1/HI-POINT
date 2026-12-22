@@ -39,12 +39,13 @@ export async function listStores(db: D1Database): Promise<Response> {
   const [stores, counts] = await db.batch([
     db.prepare(`SELECT ${STORE_COLUMNS} FROM stores ORDER BY miles_from_hi_pointe`),
     db.prepare(
-      `SELECT store_id AS storeId, category, MIN(category_order) AS position, COUNT(*) AS products, COUNT(promo_cents) AS onPromotion
+      `SELECT store_id AS storeId, category, MIN(category_order) AS position, COUNT(*) AS products, SUM(on_promotion) AS onPromotion,
+              CASE WHEN MAX(listing_key) = '' THEN NULL ELSE COUNT(promo_cents) - SUM(on_promotion) END AS otherSale
        FROM products GROUP BY store_id, category ORDER BY position, category`,
     ),
   ]);
-  const byStore = new Map<number, Array<{ category: string; products: number; onPromotion: number }>>();
-  for (const row of (counts?.results ?? []) as Array<{ storeId: number; category: string; products: number; onPromotion: number }>) {
+  const byStore = new Map<number, Array<{ category: string; products: number; onPromotion: number; otherSale: number | null }>>();
+  for (const row of (counts?.results ?? []) as Array<{ storeId: number; category: string; products: number; onPromotion: number; otherSale: number | null }>) {
     byStore.set(row.storeId, [...(byStore.get(row.storeId) ?? []), row]);
   }
   const summaries: StoreSummary[] = ((stores?.results ?? []) as unknown as StoreRow[]).map((store) => {
@@ -57,6 +58,7 @@ export async function listStores(db: D1Database): Promise<Response> {
       hasDelivery: store.hasDelivery === 1,
       productsListed: categories.reduce((total, row) => total + row.products, 0),
       productsOnPromotion: categories.reduce((total, row) => total + row.onPromotion, 0),
+      productsOnOtherSale: categories.some((row) => row.otherSale === null) ? null : categories.reduce((total, row) => total + row.otherSale!, 0),
       categories: categories.map(({ category, products }) => ({ category, products })),
     };
   });
@@ -183,7 +185,7 @@ async function promotions(db: D1Database, store: StoreRow, query: URLSearchParam
     db
       .prepare(
         `SELECT id, category, brand, product_name AS productName, form_weight AS formWeight, is_single AS isSingle, list_cents AS listCents,
-                promo_cents AS promoCents, percent_off AS percentOff, promo_out_the_door_adult_use_cents AS adultUseCents,
+                promo_cents AS promoCents, percent_off AS percentOff, on_promotion AS onPromotion, promo_out_the_door_adult_use_cents AS adultUseCents,
                 promo_out_the_door_medical_cents AS medicalCents
          FROM promotions WHERE ${where}
          ORDER BY category_order, category, percent_off DESC, list_cents - promo_cents DESC, product_name COLLATE NOCASE, id
@@ -193,14 +195,16 @@ async function promotions(db: D1Database, store: StoreRow, query: URLSearchParam
   ]);
   type Row = Pick<PromotionRow, 'id' | 'category' | 'brand' | 'productName' | 'formWeight' | 'percentOff'> & {
     isSingle: number;
+    onPromotion: number;
     listCents: number;
     promoCents: number;
     adultUseCents: number;
     medicalCents: number;
   };
-  const list: PromotionRow[] = ((rows?.results ?? []) as Row[]).map(({ listCents, promoCents, adultUseCents, medicalCents, isSingle, ...row }) => ({
+  const list: PromotionRow[] = ((rows?.results ?? []) as Row[]).map(({ listCents, promoCents, adultUseCents, medicalCents, isSingle, onPromotion, ...row }) => ({
     ...row,
     isSingle: isSingle === 1,
+    onPromotion: onPromotion === 1,
     listPrice: dollars(listCents),
     promoPrice: dollars(promoCents),
     outTheDoorAdultUse: dollars(adultUseCents),

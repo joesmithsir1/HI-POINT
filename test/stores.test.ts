@@ -90,7 +90,7 @@ describe('price points', () => {
     expect(preRolls.indexOf(infused.at(-1)!) - preRolls.indexOf(infused[0]!)).toBe(infused.length - 1);
   });
 
-  it('return all 1,526 price points across the six stores, and no raw data values as labels', async () => {
+  it('return all 1,525 price points across the six stores, and no raw data values as labels', async () => {
     let total = 0;
     for (const candidate of stores) {
       for (const category of await get<PricePointCategory[]>(`/api/stores/${candidate.id}/price-points`)) {
@@ -100,7 +100,7 @@ describe('price points', () => {
         }
       }
     }
-    expect(total).toBe(1526);
+    expect(total).toBe(1525);
   });
 
   it('use the store tax rates for out-the-door prices', async () => {

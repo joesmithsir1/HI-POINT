@@ -39,6 +39,7 @@ function Summary({ store, path }: { store: StoreSummary; path: string }) {
   const facts: Array<[string, string]> = [
     ['Products listed', count(store.productsListed)],
     ['On promotion today', `${count(store.productsOnPromotion)} (${percentOf(store.productsOnPromotion, store.productsListed)} of the menu)`],
+    ...(store.productsOnOtherSale === null ? [] : [['Other products with a sale price', `${count(store.productsOnOtherSale)} (${percentOf(store.productsOnOtherSale, store.productsListed)} of the menu)`] as [string, string]]),
     ['Google rating', store.googleRating === null ? 'Not stated' : `${store.googleRating} stars from ${count(store.googleReviewCount ?? 0)} reviews`],
     ['Pickup', yesNo(store.hasPickup)],
     ['Delivery', yesNo(store.hasDelivery)],
@@ -130,7 +131,7 @@ function PhoneStore({ store, path }: { store: StoreSummary; path: string }) {
         <PricePoints store={store} path={path} />
       </Panel>
     </Screen>,
-    <Screen key="promotions" id="promotions" title="Promotions" figure={count(store.productsOnPromotion)} detail={`${percentOf(store.productsOnPromotion, store.productsListed)} of the menu today`}>
+    <Screen key="promotions" id="promotions" title="Promotions" figure={count(store.productsOnPromotion)} detail={!store.productsOnOtherSale ? `${percentOf(store.productsOnPromotion, store.productsListed)} of the menu today` : `And ${count(store.productsOnOtherSale)} other sale prices`}>
       <Panel store={store} title="promotions">
         <PromotionList store={store} />
       </Panel>

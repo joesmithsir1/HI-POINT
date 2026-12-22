@@ -1,5 +1,6 @@
 import type { Fetcher } from './ai-providers';
 import { longDate } from '../shared/dates';
+import { MENU_HOUR, readMarket, readMenu, readStores, type MenuFeed } from './menu-reads';
 import {
   MLB_TEAM,
   MLS_BASE,
@@ -26,7 +27,7 @@ import {
 } from './league-reads';
 
 export const READ_HOUR = 4;
-export const RETRY_SECONDS = 25 * 60;
+export const RETRY_SECONDS = 50 * 60;
 const ROWS_PER_INSERT = 12;
 const MLS_PAGES = 10;
 
@@ -45,7 +46,7 @@ interface Context {
 
 interface Job {
   name: string;
-  team: string;
+  team?: string;
   run: (context: Context) => Promise<void>;
 }
 
@@ -219,21 +220,37 @@ interface ReadRow {
   lastTriedAt: number | null;
 }
 
-export async function dueJob(db: D1Database, now: number): Promise<Job | null> {
+function menuJobs(feed: MenuFeed, keys: string[]): Job[] {
+  return [
+    ...keys.map((key) => ({ name: `menu-${key}`, run: ({ db, fetcher, today }: Context) => readMenu(db, fetcher, feed, key, today) })),
+    { name: 'menu-stores', run: ({ db, fetcher }) => readStores(db, fetcher, feed) },
+    { name: 'menu-market', run: ({ db, fetcher, today }) => readMarket(db, fetcher, feed, today) },
+  ];
+}
+
+export async function dueJob(db: D1Database, now: number, feed: MenuFeed | null = null): Promise<Job | null> {
   const { date, hour } = centralDay(now);
   if (hour < READ_HOUR) return null;
-  const { results } = await db.prepare('SELECT job, last_ok_on AS lastOkOn, last_tried_at AS lastTriedAt FROM scheduled_reads').all<ReadRow>();
-  const reads = new Map(results.map((row) => [row.job, row]));
-  return (
-    JOBS.find((job) => {
-      const read = reads.get(job.name);
-      return read === undefined || (read.lastOkOn !== date && (read.lastTriedAt === null || now - read.lastTriedAt >= RETRY_SECONDS));
-    }) ?? null
-  );
+  const [readRows, storeRows] = await db.batch([
+    db.prepare('SELECT job, last_ok_on AS lastOkOn, last_tried_at AS lastTriedAt FROM scheduled_reads'),
+    db.prepare('SELECT feed_key AS key FROM stores WHERE feed_key IS NOT NULL ORDER BY is_hi_pointe DESC, miles_from_hi_pointe'),
+  ]);
+  const reads = new Map(((readRows?.results ?? []) as unknown as ReadRow[]).map((row) => [row.job, row]));
+  const menus = feed === null || hour < MENU_HOUR ? [] : menuJobs(feed, ((storeRows?.results ?? []) as Array<{ key: string }>).map((row) => row.key));
+  const triedToday = (job: Job): number => {
+    const at = reads.get(job.name)?.lastTriedAt ?? null;
+    return at !== null && centralDay(at).date === date ? at : 0;
+  };
+  const due = [...JOBS, ...menus].filter((job) => reads.get(job.name)?.lastOkOn !== date && now - triedToday(job) >= RETRY_SECONDS);
+  return due.sort((a, b) => triedToday(a) - triedToday(b))[0] ?? null;
 }
 
 export async function runJob(db: D1Database, job: Job, now: number, fetcher: Fetcher): Promise<boolean> {
   const today = centralDay(now).date;
+  await db
+    .prepare("INSERT INTO scheduled_reads (job, last_tried_at, last_error) VALUES (?1, ?2, 'did not finish') ON CONFLICT (job) DO UPDATE SET last_tried_at = ?2, last_error = 'did not finish'")
+    .bind(job.name, now)
+    .run();
   try {
     await job.run({ db, fetcher, today });
   } catch (error) {

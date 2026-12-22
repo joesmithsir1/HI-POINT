@@ -13,6 +13,7 @@ import { readTeams } from '../src/worker/teams';
 const fixture = (name: string): Record<string, unknown> => JSON.parse(readFileSync(join(ROOT, 'test/fixtures/leagues', `${name}.json`), 'utf8')) as Record<string, unknown>;
 
 const DEC_22_6AM = Date.parse('2026-12-22T12:00:00Z') / 1000;
+const OFF_NEWS = DEC_22_6AM + 600;
 
 function leagues(overrides: Record<string, () => Response> = {}): { calls: string[]; fetch: (url: string, init: RequestInit) => Promise<Response> } {
   const calls: string[] = [];
@@ -145,8 +146,9 @@ describe('the daily reads', () => {
     expect(await dueJob(database.db, early)).toBeNull();
     const fake = leagues();
     const order: string[] = [];
-    for (let run = 0; run < JOBS.length + 1; run += 1) order.push(await runScheduled(database.db, DEC_22_6AM + run * 1800, fake.fetch));
-    expect(order).toEqual([...JOBS.map((job) => job.name), 'news']);
+    for (let run = 0; run < JOBS.length + 1; run += 1) order.push(await runScheduled(database.db, OFF_NEWS + run * 1800, fake.fetch));
+    expect(order).toEqual([...JOBS.map((job) => job.name), 'nothing']);
+    expect(await runScheduled(database.db, DEC_22_6AM, fake.fetch)).toBe('news');
     expect(await dueJob(database.db, DEC_22_6AM + 6 * 3600)).toBeNull();
     expect((await dueJob(database.db, DEC_22_6AM + 24 * 3600))?.name).toBe('blues-schedule');
     const { results } = await database.db.prepare("SELECT job, last_ok_on AS day, last_error AS error FROM scheduled_reads WHERE job <> 'news' ORDER BY job").all();
@@ -199,10 +201,11 @@ describe('the daily reads', () => {
     expect((await teams())[2]).toMatchObject({ season: '2027 regular season' });
   });
 
-  it('keeps the last good data and tries again after 25 minutes when a league fails', async () => {
+  it('keeps the last good data and tries again after 50 minutes when a league fails', async () => {
     const before = await teams();
     const failing = leagues({ 'club-schedule-season': () => new Response('down', { status: 503 }) });
-    expect(await runScheduled(database.db, DEC_22_6AM, failing.fetch)).toBe('blues-schedule');
+    expect((await dueJob(database.db, DEC_22_6AM))?.name).toBe('blues-schedule');
+    expect(await runJob(database.db, JOBS[0]!, DEC_22_6AM, failing.fetch)).toBe(false);
     expect(await database.db.prepare("SELECT last_error AS error, last_ok_on AS day FROM scheduled_reads WHERE job = 'blues-schedule'").first()).toEqual({ error: 'api-web.nhle.com answered 503', day: null });
     expect((await teams())[0]!.games).toEqual(before[0]!.games);
     expect((await dueJob(database.db, DEC_22_6AM + 60))?.name).toBe('blues-standings');

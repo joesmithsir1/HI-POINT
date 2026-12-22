@@ -524,7 +524,7 @@ describe('reading the site data', () => {
     const rows = JSON.parse(await menus.read({ db: database.db, session, now: 0, words: ['ice', 'vii'] })) as Array<Record<string, unknown>>;
     expect(rows.length).toBeGreaterThan(0);
     expect(rows[0]).toHaveProperty('shelfOutTheDoorAdultUse');
-    expect(rows[0]).toHaveProperty('promotionalPriceBeforeTax');
+    expect(rows[0]).toHaveProperty('salePriceBeforeTax');
     expect(rows[0]).not.toHaveProperty('score');
     expect(String(rows[0]!.brand) + String(rows[0]!.product)).toMatch(/ice|vii/i);
     expect(await menus.read({ db: database.db, session, now: 0, words: [] })).toBe('[]');

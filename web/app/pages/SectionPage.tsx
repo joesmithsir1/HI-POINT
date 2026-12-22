@@ -41,7 +41,7 @@ export function SectionPage({ section, view, trail }: { section: Section; view: 
             ))}
           </div>
           <p class="competitor-views-title" id="competitor-stores-title">
-            The five nearest competitors, nearest first
+            The competitors, nearest first
           </p>
           <div class="competitor-stores" role="group" aria-labelledby="competitor-stores-title">
             {storeViews().map((candidate, index) => {

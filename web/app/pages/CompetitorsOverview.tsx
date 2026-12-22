@@ -24,6 +24,7 @@ export function storeRows(home: StoreSummary, store: StoreSummary, match: HeadTo
     ['Products listed', count(home.productsListed), count(store.productsListed)],
     ['Distinct flower strains', count(match.strains.hiPointe), count(match.strains.competitor)],
     ['Share of the menu on promotion today', percentOf(home.productsOnPromotion, home.productsListed), percentOf(store.productsOnPromotion, store.productsListed)],
+    ...(home.productsOnOtherSale === null || store.productsOnOtherSale === null ? [] : [['Other products with a sale price', count(home.productsOnOtherSale), count(store.productsOnOtherSale)] as [string, string, string]]),
     ['Google rating', rating(home), rating(store)],
     ['Google reviews', count(home.googleReviewCount ?? 0), count(store.googleReviewCount ?? 0)],
   ];
@@ -99,7 +100,7 @@ export function CompetitorsOverview({ path }: { path: string }) {
     <div class="overview">
       <WhenClosed>
         <p class="basis">
-          Hi-Pointe against each of its five nearest competitors, one at a time, nearest first. Menus as of {longDate(capturedOn)}. Price counts compare
+          Hi-Pointe against each competitor, one at a time, nearest first. Menus as of {longDate(capturedOn)}. Price counts compare
           only the same brand, category, form and weight, single items, list price against list price. Prices within $1 count as the same.
         </p>
       </WhenClosed>

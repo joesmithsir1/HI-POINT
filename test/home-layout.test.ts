@@ -14,6 +14,8 @@ function store(name: string, onPromotion: number, listed: number, deepest: numbe
     singleItemsOnPromotion: onPromotion,
     productsListed: listed,
     productsOnPromotion: onPromotion,
+    productsOnOtherSale: null,
+    menuAsOf: null,
     deepestPercentOff: deepest,
     alsoAtHiPointe: carried,
     deals: [],

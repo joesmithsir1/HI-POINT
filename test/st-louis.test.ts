@@ -90,7 +90,7 @@ describe('the St. Louis market figures', () => {
     expect(market.dispensaries.filter((dispensary) => dispensary.isHiPointe && dispensary.nearest)).toEqual([]);
   });
 
-  it('show for each of the six tracked stores the same figures as its own menu of the same day', async () => {
+  it('show for each of the six tracked stores the products and strains of its own menu, and at least its promotions as sale prices', async () => {
     const rows = await database.db
       .prepare(
         `SELECT stores.name AS name, stores.menu_captured_on AS capturedOn,
@@ -104,7 +104,8 @@ describe('the St. Louis market figures', () => {
     for (const store of rows.results) {
       expect(store.capturedOn).toBe(market.capturedOn);
       const shown = market.dispensaries.find((dispensary) => dispensary.name === store.name)!;
-      expect([store.name, shown.listings, shown.flowerStrains, shown.promotionPercent]).toEqual([store.name, store.listed, store.strains, Math.round((store.promoted / store.listed) * 100)]);
+      expect([store.name, shown.listings, shown.flowerStrains]).toEqual([store.name, store.listed, store.strains]);
+      expect(shown.promotionPercent).toBeGreaterThanOrEqual(Math.floor((store.promoted / store.listed) * 100));
     }
   });
 
@@ -115,7 +116,7 @@ describe('the St. Louis market figures', () => {
       expect(dispensary.promotionPercent).toBeGreaterThanOrEqual(0);
       expect(dispensary.promotionPercent).toBeLessThanOrEqual(100);
     }
-    expect(market.dispensaries.filter((dispensary) => dispensary.discountHighPercent !== null)).toHaveLength(8);
+    expect(market.dispensaries.filter((dispensary) => dispensary.discountHighPercent !== null)).toHaveLength(22);
   });
 
   it('list categories in the site order and flower prices in dollars from lowest to highest', () => {
@@ -127,14 +128,14 @@ describe('the St. Louis market figures', () => {
       ['Edibles', 17],
     ]);
     expect(market.categories[0]!.listings).toBe(7623);
-    for (const weight of ['3.5 g', '28 g']) {
+    for (const weight of ['1 g', '3.5 g', '7 g', '14 g', '28 g']) {
       const prices = market.flowerPrices.filter((price) => price.weight === weight);
       expect(prices.map((price) => price.price)).toEqual([...prices.map((price) => price.price)].sort((a, b) => a - b));
       expect(prices[0]!.standing).toBe('lowest');
       expect(prices.at(-1)!.standing).toBe('highest');
       expect(prices.slice(1, -1).every((price) => price.standing === 'between')).toBe(true);
     }
-    expect(market.flowerPrices.find((price) => price.weight === '28 g' && price.standing === 'highest')).toMatchObject({ price: 370, product: 'Vivid Special Smoke', soldAt: 'Hi-Pointe Cannabis' });
+    expect(market.flowerPrices.find((price) => price.weight === '28 g' && price.standing === 'highest')).toMatchObject({ price: 370, product: 'Vivid Special Smoke Alien Mintz', soldAt: 'Hi-Pointe Cannabis' });
     expect(market.flowerPrices.find((price) => price.weight === '3.5 g' && price.standing === 'lowest')).toMatchObject({ price: 18 });
     expect(market.reviewCounts.map((review) => [review.reviews, review.rounded])).toEqual([
       [2140, true],
@@ -192,10 +193,10 @@ describe('ranking the dispensaries', () => {
   });
 
   it('states where Hi-Pointe stands on each figure, with the unit', () => {
-    expect(standingOf(doors, doors[1]!, 'promotion')).toBe('20% of its menu on promotion, 2nd highest of 3');
+    expect(standingOf(doors, doors[1]!, 'promotion')).toBe('20% of its menu with a sale price, 2nd highest of 3');
     expect(standingOf(doors, doors[1]!, 'strains')).toBe('9 distinct flower strains, 1st of 3');
     expect(hiPointeStanding(market.dispensaries)).toBe(
-      '10% of its menu on promotion, 12th highest of 24. 81 distinct flower strains, 17th of 24. 977 products listed, 14th of 24',
+      '30% of its menu with a sale price, 5th highest of 24. 81 distinct flower strains, 17th of 24. 977 products listed, 14th of 24',
     );
     expect(hiPointeStanding(doors.filter((each) => !each.isHiPointe))).toBe('');
   });
@@ -296,7 +297,7 @@ describe('where the two are shown', () => {
   it('shows the ranking as bars first, with every figure in a table one press away and in the export', () => {
     const page = read('web/app/pages/StLouisMarketPage.tsx');
     expect(page.indexOf('<ol class="rank-list"')).toBeLessThan(page.indexOf('Show every figure as a table'));
-    expect(page).toMatch(/headers: \['Dispensary', 'Store name', 'Ownership group', 'Share of the menu on promotion', 'Discounts where on promotion', 'Distinct flower strains', 'Products listed'\]/);
+    expect(page).toMatch(/headers: \['Dispensary', 'Store name', 'Ownership group', 'Share of the menu with a sale price', 'Discounts where there is a sale price', 'Distinct flower strains', 'Products listed'\]/);
     expect(page).not.toMatch(/median|average|typical/i);
   });
 

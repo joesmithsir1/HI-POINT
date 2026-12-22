@@ -17,7 +17,7 @@ function checks(status: Status): Check[] {
     {
       name: 'Store menus and promotions',
       ok: menus.ok,
-      detail: `${menus.storesCaptured} of ${menus.stores} stores${menus.capturedOn === null ? '' : `, captured ${longDate(menus.capturedOn)}`}`,
+      detail: `${menus.storesCaptured} of ${menus.stores} stores${menus.capturedOn === null ? '' : `, oldest menu ${longDate(menus.capturedOn)}`}`,
     },
     {
       name: 'Industry news',

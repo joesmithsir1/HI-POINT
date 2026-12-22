@@ -8,7 +8,8 @@ export default {
   fetch(request: Request, env: Env): Promise<Response> {
     return handleRequest(request, env, now);
   },
-  async scheduled(_controller: ScheduledController, env: Env): Promise<void> {
-    await runScheduled(env.DB, now(), (url, init) => fetch(url, init));
+  async scheduled(controller: ScheduledController, env: Env): Promise<void> {
+    const feed = env.MENU_ADDRESS?.startsWith('https://') && env.MENU_KEY ? { address: env.MENU_ADDRESS, key: env.MENU_KEY } : null;
+    await runScheduled(env.DB, Math.floor(controller.scheduledTime / 1000), (url, init) => fetch(url, init), feed);
   },
 } satisfies ExportedHandler<Env>;
