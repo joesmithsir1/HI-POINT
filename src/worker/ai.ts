@@ -2,6 +2,9 @@ import { AI_PROVIDERS, LIMITS, type AiChat, type AiDesk, type AiScenarioInfo, ty
 import { answerInstructions, choiceInstructions, chosenDatasets, DATA_BUDGET, DATASETS, readDataPack, searchWords } from './ai-context';
 import { openKey, sealKey, secretKey } from './ai-keys';
 import { readScenario, scenarioDataUsed, scenarioInput, scenarioInstructions, scenarioOpening, type StoredScenario } from './ai-scenario';
+import { OPEN_RULES, rulesOf } from '../shared/crossword';
+import { WORDS } from './crossword';
+import { boardInstructions, boardsFrom } from './crossword-ai';
 import { ask, listModels, type Fetcher, type Turn } from './ai-providers';
 import { addSuggestion, keepSuggestions, projectNames, readKept, shownSuggestion, splitAnswer, suggestedLines, suggestionInstructions, type KeptSuggestions } from './ai-suggestions';
 import { readFocus } from './ai-workspace';
@@ -17,6 +20,7 @@ const CHAT_PATH = /^\/api\/ai\/chats(?:\/([1-9][0-9]{0,9})(\/end)?)?$/;
 const SUGGESTION_PATH = /^\/api\/ai\/messages\/([1-9][0-9]{0,9})\/suggestions$/;
 const CHOICE_OUTPUT = 200;
 const ANSWER_OUTPUT = 16_000;
+const BOARD_OUTPUT = 8_000;
 const KEY_END = 4;
 
 interface SettingsRow {
@@ -370,6 +374,17 @@ async function chatsRoute(request: Request, env: Env, session: Session, now: num
   return body === null ? badRequest() : send(env, session, id, body, now);
 }
 
+async function writeBoards(env: Env, session: Session, body: Record<string, unknown>): Promise<Response> {
+  const theme = text(body.theme ?? '', LIMITS.crosswordTheme, 0);
+  const rules = body.rules === undefined ? OPEN_RULES : rulesOf(body.rules);
+  if (theme === null || rules === null || Object.keys(body).some((key) => !['theme', 'rules'].includes(key))) return badRequest();
+  const ready = await readyToAsk(env, session.accountId);
+  if (ready instanceof Response) return ready;
+  const answer = await ask(fetcherOf(env), ready.row.provider, ready.key, ready.row.model, { system: boardInstructions(theme, rules), turns: [{ role: 'person', text: 'Write the boards.' }], webSearch: false, maxOutput: BOARD_OUTPUT });
+  if (!answer.ok) return failed(answer.failure, answer.detail);
+  return json({ boards: boardsFrom(answer.value.text, rules, WORDS) });
+}
+
 export async function aiRoute(request: Request, env: Env, session: Session, now: number, path: string): Promise<Response> {
   const method = request.method;
   if (path.startsWith('/api/ai/chats')) return chatsRoute(request, env, session, now, path);
@@ -378,6 +393,11 @@ export async function aiRoute(request: Request, env: Env, session: Session, now:
     if (method !== 'POST') return methodNotAllowed('POST');
     const body = await readJsonObject(request, MAX_BODY_CHARACTERS);
     return body === null ? badRequest() : decide(env.DB, session, Number(suggestion[1]), body, now);
+  }
+  if (path === '/api/ai/crossword') {
+    if (method !== 'POST') return methodNotAllowed('POST');
+    const body = await readJsonObject(request, MAX_BODY_CHARACTERS);
+    return body === null ? badRequest() : writeBoards(env, session, body);
   }
   if (path === '/api/ai/scenarios') {
     if (method !== 'POST') return methodNotAllowed('POST');

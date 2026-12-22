@@ -4,6 +4,8 @@ import { CROSSING, LINE_LENGTH, crossings, placed, type CrosswordLine, type Cros
 export const WALL_SECONDS = 15;
 export const WALL_PATH = (id: number): string => `/crossword-wall/${id}`;
 
+export const ENDLESS_WALL = '/crossword-wall/endless';
+
 export const BLANK_LINES: CrosswordLine[] = [...CROSSING].map(() => ({ text: '', at: -1 }));
 
 export function edited(lines: CrosswordLine[], index: number, text: string): CrosswordLine[] {

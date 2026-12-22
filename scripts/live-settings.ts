@@ -57,3 +57,16 @@ export function readingsFrom(output: string): Reading[] {
   }
   return readings;
 }
+
+const UNVERIFIED = '[code: 10034]';
+
+export function refusal(output: string): string {
+  if (output.includes(UNVERIFIED)) {
+    return 'Cloudflare says the email address of this account is not verified, and it will not turn on a site until it is. Sign in at dash.cloudflare.com, open My Profile, choose Send verification email, and open the link in the email. Then run this command again.';
+  }
+  const lines = output.replace(/\u001b\[[0-9;]*m/g, '').split(/\r?\n/);
+  const start = lines.findIndex((line) => line.includes('[ERROR]'));
+  if (start === -1) return output.trim();
+  const end = lines.findIndex((line, index) => index > start && /If you think this is a bug|Logs were written/.test(line));
+  return lines.slice(start, end === -1 ? undefined : end).join('\n').replace(/^.*\[ERROR\]\s*/, '').trim();
+}

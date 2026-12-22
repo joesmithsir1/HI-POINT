@@ -1,3 +1,4 @@
+import type { CrosswordLine, CrosswordRules } from '../../src/shared/crossword';
 import { useEffect, useState } from 'preact/hooks';
 import { AI_PROVIDERS, type AiChat, type AiChats, type AiFailure, type AiModels, type AiProvider, type AiSettings, type AiSuggestionKind } from '../../src/shared/api';
 import { SCENARIO_SECTIONS, SOURCE_TAG } from '../../src/shared/scenario';
@@ -93,6 +94,10 @@ async function fetchJson<T>(method: 'GET' | 'POST' | 'DELETE', path: string, bod
   }
   const data: unknown = response.status === 204 ? null : await response.json().catch(() => null);
   return response.ok ? { ok: true, value: data as T } : { ok: false, problem: problemOf(response.status, data) };
+}
+
+export function writeCrosswords(theme: string, rules: CrosswordRules): Promise<Done<{ boards: CrosswordLine[][] }>> {
+  return fetchJson<{ boards: CrosswordLine[][] }>('POST', '/api/ai/crossword', { theme, rules });
 }
 
 export function loadAiModels(): Promise<Done<AiModels>> {

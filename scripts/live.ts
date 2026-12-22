@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import tls from 'node:tls';
 import { hashPassword } from '../src/shared/password';
 import { buildSite } from './build-site';
-import { earlierVersion, PUBLISHED, readingsFrom, readSettings, SITE_NAME, withAccount, withDatabase, type Deployment } from './live-settings';
+import { earlierVersion, PUBLISHED, readingsFrom, readSettings, refusal, SITE_NAME, withAccount, withDatabase, type Deployment } from './live-settings';
 import { ROOT, runTool, runToolAttached, toolCommand } from './tools';
 
 const CONFIG = join(ROOT, 'wrangler.jsonc');
@@ -37,7 +37,7 @@ function fail(message: string): never {
 
 function cloudflare(args: string[], input?: string, env: Record<string, string> = {}): string {
   const result = runTool('wrangler', args, env, input);
-  if (!result.ok) fail(result.output.trim());
+  if (!result.ok) fail(refusal(result.output));
   return result.stdout;
 }
 
@@ -119,7 +119,7 @@ function ensureDatabase(): void {
 
 function migrateLive(): number {
   const result = runTool('wrangler', ['d1', 'migrations', 'apply', 'DB', '--remote']);
-  if (!result.ok) fail(`The live database was not fully updated, and the live site was not changed.\n${result.output.trim().slice(-3000)}`);
+  if (!result.ok) fail(`The live database was not fully updated, and the live site was not changed.\n${refusal(result.output)}`);
   const applied = new Set([...result.stdout.matchAll(/│ (\d{4}_\S+\.sql)\s+│ ✅/g)].map((match) => match[1]));
   return applied.size;
 }
@@ -222,7 +222,11 @@ async function publish(): Promise<void> {
   if (!scripts.success) fail(scripts.errors.map((error) => error.message).join(' '));
   const message = commitName();
   if (scripts.result.some((script) => script.id === SITE_NAME)) {
-    const uploaded = upload(['versions', 'upload', '--message', message]);
+    let uploaded = upload(['versions', 'upload', '--message', message]);
+    if (uploaded.preview_url === undefined) {
+      cloudflare(['triggers', 'deploy']);
+      uploaded = upload(['versions', 'upload', '--message', message]);
+    }
     if (uploaded.preview_url === undefined) fail('Cloudflare did not give the new version an address to check. The live site was not changed.');
     const problem = await check(uploaded.preview_url);
     if (problem !== null) fail(`The new version did not pass its check: ${problem}. The live site was not changed.`);

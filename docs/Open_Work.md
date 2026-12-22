@@ -2,7 +2,7 @@
 
 Everything asked for that is not finished, in the order it will be built. Each numbered heading is one patch. An item is removed from this file by the patch that finishes it.
 
-Last updated December 22, 2026, after patch 64.
+Last updated December 22, 2026, after patch 65.
 
 ## Waiting on Tim. More ready-made projects
 
@@ -18,10 +18,6 @@ Last updated December 22, 2026, after patch 64.
 - [ ] The daily update covers all 24 St. Louis dispensaries, so the St. Louis market view stays on the same day as the six-store pages.
 - [ ] Receive the daily menu and promotions update for Hi-Pointe and its 5 competitors. Needs the sending side and its key to exist.
 - [ ] Missouri monthly sales: the state publishes them only in a dashboard that needs a viewer token, not as a file the site can read. Market figures are updated by a patch when new reports are out.
-
-## Patch 65. Crossword generator
-
-- [ ] A button in the crossword game that writes a whole board on its own, always crossing HIPOINTE: funny, clever, witty, edgy and modern, with as many different boards as possible. Free without AI; with AI mode on, new ones on any theme.
 
 ## Next, on the live site
 
@@ -75,6 +71,7 @@ Last updated December 22, 2026, after patch 64.
 - The hi panel on the Hi-Pointe page shows six facts that are not in the sentence beside them: house brands, hours, deli counter, dispensaries carrying Lush Labs, Google rating, and grows its own flower.
 - Grab is in the left panel above Settings, so it never covers a page. On a phone it stays above the bottom bar.
 
+- The crossword game writes boards on its own. The free writer joins a written setup, which crosses H I P O, to a written ending, which crosses I N T E, in eight kinds plus rhyming, and does not repeat any of the last 400. With AI mode on, it writes new ones on any theme; every board is checked by the same rules as one written by hand before it is shown. The endless wall writes a new board every 15 seconds.
 - The crossword on the Hi-Pointe page opens a game. Each of the eight lines must cross HIPOINTE on its own letter; when a line has that letter more than once, the player picks which one. A game has a name, an optional theme, and rules: most letters on a line, fewest and most words on a line, no word used twice, no word uses a letter twice, and a poem or song hook (lines rhyme in pairs, every other line, or all on one sound). Profanity and sexual words are blocked in every game, in lines and names, checked on the server; cannabis words such as weed, pot and toke are allowed. Rhymes are checked against the Carnegie Mellon pronouncing dictionary. Boards are kept per game; a game can be closed and reopened. The wall shows a game's boards full screen, a new one every 15 seconds, newest first. The first game holds the board from the opening screen.
 
 - Each St. Louis-area dispensary shows its hours, whether it is open now (Central time), drive-through, delivery and online ordering, as of December 21, 2026. Hours are known for 74 of 89; the rest are the microbusiness and other licenses with no address on the state record, and a few stores that post no hours. Hours not posted by the store itself say "Hours not confirmed by the store". Anyone signed in can change a store's hours and services; the old values are kept with who and when. A chart shows every dispensary within 2.5 miles of Hi-Pointe, by day, from 6 AM to 3 AM.

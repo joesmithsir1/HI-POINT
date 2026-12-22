@@ -6,11 +6,12 @@ import { BLANK_LINES, LETTER_CHOICES, WALL_PATH, WORD_CHOICES, choiceText, cross
 import { centralDate } from '../../shared/central-time';
 import { ConfirmButton } from './ConfirmButton';
 import { CrosswordBoard } from './CrosswordBoard';
+import { CrosswordWriter } from './CrosswordWriter';
 
-type Tab = 'play' | 'boards' | 'rules' | 'new';
+type Tab = 'write' | 'play' | 'boards' | 'rules' | 'new';
 
-function Play({ detail, onSaved }: { detail: CrosswordGameDetail; onSaved: (detail: CrosswordGameDetail) => void }) {
-  const [lines, setLines] = useState<CrosswordLine[]>(BLANK_LINES);
+function Play({ detail, start, onSaved }: { detail: CrosswordGameDetail; start: CrosswordLine[]; onSaved: (detail: CrosswordGameDetail) => void }) {
+  const [lines, setLines] = useState<CrosswordLine[]>(start);
   const [player, setPlayer] = useState('');
   const [problems, setProblems] = useState<CrosswordProblem[]>([]);
   const [status, setStatus] = useState('');
@@ -238,7 +239,8 @@ export function CrosswordGame({ open, onClose }: { open: boolean; onClose: () =>
   const [games, setGames] = useState<CrosswordGames | null>(null);
   const [chosen, setChosen] = useState<number | null>(null);
   const [detail, setDetail] = useState<CrosswordGameDetail | null>(null);
-  const [tab, setTab] = useState<Tab>('play');
+  const [tab, setTab] = useState<Tab>('write');
+  const [draft, setDraft] = useState<CrosswordLine[]>(BLANK_LINES);
 
   const loadGames = (pick?: number): void => {
     void api<CrosswordGames>('GET', '/api/crossword').then((result) => {
@@ -271,7 +273,8 @@ export function CrosswordGame({ open, onClose }: { open: boolean; onClose: () =>
   };
   const summary = detail === null ? [] : rulesSummary(detail.game.rules);
   const tabs: Array<[Tab, string]> = [
-    ['play', 'Play'],
+    ['write', 'Write one for me'],
+    ['play', 'Write my own'],
     ['boards', `Boards (${detail?.boards.length ?? 0})`],
     ['rules', 'Rules'],
     ['new', 'New game'],
@@ -331,8 +334,18 @@ export function CrosswordGame({ open, onClose }: { open: boolean; onClose: () =>
             />
           ) : detail === null ? (
             <p class="empty">Loading the game.</p>
+          ) : tab === 'write' ? (
+            <CrosswordWriter
+              key={`write-${detail.game.id}`}
+              detail={detail}
+              onSaved={setDetail}
+              onEdit={(lines) => {
+                setDraft(lines);
+                setTab('play');
+              }}
+            />
           ) : tab === 'play' ? (
-            <Play key={detail.game.id} detail={detail} onSaved={saved} />
+            <Play key={detail.game.id} detail={detail} start={draft} onSaved={saved} />
           ) : tab === 'boards' ? (
             <Boards detail={detail} onRemoved={() => loadGame(detail.game.id)} />
           ) : (

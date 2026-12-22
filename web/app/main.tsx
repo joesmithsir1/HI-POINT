@@ -3,7 +3,7 @@ import { useEffect, useState } from 'preact/hooks';
 import type { SessionInfo, VersionInfo } from '../../src/shared/api';
 import { api } from './api';
 import { startHints } from './hints';
-import { CrosswordWall } from './pages/CrosswordWall';
+import { CrosswordEndlessWall, CrosswordWall } from './pages/CrosswordWall';
 import { Home } from './pages/Home';
 import { LibraryPage } from './pages/LibraryPage';
 import { ProjectPage } from './pages/ProjectPage';
@@ -46,6 +46,7 @@ function App() {
   if (route.kind === 'library') return <LibraryPage />;
   if (route.kind === 'project') return <ProjectPage key={route.id} id={route.id} />;
   if (route.kind === 'board') return <DeskPage key={route.id} name={name} projectId={route.id} />;
+  if (route.kind === 'endless-wall') return <CrosswordEndlessWall />;
   if (route.kind === 'wall') return <CrosswordWall key={route.id} id={route.id} />;
 
   return (

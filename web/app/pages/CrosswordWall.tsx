@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { CrosswordGameDetail } from '../../../src/shared/api';
 import { rulesSummary } from '../../../src/shared/crossword';
 import { api } from '../api';
@@ -6,6 +6,7 @@ import { WALL_SECONDS, wallBoard } from '../crossword-game';
 import { centralDate } from '../../shared/central-time';
 import { CrosswordBoard } from '../parts/CrosswordBoard';
 import { Link } from '../router';
+import { remember, writeBoard, type Written } from '../crossword-writer';
 
 export function CrosswordWall({ id }: { id: number }) {
   const [detail, setDetail] = useState<CrosswordGameDetail | null | undefined>(undefined);
@@ -50,6 +51,29 @@ export function CrosswordWall({ id }: { id: number }) {
           </figcaption>
         </figure>
       )}
+    </main>
+  );
+}
+
+export function CrosswordEndlessWall() {
+  const seen = useRef<string[]>([]);
+  const next = (): Written => {
+    const board = writeBoard('any', undefined, seen.current)!;
+    seen.current = remember(seen.current, board.key);
+    return board;
+  };
+  const [board, setBoard] = useState<Written>(next);
+
+  useEffect(() => {
+    const turn = setInterval(() => setBoard(next()), WALL_SECONDS * 1000);
+    return () => clearInterval(turn);
+  }, []);
+
+  return (
+    <main class="crossword-wall">
+      <figure class="crossword-wall-board" key={board.key}>
+        <CrosswordBoard lines={board.lines} size="large" typed label={board.lines.map((line) => line.text).join(' / ')} />
+      </figure>
     </main>
   );
 }

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { earlierVersion, LOCAL_DATABASE, readingsFrom, readSettings, withAccount, withDatabase, type Deployment } from '../scripts/live-settings';
+import { earlierVersion, LOCAL_DATABASE, readingsFrom, readSettings, refusal, withAccount, withDatabase, type Deployment } from '../scripts/live-settings';
 import { ROOT } from '../scripts/tools';
 
 const FRESH = `{
@@ -56,5 +56,18 @@ describe('the reported processing times', () => {
       { path: 'GET /api/news', outcome: 'exceededCpu', cpuMs: 31 },
     ]);
     expect(readingsFrom(event('/', 'ok'))).toEqual([{ path: 'GET /', outcome: 'ok', cpuMs: null }]);
+  });
+});
+
+describe('what is shown when Cloudflare refuses', () => {
+  it('is one instruction for an email address that is not verified', () => {
+    const text = refusal('Uploaded hi-pointe\n\nX [ERROR] A request failed.\n\n  You need to verify your email address to use Workers. [code: 10034]\n');
+    expect(text).toContain('Send verification email');
+    expect(text).not.toContain('[ERROR]');
+  });
+
+  it('is the error alone for anything else, and the whole output when there is no error line', () => {
+    expect(refusal('+ /index.html\n\u001b[31mX \u001b[0m[ERROR] A request failed.\n\n  Not allowed [code: 1]\n\n  If you think this is a bug, please open an issue\nLogs were written to x')).toBe('A request failed.\n\n  Not allowed [code: 1]');
+    expect(refusal(' fetch failed ')).toBe('fetch failed');
   });
 });
