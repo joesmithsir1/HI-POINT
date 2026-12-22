@@ -154,7 +154,9 @@ describe('where the traffic shows', () => {
     const part = read('web/app/parts/Traffic.tsx');
     expect(part.indexOf('id="traffic-title"')).toBeLessThan(part.indexOf('grouped(traffic.counts).map'));
     expect(part.indexOf('grouped(traffic.counts).map')).toBeLessThan(part.indexOf('<Calculator report={traffic} />'));
-    expect(part).toContain('These counts are not broken down by hour or by day of the week.');
+    expect(part).toContain('These counts are for an average day; the counts by hour below come from a federal counter on I-64.');
+    expect(part.indexOf('id="traffic-title"')).toBeLessThan(part.indexOf('<TrafficHours counter={traffic.counter} path={path} />'));
+    expect(part.indexOf('<TrafficHours counter={traffic.counter} path={path} />')).toBeLessThan(part.indexOf('grouped(traffic.counts).map'));
     expect(part).toContain('<span style={{ width: `${barShare(row.vehiclesPerDay, largest)}%` }} />');
     expect(part).toContain('<Exportable title={title} note={basis}>');
     expect(read('web/app/styles/index.css')).toContain("@import './traffic.css';");

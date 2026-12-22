@@ -149,3 +149,163 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.traffic-peaks .traffic-peak-count {
+  margin-top: 2px;
+  color: var(--text-secondary);
+  font-size: var(--size-1);
+  font-weight: 500;
+}
+
+.traffic-days {
+  flex-wrap: wrap;
+  margin: 16px 0 10px;
+}
+
+.traffic-readout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0 0 6px;
+  font-size: var(--size-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.traffic-key::before {
+  display: inline-block;
+  width: 18px;
+  height: 0;
+  margin-right: 6px;
+  border-top: 2px solid var(--cerulean);
+  vertical-align: middle;
+  content: '';
+}
+
+.traffic-key-west::before {
+  border-top: 2px dashed var(--violet);
+}
+
+.traffic-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.traffic-rush {
+  fill: var(--magenta);
+  opacity: 0.12;
+}
+
+.traffic-grid {
+  stroke: var(--rule-faint);
+  stroke-width: 1;
+}
+
+.traffic-axis {
+  fill: var(--text-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.traffic-cross {
+  stroke: var(--text-muted);
+  stroke-width: 1;
+}
+
+.traffic-line {
+  fill: none;
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.traffic-line-east {
+  stroke: var(--cerulean);
+}
+
+.traffic-line-west {
+  stroke: var(--violet);
+  stroke-dasharray: 7 5;
+}
+
+.traffic-peak {
+  fill: var(--magenta);
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+
+.traffic-end {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.traffic-end-east {
+  fill: var(--cerulean);
+}
+
+.traffic-end-west {
+  fill: var(--violet);
+}
+
+.traffic-hit {
+  fill: transparent;
+  cursor: crosshair;
+}
+
+.traffic-week-title {
+  margin: 22px 0 10px;
+  color: var(--text-secondary);
+  font-size: var(--size-2);
+  font-weight: 600;
+}
+
+.traffic-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.traffic-week-day {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  font-size: var(--size-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.traffic-week-bar {
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  max-width: 46px;
+  height: 110px;
+  background: var(--well);
+  box-shadow: var(--shadow-well);
+}
+
+.traffic-week-bar span {
+  width: 100%;
+  border-radius: 3px 3px 0 0;
+  background: var(--text-secondary);
+}
+
+.traffic-week-name {
+  color: var(--text-secondary);
+}
+
+.traffic-hour-table {
+  margin-top: 6px;
+}
+
+@media (max-width: 699px) {
+  .traffic-week-value {
+    font-size: 0.62rem;
+  }
+
+  .traffic-axis,
+  .traffic-end {
+    font-size: 19px;
+  }
+}

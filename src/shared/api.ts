@@ -1281,11 +1281,32 @@ export interface TrafficCount {
   directions: Array<{ name: string; vehiclesPerDay: number }>;
 }
 
+export interface TrafficHourRow {
+  direction: 'Eastbound' | 'Westbound';
+  weekday: number;
+  days: number;
+  vehicleSums: number[];
+}
+
+export interface TrafficCounter {
+  road: string;
+  place: string;
+  milesFromStore: number;
+  stations: string;
+  firstDay: string;
+  lastDay: string;
+  days: number;
+  monthsMissing: string;
+  source: string;
+  rows: TrafficHourRow[];
+}
+
 export interface Traffic {
   countYear: number | null;
   source: string;
   readOn: string | null;
   counts: TrafficCount[];
+  counter: TrafficCounter | null;
 }
 
 export interface AreaEventInput {

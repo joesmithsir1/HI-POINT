@@ -6,6 +6,7 @@ import { amount, barShare, besideStore, customersNeeded, grouped, roadLabel } fr
 import { useTraffic } from '../traffic-store';
 import { Exportable } from './Exportable';
 import { PinButton } from './PinButton';
+import { TrafficHours } from './TrafficHours';
 
 function directionsText(row: TrafficCount): string {
   return row.directions.length < 2 ? row.directions[0]!.name : row.directions.map((direction) => `${direction.name} ${count(direction.vehiclesPerDay)}`).join(', ');
@@ -98,7 +99,7 @@ export function Traffic({ path }: { path: string }) {
           <div>
             <h2 id="traffic-title">Vehicles a day past the store, {traffic.countYear}</h2>
             <p class="basis">
-              {basis} Each figure is the count for an average day of the year. These counts are not broken down by hour or by day of the week.
+              {basis} Each figure is the count for an average day of the year. These counts are for an average day; the counts by hour below come from a federal counter on I-64.
             </p>
           </div>
           {highway !== undefined && (
@@ -136,6 +137,7 @@ export function Traffic({ path }: { path: string }) {
           )}
         </dl>
       </section>
+      {traffic.counter !== null && <TrafficHours counter={traffic.counter} path={path} />}
       {grouped(traffic.counts).map((group) => {
         const largest = group.counts[0]!.vehiclesPerDay;
         const title = `${group.title}: vehicles a day, ${traffic.countYear}`;
