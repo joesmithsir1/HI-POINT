@@ -489,7 +489,7 @@ describe('where planning shows', () => {
     expect(page).toMatch(/<h2>Timeline<\/h2>\s*<Timeline id="project-timeline" project=\{project\} today=\{today\} change=\{change\} \/>[\s\S]*<h2>Shopping list<\/h2>[\s\S]*<h2>Budget<\/h2>\s*<Budget id="project-budget" project=\{project\} change=\{change\} \/>/);
     expect(page).toContain("if (isStatus(event.currentTarget.value)) void change('PATCH', `/tasks/${task.id}`, { status: event.currentTarget.value });");
     expect(page).toContain("onChange={(event) => void change('PATCH', `/tasks/${task.id}`, { done: event.currentTarget.checked })}");
-    const board = read('web/app/pages/BoardPage.tsx');
+    const board = read('web/app/parts/ProjectPanels.tsx');
     expect(board).toContain("if (panel.kind === 'timeline') return <Timeline id={`panel-${panel.id}-timeline`} project={project} today={centralIsoDate(Math.floor(Date.now() / 1000))} change={change} />;");
     expect(board).toContain("if (panel.kind === 'budget') return <Budget id={`panel-${panel.id}-budget`} project={project} change={change} />;");
     expect(board).toContain('<StatusBar tasks={project.tasks} />');

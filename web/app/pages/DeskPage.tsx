@@ -1,0 +1,397 @@
+import type { ComponentChildren } from 'preact';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { PICTURE_REF, pictureIdOf, type Project } from '../../../src/shared/api';
+import { ADDABLE, canAdd, PANEL_TITLES } from '../board';
+import { currentView, type Placed } from '../desk';
+import { DESK_OPEN_EVENT, DeskContext, type DeskHands, type DeskOffer } from '../desk-context';
+import { addDeskPiece, arrangeDesk, removeDeskPiece, useDesk } from '../desk-store';
+import { changeProject, putOnBoard, useProject, useProjects } from '../projects-store';
+import { navigate } from '../router';
+import { Alerts } from '../parts/Alerts';
+import { Contacts } from '../parts/Contacts';
+import { CopyNotices } from '../parts/CopyNotices';
+import { DeskIcon, type DeskTool } from '../parts/DeskIcon';
+import { DeskPieceBody, DeskPieceTitle, deskLabel } from '../parts/DeskPieces';
+import { DeskSurface, type DeskItem } from '../parts/DeskSurface';
+import { HousePromotions } from '../parts/HousePromotions';
+import { IdeaRolodex } from '../parts/IdeaRolodex';
+import { Pictures } from '../parts/Pictures';
+import { PanelBody, PanelTitle } from '../parts/ProjectPanels';
+import { ProjectList } from '../parts/ProjectList';
+import { SavedScenarios } from '../parts/SavedScenarios';
+import { SendWorkspace } from '../parts/SendWorkspace';
+import { WorkLists } from '../parts/WorkLists';
+import { WorkspaceSearch } from '../parts/WorkspaceSearch';
+import { CalendarDrawer, JournalDrawer, PinsDrawer, TodosDrawer } from '../parts/WorkspaceDrawers';
+import { useWorkspace } from '../workspace-store';
+import logo from '../../shared/hi-pointe-logo.webp';
+
+interface ToolSpec {
+  id: DeskTool;
+  label: string;
+  hint: string;
+  sections: string[];
+}
+
+const GATHER: ToolSpec[] = [
+  { id: 'search', label: 'Search', hint: 'Searches everything in the workspace', sections: ['workspace-search'] },
+  { id: 'pins', label: 'Pinned', hint: 'Pinned items and saved links', sections: ['workspace-pins'] },
+  { id: 'ideas', label: 'Ideas', hint: 'The idea cards', sections: ['workspace-ideas'] },
+  { id: 'pictures', label: 'Pictures', hint: 'Your pictures', sections: ['workspace-pictures'] },
+  { id: 'contacts', label: 'Contacts', hint: 'Your contacts', sections: ['workspace-contacts'] },
+  { id: 'promotions', label: 'Promotions', hint: 'Hi-Pointe promotions', sections: [] },
+  { id: 'scenarios', label: 'Scenarios', hint: 'Scenarios saved from the regulations tab', sections: ['workspace-scenarios'] },
+];
+
+const PLAN: ToolSpec[] = [
+  { id: 'projects', label: 'Projects', hint: 'Projects and events', sections: ['workspace-projects'] },
+  { id: 'lists', label: 'Lists', hint: 'Your work lists', sections: ['workspace-lists'] },
+  { id: 'todos', label: 'To-dos', hint: 'Your to-do list', sections: ['workspace-todos'] },
+  { id: 'calendar', label: 'Calendar', hint: 'Reminders and your schedule', sections: ['workspace-reminders', 'workspace-schedule'] },
+  { id: 'journal', label: 'Journal', hint: 'Your journal', sections: ['workspace-journal'] },
+  { id: 'alerts', label: 'Due dates', hint: 'Upcoming events and due dates', sections: [] },
+  { id: 'send', label: 'Send', hint: 'Sends a copy of your workspace to someone', sections: ['workspace-send'] },
+];
+
+const PANELS: ToolSpec = { id: 'panels', label: 'Project', hint: 'Adds pieces of this project to the desk', sections: [] };
+
+const TOOL_TITLES: Record<DeskTool, string> = {
+  search: 'Search the workspace',
+  pins: 'Pinned items and links',
+  ideas: 'Idea cards',
+  pictures: 'Pictures',
+  contacts: 'Contacts',
+  promotions: 'Hi-Pointe promotions',
+  scenarios: 'Scenarios',
+  panels: 'This project',
+  projects: 'Projects and events',
+  lists: 'Lists',
+  todos: 'To-do list',
+  calendar: 'Calendar',
+  journal: 'Journal',
+  alerts: 'Upcoming events and due dates',
+  send: 'Send a copy',
+};
+
+function DrawerBody({ tool, project }: { tool: DeskTool; project: Project | null }) {
+  switch (tool) {
+    case 'search':
+      return <WorkspaceSearch />;
+    case 'pins':
+      return <PinsDrawer />;
+    case 'ideas':
+      return <IdeaRolodex />;
+    case 'pictures':
+      return <Pictures />;
+    case 'contacts':
+      return <Contacts />;
+    case 'promotions':
+      return <HousePromotions compact />;
+    case 'scenarios':
+      return <SavedScenarios />;
+    case 'panels':
+      return project === null ? null : <ProjectTools project={project} />;
+    case 'projects':
+      return <ProjectList />;
+    case 'lists':
+      return <WorkLists />;
+    case 'todos':
+      return <TodosDrawer />;
+    case 'calendar':
+      return <CalendarDrawer />;
+    case 'journal':
+      return <JournalDrawer />;
+    case 'alerts':
+      return <Alerts />;
+    case 'send':
+      return <SendWorkspace />;
+  }
+}
+
+function ProjectTools({ project }: { project: Project }) {
+  const [status, setStatus] = useState('');
+  function add(kind: (typeof ADDABLE)[number]): void {
+    void changeProject(project.id, 'POST', '/panels', { kind, view: currentView() }).then((ok) => setStatus(ok ? `${PANEL_TITLES[kind]} is on the desk.` : 'This was not added. Try again.'));
+  }
+  return (
+    <section class="plate workspace-plate desk-project-tools">
+      <h2>Put on the desk</h2>
+      <p class="basis">Each part of the project can sit on the desk once. Notes can be added as often as needed. Items from the other tools go on with their own Put on the desk button.</p>
+      <div class="desk-add-grid" role="group" aria-label="Parts of the project">
+        {ADDABLE.map((kind) => (
+          <button key={kind} data-hint={`Puts this part of the project on the desk: ${PANEL_TITLES[kind]}`} class="button" type="button" disabled={!canAdd(kind, project.panels)} onClick={() => add(kind)}>
+            {PANEL_TITLES[kind]}
+          </button>
+        ))}
+      </div>
+      <p class="form-status" role="status">
+        {status}
+      </p>
+      <a class="button button-small" href={`/workspace/projects/${project.id}`} data-hint="Opens the full project page" onClick={(event) => (event.preventDefault(), navigate(`/workspace/projects/${project.id}`))}>
+        Open the project page
+      </a>
+    </section>
+  );
+}
+
+function Rail({ side, tools, open, onOpen }: { side: 'left' | 'right'; tools: ToolSpec[]; open: DeskTool | null; onOpen: (tool: DeskTool) => void }) {
+  return (
+    <nav class={`desk-rail is-${side}`} aria-label={side === 'left' ? 'Tools to gather from' : 'Tools to plan with'}>
+      {tools.map((tool) => (
+        <button
+          key={tool.id}
+          id={`desk-tool-${tool.id}`}
+          data-hint={tool.hint}
+          class="desk-tool"
+          type="button"
+          aria-expanded={open === tool.id}
+          aria-controls="desk-drawer"
+          onClick={() => onOpen(tool.id)}
+        >
+          <DeskIcon tool={tool.id} />
+          <span class="desk-tool-label">{tool.label}</span>
+        </button>
+      ))}
+    </nav>
+  );
+}
+
+function Drawer({ tool, side, onClose, children }: { tool: DeskTool; side: 'left' | 'right'; onClose: () => void; children: ComponentChildren }) {
+  const panel = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    panel.current?.querySelector<HTMLElement>('.desk-drawer-close')?.focus();
+  }, [tool]);
+  return (
+    <div id="desk-drawer" ref={panel} class={`desk-drawer is-${side}`} data-single={tool === 'calendar' || tool === 'promotions' || tool === 'panels' ? undefined : ''} role="dialog" aria-modal="false" aria-labelledby="desk-drawer-title">
+      <header class="desk-drawer-head">
+        <DeskIcon tool={tool} />
+        <h2 id="desk-drawer-title">{TOOL_TITLES[tool]}</h2>
+        <button data-hint="Folds this tool back into the edge of the desk" class="button button-small desk-drawer-close" type="button" onClick={onClose}>
+          Close
+        </button>
+      </header>
+      <div class="desk-drawer-body">{children}</div>
+    </div>
+  );
+}
+
+interface FrameProps {
+  name: string;
+  title: string;
+  projectId: number | null;
+  project: Project | null;
+  hands: DeskHands | null;
+  noteReady: boolean;
+  onNewNote: () => Promise<boolean>;
+  children: ComponentChildren;
+}
+
+function DeskFrame({ name, title, projectId, project, hands, noteReady, onNewNote, children }: FrameProps) {
+  const projects = useProjects();
+  const [open, setOpen] = useState<DeskTool | null>(null);
+  const [status, setStatus] = useState('');
+  const left = GATHER;
+  const right = projectId === null ? PLAN : [PANELS, ...PLAN];
+  const all = [...left, ...right];
+  const side: 'left' | 'right' = open !== null && left.some((tool) => tool.id === open) ? 'left' : 'right';
+
+  function close(): void {
+    const was = open;
+    setOpen(null);
+    if (was !== null) document.getElementById(`desk-tool-${was}`)?.focus();
+  }
+
+  function toggle(tool: DeskTool): void {
+    setOpen((current) => (current === tool ? null : tool));
+  }
+
+  function openSection(id: string): boolean {
+    const clean = id.replace(/^#/, '');
+    const tool = all.find((entry) => entry.sections.includes(clean));
+    if (tool === undefined) return false;
+    setOpen(tool.id);
+    setTimeout(() => document.getElementById(clean)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+    return true;
+  }
+
+  useEffect(() => {
+    if (location.hash !== '') openSection(location.hash);
+  }, []);
+
+  useEffect(() => {
+    const listen = (event: Event): void => {
+      if (openSection(String((event as CustomEvent).detail))) event.preventDefault();
+    };
+    const escape = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') close();
+    };
+    addEventListener(DESK_OPEN_EVENT, listen);
+    addEventListener('keydown', escape);
+    return () => {
+      removeEventListener(DESK_OPEN_EVENT, listen);
+      removeEventListener('keydown', escape);
+    };
+  });
+
+  const current = projectId === null ? 'mine' : String(projectId);
+  const choices = (projects ?? []).filter((entry) => !entry.archived);
+
+  return (
+    <DeskContext.Provider value={hands}>
+      <div class={`desk${open === null ? '' : ` has-drawer is-${side}-open`}`}>
+        <header class="desk-bar">
+          <img class="desk-crest" src={logo} alt="Hi-Pointe Cannabis" width="960" height="484" draggable={false} />
+          <div class="desk-bar-text">
+            <p class="desk-owner">{name}</p>
+            <h1 class="desk-title">{title}</h1>
+          </div>
+          <label class="visually-hidden" for="desk-choice">
+            What is on the desk
+          </label>
+          <select
+            id="desk-choice"
+            class="desk-choice"
+            value={current}
+            onChange={(event) => {
+              const value = event.currentTarget.value;
+              navigate(value === 'mine' ? '/workspace' : `/workspace/projects/${value}/board`);
+            }}
+          >
+            <option value="mine">My desk</option>
+            {choices.map((entry) => (
+              <option key={entry.id} value={String(entry.id)}>
+                {entry.title}
+              </option>
+            ))}
+          </select>
+          <button data-hint="Puts a blank note on the desk" class="button button-solid" type="button" disabled={!noteReady} onClick={() => void onNewNote().then((ok) => setStatus(ok ? '' : 'The note was not added. Try again.'))}>
+            New note
+          </button>
+          <p class="form-status desk-bar-status" role="status">
+            {status}
+          </p>
+        </header>
+        <div class="desk-notices">
+          <CopyNotices onOpen={navigate} />
+        </div>
+        <Rail side="left" tools={left} open={open} onOpen={toggle} />
+        <main class="desk-main" id="content" onPointerDown={(event) => open !== null && (event.target as HTMLElement).closest('.desk-drawer') === null && setOpen(null)}>
+          {children}
+          {open !== null && (
+            <Drawer tool={open} side={side} onClose={close}>
+              <DrawerBody tool={open} project={project} />
+            </Drawer>
+          )}
+        </main>
+        <Rail side="right" tools={right} open={open} onOpen={toggle} />
+      </div>
+    </DeskContext.Provider>
+  );
+}
+
+function MyDesk({ name }: { name: string }) {
+  const desk = useDesk();
+  const { failed, loaded } = useWorkspace();
+  const hands: DeskHands = {
+    can: () => true,
+    placed: (offer) => desk?.pieces.some((piece) => piece.kind === offer.kind && piece.refKey === offer.refKey) === true,
+    place: (offer) => addDeskPiece({ kind: offer.kind, refKey: offer.refKey, title: offer.title }),
+  };
+  const items: DeskItem[] = (desk?.pieces ?? []).map((piece) => ({
+    id: piece.id,
+    place: { x: piece.x, y: piece.y, w: piece.w, h: piece.h, z: piece.z },
+    label: deskLabel(piece),
+    kind: piece.kind,
+    head: <DeskPieceTitle piece={piece} />,
+    body: <DeskPieceBody piece={piece} />,
+  }));
+  return (
+    <DeskFrame name={name} title="Workspace" projectId={null} project={null} hands={hands} noteReady={desk !== null} onNewNote={() => addDeskPiece({ kind: 'note' })}>
+      {desk === null ? (
+        <p class="empty desk-notice">{failed && !loaded ? 'The desk did not load. Reload this page.' : 'Loading the desk.'}</p>
+      ) : (
+        <DeskSurface
+          items={items}
+          empty={
+            <>
+              <h2>The desk is clear.</h2>
+              <p>Open a tool at either edge and put what you need on the desk: a project, a list, a contact, a picture, an idea card, the to-do list. Start a note from the top. Drag a piece by its top edge and size it from its lower right corner.</p>
+            </>
+          }
+          onArrange={arrangeDesk}
+          onRemove={(id) => void removeDeskPiece(id)}
+        />
+      )}
+    </DeskFrame>
+  );
+}
+
+function ProjectDesk({ name, projectId }: { name: string; projectId: number }) {
+  const { project, missing } = useProject(projectId);
+  const unseen = project?.copyUnseen === true;
+
+  useEffect(() => {
+    if (unseen) void changeProject(projectId, 'POST', '/seen', {});
+  }, [unseen]);
+
+  const change = (method: 'POST' | 'PATCH' | 'DELETE', path: string, body?: unknown): Promise<boolean> => changeProject(projectId, method, path, body);
+  const hands: DeskHands | null =
+    project === null
+      ? null
+      : {
+          can: (offer) => offer.kind === 'picture' || offer.pin !== undefined,
+          placed: (offer: DeskOffer) =>
+            offer.kind === 'picture'
+              ? project.panels.some((panel) => panel.kind === 'picture' && pictureIdOf(panel.refKey) === Number(offer.refKey))
+              : project.panels.some((panel) => panel.kind === 'material' && panel.refKey === offer.pin?.itemKey),
+          place: (offer: DeskOffer) =>
+            offer.kind === 'picture' ? change('POST', '/panels', { kind: 'picture', refKey: PICTURE_REF(Number(offer.refKey)), title: offer.title, view: currentView() }) : putOnBoard(projectId, offer.pin!, currentView()),
+        };
+
+  let surface: ComponentChildren;
+  if (missing) {
+    surface = <p class="notice desk-notice">This project does not exist, or this account has no access to it.</p>;
+  } else if (project === null) {
+    surface = <p class="empty desk-notice">Loading the project.</p>;
+  } else {
+    const items: DeskItem[] = project.panels.map((panel) => ({
+      id: panel.id,
+      place: { x: panel.x, y: panel.y, w: panel.w, h: panel.h, z: panel.z },
+      label: panel.title === '' ? PANEL_TITLES[panel.kind] : panel.title,
+      kind: panel.kind,
+      head: <PanelTitle panel={panel} change={change} />,
+      body: <PanelBody panel={panel} project={project} change={change} />,
+    }));
+    surface = (
+      <DeskSurface
+        items={items}
+        empty={
+          <>
+            <h2>Nothing from {project.title} is on the desk yet.</h2>
+            <p>Open Project at the right edge to put its tasks, ideas, timeline or budget here, or start a note from the top. Drag a piece by its top edge and size it from its lower right corner.</p>
+          </>
+        }
+        onArrange={(moved: Placed[]) => change('POST', '/layout', { pieces: moved })}
+        onRemove={(id) => void change('DELETE', `/panels/${id}`)}
+      />
+    );
+  }
+
+  return (
+    <DeskFrame
+      name={name}
+      title={project?.title ?? 'Project'}
+      projectId={projectId}
+      project={project}
+      hands={hands}
+      noteReady={project !== null}
+      onNewNote={() => change('POST', '/panels', { kind: 'note', view: currentView() })}
+    >
+      {surface}
+    </DeskFrame>
+  );
+}
+
+export function DeskPage({ name, projectId }: { name: string; projectId?: number }) {
+  return projectId === undefined ? <MyDesk name={name} /> : <ProjectDesk key={projectId} name={name} projectId={projectId} />;
+}

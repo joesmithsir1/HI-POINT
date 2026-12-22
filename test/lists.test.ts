@@ -468,8 +468,8 @@ describe('the library', () => {
 describe('the workspace pages', () => {
   const read = (path: string): string => readFileSync(join(ROOT, path), 'utf8');
 
-  it('show the lists under the projects and the workspace copy at the end', () => {
-    expect(read('web/app/pages/Workspace.tsx')).toMatch(/<ProjectList \/>\s*<WorkLists \/>[\s\S]*<SendWorkspace \/>\s*<div class="tailpiece/);
+  it('keep the lists and the workspace copy in their own drawers at the edge of the desk', () => {
+    expect(read('web/app/pages/DeskPage.tsx')).toMatch(/case 'lists':\s*return <WorkLists \/>;[\s\S]*case 'send':\s*return <SendWorkspace \/>;/);
   });
 
   it('link the workspace to the library and open the library at its own address', () => {
@@ -498,7 +498,7 @@ describe('the workspace pages', () => {
   });
 
   it('mark a received pin, to-do, reminder, schedule event and journal entry with who sent it', () => {
-    const page = read('web/app/pages/Workspace.tsx');
+    const page = read('web/app/parts/WorkspaceDrawers.tsx');
     for (const row of ['pin', 'todo', 'entry']) expect(page).toMatch(new RegExp(`\\{${row}\\.copiedFrom !== '' && [\\s\\S]{0,60}class="copy-mark copy-mark-row"`));
     expect(read('web/app/parts/CalendarItemRow.tsx')).toMatch(/\{item\.copiedFrom !== '' && [\s\S]{0,60}class="copy-mark copy-mark-row"/);
   });

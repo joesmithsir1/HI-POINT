@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks';
+import { PutOnDesk } from './PutOnDesk';
 import type { HousePromotion } from '../../../src/shared/api';
 import { centralDate, centralIsoDate } from '../../shared/central-time';
 import { longDate } from '../dates';
@@ -63,6 +64,7 @@ function Offer({ promotion, today, onEdit }: { promotion: HousePromotion; today:
       <h4 class="offer-name">{promotion.name}</h4>
       {schedule !== '' && <p class="offer-when">{schedule}</p>}
       {promotion.who !== '' && <p class="offer-who">For: {promotion.who}</p>}
+      <PutOnDesk offer={{ kind: 'promotion', refKey: String(promotion.id), title: promotion.name }} />
       {(promotion.rules !== '' || promotion.source !== '' || promotion.updatedAt !== null) && (
         <details class="company-more">
           <summary>

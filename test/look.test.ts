@@ -283,10 +283,10 @@ describe('the arrows logo', () => {
     expect(size).toBeLessThan(60000);
   });
 
-  it('heads the project and library pages and closes all three workspace pages', () => {
+  it('heads the project and library pages and closes both', () => {
     expect(read('web/app/pages/ProjectPage.tsx')).toMatch(/<\/Link>\s*<span class="arrows-mark" aria-hidden="true" \/>\s*<p class="project-kind">/);
     expect(read('web/app/pages/LibraryPage.tsx')).toMatch(/<\/Link>\s*<span class="arrows-mark" aria-hidden="true" \/>\s*<h1 class="workspace-title">Library<\/h1>/);
-    for (const page of ['Workspace', 'LibraryPage', 'ProjectPage']) {
+    for (const page of ['LibraryPage', 'ProjectPage']) {
       expect(read(`web/app/pages/${page}.tsx`)).toMatch(/<div class="tailpiece workspace-tailpiece" aria-hidden="true">\s*<span class="tailpiece-arrows" \/>\s*<\/div>\s*<\/main>/);
     }
     expect(css).toMatch(/\.workspace-tailpiece \{\s*grid-column: 1 \/ -1;/);

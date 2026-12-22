@@ -2,7 +2,7 @@
 
 Everything asked for that is not finished, in the order it will be built. Each numbered heading is one patch. An item is removed from this file by the patch that finishes it.
 
-Last updated December 21, 2026, after patch 56.
+Last updated December 21, 2026, after patch 61.
 
 ## Waiting on Tim. More ready-made projects
 
@@ -12,23 +12,32 @@ Last updated December 21, 2026, after patch 56.
 
 - [ ] Rule tables, only if a clean source is found.
 
-## Patch 60. Daily data and scheduled updates
+## Waiting on data that does not exist yet
 
 - [ ] What customers say in reviews is refreshed when the reviews are read again. The figures in the site end on November 8, 2026.
 - [ ] The daily update covers all 24 St. Louis dispensaries, so the St. Louis market view stays on the same day as the six-store pages.
 - [ ] Receive the daily menu and promotions update for Hi-Pointe and its 5 competitors. Needs the sending side and its key to exist.
-- [ ] Check for new Missouri state reports and update the market data.
-- [ ] All scheduled work shares the one scheduled trigger in use (Cloudflare allows 5).
-- [ ] Team standings and scores: read each day from the leagues. Until then the standings and the Blues scores are as read December 21, 2026, and each shows that date.
-- [ ] St. Louis CITY SC's 2027 to 2028 schedule, when the league announces it. Cardinals game times, when the team announces them.
+- [ ] Missouri monthly sales: the state publishes them only in a dashboard that needs a viewer token, not as a file the site can read. Market figures are updated by a patch when new reports are out.
 
-## Patch 61. Cloudflare
+## Patch 62. AI everywhere
+
+- [ ] The AI chat can read everything in the site and in the workspace that the person asking can see, including the inside of every project, idea cards, saved scenarios and picture names.
+- [ ] An AI tool at the edge of the desk that works on the project in front of the person. It proposes tasks, ideas, notes and desk pieces; each goes in only when it is accepted.
+
+## Patch 63. Cloudflare
 
 - [ ] Written checklist for connecting the new Cloudflare account.
 - [ ] Measure the password hash on Cloudflare against the 10 ms limit.
 - [ ] First deploy: upload a version, check it, then send traffic to it.
 - [ ] Set the AI key secret on Cloudflare before AI mode can be used there. The local site makes its own in .dev.vars.
 - [ ] Measure an AI chat question on Cloudflare against the 10 ms limit; most of its time is waiting on the provider, which does not count.
+- [ ] Measure each daily league read on Cloudflare against the 10 ms limit. The soccer schedule read grows when the 2027 to 2028 schedule is published.
+
+## Later. Customer groups
+
+- [ ] Read the full Missouri Cannabis Market Study, Phase 1, and add what it measures about what consumers buy, spend and value.
+- [ ] Marijuana use by age in Missouri from the federal survey, using the marijuana tables and not the illicit drug tables.
+- [ ] A page of customer groups: where each is concentrated, what it buys, what it spends and what it values, with every figure marked measured or estimated. Measured groups need Hi-Pointe's own sales or loyalty export: zip code, age and purchases, no names.
 
 ## Later. Traffic on the map
 
@@ -54,6 +63,8 @@ Last updated December 21, 2026, after patch 56.
 
 ## Decided
 
+- The workspace is a desk. The tools sit at the left and right edges; each opens a drawer over the desk and folds back. Pieces are placed freely, like paper: dragged anywhere, overlapped, brought to the front, sized, and left where they are put. Each person has their own desk, and any project can be laid out on the desk in its place. A project's desk is shared by the people on it. Taking a piece off the desk does not remove what it shows; removing the thing itself takes its piece off every desk. On a phone the tools are two rows at the bottom and the pieces are one column that can be reordered.
+
 - Sections that are mostly figures or reading now open with a picture of the main point: the regulations page with the entries in each area of the business, the events page with the next 12 months, and statewide sales with sales by year. The organization and government office pages stay as lists, because they are directories to look a name up in.
 - The three-part list-price comparison and the zip code map can each be copied or downloaded as a picture. The map picture carries its key: the shading steps, the stores and the map marks.
 - A picture from your workspace can be put on an idea card. Everyone who signs in then sees it on the card; anyone can take it off, and deleting the picture takes it off the card.
@@ -72,15 +83,15 @@ Last updated December 21, 2026, after patch 56.
 
 - A saved scenario is private to the person who saved it and lives in the Scenarios section of the workspace. Its sheet is worked out again each time it is opened, so it follows the current rules and filing. Its three lists (best practice, what to document, questions to answer first) start empty. The Word file holds the scenario, the three lists and the whole sheet.
 - Scenario mode is in the regulations tab, built from the site's own rules with no AI. Each of the 222 rule rows is filed under one or more of 24 things that can be present; the first filing was made by reading every row, and anyone signed in can change it, with who and when shown. Choosing a kind of situation ticks its usual factors. The sheet lists the rules filed under what is ticked, the deadlines, the open questions, and up to 15 paragraphs of rule text that use the words of the description, the rarest words first.
-- Search covers what each person can see in the workspace: projects and events they are on (with every task, idea, section, milestone, partner, shopping item and cost in them), pinned items and links, lists, contacts, idea cards, pictures, to-dos, reminders, schedule and the whole journal. It matches any part of a word, with or without capital letters, and shows up to 25 matches of each kind. A match in a project opens the project; any other match scrolls to its section of the workspace.
-- Pictures put on a project's board go into its finished Word file under Pictures, and onto one slide each in the PowerPoint file.
+- Search covers what each person can see in the workspace: projects and events they are on (with every task, idea, section, milestone, partner, shopping item and cost in them), pinned items and links, lists, contacts, idea cards, pictures, to-dos, reminders, schedule and the whole journal. It matches any part of a word, with or without capital letters, and shows up to 25 matches of each kind. A match in a project opens the project; any other match opens its drawer at the edge of the desk.
+- Pictures put on a project's desk go into its finished Word file under Pictures, and onto one slide each in the PowerPoint file.
 - A task has one of four statuses: Not started, In progress, Waiting, Done. Ticking a task done and choosing Done are the same thing.
 - A project's timeline is drawn from its milestones, its tasks that have a due date, and the event day. Undated tasks are not on it.
 - A project's budget counts its costs and its shopping list together. A shopping item with no price is not counted, and the budget says how many are left out.
 - Open tasks with a due date and open milestones show on the Home calendar and in the upcoming alerts for everyone on the project. A late one stays in the alerts until it is done. Archived projects are left out.
-- A saved link is a pinned item that opens the address in a new tab. It goes into a project or onto a board like any other pinned item. Only https addresses are kept.
-- A shopping list belongs to a project. It shows on the project page under Plan and as a board panel, and it travels with a copy of the project. The store buttons open a search on Amazon or Google Shopping; the site does not read prices from stores.
-- Pictures are private to the person who added them. A picture put on a board is seen by the people on that project. Each is saved as a JPEG of at most 1,600 pixels on its long side and 300 KB, 100 per person, which is about 30 MB per person at the limit, inside the free database storage. Pictures do not travel with a whole-workspace copy. A format the browser cannot open, such as HEIC on Windows, is refused with a message.
+- A saved link is a pinned item that opens the address in a new tab. It goes into a project or onto a desk like any other pinned item. Only https addresses are kept.
+- A shopping list belongs to a project. It shows on the project page under Plan and as a desk piece, and it travels with a copy of the project. The store buttons open a search on Amazon or Google Shopping; the site does not read prices from stores.
+- Pictures are private to the person who added them. A picture put on a project's desk is seen by the people on that project. Each is saved as a JPEG of at most 1,600 pixels on its long side and 300 KB, 100 per person, which is about 30 MB per person at the limit, inside the free database storage. Pictures do not travel with a whole-workspace copy. A format the browser cannot open, such as HEIC on Windows, is refused with a message.
 - Grab works with the mouse or a tap. From the keyboard, the Pin buttons do the same job.
 - Contacts are private to each person. One contact, or all of them with a whole-workspace copy when ticked, can be sent as a copy. Links to idea cards do not travel with a copy.
 - The teams' own logos are not used. Each team has a plain symbol for its sport. Home games are magenta and filled; away games are cerulean and open.
@@ -99,3 +110,5 @@ Last updated December 21, 2026, after patch 56.
 - Scenario mode with AI: Analyze with AI sends exactly the rules, deadlines, questions and rule text on the scenario sheet, and nothing else, with no web search. The answer comes in six sections: Hard rules, Gray areas, Hi-Pointe best practice, Escalation triggers, Documentation checklist, Questions to answer first. Each point carries a tag for its source, shown as a link to that rule; a tag that was not sent is shown in magenta and listed under the answer.
 - A scenario session keeps its instructions and sources on every follow-up, however long it runs. End session ends it for good: nothing more can be sent to it, and other chats never carry its instructions.
 - No scenario library or scoring. Saved scenarios already live in the workspace.
+- Team schedules, scores and standings are read from the National Hockey League, Major League Baseball and Major League Soccer each day from 4 AM Central, one league read per scheduled run. A failed read keeps the last good data and is tried again 25 minutes later. Before a season starts, the standings show last season's final table and the date the new season opens.
+- All scheduled work shares the one scheduled trigger, every 30 minutes. News is read on the runs that have no daily read due.

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
+import { PutOnDesk } from './PutOnDesk';
 import { LIMITS, OWN_IDEAS_THEME, PICTURE_PATH, type Contact, type IdeaCard, type IdeaDeck, type PinInput } from '../../../src/shared/api';
 import { contactsOfIdea, partnerInput } from '../contacts';
 import { useContacts } from '../contacts-store';
@@ -52,6 +53,7 @@ function CardActions({ card, linked, onStatus }: { card: IdeaCard; linked: Conta
 
   return (
     <div class="idea-card-actions">
+      <PutOnDesk offer={{ kind: 'idea', refKey: String(card.id), title: card.title, pin: pinOf(card) }} />
       <button data-hint={pinned ? 'This idea is in your workspace' : 'Saves this idea to your workspace'} class={`pin-button${pinned ? ' is-pinned' : ''}`} type="button" disabled={pinned} onClick={() => void pin()}>
         <span class="pin-mark" aria-hidden="true" />
         {pinned ? 'Pinned' : 'Pin'}

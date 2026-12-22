@@ -140,10 +140,10 @@ describe('excerpts', () => {
 });
 
 describe('where search shows', () => {
-  it('sits at the top of the workspace, and each section it can point to has its name', () => {
-    const page = readFileSync(join(ROOT, 'web/app/pages/Workspace.tsx'), 'utf8');
-    expect(page).toMatch(/<CopyNotices onOpen=\{navigate\} \/>\s*<WorkspaceSearch \/>/);
-    const all = ['Workspace.tsx', '../parts/ProjectList.tsx', '../parts/WorkLists.tsx', '../parts/Contacts.tsx', '../parts/IdeaRolodex.tsx', '../parts/Pictures.tsx'].map((file) => readFileSync(join(ROOT, 'web/app/pages', file), 'utf8')).join('');
+  it('is the first tool at the edge of the desk, and each section it can point to has its name', () => {
+    const page = readFileSync(join(ROOT, 'web/app/pages/DeskPage.tsx'), 'utf8');
+    expect(page).toContain("{ id: 'search', label: 'Search', hint: 'Searches everything in the workspace', sections: ['workspace-search'] },");
+    const all = ['../parts/WorkspaceDrawers.tsx', '../parts/ProjectList.tsx', '../parts/WorkLists.tsx', '../parts/Contacts.tsx', '../parts/IdeaRolodex.tsx', '../parts/Pictures.tsx'].map((file) => readFileSync(join(ROOT, 'web/app/pages', file), 'utf8')).join('');
     for (const id of ['workspace-pins', 'workspace-lists', 'workspace-contacts', 'workspace-ideas', 'workspace-pictures', 'workspace-todos', 'workspace-reminders', 'workspace-schedule', 'workspace-journal', 'workspace-projects']) expect(all, id).toContain(`id="${id}"`);
   });
 });

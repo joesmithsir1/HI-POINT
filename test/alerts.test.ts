@@ -117,9 +117,9 @@ describe('the upcoming events', () => {
 describe('where the alerts show', () => {
   const read = (path: string): string => readFileSync(join(ROOT, path), 'utf8');
 
-  it('is on Home under the name panel and at the top of the workspace', () => {
+  it('is on Home under the name panel and in its own drawer at the edge of the desk', () => {
     expect(read('web/app/pages/Home.tsx')).toMatch(/<\/section>\s*<\/div>\s*<Alerts \/>\s*<HomeWorkspace today=\{today\} \/>/);
-    expect(read('web/app/pages/Workspace.tsx')).toMatch(/<Alerts \/>\s*<ProjectList \/>/);
+    expect(read('web/app/pages/DeskPage.tsx')).toContain("case 'alerts':\n      return <Alerts />;");
   });
 
   it('colors each alert by how close the event is', () => {

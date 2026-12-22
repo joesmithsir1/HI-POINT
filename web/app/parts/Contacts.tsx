@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks';
+import { PutOnDesk } from './PutOnDesk';
 import type { Contact } from '../../../src/shared/api';
 import { ALPHABET, headline, kindsInUse, lettersUsed, partnerInput, phoneHref, pinInput, search } from '../contacts';
 import { linkIdea, sendContact, unlinkIdea, useContacts } from '../contacts-store';
@@ -53,7 +54,7 @@ function Use({ contact }: { contact: Contact }) {
             </option>
           ))}
         </select>
-        <button data-hint="Adds this contact to the project’s partners, which also show on its board" class="button button-small" type="button" disabled={busy || open.length === 0} onClick={() => void toProject()}>
+        <button data-hint="Adds this contact to the project’s partners, which also show on its desk" class="button button-small" type="button" disabled={busy || open.length === 0} onClick={() => void toProject()}>
           Add to the project
         </button>
       </div>
@@ -104,6 +105,7 @@ function Card({ contact, onEdit }: { contact: Contact; onEdit: () => void }) {
         </div>
         <PinButton item={pinInput(contact, PATH)} />
       </header>
+      <PutOnDesk offer={{ kind: 'contact', refKey: String(contact.id), title: contact.name, pin: pinInput(contact, PATH) }} />
       {contact.kinds.length > 0 && (
         <ul class="contact-kinds">
           {contact.kinds.map((kind) => (

@@ -1,4 +1,5 @@
 import { SCENARIO_LISTS } from '../../../src/shared/api';
+import { PutOnDesk } from './PutOnDesk';
 import { centralDate } from '../../shared/central-time';
 import { itemsIn, LIST_TITLES, listProgress, SAVED_PATH, SCENARIO_PATH, scenarioOf, scenarioTitle } from '../regulations/scenario';
 import { changeScenarios, useScenarios } from '../scenarios-store';
@@ -31,6 +32,7 @@ export function SavedScenarios() {
                 ))}
               </ul>
               <div class="item-actions">
+                <PutOnDesk offer={{ kind: 'scenario', refKey: String(saved.id), title: saved.title }} />
                 <ConfirmButton label="Delete" confirmLabel="Delete for good. This cannot be undone" describes={saved.title} onConfirm={() => void changeScenarios('DELETE', `/${saved.id}`)} />
               </div>
             </li>

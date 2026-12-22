@@ -187,7 +187,7 @@ describe('where saved scenarios show', () => {
     expect(part).toContain("const list = await changeScenarios('PATCH', `/${saved.id}`, input);");
     expect(part).toMatch(/\{SCENARIO_LISTS\.map\(\(list\) => \(\s*<ScenarioListPart key=\{list\} saved=\{saved\} list=\{list\} \/>/);
     expect(part).toContain('const name = await downloadScenario(scenarioOutline(saved, scenarioSheet(regulations, rules, scenarioOf(saved)), regulations.factors, me, Math.floor(Date.now() / 1000)));');
-    expect(read('web/app/pages/Workspace.tsx')).toMatch(/<Pictures \/>\s*<SavedScenarios \/>/);
+    expect(read('web/app/pages/DeskPage.tsx')).toMatch(/case 'scenarios':\s*return <SavedScenarios \/>;/);
     expect(read('web/app/parts/SavedScenarios.tsx')).toContain('<a class="item-title saved-scenario-link" href={SAVED_PATH(saved.id)} target={MAIN_WINDOW}>');
     expect(read('web/app/export/word.ts')).toContain('if (outline.people.length > 0) {');
   });

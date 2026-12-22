@@ -64,7 +64,7 @@ export function PinDialog() {
     if (pin === undefined || chosen === undefined) return setStatus('Choose a project first.');
     const placed = await putOnBoard(chosen.id, { itemKey: pin.itemKey, title: pin.title, detail: pin.detail, path: pin.path });
     setBoardOf(placed ? chosen.id : null);
-    setStatus(placed ? `On the board of ${chosen.title}.` : 'This was not put on the board. Try again.');
+    setStatus(placed ? `On the desk of ${chosen.title}.` : 'This was not put on the desk. Try again.');
   }
 
   async function remove(): Promise<void> {
@@ -101,12 +101,12 @@ export function PinDialog() {
                 <button data-hint="Adds this pin to the project chosen" class="button" type="button" onClick={() => void addToProject()}>
                   Add to project
                 </button>
-                <button data-hint="Adds this pin to the project chosen and puts it on that project’s board" class="button" type="button" onClick={() => void toBoard()}>
-                  Put on its board
+                <button data-hint="Adds this pin to the project chosen and puts it on that project’s desk" class="button" type="button" onClick={() => void toBoard()}>
+                  Lay out on its desk
                 </button>
                 {boardOf !== null && (
-                  <button data-hint="Opens that project’s board in its own window" class="button" type="button" onClick={() => openBoardWindow(BOARD_PATH(boardOf))}>
-                    Open the board
+                  <button data-hint="Opens that project laid out on the desk" class="button" type="button" onClick={() => openBoardWindow(BOARD_PATH(boardOf))}>
+                    Open its desk
                   </button>
                 )}
               </div>

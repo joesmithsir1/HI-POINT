@@ -703,8 +703,8 @@ function ProjectHead({ project, onEdit }: { project: ProjectSummary; onEdit?: ()
       <p class="project-people">{project.memberNames.join(', ')}</p>
       {onEdit !== undefined && (
         <div class="project-head-actions">
-          <button data-hint="Opens this project as a board of panels you arrange, in its own large window" class="button button-small button-solid" type="button" onClick={() => openBoardWindow(BOARD_PATH(project.id))}>
-            Open the board
+          <button data-hint="Lays this project out on the desk, where its pieces can be moved and sized" class="button button-small button-solid" type="button" onClick={() => openBoardWindow(BOARD_PATH(project.id))}>
+            Lay it out on the desk
           </button>
           <button data-hint="Changes the title, goal, dates and place" class="button button-small" type="button" onClick={onEdit}>
             Edit details

@@ -54,7 +54,7 @@ export function GrabTool() {
   if (!on) {
     return (
       <button
-        data-hint="Turns on grabbing: then click any row, figure, card or chart to save it to your workspace or a board"
+        data-hint="Turns on grabbing: then click any row, figure, card or chart to save it to your workspace or a project desk"
         class="grab-toggle"
         type="button"
         onClick={() => {

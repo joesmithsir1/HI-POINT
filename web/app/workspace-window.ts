@@ -1,17 +1,16 @@
 export const MAIN_WINDOW = 'hi-pointe-main';
 const WORKSPACE_WINDOW = 'hi-pointe-workspace';
 
+function deskFeatures(): string {
+  return `popup=yes,width=${Math.min(screen.availWidth, 1600)},height=${Math.min(screen.availHeight, 1000)}`;
+}
+
 export function openWorkspaceWindow(path = '/workspace'): void {
-  const opened = open(path, WORKSPACE_WINDOW, 'popup=yes,width=560,height=860');
+  const opened = open(path, WORKSPACE_WINDOW, deskFeatures());
   if (opened === null) location.assign(path);
   else opened.focus();
 }
-
-const BOARD_WINDOW = 'hi-pointe-board';
 
 export function openBoardWindow(path: string): void {
-  const opened = open(path, BOARD_WINDOW, 'popup=yes,width=1280,height=860');
-  if (opened === null) location.assign(path);
-  else opened.focus();
+  openWorkspaceWindow(path);
 }
-

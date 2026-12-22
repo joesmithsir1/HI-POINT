@@ -65,8 +65,8 @@ export function UseInProject({ id, uses }: { id: string; uses: ProjectUse[] }) {
           </button>
         ))}
         {boardOf !== null && (
-          <button data-hint="Opens that project’s board in its own window" class="button button-small" type="button" onClick={() => openBoardWindow(BOARD_PATH(boardOf))}>
-            Open the board
+          <button data-hint="Opens that project laid out on the desk" class="button button-small" type="button" onClick={() => openBoardWindow(BOARD_PATH(boardOf))}>
+            Open its desk
           </button>
         )}
       </div>

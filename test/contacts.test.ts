@@ -312,8 +312,8 @@ describe('finding and filing contacts', () => {
 });
 
 describe('where contacts show', () => {
-  it('is a section of the workspace, between the lists and the idea cards', () => {
-    expect(read('web/app/pages/Workspace.tsx')).toMatch(/<WorkLists \/>\s*<Contacts \/>\s*<IdeaRolodex \/>/);
+  it('has its own drawer at the edge of the desk', () => {
+    expect(read('web/app/pages/DeskPage.tsx')).toMatch(/case 'contacts':\s*return <Contacts \/>;/);
     const part = read('web/app/parts/Contacts.tsx');
     expect(part).toContain("changeProject(chosen.id, 'POST', '/partners', partnerInput(contact))");
     expect(part).toContain('linkIdea(contact.id, Number(idea))');

@@ -31,7 +31,7 @@ export function SaveLink() {
           Name for the link (optional)
         </label>
         <input id="link-title" type="text" maxLength={LIMITS.title} placeholder="Name for it (optional)" value={title} onInput={(event) => setTitle(event.currentTarget.value)} />
-        <button data-hint="Saves the address to your pinned items, where it can go into a project or onto a board" class="button button-small button-solid" type="submit">
+        <button data-hint="Saves the address to your pinned items, where it can go into a project or onto a desk" class="button button-small button-solid" type="submit">
           Save the link
         </button>
       </div>

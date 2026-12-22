@@ -148,7 +148,7 @@ export function addMaterial(projectId: number, item: PinInput): Promise<boolean>
   return changeProject(projectId, 'POST', '/materials', item);
 }
 
-export async function putOnBoard(projectId: number, item: PinInput): Promise<boolean> {
+export async function putOnBoard(projectId: number, item: PinInput, view?: { x: number; y: number; w: number }): Promise<boolean> {
   if (!(await addMaterial(projectId, item))) return false;
-  return changeProject(projectId, 'POST', '/panels', { kind: 'material', refKey: item.itemKey, title: item.title.slice(0, LIMITS.panelTitle) });
+  return changeProject(projectId, 'POST', '/panels', { kind: 'material', refKey: item.itemKey, title: item.title.slice(0, LIMITS.panelTitle), view });
 }

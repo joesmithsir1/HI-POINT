@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { SearchHit, SearchKind, SearchResult } from '../../../src/shared/api';
 import { api } from '../api';
+import { showWorkspaceSection } from '../desk-context';
 import { navigate } from '../router';
 import { allText, canSearch, cleanQuery, countText, groupHits, marked, openWay, totalText, whereText } from '../search';
 import { MAIN_WINDOW } from '../workspace-window';
@@ -16,10 +17,12 @@ function Marked({ text, query }: { text: string; query: string }) {
 }
 
 function showSection(id: string): void {
-  const section = document.getElementById(id.slice(1));
-  section?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  section?.classList.add('is-found');
-  setTimeout(() => section?.classList.remove('is-found'), 1600);
+  showWorkspaceSection(id);
+  setTimeout(() => {
+    const section = document.getElementById(id.slice(1));
+    section?.classList.add('is-found');
+    setTimeout(() => section?.classList.remove('is-found'), 1600);
+  }, 80);
 }
 
 function Hit({ hit, query }: { hit: SearchHit; query: string }) {

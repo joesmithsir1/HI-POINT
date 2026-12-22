@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks';
+import { PutOnDesk } from './PutOnDesk';
 import { LIMITS, type ListKind, type WorkList, type WorkListItem } from '../../../src/shared/api';
 import { centralDate } from '../../shared/central-time';
 import { progress } from '../cycle';
@@ -145,6 +146,7 @@ function ListCard({ list }: { list: WorkList }) {
           Copy sent by {list.copiedFrom}, {centralDate(list.createdAt)}
         </p>
       )}
+      <PutOnDesk offer={{ kind: 'list', refKey: String(list.id), title: list.title }} />
       {list.items.length > 0 && (
         <div class="progress-row">
           <progress max={100} value={tally.percent} aria-label={`${text.done}: ${tally.label}`} />

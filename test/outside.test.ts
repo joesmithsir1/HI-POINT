@@ -294,19 +294,19 @@ describe('links, shopping and pictures on the server', () => {
 });
 
 describe('where they show', () => {
-  it('saves links beside the pinned items, with a project and a board button on every pinned item', () => {
-    const page = read('web/app/pages/Workspace.tsx');
+  it('saves links beside the pinned items, with a project and a desk button on every pinned item', () => {
+    const page = read('web/app/parts/WorkspaceDrawers.tsx');
     expect(page).toMatch(/<h2>Pinned items and links<\/h2>\s*<SaveLink \/>/);
     expect(page).toContain("run: (projectId) => putOnBoard(projectId, item) },");
-    expect(page).toMatch(/<IdeaRolodex \/>\s*<Pictures \/>/);
+    expect(read('web/app/pages/DeskPage.tsx')).toMatch(/case 'pictures':\s*return <Pictures \/>;/);
     const form = read('web/app/parts/SaveLink.tsx');
     expect(form).toContain('const pin = linkPin(address, title);');
     expect(form).toContain("if (findPin(pins, pin.itemKey) !== undefined) return setStatus('That link is already saved below.');");
   });
 
-  it('puts the shopping list on the project page and the board, and the picture on the board', () => {
+  it('puts the shopping list on the project page and the project desk, and the picture on the desk', () => {
     expect(read('web/app/pages/ProjectPage.tsx')).toMatch(/<h2>Shopping list<\/h2>\s*<ShoppingList id="project-shopping" project=\{project\} change=\{change\} \/>/);
-    const board = read('web/app/pages/BoardPage.tsx');
+    const board = read('web/app/parts/ProjectPanels.tsx');
     expect(board).toContain("if (panel.kind === 'shopping') return <ShoppingList id={`panel-${panel.id}-shopping`} project={project} change={change} />;");
     expect(board).toContain("if (panel.kind === 'picture') return <PicturePanel panel={panel} />;");
     expect(board).toContain('<img class="board-picture" src={PICTURE_PATH(id)} alt={panel.title} draggable={false} onError={() => setMissing(true)} />');

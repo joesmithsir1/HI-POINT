@@ -1,4 +1,5 @@
 import { aiRoute } from './ai';
+import { deskRoute } from './desk';
 import { areaEventsRoute } from './area-events';
 import { organizationsRoute } from './organizations';
 import { contactsRoute } from './contacts';
@@ -47,6 +48,7 @@ export async function apiRoute(request: Request, env: Env, session: Session, now
 
   if (method === 'GET' || method === 'HEAD') {
     if (path === '/api/ai' || path.startsWith('/api/ai/')) return aiRoute(request, env, session, now, path);
+    if (path === '/api/desk') return deskRoute(request, db, session, now, path);
     if (path === '/api/facts') return listFacts(db);
     if (path === '/api/workspace') return readWorkspace(db, account);
     if (path === '/api/deals') return listDeals(db);
@@ -85,6 +87,7 @@ export async function apiRoute(request: Request, env: Env, session: Session, now
   if (!isSameOrigin(request)) return json({ error: 'forbidden' }, 403);
 
   if (path === '/api/ai' || path.startsWith('/api/ai/')) return aiRoute(request, env, session, now, path);
+  if (path === '/api/desk' || path.startsWith('/api/desk/')) return deskRoute(request, db, session, now, path);
   if (path.startsWith('/api/company/')) return writeCompany(request, db, session, now, path);
   if (path.startsWith('/api/companies/')) return writeDispensaryDetails(request, db, session, now, path);
   if (path === '/api/projects' || path.startsWith('/api/projects/')) return projectsRoute(request, db, session, now, path);

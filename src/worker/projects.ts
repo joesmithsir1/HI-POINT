@@ -1,5 +1,6 @@
 import {
   BOARD,
+  type DeskPlace,
   LIMITS,
   PANEL_KINDS,
   pictureIdOf,
@@ -23,7 +24,8 @@ import {
   type ProjectTask,
   type ShoppingItem,
 } from '../shared/api';
-import { firstFree } from '../shared/board';
+import { DEFAULT_VIEW, firstFree, freeSpot, gridPlace } from '../shared/board';
+import { arrange, readView } from './desk';
 import { isIsoDate } from '../shared/dates';
 import { json, readJsonObject } from './http';
 import { badRequest, limitReached, notFound, text } from './input';
@@ -162,7 +164,7 @@ export async function readProject(db: D1Database, session: Session, id: number, 
          FROM project_tasks WHERE project_id = ?1 ORDER BY created_at, id`,
       )
       .bind(id),
-    db.prepare('SELECT id, kind, ref_key AS refKey, title, body, col, row, width, height FROM project_panels WHERE project_id = ?1 ORDER BY row, col, id').bind(id),
+    db.prepare('SELECT id, kind, ref_key AS refKey, title, body, col, row, width, height, x, y, w, h, z FROM project_panels WHERE project_id = ?1 ORDER BY z, id').bind(id),
     db
       .prepare(
         `SELECT id, name, url, price_cents AS priceCents, quantity, note, bought_at AS boughtAt, added_by AS addedBy, created_at AS createdAt
@@ -218,35 +220,6 @@ function storeLink(value: unknown): string | null {
 
 function whole(value: unknown, min: number, max: number): number | null {
   return typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max ? value : null;
-}
-
-function readRect(body: Body): PanelRect | null {
-  const width = whole(body.width, BOARD.minWidth, BOARD.columns);
-  const height = whole(body.height, BOARD.minHeight, BOARD.maxHeight);
-  const col = whole(body.col, 1, BOARD.columns);
-  const row = whole(body.row, 1, BOARD.maxRow);
-  if (width === null || height === null || col === null || row === null || col + width - 1 > BOARD.columns) return null;
-  return { col, row, width, height };
-}
-
-async function saveLayout(db: D1Database, projectId: number, body: Body): Promise<Response | null> {
-  const entries = body.panels;
-  if (!Array.isArray(entries) || entries.length === 0 || entries.length > LIMITS.panelsPerProject) return badRequest();
-  const { results } = await db.prepare('SELECT id FROM project_panels WHERE project_id = ?1').bind(projectId).all<{ id: number }>();
-  const owned = new Set(results.map((row) => row.id));
-  const seen = new Set<number>();
-  const updates: D1PreparedStatement[] = [];
-  for (const entry of entries) {
-    if (typeof entry !== 'object' || entry === null) return badRequest();
-    const id = whole((entry as Body).id, 1, Number.MAX_SAFE_INTEGER);
-    const rect = readRect(entry as Body);
-    if (id === null || rect === null || seen.has(id)) return badRequest();
-    if (!owned.has(id)) return notFound();
-    seen.add(id);
-    updates.push(db.prepare('UPDATE project_panels SET col = ?2, row = ?3, width = ?4, height = ?5 WHERE id = ?1').bind(id, rect.col, rect.row, rect.width, rect.height));
-  }
-  await db.batch(updates);
-  return null;
 }
 
 async function createProject(db: D1Database, session: Session, body: Body, now: number): Promise<Response> {
@@ -341,12 +314,16 @@ async function addChild(db: D1Database, session: Session, projectId: number, col
       const placed = await db.prepare('SELECT id FROM project_panels WHERE project_id = ?1 AND kind = ?2 AND ref_key = ?3').bind(projectId, kind, refKey).first();
       if (placed !== null) return null;
     }
+    const view = readView(body.view);
+    if (view === null) return badRequest();
     const [width, height] = PANEL_SIZES[kind];
-    const { results } = await db.prepare('SELECT col, row, width, height FROM project_panels WHERE project_id = ?1').bind(projectId).all<PanelRect>();
+    const { results } = await db.prepare('SELECT col, row, width, height, x, y, w, h, z FROM project_panels WHERE project_id = ?1').bind(projectId).all<PanelRect & DeskPlace>();
     const spot = firstFree(results, width, height);
+    const place = gridPlace(spot);
+    const { x, y } = freeSpot(results, place.w, place.h, view ?? DEFAULT_VIEW);
     await db
-      .prepare('INSERT INTO project_panels (project_id, kind, ref_key, title, body, col, row, width, height, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)')
-      .bind(projectId, kind, refKey, title, content, spot.col, spot.row, width, height, now)
+      .prepare('INSERT INTO project_panels (project_id, kind, ref_key, title, body, col, row, width, height, x, y, w, h, z, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)')
+      .bind(projectId, kind, refKey, title, content, spot.col, spot.row, width, height, x, y, place.w, place.h, Math.max(0, ...results.map((panel) => panel.z)) + 1, now)
       .run();
     return null;
   }
@@ -578,7 +555,7 @@ export async function projectsRoute(request: Request, db: D1Database, session: S
     return readProject(db, session, projectId);
   }
   if (collection === 'layout') {
-    const refused = await saveLayout(db, projectId, body!);
+    const refused = await arrange(db, 'project_panels', 'project_id', projectId, body!);
     return refused ?? readProject(db, session, projectId);
   }
   if (collection === undefined && method === 'DELETE') {

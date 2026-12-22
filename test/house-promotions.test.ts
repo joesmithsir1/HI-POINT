@@ -265,7 +265,7 @@ describe('where the promotions show', () => {
     expect(store).toContain("store.isHiPointe ? [['company', 'Company'], ['deals', 'Deals and rewards'], ...TABS] : TABS");
     expect(store).toContain("useState<Tab>(store.isHiPointe && hash === DEALS_HASH ? 'deals' : tabs[0]![0])");
     expect(store).toContain("{tab === 'deals' && <HousePromotions />}");
-    expect(read('web/app/pages/Workspace.tsx')).toContain('<HousePromotions compact />');
+    expect(read('web/app/pages/DeskPage.tsx')).toContain("case 'promotions':\n      return <HousePromotions compact />;");
     expect(read('web/app/router.tsx')).toContain("if (path !== location.pathname + location.hash) history.pushState(null, '', path);");
   });
 

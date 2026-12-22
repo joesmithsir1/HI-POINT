@@ -1,4 +1,6 @@
 import { useState } from 'preact/hooks';
+import { useDeskHands } from '../desk-context';
+import { PutOnDesk } from './PutOnDesk';
 import { LIMITS, type ProjectKind, type ProjectStage, type ProjectSummary } from '../../../src/shared/api';
 import { centralDate } from '../../shared/central-time';
 import { progress } from '../cycle';
@@ -13,6 +15,7 @@ const KINDS: Array<[ProjectKind, string]> = [
 ];
 
 export function ProjectCard({ project }: { project: ProjectSummary }) {
+  const hands = useDeskHands();
   const tally = progress(project.tasksDone, project.tasksTotal);
   return (
     <li class="item">
@@ -38,6 +41,14 @@ export function ProjectCard({ project }: { project: ProjectSummary }) {
         <div class="progress-row">
           <progress max={100} value={tally.percent} aria-label={`Tasks: ${tally.label}`} />
           <span>Tasks: {tally.label}</span>
+        </div>
+      )}
+      {hands !== null && (
+        <div class="item-actions">
+          <PutOnDesk offer={{ kind: 'project', refKey: String(project.id), title: project.title }} />
+          <Link class="button button-small" href={`/workspace/projects/${project.id}/board`} hint="Lays this project out on the desk, in place of your own desk">
+            Lay it on the desk
+          </Link>
         </div>
       )}
     </li>

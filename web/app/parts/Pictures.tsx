@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks';
+import { PutOnDesk } from './PutOnDesk';
 import { LIMITS, PICTURE_PATH, PICTURE_REF, type Picture } from '../../../src/shared/api';
 import { pictureTitle, sizeText } from '../outside';
 import { shrinkPicture } from '../picture-shrink';
@@ -32,14 +33,15 @@ function Card({ picture }: { picture: Picture }) {
         id={`picture-project-${picture.id}`}
         uses={[
           {
-            label: 'Put on its board',
-            hint: 'Puts this picture on the board of the project chosen',
+            label: 'Lay out on its desk',
+            hint: 'Puts this picture on the desk of the project chosen',
             board: true,
-            done: (project) => `On the board of ${project}.`,
+            done: (project) => `On the desk of ${project}.`,
             run: (projectId) => changeProject(projectId, 'POST', '/panels', { kind: 'picture', refKey: PICTURE_REF(picture.id), title: picture.title.slice(0, LIMITS.panelTitle) }),
           },
         ]}
       />
+      <PutOnDesk offer={{ kind: 'picture', refKey: String(picture.id), title: picture.title }} />
       <ConfirmButton label="Remove" confirmLabel="Confirm remove" describes={picture.title} onConfirm={() => void removePicture(picture.id)} />
       <p class="form-status" role="status">
         {status}

@@ -417,12 +417,37 @@ export interface PanelRect {
   height: number;
 }
 
-export interface ProjectPanel extends PanelRect {
+export const DESK = { width: 4000, height: 3000, minWidth: 160, minHeight: 100, maxWidth: 1600, maxHeight: 1600 } as const;
+
+export interface DeskPlace {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  z: number;
+}
+
+export interface ProjectPanel extends PanelRect, DeskPlace {
   id: number;
   kind: PanelKind;
   refKey: string;
   title: string;
   body: string;
+}
+
+export const DESK_KINDS = ['note', 'pin', 'contact', 'idea', 'picture', 'list', 'scenario', 'promotion', 'project', 'todos', 'schedule'] as const;
+export type DeskKind = (typeof DESK_KINDS)[number];
+
+export interface DeskPiece extends DeskPlace {
+  id: number;
+  kind: DeskKind;
+  refKey: string;
+  title: string;
+  body: string;
+}
+
+export interface Desk {
+  pieces: DeskPiece[];
 }
 
 export interface Project extends ProjectSummary {
@@ -779,6 +804,7 @@ export const LIMITS = {
   pictureSide: 1600,
   partnersPerProject: 100,
   panelsPerProject: 40,
+  deskPieces: 200,
   panelTitle: 120,
   panelBody: 4000,
   ideaCards: 400,

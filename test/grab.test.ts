@@ -169,7 +169,7 @@ describe('the grab tool on the page', () => {
     expect(read('web/app/styles/index.css')).toContain("@import './grab.css';");
   });
 
-  it('puts a pin on a board in one press and remembers the project for the next one', () => {
+  it('puts a pin on a project desk in one press and remembers the project for the next one', () => {
     const dialog = read('web/app/parts/PinDialog.tsx');
     expect(dialog).toContain('const placed = await putOnBoard(chosen.id, { itemKey: pin.itemKey, title: pin.title, detail: pin.detail, path: pin.path });');
     expect(dialog).toContain('localStorage.setItem(GRAB_PROJECT_KEY, value);');
@@ -177,7 +177,7 @@ describe('the grab tool on the page', () => {
     expect(dialog).toContain('onClick={() => openBoardWindow(BOARD_PATH(boardOf))}');
     expect(GRAB_PROJECT_KEY).toBe('hp-grab-project');
     const store = read('web/app/projects-store.ts');
-    expect(store).toMatch(/export async function putOnBoard\(projectId: number, item: PinInput\): Promise<boolean> \{\s*if \(!\(await addMaterial\(projectId, item\)\)\) return false;\s*return changeProject\(projectId, 'POST', '\/panels', \{ kind: 'material', refKey: item\.itemKey, title: item\.title\.slice\(0, LIMITS\.panelTitle\) \}\);/);
+    expect(store).toMatch(/export async function putOnBoard\(projectId: number, item: PinInput, view\?: \{ x: number; y: number; w: number \}\): Promise<boolean> \{\s*if \(!\(await addMaterial\(projectId, item\)\)\) return false;\s*return changeProject\(projectId, 'POST', '\/panels', \{ kind: 'material', refKey: item\.itemKey, title: item\.title\.slice\(0, LIMITS\.panelTitle\), view \}\);/);
   });
 
   it('starts a project from an idea card, with the idea as the goal, the card as material and its contacts as partners', () => {
