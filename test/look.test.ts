@@ -35,14 +35,14 @@ describe('the neon sign in the top bar', () => {
     expect(css).toMatch(/\.neon-word \{[^}]*0 0 6px #ff4fb4,\s*0 0 14px #ff1493,\s*0 0 30px #b3006a;/);
     expect(css).not.toMatch(/#ff3b28|#ff2e1c|#c8160a|#ff6a58/);
     expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.neon::before,\s*\.neon::after,\s*\.neon-word \{\s*animation: none;/);
-    expect(css).toMatch(/@keyframes neon-on \{[\s\S]*?100% \{\s*opacity: 1;/);
+    expect(read('web/shared/base.css')).toMatch(/@keyframes neon-on \{[\s\S]*?100% \{\s*opacity: 1;/);
   });
 
   it('flickers a little, once in a while: three short dips in a cycle of 13 seconds or more, each tube on its own clock', () => {
     const css = read('web/app/styles/shell.css');
     expect(css).toMatch(/\.neon::before,\s*\.neon::after \{[^}]*animation:\s*neon-on 2200ms 200ms both,\s*neon-flicker 19s 11s infinite;/);
     expect(css).toMatch(/\.neon::after \{[^}]*animation-delay: 520ms, 17s;\s*animation-duration: 2200ms, 29s;/);
-    const frames = /@keyframes neon-flicker \{([\s\S]*?)\n\}/.exec(css)![1]!;
+    const frames = /@keyframes neon-flicker \{([\s\S]*?)\n\}/.exec(read('web/shared/base.css'))![1]!;
     const dips = [...frames.matchAll(/opacity: ([\d.]+);/g)].map((match) => Number(match[1])).filter((value) => value < 1);
     expect(dips).toEqual([0.35, 0.62, 0.5]);
     expect(frames).toMatch(/0%,\s*41%,\s*42\.2%,\s*43\.6%,\s*77%,\s*78%,\s*100% \{\s*opacity: 1;/);
@@ -56,10 +56,30 @@ describe('the sign-in page', () => {
   const css = read('web/sign-in/sign-in.css');
   const script = read('web/sign-in/main.ts');
 
-  it('shows the logo alone first, with the form behind it, and no neon sign', () => {
-    expect(html).toMatch(/<div class="entry-stage" id="entry-stage">\s*<div class="entry-face">\s*<div class="crest entry-crest">\s*<img [^>]*alt="Hi-Pointe Cannabis"[^>]*\/>\s*<\/div>\s*<\/div>\s*<form class="plate plate-marked entry-form" id="sign-in" novalidate>/);
-    expect(html).not.toMatch(/neon|\sstyle=/);
+  it('shows the logo alone first, with the form behind it', () => {
+    expect(html).toMatch(/<div class="entry-stage" id="entry-stage">\s*<div class="entry-face">\s*<div class="entry-crest">\s*<img [^>]*alt="Hi-Pointe Cannabis"[^>]*\/>\s*<\/div>\s*<\/div>\s*<form class="entry-form" id="sign-in" novalidate>/);
+    expect(html).not.toMatch(/\sstyle=/);
     expect(css).toMatch(/\.entry-stage \.entry-form \{[^}]*transform: rotateY\(-180deg\);/);
+  });
+
+  it('is an oval on both sides, with the framed logo above the username and password in place of a heading', () => {
+    expect(css).toMatch(/\.entry-crest \{[^}]*border-radius: 50%;\s*overflow: hidden;/);
+    expect(css).toMatch(/\.entry-form \{[^}]*border-radius: 50%;/);
+    expect(html).toMatch(/novalidate>\s*<h1 class="entry-name" role="img" aria-label="Hi-Pointe Cannabis">(?:\s*<span class="entry-tubes entry-tubes-(?:frame|word|cannabis)"><\/span>){3}\s*<\/h1>\s*<div class="field">\s*<label for="username">Username<\/label>/);
+    expect(css).toMatch(/\.entry-tubes::before \{[^}]*hi-pointe-wordmark\.webp/);
+    expect(html).not.toMatch(/sign in<|Across|crossword/i);
+    expect(css).not.toMatch(/crossword/);
+    expect(script).not.toContain("'Sign in'");
+  });
+
+  it('is neon: dark until it turns over, then the ring, the logo and the light on the bricks come on together', () => {
+    expect(css).toMatch(/\.entry-form::before,\s*\.entry-form::after \{[^}]*border-radius: 50%;[^}]*opacity: 0\.1;/);
+    expect(css).toMatch(/\.entry-stage\.is-open \.entry-form::before,\s*\.entry-stage\.is-open \.entry-tubes-frame \{\s*opacity: 1;\s*animation:\s*neon-on 2200ms 500ms both,/);
+    expect(css).toMatch(/:root\[data-lit\] \.entry-glow \{\s*opacity: 0\.9;\s*animation: entry-glow-on 2200ms 500ms both;/);
+    expect(script).toMatch(/stage\.classList\.add\('is-open'\);\s*document\.documentElement\.setAttribute\('data-lit', ''\);/);
+    const wallTiles = /\.entry-wall \{[^}]*brick-dark\.webp'\) (center 0 \/ 552px 264px repeat)/.exec(css)![1]!;
+    expect(css).toMatch(new RegExp(`\\.entry-glow \\{[^}]*brick-dark\\.webp'\\) ${wallTiles};`));
+    for (const name of ['neon-on', 'neon-flicker']) expect(read('web/shared/base.css')).toContain(`@keyframes ${name} {`);
   });
 
   it('turns over to the form after a few seconds, at once on a click or a key, and on its own if the script never runs', () => {
@@ -74,36 +94,64 @@ describe('the sign-in page', () => {
 });
 
 describe('the opening screen', () => {
-  it('stays up four seconds after the last line is written', () => {
+  const splash = read('web/app/styles/splash.css');
+  const WORDS: Record<number, string[]> = { 1: ['technically'], 2: ['the', 'highest'], 3: ['pointe'], 4: ['in', 'st', 'louis', '...'], 5: ['its'], 6: ['not'], 7: ['a', 'contest', '...'], 8: ['but', 'we', 'win'] };
+
+  function lettersOf(row: number): Array<{ at: number; edge: number }> {
+    const [, length, start] = new RegExp(`splash-row-${row} (\\d+)ms step-end (\\d+)ms both`).exec(splash)!;
+    const frames = splash.slice(splash.indexOf(`@keyframes splash-row-${row} {`)).split(/\n\}\n/)[0]!;
+    return [...frames.matchAll(/([\d.]+)% \{\s*clip-path: inset\(0 ([\d.]+)% 0/g)].slice(0, -1).map((frame) => ({ at: Number(start) + (Number(length) * Number(frame[1])) / 100, edge: Math.round((100 - Number(frame[2])) / (100 / 15)) }));
+  }
+  const lines = Object.keys(WORDS).map((row) => lettersOf(Number(row)));
+
+  it('stays up four seconds after the last line is written, with time to finish first', () => {
     const script = read('web/app/splash.ts');
     expect(script).toContain('const HOLD_MS = 4000;');
-    expect(script).toContain('const LONGEST_MS = 12000;');
     expect(script).toContain("splash.querySelector('.splash-row:nth-child(8)')");
-    expect(read('web/app/styles/splash.css')).toContain('animation: splash-expire 1ms 14s forwards;');
+    const longest = Number(/LONGEST_MS = (\d+);/.exec(script)![1]);
+    const finished = lines[7]!.at(-1)!.at + 4000;
+    expect(longest).toBeGreaterThan(finished + 500);
+    expect(Number(/animation: splash-expire 1ms (\d+)s forwards;/.exec(splash)![1]) * 1000).toBeGreaterThan(longest);
   });
 
-  it('writes HIPOINT down the middle first, one letter at a time, then the lines across it', () => {
-    const splash = read('web/app/styles/splash.css');
+  it('writes HIPOINT down the middle first, one letter at a time, then every letter of the lines in reading order', () => {
     const [, length, start] = /\.splash-point \{[^}]*animation: splash-point (\d+)ms steps\(7, start\) (\d+)ms both/.exec(splash)!;
-    expect(Number(/splash-row-1 \d+ms steps\(11, start\) (\d+)ms both/.exec(splash)![1])).toBeGreaterThan(Number(start) + Number(length));
+    expect(lines[0]![0]!.at).toBeGreaterThan(Number(start) + Number(length));
     expect(splash).toMatch(/@keyframes splash-point \{[\s\S]*?to \{\s*clip-path: inset\(0 46\.6667% 12\.5% 46\.6667%\);/);
+    expect(lines.map((line) => line.length)).toEqual(Object.values(WORDS).map((words) => words.join('').length));
+    const times = lines.flat().map((letter) => letter.at);
+    expect(times).toEqual([...times].sort((a, b) => a - b));
   });
 
-  it('waits one second after the dots of St. Louis and of contest, shows the E alone, then writes but we win', () => {
-    const splash = read('web/app/styles/splash.css');
-    const starts = [...splash.matchAll(/splash-row-(\d) (\d+)ms (?:steps\(\d+, start\) )?(\d+)ms both/g)].map((match) => ({ length: Number(match[2]), start: Number(match[3]) }));
-    const letter = Number(/\.splash-letter \{[^}]*animation: splash-show 1ms linear (\d+)ms both;/.exec(splash)![1]);
-    const lastDot = (line: number): number => {
-      const { length, start } = starts[line - 1]!;
-      const split = Number(new RegExp(`@keyframes splash-row-${line} \\{[\\s\\S]*?\\n  ([\\d.]+)% \\{[\\s\\S]*?steps\\(3, start\\)`).exec(splash)![1]) / 100;
-      return Math.round(start + length * split + ((length * (1 - split)) / 3) * 2);
-    };
-    expect(starts).toHaveLength(8);
-    expect(starts[4]!.start - lastDot(4)).toBe(1000);
-    expect(letter - lastDot(7)).toBe(1000);
-    expect(starts[7]!.start - letter).toBe(600);
-    expect(splash).toMatch(/\.splash-letter \{[^}]*clip-path: inset\(0 46\.6667% 0 46\.6667%\);/);
-    expect(read('web/app/index.html')).toMatch(/(?:<span class="splash-row"><\/span>\s*){8}<span class="splash-letter"><\/span>\s*<span class="splash-point"><\/span>/);
+  it('is paced like speech: a breath between words, and one second after each set of dots', () => {
+    lines.forEach((line, index) => {
+      let letter = 0;
+      for (const [position, word] of WORDS[index + 1]!.entries()) {
+        const inside = word.length > 1 ? line[letter + 1]!.at - line[letter]!.at : 0;
+        if (position > 0 && word !== '...') expect(line[letter]!.at - line[letter - 1]!.at).toBeGreaterThan(inside);
+        letter += word.length;
+      }
+    });
+    expect(Math.abs(lines[4]![0]!.at - lines[3]!.at(-1)!.at - 1000)).toBeLessThan(2);
+    expect(Math.abs(lines[7]![0]!.at - lines[6]!.at(-1)!.at - 1000)).toBeLessThan(2);
+  });
+
+  it('writes the E of HIPOINTE with its own line, and shows the logo without a box around it', () => {
+    expect(lines[7]!.map((letter) => letter.edge)).toEqual([3, 4, 5, 7, 8, 10, 11, 12]);
+    expect(read('web/app/index.html')).toMatch(/(?:<span class="splash-row"><\/span>\s*){8}<span class="splash-point"><\/span>/);
+    expect(splash).not.toContain('splash-letter');
+    expect(splash).toMatch(/\.splash-logo \{[^}]*mix-blend-mode: lighten;/);
+  });
+});
+
+describe('the hi panel of the Hi-Pointe page', () => {
+  it('fills its width: hi beside the sentence, with the facts under it when narrow and beside hi when wide', () => {
+    const css = read('web/app/styles/art.css');
+    expect(read('web/app/styles/company.css')).toMatch(/\.company \{\s*container: company \/ inline-size;/);
+    expect(css).toMatch(/\.company-lead \{\s*display: grid;/);
+    expect(css).toMatch(/\.company-lead > \.exportable \{\s*grid-column: 1 \/ -1;/);
+    expect(css).toMatch(/@container company \(min-width: 820px\) \{[\s\S]*?\.company-art \{\s*grid-row: 1 \/ span 2;[\s\S]*?\.company-lead > \.exportable \{\s*grid-column: 2;/);
+    expect(css).not.toMatch(/min-height: 190px/);
   });
 });
 

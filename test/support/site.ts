@@ -2,6 +2,7 @@ import { hashPassword, PASSWORD_HASH_ITERATIONS } from '../../src/shared/passwor
 import { handleRequest } from '../../src/worker/app';
 import type { Env } from '../../src/worker/env';
 import { SESSION_COOKIE } from '../../src/worker/sessions';
+import { countQueries, QUERIES_PER_REQUEST } from './counted-database';
 
 export const ORIGIN = 'https://site.test';
 
@@ -27,7 +28,12 @@ export function createSite(db: D1Database): TestSite {
     env: { DB: db, ASSETS: assets },
     now: 1_800_000_000,
     servedFiles,
-    request: (path, init) => handleRequest(new Request(`${ORIGIN}${path}`, init), site.env, () => site.now),
+    request: async (path, init) => {
+      const counted = countQueries(site.env.DB);
+      const response = await handleRequest(new Request(`${ORIGIN}${path}`, init), { ...site.env, DB: counted.db }, () => site.now);
+      if (counted.queries() > QUERIES_PER_REQUEST) throw new Error(`${init?.method ?? 'GET'} ${path} used ${counted.queries()} database queries. The limit is ${QUERIES_PER_REQUEST}.`);
+      return response;
+    },
     signIn: (username, password, address = '203.0.113.5') =>
       site.request('/api/session', {
         method: 'POST',

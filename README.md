@@ -1,6 +1,6 @@
 # Hi-Pointe site
 
-One Cloudflare Worker serves the pages, the data and the sign-in. The database is Cloudflare D1. Everything runs on this laptop without a Cloudflare account.
+One Cloudflare Worker serves the pages, the data and the sign-in. The database is Cloudflare D1. The site runs on this laptop without a Cloudflare account, and on Cloudflare once `npm run live -- connect` and `npm run live -- publish` have been run.
 
 ## Commands
 
@@ -17,8 +17,12 @@ Run each from this folder.
 | `npm run account -- remove <username>` | Deletes an account and its sessions. |
 | `npm run account -- song <username> on` | Plays the first sign-in song once for that account, at its next sign-in. `off` turns it off. New accounts start with it off. |
 | `npm run account -- list` | Lists accounts. |
+| `npm run live -- connect` | Signs this folder in to the Hi-Pointe Cloudflare account, in the browser. Other Cloudflare sign-ins on this computer are not changed. Creates nothing on Cloudflare. |
+| `npm run live -- publish` | Builds the site, updates the live database, uploads a new version, checks it at its own address, then makes it the live one. A version that fails its check never goes live. |
+| `npm run live -- measure` | Times each page's data on the live site against the free plan's 10 milliseconds. |
+| `npm run live -- back` | Returns the live site to the version before the current one. The database is not changed. |
 
-`npm run migrate` and `npm run account` act on the local database. Add `-- --remote` (for `account`, `--remote` at the end) to act on the live Cloudflare database once the account is connected.
+`npm run migrate` and `npm run account` act on the database on this laptop. Add `--remote` at the end of an `account` command to act on the live one. The two databases are separate: accounts and workspace items made in one are not in the other.
 
 ## Layout
 
@@ -35,6 +39,14 @@ Run each from this folder.
 | `test` | Tests run by the gate |
 | `docs` | `Open_Work.md`: everything asked for that is not finished, in the order it will be built |
 
+## Free plan limits
+
+| Limit | What the site uses |
+|---|---|
+| 50 database queries in one request | At most 50 in every request the tests make. A test fails when a request goes over |
+| 100,000 database rows written in a day | About 30,000 the first time the live database is filled |
+| 10 milliseconds of processing in one request | Measured on the live site by `npm run live -- measure` |
+
 ## Scheduled work
 
 Cloudflare allows 5 scheduled triggers on the free plan. The site uses 1.
@@ -43,4 +55,4 @@ Cloudflare allows 5 scheduled triggers on the free plan. The site uses 1.
 |---|---|---|
 | Every 30 minutes | Reads one news feed, taking the three feeds in turn, so each is read every 90 minutes | 48 runs, 48 outside requests, and one database row written per new article |
 
-Before the Cloudflare account is connected nothing runs on a schedule. The Home page reads the feeds itself when the news is more than 2 hours old.
+On the laptop nothing runs on a schedule. The Home page reads the feeds itself when the news is more than 2 hours old.

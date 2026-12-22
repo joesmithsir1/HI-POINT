@@ -73,14 +73,15 @@ describe('the company profile', () => {
     ]);
   });
 
-  it('marks five facts for the opening summary', () => {
+  it('marks six facts for the opening summary, none of them already in the sentence beside them', () => {
     const headlines = chapters.flatMap((candidate) => candidate.items.filter((item) => item.headline).map((item) => [item.label, item.value]));
     expect(headlines).toEqual([
-      ['Independent', 'Independent and locally operated'],
-      ['Ownership', 'St. Louis-area owned'],
-      ['Made here', 'Grows, makes and sells its own'],
-      ['Neighborhood', 'Hi-Pointe, at the southwest corner of Forest Park'],
-      ['Stores', 'One, at 1015 McCausland Ave'],
+      ['House brands', 'Three: Lush Gardens, Lush Labs and 1st Smoke'],
+      ['Hours', 'Sunday to Wednesday 8 AM to 8 PM. Thursday to Saturday 8 AM to 10 PM'],
+      ['Deli counter', 'Flower weighed to order from 1 gram'],
+      ['Dispensaries carrying Lush Labs', '14 in Missouri, including Hi-Pointe'],
+      ['Google rating', '4.8 stars from 527 ratings'],
+      ['Grows its own flower', 'One of five St. Louis-area retailers that do'],
     ]);
     expect(chapters[0]!.point).toBe('An independent, locally operated dispensary in the Hi-Pointe neighborhood of St. Louis. It is St. Louis-area owned, and it grows, makes and sells its own.');
     expect(chapters[0]!.point).not.toMatch(/licen[sc]e|LLC/i);

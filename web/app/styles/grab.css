@@ -61,6 +61,12 @@
   outline-offset: 3px;
 }
 
+@media (min-width: 700px) {
+  .grab-toggle {
+    display: none;
+  }
+}
+
 @media (max-width: 699px) {
   .grab-toggle,
   .grab-bar {

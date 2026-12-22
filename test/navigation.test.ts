@@ -14,11 +14,12 @@ describe('the left panel', () => {
     );
   });
 
-  it('has Settings as its last button, held at the bottom, opening and closing the settings panel', () => {
+  it('has Grab and then Settings as its last buttons, held at the bottom, Settings opening and closing the settings panel', () => {
     expect(shell).toMatch(
       /<button class="tab tab-settings" type="button" data-hint="Appearance, AI mode, your account and your password" aria-expanded=\{panel\} aria-controls="side-panel" onClick=\{\(\) => setPanel\(!panel\)\}>\s*<NavIcon id="settings" \/>\s*<span class="tab-label">Settings<\/span>\s*<\/button>\s*<\/div>\s*<\/nav>\s*<div class="stage">/,
     );
-    expect(css).toMatch(/\.tab-settings \{\s*margin-top: auto;/);
+    expect(shell).toMatch(/<span class=\"tab-label\">Grab<\/span>\s*<\/button>\s*<button class=\"tab tab-settings\"/);
+    expect(css).toMatch(/\.tab-grab \{\s*margin-top: auto;/);
     expect(css).toMatch(/\.tabs:not\(\.reference\) \.tab-list \{\s*min-height: calc\(100dvh - var\(--bar-height\)\);/);
     expect(css).toMatch(/button\.tab \{\s*width: 100%;\s*font-family: inherit;\s*cursor: pointer;/);
   });

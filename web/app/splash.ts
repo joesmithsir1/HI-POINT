@@ -1,7 +1,7 @@
 const SEEN = 'hp-splash';
 const HOLD_MS = 4000;
 const STILL_MS = 5000;
-const LONGEST_MS = 12000;
+const LONGEST_MS = 15000;
 const LEAVE_MS = 700;
 
 export function startSplash(): void {

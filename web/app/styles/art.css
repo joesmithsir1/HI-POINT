@@ -85,30 +85,56 @@ button.crossword:focus-visible {
 }
 
 .company-lead {
-  position: relative;
+  display: grid;
+  grid-template-columns: clamp(84px, 22cqi, 160px) minmax(0, 1fr);
+  gap: 22px clamp(18px, 4cqi, 34px);
+  align-items: center;
 }
 
 .company-art {
-  position: absolute;
-  top: 26px;
-  right: 40px;
-  height: 196px;
   aspect-ratio: 552 / 760;
   background: var(--text);
   mask: url('../../shared/art/hi-woodcut.webp') center / contain no-repeat;
 }
 
-.company-lead .company-statement {
-  display: flex;
-  align-items: center;
-  min-height: 190px;
-  margin-top: 0;
-  margin-right: 190px;
+.company-lead > .company-statement {
+  max-width: none;
+  margin: 0;
+  font-size: clamp(1.125rem, 3.4cqi, 1.875rem);
+  line-height: 1.32;
+  text-wrap: pretty;
+}
+
+.company-lead > .exportable {
+  grid-column: 1 / -1;
 }
 
 .company-lead .company-headlines {
-  position: relative;
-  z-index: 1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 10px;
+}
+
+@container company (min-width: 560px) {
+  .company-lead .company-headlines {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@container company (min-width: 820px) {
+  .company-lead {
+    grid-template-columns: 240px minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    gap: 20px 44px;
+  }
+
+  .company-art {
+    grid-row: 1 / span 2;
+  }
+
+  .company-lead > .exportable {
+    grid-column: 2;
+    align-self: end;
+  }
 }
 
 .not-found {
@@ -132,17 +158,6 @@ button.crossword:focus-visible {
 @media (max-width: 699px) {
   .tailpiece {
     margin-top: 44px;
-  }
-
-  .company-art {
-    top: 20px;
-    right: 14px;
-    height: 88px;
-  }
-
-  .company-lead .company-statement {
-    min-height: 92px;
-    margin-right: 84px;
   }
 
   .pointer-art {

@@ -1,9 +1,7 @@
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { hashPassword } from '../src/shared/password';
 import { normalizeUsername } from '../src/shared/username';
 import { accountRemovalStatements } from './account-removal';
-import { ROOT, runTool } from './tools';
+import { runTool } from './tools';
 
 const PASSWORD_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const PASSWORD_GROUPS = 4;
@@ -52,12 +50,7 @@ for (let i = 0; i < args.length; i += 1) {
 if (target.length === 0) target.push('--local');
 
 function execute(sql: string): Array<Record<string, unknown>> {
-  const directory = join(ROOT, '.tmp');
-  mkdirSync(directory, { recursive: true });
-  const file = join(directory, `account-${process.pid}.sql`);
-  writeFileSync(file, sql);
-  const result = runTool('wrangler', ['d1', 'execute', 'DB', ...target, '--json', '--file', file]);
-  rmSync(file, { force: true });
+  const result = runTool('wrangler', ['d1', 'execute', 'DB', ...target, '--json', '--command', sql]);
   if (!result.ok) {
     if (result.output.includes('no such table')) fail('The database has no tables yet. Run: npm run migrate');
     fail(result.output.trim());

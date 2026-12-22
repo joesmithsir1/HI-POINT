@@ -13,11 +13,13 @@ body {
 
 .entry {
   width: 100%;
-  max-width: 500px;
+  max-width: 640px;
 }
 
 .entry-stage {
   position: relative;
+  display: grid;
+  place-items: center;
   perspective: 1700px;
 }
 
@@ -27,7 +29,7 @@ body {
   bottom: 0;
   left: 50%;
   z-index: 1;
-  width: min(600px, 88vw);
+  width: min(700px, 94vw);
   translate: -50% 0;
   display: grid;
   place-items: center;
@@ -76,107 +78,206 @@ body {
 }
 
 .entry-crest {
+  display: grid;
+  place-items: center;
   width: 100%;
-}
-
-:root[data-theme='light'] .entry-crest {
-  padding: 10px 14px;
+  aspect-ratio: 1120 / 660;
+  border: 1px solid rgb(255 255 255 / 0.5);
+  border-radius: 50%;
+  overflow: hidden;
+  background: #000000;
   box-shadow:
-    0 0 0 5px var(--page),
-    0 0 0 6px var(--rule-strong),
+    0 0 0 6px #000000,
+    0 0 0 7px rgb(255 255 255 / 0.28),
     var(--shadow-deep);
 }
 
+.entry-crest img {
+  width: 85%;
+  height: auto;
+}
+
 .entry-form {
-  padding: 40px 34px 34px;
-  container-type: inline-size;
-}
-
-.crossword-field {
-  --cell: calc((100cqw - 4px) / 19);
-  --ink: calc(var(--cell) * 0.62);
-}
-
-.crossword-clue {
-  color: var(--cerulean);
-  font-weight: 700;
-}
-
-.crossword-entry {
   position: relative;
-  display: block;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 560px;
+  padding: 40px 40px 56px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse closest-side, rgb(6 3 6 / 0.82) 55%, rgb(6 3 6 / 0.5) 100%);
 }
 
-.crossword-entry-number {
+.entry-form::before,
+.entry-form::after {
   position: absolute;
-  top: 3px;
-  left: 5px;
-  z-index: 1;
-  color: #000;
-  font-size: clamp(8px, calc(var(--cell) * 0.36), 10px);
-  line-height: 1;
+  border: 3px solid #ff5cba;
+  border-radius: 50%;
+  box-shadow:
+    0 0 5px #ff1493,
+    inset 0 0 5px #ff1493,
+    0 0 22px rgb(230 0 126 / 0.7),
+    inset 0 0 22px rgb(230 0 126 / 0.45);
+  content: '';
+  opacity: 0.1;
   pointer-events: none;
 }
 
-.field .crossword-entry input {
-  width: 100%;
-  height: calc(var(--cell) + 4px);
-  min-height: 0;
-  padding: calc(var(--cell) * 0.16) 0 0 calc((var(--cell) - var(--ink) * 0.6) / 2);
-  border: 2px solid #000;
-  border-radius: 0;
-  background: #fff repeating-linear-gradient(90deg, #000 0 2px, transparent 2px var(--cell));
-  background-position: calc(var(--cell) - 2px) 0;
-  color: #000;
-  caret-color: var(--cerulean);
-  font-family: 'Courier Prime', 'Courier New', monospace;
-  font-size: var(--ink);
-  font-weight: 700;
-  letter-spacing: calc(var(--cell) - var(--ink) * 0.6);
-  box-shadow: 0 0 0 1px var(--rule-strong);
+.entry-form::before {
+  inset: 0;
 }
 
-.field .crossword-entry input:focus-visible {
-  outline: 2px solid var(--cerulean);
-  outline-offset: 3px;
+.entry-form::after {
+  inset: 13px;
+  border-width: 2px;
 }
 
-.entry-form h1 {
-  margin-bottom: 26px;
-  font-family: var(--font-display);
-  font-size: var(--size-6);
-  font-weight: 500;
-  line-height: 1.1;
-  letter-spacing: -0.005em;
+.entry-name {
+  position: relative;
+  width: min(380px, 76%);
+  aspect-ratio: 1780 / 776;
+  margin: 0 0 22px;
+}
+
+.entry-tubes {
+  position: absolute;
+  inset: 0;
+  opacity: 0.12;
+}
+
+.entry-tubes::before {
+  position: absolute;
+  inset: 0;
+  background: var(--tube);
+  mask: url('../shared/art/hi-pointe-wordmark.webp') center / 100% 100% no-repeat;
+  content: '';
+}
+
+.entry-tubes-frame {
+  --tube: #ff8fd0;
+  clip-path: polygon(-20% -30%, 120% -30%, 120% 78%, -20% 78%, -20% 60%, 14% 60%, 86% 60%, 86% 36%, 14% 36%, 14% 60%, -20% 60%);
+  filter: drop-shadow(0 0 2px #ff1493) drop-shadow(0 0 9px #ff1493);
+}
+
+.entry-tubes-word {
+  --tube: #fff4fb;
+  clip-path: inset(36% 14% 40% 14%);
+  filter: drop-shadow(0 0 2px #ff4fb4) drop-shadow(0 0 10px #ff1493);
+}
+
+.entry-tubes-cannabis {
+  --tube: #d9f1ff;
+  clip-path: inset(79% 0 -30% 0);
+  filter: drop-shadow(0 0 2px #2a9df4) drop-shadow(0 0 9px #2a9df4);
+}
+
+.entry-stage.is-open .entry-form::before,
+.entry-stage.is-open .entry-tubes-frame {
+  opacity: 1;
+  animation:
+    neon-on 2200ms 500ms both,
+    neon-flicker 19s 11s infinite;
+}
+
+.entry-stage.is-open .entry-form::after {
+  opacity: 1;
+  animation:
+    neon-on 2200ms 820ms both,
+    neon-flicker 29s 17s infinite;
+}
+
+.entry-stage.is-open .entry-tubes-word,
+.entry-stage.is-open .entry-tubes-cannabis {
+  opacity: 1;
+  animation:
+    neon-on 2600ms 1200ms both,
+    neon-flicker 13s 7s infinite;
+}
+
+.entry-form .field {
+  width: min(340px, 82%);
+  margin-bottom: 14px;
+}
+
+.entry-form .field label {
+  color: #f6dcea;
+  text-align: center;
+}
+
+.entry-form .field input {
+  border-color: rgb(255 143 208 / 0.45);
+  background: rgb(0 0 0 / 0.72);
+  box-shadow: inset 0 2px 8px #000000;
+  color: #ffffff;
+  caret-color: #ff5cba;
+  text-align: center;
+}
+
+.entry-form .field input:focus-visible {
+  border-color: #59b8ff;
+  outline: none;
+  box-shadow:
+    inset 0 2px 8px #000000,
+    0 0 0 1px #59b8ff,
+    0 0 16px rgb(42 157 244 / 0.75);
 }
 
 .form-message {
-  margin: 4px 0 18px;
-  padding: 10px 12px;
-  border: 1px solid var(--rule);
-  border-left: 3px solid var(--magenta);
-  background: var(--well);
+  width: min(340px, 82%);
+  margin: 2px 0 12px;
+  color: #ffd7ec;
   font-size: var(--size-2);
   line-height: 1.45;
+  text-align: center;
 }
 
 .entry-submit {
-  width: 100%;
-  min-height: 50px;
+  min-width: 168px;
+  min-height: 48px;
   margin-top: 8px;
+  padding: 0 34px;
+  border: 2px solid #59b8ff;
+  border-radius: 999px;
+  background: rgb(42 157 244 / 0.12);
+  box-shadow:
+    0 0 14px rgb(42 157 244 / 0.55),
+    inset 0 0 12px rgb(42 157 244 / 0.35);
+  color: #eaf6ff;
+  font: inherit;
   font-size: var(--size-3);
+  font-weight: 600;
+  text-shadow: 0 0 8px #2a9df4;
+  cursor: pointer;
+}
+
+.entry-submit:hover,
+.entry-submit:focus-visible {
+  outline: none;
+  background: rgb(42 157 244 / 0.3);
+  box-shadow:
+    0 0 0 2px #050205,
+    0 0 0 4px #ffffff,
+    0 0 26px rgb(42 157 244 / 0.9);
+}
+
+.entry-submit:disabled {
+  opacity: 0.6;
+  cursor: default;
 }
 
 .entry-note {
   margin-top: 34px;
-  color: var(--text-muted);
+  color: var(--text);
   font-size: var(--size-2);
   text-align: center;
 }
 
-@media (max-width: 420px) {
+@media (max-width: 520px) {
   .entry-form {
-    padding: 34px 22px 26px;
+    min-height: 600px;
+    padding: 34px 10px 50px;
   }
 }
 
@@ -214,3 +315,60 @@ body {
   opacity: 0.32;
 }
 
+.entry-glow {
+  --glow-x: 50%;
+  --glow-y: 44%;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(#ff3da8, #ff3da8),
+    url('../shared/art/brick-dark.webp') center 0 / 552px 264px repeat;
+  background-blend-mode: multiply;
+  mask-image: radial-gradient(ellipse 720px 600px at var(--glow-x) var(--glow-y), #000000 0, rgb(0 0 0 / 0.85) 38%, rgb(0 0 0 / 0.42) 58%, rgb(0 0 0 / 0.12) 80%, transparent 100%);
+  opacity: 0;
+  filter: brightness(2.3);
+  mix-blend-mode: plus-lighter;
+  pointer-events: none;
+}
+
+:root[data-theme='light'] .entry-glow {
+  background-image: linear-gradient(#ff6fbf, #ff6fbf), url('../shared/art/brick-light.webp');
+  filter: none;
+  mix-blend-mode: multiply;
+}
+
+:root[data-lit] .entry-glow {
+  opacity: 0.9;
+  animation: entry-glow-on 2200ms 500ms both;
+}
+
+@keyframes entry-glow-on {
+  0%,
+  10% {
+    opacity: 0.05;
+  }
+
+  7%,
+  16% {
+    opacity: 0.9;
+  }
+
+  24% {
+    opacity: 0.4;
+  }
+
+  30%,
+  100% {
+    opacity: 0.9;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .entry-stage.is-open .entry-form::before,
+  .entry-stage.is-open .entry-form::after,
+  .entry-stage.is-open .entry-tubes,
+  :root[data-lit] .entry-glow {
+    animation: none;
+  }
+}

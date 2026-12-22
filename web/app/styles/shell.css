@@ -92,57 +92,6 @@
     neon-flicker 13s 7s infinite;
 }
 
-@keyframes neon-flicker {
-  0%,
-  41%,
-  42.2%,
-  43.6%,
-  77%,
-  78%,
-  100% {
-    opacity: 1;
-  }
-
-  41.6% {
-    opacity: 0.35;
-  }
-
-  43% {
-    opacity: 0.62;
-  }
-
-  77.5% {
-    opacity: 0.5;
-  }
-}
-
-@keyframes neon-on {
-  0% {
-    opacity: 0.08;
-  }
-
-  7% {
-    opacity: 1;
-  }
-
-  10% {
-    opacity: 0.2;
-  }
-
-  16% {
-    opacity: 1;
-  }
-
-  24% {
-    opacity: 0.45;
-  }
-
-  30%,
-  100% {
-    opacity: 1;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .neon::before,
   .neon::after,
@@ -511,8 +460,16 @@ button.tab {
   min-height: calc(100dvh - var(--bar-height));
 }
 
-.tab-settings {
+.tab-grab {
   margin-top: auto;
+}
+
+.tab-grab .grab-mark {
+  margin: 3px 5px;
+}
+
+.tab-grab[aria-pressed='true'] {
+  border-color: var(--magenta);
 }
 
 .reference {

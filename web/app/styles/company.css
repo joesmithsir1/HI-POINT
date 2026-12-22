@@ -1,4 +1,5 @@
 .company {
+  container: company / inline-size;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 34px;

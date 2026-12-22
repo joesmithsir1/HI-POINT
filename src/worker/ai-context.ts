@@ -8,6 +8,7 @@ import { crosswordRoute } from './crossword';
 import { listDeals } from './deals';
 import { readDemographics } from './demographics';
 import { listFacts } from './facts';
+import { groupedReads } from './grouped-reads';
 import { readHousePromotions } from './house-promotions';
 import { ideaCardsRoute } from './idea-cards';
 import { listsRoute } from './lists';
@@ -132,17 +133,17 @@ const pointRow = (point: PricePoint): number[] => [point.price, point.outTheDoor
 
 async function storePricePoints({ db }: Reading): Promise<string> {
   const { results } = await db.prepare('SELECT id, name FROM stores ORDER BY is_hi_pointe DESC, miles_from_hi_pointe').all<{ id: number; name: string }>();
-  const stores: Record<string, unknown> = {};
-  for (const store of results) {
-    const categories = (await (await storeRoute(db, `/api/stores/${store.id}/price-points`, new URLSearchParams())).json()) as PricePointCategory[];
-    stores[store.name] = Object.fromEntries(
-      categories.map((category) => [
+  const stores = await Promise.all(
+    results.map(async (store) => {
+      const categories = (await (await storeRoute(db, `/api/stores/${store.id}/price-points`, new URLSearchParams())).json()) as PricePointCategory[];
+      const byCategory = categories.map((category) => [
         category.category,
         Object.fromEntries(category.groups.map((group) => [group.formWeight, { ...(group.list.length > 0 && { shelf: group.list.map(pointRow) }), ...(group.promotional.length > 0 && { promotional: group.promotional.map(pointRow) }) }])),
-      ]),
-    );
-  }
-  return JSON.stringify({ eachPriceIsWrittenAs: ['price before tax', 'out the door, adult use', 'out the door, medical', 'number of products'], stores });
+      ]);
+      return [store.name, Object.fromEntries(byCategory)] as const;
+    }),
+  );
+  return JSON.stringify({ eachPriceIsWrittenAs: ['price before tax', 'out the door, adult use', 'out the door, medical', 'number of products'], stores: Object.fromEntries(stores) });
 }
 
 async function myWorkspace({ db, session, now }: Reading): Promise<string> {
@@ -244,8 +245,10 @@ export async function readDataPack(reading: Reading, datasets: Dataset[], budget
   const used: string[] = front === null ? [] : [front.label];
   const left: string[] = [];
   let spent = front === null ? 0 : front.body.length;
-  for (const dataset of datasets) {
-    const body = asTables(await dataset.read(reading));
+  const grouped: Reading = { ...reading, db: groupedReads(reading.db) };
+  const bodies = await Promise.all(datasets.map((dataset) => dataset.read(grouped)));
+  for (const [index, dataset] of datasets.entries()) {
+    const body = asTables(bodies[index]!);
     if (spent + body.length > budget) {
       left.push(dataset.label);
       continue;

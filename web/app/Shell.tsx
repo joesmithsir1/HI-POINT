@@ -58,6 +58,7 @@ export function Shell({ current, session, version, rail, banner, children }: She
   const [panel, setPanelOpen] = useState(storedPanel);
   const [narrow, setNarrowNav] = useState(storedNarrow);
   const [folded, setFoldedReference] = useState(storedFolded);
+  const [grabbing, setGrabbing] = useState(false);
   const more = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -145,6 +146,10 @@ export function Shell({ current, session, version, rail, banner, children }: She
             <button class="tab" type="button" data-hint="Opens your workspace in its own window" onClick={() => openWorkspaceWindow()}>
               <NavIcon id="workspace" />
               <span class="tab-label">Workspace</span>
+            </button>
+            <button class="tab tab-grab" type="button" aria-pressed={grabbing} data-hint="Turns on grabbing: then click any row, figure, card or chart to save it to your workspace or a project desk" onClick={() => setGrabbing(!grabbing)}>
+              <span class="grab-mark" aria-hidden="true" />
+              <span class="tab-label">Grab</span>
             </button>
             <button class="tab tab-settings" type="button" data-hint="Appearance, AI mode, your account and your password" aria-expanded={panel} aria-controls="side-panel" onClick={() => setPanel(!panel)}>
               <NavIcon id="settings" />
@@ -256,7 +261,7 @@ export function Shell({ current, session, version, rail, banner, children }: She
         </div>
       </dialog>
       <SidePanel open={panel} onClose={() => setPanel(false)} session={session} version={version} />
-      <GrabTool />
+      <GrabTool on={grabbing} setOn={setGrabbing} />
       <PinDialog />
       <MusicPlayer />
     </div>

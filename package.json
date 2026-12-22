@@ -12,7 +12,8 @@
     "build": "tsx scripts/build.ts",
     "migrate": "tsx scripts/migrate.ts",
     "account": "tsx scripts/account.ts",
-    "site": "tsx scripts/site.ts"
+    "site": "tsx scripts/site.ts",
+    "live": "tsx scripts/live.ts"
   },
   "dependencies": {
     "preact": "11.3.0"

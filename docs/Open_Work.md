@@ -2,7 +2,7 @@
 
 Everything asked for that is not finished, in the order it will be built. Each numbered heading is one patch. An item is removed from this file by the patch that finishes it.
 
-Last updated December 21, 2026, after patch 63.
+Last updated December 22, 2026, after patch 64.
 
 ## Waiting on Tim. More ready-made projects
 
@@ -19,12 +19,13 @@ Last updated December 21, 2026, after patch 63.
 - [ ] Receive the daily menu and promotions update for Hi-Pointe and its 5 competitors. Needs the sending side and its key to exist.
 - [ ] Missouri monthly sales: the state publishes them only in a dashboard that needs a viewer token, not as a file the site can read. Market figures are updated by a patch when new reports are out.
 
-## Patch 64. Cloudflare
+## Patch 65. Crossword generator
 
-- [ ] Written checklist for connecting the new Cloudflare account.
-- [ ] Measure the password hash on Cloudflare against the 10 ms limit.
-- [ ] First deploy: upload a version, check it, then send traffic to it.
-- [ ] Set the AI key secret on Cloudflare before AI mode can be used there. The local site makes its own in .dev.vars.
+- [ ] A button in the crossword game that writes a whole board on its own, always crossing HIPOINTE: funny, clever, witty, edgy and modern, with as many different boards as possible. Free without AI; with AI mode on, new ones on any theme.
+
+## Next, on the live site
+
+- [ ] Run `npm run live -- measure` and fix every address over 10 milliseconds, the password change included.
 - [ ] Measure an AI question on Cloudflare against the 10 ms limit, with the largest parts of the site data and a large project; time waiting on the provider does not count.
 - [ ] Measure each daily league read on Cloudflare against the 10 ms limit. The soccer schedule read grows when the 2027 to 2028 schedule is published.
 
@@ -70,7 +71,9 @@ Last updated December 21, 2026, after patch 63.
 - Traffic by hour comes from the Federal Highway Administration's continuous counter on I-64 0.6 miles west of McKnight Road (stations 006002 eastbound and 006004 westbound), 3.7 miles west of the store: 314 days of 2025, January 11 to December 30, holidays included. The traffic page shows the busiest morning and afternoon hour each way, an hour-by-hour chart for weekdays or any one day, and vehicles a day by day of the week. The Highway 40 and Skinker project's hours section carries the same figures, in copies nobody has changed too.
 
 - The workspace offers ready-made projects. Each person adds a copy to their own workspace with one press, once; it then opens like any project they started and can be shared the same way. The first is the Highway 40 and Skinker traffic jam: the idea, the 2025 daily vehicle counts at the interchange, and a note that counts by hour are not yet on the site, with the highway count and Hi-Pointe's location, hours, parking and ordering as its material. Tasks, timeline and budget start empty.
-- The sign-in page is a crossword: 1 Across is the username, 2 Across is the password, each letter in its own square. The fields are ordinary fields underneath, so password managers and autofill still work.
+- The sign-in page shows the arch logo in an oval on the brick. It turns over to an oval neon sign that flickers on and lights the bricks: the framed HI-POINTE CANNABIS logo above the username and password. There is no heading and no crossword.
+- The hi panel on the Hi-Pointe page shows six facts that are not in the sentence beside them: house brands, hours, deli counter, dispensaries carrying Lush Labs, Google rating, and grows its own flower.
+- Grab is in the left panel above Settings, so it never covers a page. On a phone it stays above the bottom bar.
 
 - The crossword on the Hi-Pointe page opens a game. Each of the eight lines must cross HIPOINTE on its own letter; when a line has that letter more than once, the player picks which one. A game has a name, an optional theme, and rules: most letters on a line, fewest and most words on a line, no word used twice, no word uses a letter twice, and a poem or song hook (lines rhyme in pairs, every other line, or all on one sound). Profanity and sexual words are blocked in every game, in lines and names, checked on the server; cannabis words such as weed, pot and toke are allowed. Rhymes are checked against the Carnegie Mellon pronouncing dictionary. Boards are kept per game; a game can be closed and reopened. The wall shows a game's boards full screen, a new one every 15 seconds, newest first. The first game holds the board from the opening screen.
 
@@ -96,7 +99,8 @@ Last updated December 21, 2026, after patch 63.
 - Consumers by product use the age of the adults in each zip code and nothing else. The survey publishes shares by sex, education, and race and ethnicity, but not for age and those together, and not by income. The shares are from 22 states, Missouri not among them.
 - Pictures come first on every page: bars, maps and cards, with the table behind them.
 - The jar photo is not used. The words on it are wrong.
-- The opening screen plays once per sign-in. HIPOINT is written down the middle of the crossword first. Then the lines write themselves across it: it waits one second after the dots of "in st louis...", goes on, waits one second after the dots of "a contest...", shows the E of HIPOINTE alone, then writes "but we win".
+- The opening screen plays once per sign-in. HIPOINT is written down the middle of the crossword first. Then every letter of the lines is written in reading order at the pace of someone saying it, with a breath between words. It waits one second after the dots of "in st louis..." and one second after the dots of "a contest...", then writes "but we win", E of HIPOINTE included.
+- The live site is on its own Cloudflare account, separate from Tim's other sites. The live database and the laptop's database are separate.
 - The St. Louis market view shows the range of discounts only, never a middle value.
 - The St. Louis market view uses the same day as the six-store pages.
 - Article XIV of the Missouri Constitution is shown in full, both sections, as published by the Revisor of Missouri. Every Art. XIV citation opens its paragraph.

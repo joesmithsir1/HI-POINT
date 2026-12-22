@@ -149,7 +149,9 @@ describe('the grab tool on the page', () => {
   });
 
   it('is on every page of the main window, saves what is clicked instead of following it, and turns off with Escape', () => {
-    expect(read('web/app/Shell.tsx')).toMatch(/<GrabTool \/>\s*<PinDialog \/>/);
+    expect(read('web/app/Shell.tsx')).toMatch(/<GrabTool on=\{grabbing\} setOn=\{setGrabbing\} \/>\s*<PinDialog \/>/);
+    expect(read('web/app/Shell.tsx')).toMatch(/<button class="tab tab-grab" type="button" aria-pressed=\{grabbing\} data-hint="Turns on grabbing[^"]*" onClick=\{\(\) => setGrabbing\(!grabbing\)\}>/);
+    expect(read('web/app/styles/grab.css')).toMatch(/@media \(min-width: 700px\) \{\s*\.grab-toggle \{\s*display: none;/);
     const tool = read('web/app/parts/GrabTool.tsx');
     expect(tool).toContain("document.addEventListener('click', press, true);");
     expect(tool).toContain("document.removeEventListener('click', press, true);");

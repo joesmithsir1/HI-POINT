@@ -33,7 +33,7 @@ async function signIn(): Promise<void> {
     return;
   }
   submit.disabled = true;
-  submit.textContent = 'Signing in';
+  submit.textContent = 'Opening';
   message.hidden = true;
   try {
     const response = await fetch('/api/session', {
@@ -56,10 +56,11 @@ async function signIn(): Promise<void> {
     show('Sign-in is not working right now. Try again in a minute.');
   }
   submit.disabled = false;
-  submit.textContent = 'Sign in';
+  submit.textContent = 'Enter';
 }
 
 const stage = document.querySelector<HTMLDivElement>('#entry-stage')!;
+const glow = document.querySelector<HTMLDivElement>('#entry-glow')!;
 const LOGO_MS = 2800;
 const LOGO_STILL_MS = 1600;
 const TURN_MS = 900;
@@ -67,9 +68,19 @@ const TURN_MS = 900;
 function openForm(): void {
   if (stage.classList.contains('is-open')) return;
   stage.classList.add('is-open');
+  document.documentElement.setAttribute('data-lit', '');
   removeEventListener('keydown', openForm);
   setTimeout(() => username.focus(), TURN_MS);
 }
+
+function placeGlow(): void {
+  const box = stage.getBoundingClientRect();
+  glow.style.setProperty('--glow-x', `${box.left + box.width / 2}px`);
+  glow.style.setProperty('--glow-y', `${box.top + scrollY + box.height / 2}px`);
+}
+
+new ResizeObserver(placeGlow).observe(document.documentElement);
+new ResizeObserver(placeGlow).observe(stage);
 
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 setTimeout(openForm, still ? LOGO_STILL_MS : LOGO_MS);

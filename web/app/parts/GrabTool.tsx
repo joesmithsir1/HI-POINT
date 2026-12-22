@@ -7,12 +7,12 @@ import { savePin } from '../workspace-store';
 
 const OVER = 'data-grab-over';
 
-export function GrabTool() {
-  const [on, setOn] = useState(false);
+export function GrabTool({ on, setOn }: { on: boolean; setOn: (on: boolean) => void }) {
   const [status, setStatus] = useState('');
 
   useEffect(() => {
     if (!on) return;
+    setStatus('');
     let over: Element | null = null;
     const mark = (target: Element | null): void => {
       if (target === over) return;
@@ -57,10 +57,7 @@ export function GrabTool() {
         data-hint="Turns on grabbing: then click any row, figure, card or chart to save it to your workspace or a project desk"
         class="grab-toggle"
         type="button"
-        onClick={() => {
-          setStatus('');
-          setOn(true);
-        }}
+        onClick={() => setOn(true)}
       >
         <span class="grab-mark" aria-hidden="true" />
         Grab
