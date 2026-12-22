@@ -2,19 +2,11 @@
 
 Everything asked for that is not finished, in the order it will be built. Each numbered heading is one patch. An item is removed from this file by the patch that finishes it.
 
-Last updated December 21, 2026, after patch 55.
+Last updated December 21, 2026, after patch 56.
 
 ## Waiting on Tim. More ready-made projects
 
 - [ ] One or two more real projects, when Tim names them.
-
-## Patch 56. Visuals first
-
-- [ ] Every section that is sentences and numbers opens with a picture that tells the main point, with the full data one press away. Not on Home.
-- [ ] Save the three-part price bar as a picture.
-- [ ] Save the map as a picture.
-- [ ] A picture on an idea card. Today a picture goes on a project board, and from there into the project's finished files.
-- [ ] A pin from a market data section opens that section, not the first one, the way a pinned promotion opens Deals and rewards.
 
 ## Patch 57. Regulations: the constitution text
 
@@ -67,6 +59,11 @@ Last updated December 21, 2026, after patch 55.
 - Phone-location traffic data for a single intersection by hour is sold under license, not published free. Buy it or stay with the public counts.
 
 ## Decided
+
+- Sections that are mostly figures or reading now open with a picture of the main point: the regulations page with the entries in each area of the business, the events page with the next 12 months, and statewide sales with sales by year. The organization and government office pages stay as lists, because they are directories to look a name up in.
+- The three-part list-price comparison and the zip code map can each be copied or downloaded as a picture. The map picture carries its key: the shading steps, the stores and the map marks.
+- A picture from your workspace can be put on an idea card. Everyone who signs in then sees it on the card; anyone can take it off, and deleting the picture takes it off the card.
+- A pin or grabbed item from a Missouri market data section opens that section.
 
 - Traffic by hour comes from the Federal Highway Administration's continuous counter on I-64 0.6 miles west of McKnight Road (stations 006002 eastbound and 006004 westbound), 3.7 miles west of the store: 314 days of 2025, January 11 to December 30, holidays included. The traffic page shows the busiest morning and afternoon hour each way, an hour-by-hour chart for weekdays or any one day, and vehicles a day by day of the week. The Highway 40 and Skinker project's hours section carries the same figures, in copies nobody has changed too.
 

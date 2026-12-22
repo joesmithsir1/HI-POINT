@@ -47,6 +47,10 @@ export function setIdeaCardAside(id: number, setAside: boolean): Promise<boolean
   return change('PATCH', `/${id}`, { setAside });
 }
 
+export function setIdeaCardPicture(id: number, pictureId: number | null): Promise<boolean> {
+  return change('PATCH', `/${id}`, { pictureId });
+}
+
 export function removeIdeaCard(id: number): Promise<boolean> {
   return change('DELETE', `/${id}`);
 }

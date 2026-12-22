@@ -89,7 +89,7 @@ function Match({ home, store, match, path }: { home: StoreSummary; store: StoreS
           The {match.sharedProducts} products both stores carry with the same brand, category, form and weight. Single items. List price against list
           price. Prices within $1 count as the same.
         </p>
-        <PriceSplit hiPointeLower={match.hiPointeLower} samePrice={match.samePrice} competitorLower={match.competitorLower} competitor={store.name} />
+        <PriceSplit hiPointeLower={match.hiPointeLower} samePrice={match.samePrice} competitorLower={match.competitorLower} competitor={store.name} capturedOn={match.capturedOn} />
         <Exportable
           title={`Hi-Pointe Cannabis and ${store.name}: list prices on identical products by category, menus as of ${longDate(match.capturedOn)}`}
           note="Same brand, category, form and weight. Single items. List price against list price. Prices within $1 count as the same."

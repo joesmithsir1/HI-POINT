@@ -1,0 +1,1 @@
+ALTER TABLE idea_cards ADD COLUMN picture_id INTEGER REFERENCES pictures (id) ON DELETE SET NULL;

@@ -137,6 +137,18 @@ export function zipSplit(market: Market): { zips: number; whole: Array<{ distric
 
 export type MarketSection = 'sales' | 'districts' | 'categories' | 'consumers' | 'supply' | 'groups' | 'economy';
 
+export const MARKET_SECTIONS: MarketSection[] = ['sales', 'districts', 'categories', 'consumers', 'supply', 'groups', 'economy'];
+
+export function sectionOfHash(hash: string): MarketSection | 'all' | null {
+  const id = hash.replace(/^#market-/, '');
+  if (id === 'all') return 'all';
+  return MARKET_SECTIONS.find((section) => section === id) ?? null;
+}
+
+export function sectionHash(section: MarketSection | 'all'): string {
+  return `#market-${section}`;
+}
+
 export interface SectionEntry {
   id: MarketSection;
   title: string;

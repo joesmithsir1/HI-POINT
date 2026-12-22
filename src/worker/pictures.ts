@@ -33,7 +33,8 @@ async function readImage(db: D1Database, session: Session, id: number): Promise<
     .prepare(
       `SELECT data FROM pictures WHERE id = ?1 AND (owner_id = ?2 OR EXISTS (
          SELECT 1 FROM project_panels JOIN project_members ON project_members.project_id = project_panels.project_id
-         WHERE project_panels.kind = 'picture' AND project_panels.ref_key = ?3 AND project_members.account_id = ?2))`,
+         WHERE project_panels.kind = 'picture' AND project_panels.ref_key = ?3 AND project_members.account_id = ?2)
+       OR EXISTS (SELECT 1 FROM idea_cards WHERE idea_cards.picture_id = pictures.id))`,
     )
     .bind(id, session.accountId, PICTURE_REF(id))
     .first<{ data: ArrayBuffer | number[] }>();

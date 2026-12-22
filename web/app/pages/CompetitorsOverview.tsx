@@ -54,7 +54,7 @@ function CompetitorPlate({ home, store, match, path }: { home: StoreSummary; sto
         </div>
         <div>
           <h3>List prices on the {match.sharedProducts} identical products both stores carry</h3>
-          <PriceSplit hiPointeLower={match.hiPointeLower} samePrice={match.samePrice} competitorLower={match.competitorLower} competitor={store.name} />
+          <PriceSplit hiPointeLower={match.hiPointeLower} samePrice={match.samePrice} competitorLower={match.competitorLower} competitor={store.name} capturedOn={match.capturedOn} />
           {gaps.length > 0 && (
             <>
               <h3 class="overview-gaps-title">The largest list-price gaps where {store.name} is lower</h3>

@@ -95,3 +95,62 @@
 .area-event-status:empty {
   display: none;
 }
+
+.events-ahead {
+  margin-bottom: 18px;
+  padding: 24px 22px 18px;
+}
+
+.events-ahead h2 {
+  margin-bottom: 14px;
+  font-family: var(--font-display);
+  font-size: var(--size-4);
+  font-weight: 500;
+}
+
+.events-months {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
+  gap: 6px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+
+.events-months li {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-height: 78px;
+  padding: 9px 10px;
+  border: 1px solid var(--rule);
+  background: var(--well);
+  font-size: var(--size-1);
+}
+
+.events-months li.has-events {
+  border-color: var(--rule-strong);
+  background: var(--surface-low);
+  box-shadow: inset 3px 0 0 var(--magenta);
+}
+
+.events-month-name {
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.events-month-none {
+  color: var(--text-muted);
+}
+
+.events-month-event {
+  line-height: 1.3;
+}
+
+.events-month-day {
+  display: inline-block;
+  min-width: 1.6em;
+  color: var(--magenta);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}

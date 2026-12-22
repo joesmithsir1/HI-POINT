@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import type { District, Market } from '../../../src/shared/api';
 import { monthYear } from '../dates';
 import { count, money } from '../format';
@@ -13,7 +13,9 @@ import {
   inYear,
   largeMoney,
   percent,
+  sectionHash,
   sectionIndex,
+  sectionOfHash,
   yearsOf,
   type Figures,
   type MarketSection,
@@ -23,6 +25,7 @@ import { DistrictCompare, STATE_STUDIES } from '../parts/DistrictCompare';
 import { Exportable } from '../parts/Exportable';
 import { FigureTable } from '../parts/FigureTable';
 import { PinButton } from '../parts/PinButton';
+import { useHash } from '../router';
 
 const PHASE_1 = 'Missouri Division of Cannabis Regulation, Phase 1 Cannabis Market Study, October 2026';
 const PHASE_2 = 'Missouri Division of Cannabis Regulation, Phase 2 Economic Impact Study, December 2026';
@@ -137,11 +140,41 @@ function DistrictBars({ market, year, chosen, onChoose }: { market: Market; year
   );
 }
 
+function SalesByYear({ market }: { market: Market }) {
+  const years = market.years.filter((entry) => entry.dispensarySales !== null);
+  const values = years.map((entry) => entry.dispensarySales!);
+  if (years.length === 0) return null;
+  return (
+    <figure class="market-years" aria-label="Dispensary sales by year">
+      {years.map((entry, index) => (
+        <div class="market-year" key={entry.year}>
+          <span class="market-year-value">{largeMoney(entry.dispensarySales!)}</span>
+          <span class="market-year-bar" aria-hidden="true">
+            <span class={index === years.length - 1 ? 'is-latest' : undefined} style={{ height: `${barShare(entry.dispensarySales!, values)}%` }} />
+          </span>
+          <span class="market-year-name">{entry.year}</span>
+          <span class="market-year-change">{index === 0 ? 'First year counted' : `${changeText(entry.dispensarySales!, values[index - 1])} from ${years[index - 1]!.year}`}</span>
+        </div>
+      ))}
+      <figcaption class="basis">Dispensary sales by year. The latest year is marked.</figcaption>
+    </figure>
+  );
+}
+
 export function MarketPage({ path }: { path: string }) {
   const { market, failed } = useMarket();
   const [year, setYear] = useState(0);
   const [chosen, setChosen] = useState(0);
-  const [open, setOpen] = useState<MarketSection | 'all'>('sales');
+  const hash = useHash();
+  const [open, setOpen] = useState<MarketSection | 'all'>(() => sectionOfHash(location.hash) ?? 'sales');
+  useEffect(() => {
+    const chosen = sectionOfHash(hash);
+    if (chosen !== null) setOpen(chosen);
+  }, [hash]);
+  const choose = (section: MarketSection | 'all'): void => {
+    setOpen(section);
+    history.replaceState(null, '', `${location.pathname}${sectionHash(section)}`);
+  };
   if (failed) return <p class="notice">The market data did not load. Reload this page.</p>;
   if (market === null) return <p class="empty">Loading the market data.</p>;
 
@@ -159,7 +192,7 @@ export function MarketPage({ path }: { path: string }) {
     <div class="market">
       <nav class="market-index" aria-label="Sections of Missouri market data">
         {sectionIndex(market).map((entry, position) => (
-          <button key={entry.id} type="button" class="market-index-entry" aria-pressed={open === entry.id} onClick={() => setOpen(entry.id)}>
+          <button key={entry.id} type="button" class="market-index-entry" aria-pressed={open === entry.id} onClick={() => choose(entry.id)}>
             <span class="market-index-place" aria-hidden="true">
               {position + 1}
             </span>
@@ -168,12 +201,13 @@ export function MarketPage({ path }: { path: string }) {
             <span class="market-index-label">{entry.label}</span>
           </button>
         ))}
-        <button type="button" class="market-index-entry market-index-all" aria-pressed={open === 'all'} onClick={() => setOpen('all')}>
+        <button type="button" class="market-index-entry market-index-all" aria-pressed={open === 'all'} onClick={() => choose('all')}>
           <span class="market-index-title">Every section on one page</span>
           <span class="market-index-label">All seven, one after another</span>
         </button>
       </nav>
       <Plate id="sales" open={open} title="Statewide sales" basis={`Yearly figures: ${PHASE_1}, from the state's track-and-trace records. Monthly figures: the state's monthly sales totals, which are counted separately from the study.`}>
+        <SalesByYear market={market} />
         <dl class="fact-tiles">
           <div>
             <dt>Dispensary sales, {latest.year}</dt>
@@ -206,7 +240,7 @@ export function MarketPage({ path }: { path: string }) {
         </dl>
         <div class="market-pin">
           <PinButton
-            item={{ itemKey: `market:sales:${latest.year}`, title: `Missouri dispensary sales, ${latest.year}: ${largeMoney(latest.dispensarySales!)}`, detail: `${latest.dispensaries} dispensaries with sales. ${PHASE_1}.`, path }}
+            item={{ itemKey: `market:sales:${latest.year}`, title: `Missouri dispensary sales, ${latest.year}: ${largeMoney(latest.dispensarySales!)}`, detail: `${latest.dispensaries} dispensaries with sales. ${PHASE_1}.`, path: `${path}${sectionHash('sales')}` }}
           />
         </div>
         <h3 class="market-subhead">By year</h3>

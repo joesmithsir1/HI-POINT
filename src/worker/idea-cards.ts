@@ -13,7 +13,7 @@ interface CardRow extends Omit<IdeaCard, 'setAside'> {
 async function readDeck(db: D1Database): Promise<IdeaDeck> {
   const { results } = await db
     .prepare(
-      `SELECT id, theme, title, idea, basis, rule, path, origin, added_by AS addedBy, set_aside_at AS setAsideAt
+      `SELECT id, theme, title, idea, basis, rule, path, origin, added_by AS addedBy, set_aside_at AS setAsideAt, picture_id AS pictureId
        FROM idea_cards ORDER BY added_by IS NOT NULL, position, id`,
     )
     .all<CardRow>();
@@ -55,7 +55,14 @@ export async function ideaCardsRoute(request: Request, db: D1Database, session: 
 
   if (method === 'PATCH') {
     const body = await readJsonObject(request, MAX_BODY_CHARACTERS);
-    if (body === null || typeof body.setAside !== 'boolean') return badRequest();
+    if (body !== null && body.pictureId !== undefined && body.setAside === undefined) {
+      const pictureId = body.pictureId;
+      if (pictureId !== null && (typeof pictureId !== 'number' || !Number.isInteger(pictureId) || pictureId < 1)) return badRequest();
+      if (pictureId !== null && (await db.prepare('SELECT id FROM pictures WHERE id = ?1 AND owner_id = ?2').bind(pictureId, session.accountId).first()) === null) return notFound();
+      const result = await db.prepare('UPDATE idea_cards SET picture_id = ?2 WHERE id = ?1').bind(id, pictureId).run();
+      return result.meta.changes === 1 ? json(await readDeck(db)) : notFound();
+    }
+    if (body === null || typeof body.setAside !== 'boolean' || body.pictureId !== undefined) return badRequest();
     const result = await db.prepare('UPDATE idea_cards SET set_aside_at = ?2 WHERE id = ?1').bind(id, body.setAside ? now : null).run();
     return result.meta.changes === 1 ? json(await readDeck(db)) : notFound();
   }

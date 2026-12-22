@@ -151,7 +151,7 @@ describe('working with the cards', () => {
 });
 
 describe('turning the rolodex', () => {
-  const card = (id: number, theme: string, setAside = false): IdeaCard => ({ id, theme, title: `Card ${id}`, idea: '', basis: '', rule: '', path: '', origin: '', addedBy: null, setAside });
+  const card = (id: number, theme: string, setAside = false): IdeaCard => ({ id, theme, title: `Card ${id}`, idea: '', basis: '', rule: '', path: '', origin: '', addedBy: null, setAside, pictureId: null });
   const sample: IdeaDeck = { themes: ['First', 'Second', OWN_IDEAS_THEME], cards: [card(1, 'First'), card(2, 'First', true), card(3, 'Second'), card(4, 'First')] };
 
   it('files cards behind their subject and keeps set-aside cards in their own tab', () => {

@@ -143,7 +143,22 @@ function Landing({ regulations }: { regulations: Regulations }) {
   return (
     <>
       <section class="plate plate-marked rule-lead">
-        <h2 class="visually-hidden">Overview</h2>
+        <h2 class="rule-lead-title">Where the {regulations.areas.reduce((total, area) => total + entryCount(area), 0)} entries fall</h2>
+        <ul class="rule-bars">
+          {[...regulations.areas]
+            .sort((a, b) => entryCount(b) - entryCount(a))
+            .map((area, index, sorted) => (
+              <li key={area.slug}>
+                <Link class="rule-bar" href={areaPath(area)} hint={`Opens ${area.title}`}>
+                  <span class="rule-bar-name">{area.title}</span>
+                  <span class="rule-bar-count">{entryCount(area)}</span>
+                  <span class="rule-bar-track" aria-hidden="true">
+                    <span style={{ width: `${Math.max(2, Math.round((entryCount(area) / entryCount(sorted[0]!)) * 100))}%` }} />
+                  </span>
+                </Link>
+              </li>
+            ))}
+        </ul>
         <p class="rule-overview">{regulations.overview}</p>
         <p class="basis">Rules current as of {longDate(regulations.asOf)}.</p>
       </section>

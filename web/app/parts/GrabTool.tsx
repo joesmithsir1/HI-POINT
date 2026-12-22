@@ -27,7 +27,7 @@ export function GrabTool() {
       event.preventDefault();
       event.stopPropagation();
       let item: PinInput | null = null;
-      for (let from: Element | null = target; from !== null && item === null; from = grabOuter(from)) item = grabbed(grabSource(from), location.pathname);
+      for (let from: Element | null = target; from !== null && item === null; from = grabOuter(from)) item = grabbed(grabSource(from), location.pathname + location.hash);
       if (item === null) return setStatus('Nothing to save there.');
       setStatus('Saving.');
       void savePin(item).then((saved) => {

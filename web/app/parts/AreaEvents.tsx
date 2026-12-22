@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import type { AreaEvent } from '../../../src/shared/api';
 import { centralDate, centralIsoDate } from '../../shared/central-time';
-import { calendarInput, countdown, daysUntil, facts, listEntry, pinInput, split } from '../area-events';
+import { calendarInput, countdown, daysUntil, facts, listEntry, monthsAhead, pinInput, split } from '../area-events';
 import { useAreaEvents } from '../area-events-store';
 import { addToEventsOfInterest, listAddText } from '../lists-store';
 import { addCalendarItem } from '../workspace-store';
@@ -108,6 +108,28 @@ export function AreaEvents() {
           Add an event
         </button>
       </div>
+      {upcoming.length > 0 && (
+        <section class="plate plate-marked events-ahead" aria-labelledby="events-ahead-title">
+          <h2 id="events-ahead-title">The next 12 months</h2>
+          <ol class="events-months">
+            {monthsAhead(events, today, 12).map((entry) => (
+              <li key={entry.month} class={entry.events.length > 0 ? 'has-events' : undefined}>
+                <span class="events-month-name">{entry.label}</span>
+                {entry.events.length === 0 ? (
+                  <span class="events-month-none">No dated events</span>
+                ) : (
+                  entry.events.map((event) => (
+                    <span class="events-month-event" key={event.id}>
+                      <span class="events-month-day">{event.day}</span> {event.name}
+                    </span>
+                  ))
+                )}
+              </li>
+            ))}
+          </ol>
+          <p class="basis">Events with a published date, by the month they start. {undated.length} held each year are not on it until their dates are published.</p>
+        </section>
+      )}
       {events.length === 0 && <p class="empty">No events are listed yet.</p>}
       <div class="reference-grid">
         {groups

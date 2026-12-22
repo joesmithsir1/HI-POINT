@@ -72,3 +72,24 @@ export function facts(event: AreaEvent): Array<[string, string]> {
   ];
   return rows.filter(([, value]) => value !== '');
 }
+
+const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+export interface MonthAhead {
+  month: string;
+  label: string;
+  events: Array<{ id: number; name: string; day: number }>;
+}
+
+export function monthsAhead(events: AreaEvent[], today: string, months: number): MonthAhead[] {
+  const [year, month] = today.split('-').map(Number) as [number, number];
+  return Array.from({ length: months }, (_, step) => {
+    const index = month - 1 + step;
+    const key = `${year + Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, '0')}`;
+    const inMonth = events
+      .filter((event) => event.startsOn !== '' && event.startsOn.slice(0, 7) === key && (event.endsOn === '' ? event.startsOn : event.endsOn) >= today)
+      .sort((a, b) => a.startsOn.localeCompare(b.startsOn))
+      .map((event) => ({ id: event.id, name: event.name, day: Number(event.startsOn.slice(8, 10)) }));
+    return { month: key, label: `${MONTH_NAMES[index % 12]} ${year + Math.floor(index / 12)}`, events: inMonth };
+  });
+}

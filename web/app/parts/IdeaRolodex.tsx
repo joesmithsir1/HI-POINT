@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'preact/hooks';
-import { LIMITS, OWN_IDEAS_THEME, type Contact, type IdeaCard, type IdeaDeck, type PinInput } from '../../../src/shared/api';
+import { LIMITS, OWN_IDEAS_THEME, PICTURE_PATH, type Contact, type IdeaCard, type IdeaDeck, type PinInput } from '../../../src/shared/api';
 import { contactsOfIdea, partnerInput } from '../contacts';
 import { useContacts } from '../contacts-store';
-import { addIdeaCard, removeIdeaCard, setIdeaCardAside, useIdeaDeck } from '../idea-cards-store';
+import { addIdeaCard, removeIdeaCard, setIdeaCardAside, setIdeaCardPicture, useIdeaDeck } from '../idea-cards-store';
+import { usePictures } from '../pictures-store';
 import { addMaterial, changeProject, createProject, useProjects } from '../projects-store';
 import { navigate } from '../router';
 import { anotherCard, cardsBehind, ideasOnHand, placeOf, searchCards, SET_ASIDE_TAB, tabsOf, turn } from '../rolodex';
@@ -22,6 +23,7 @@ function CardActions({ card, linked, onStatus }: { card: IdeaCard; linked: Conta
   const [projectId, setProjectId] = useState(0);
   const chosen = projects.find((project) => project.id === projectId) ?? projects[0];
   const pinned = findPin(pins, pinOf(card).itemKey) !== undefined;
+  const own = usePictures().pictures ?? [];
 
   async function pin(): Promise<void> {
     onStatus((await savePin(pinOf(card))) === null ? 'This was not pinned. Try again.' : 'Pinned. It is in Pinned items below.');
@@ -42,6 +44,10 @@ function CardActions({ card, linked, onStatus }: { card: IdeaCard; linked: Conta
 
   async function aside(setAside: boolean): Promise<void> {
     if (!(await setIdeaCardAside(card.id, setAside))) onStatus('This was not saved. Try again.');
+  }
+
+  async function picture(pictureId: number | null): Promise<void> {
+    onStatus((await setIdeaCardPicture(card.id, pictureId)) ? (pictureId === null ? 'The picture is off this card.' : 'The picture is on this card. Everyone who signs in can see it here.') : 'This was not saved. Try again.');
   }
 
   return (
@@ -75,6 +81,25 @@ function CardActions({ card, linked, onStatus }: { card: IdeaCard; linked: Conta
       >
         Start a project
       </button>
+      {card.pictureId === null ? (
+        own.length > 0 && (
+          <label class="idea-card-picture-pick">
+            <span>Put a picture on this card</span>
+            <select value="" onChange={(chosen) => chosen.currentTarget.value !== '' && void picture(Number(chosen.currentTarget.value))}>
+              <option value="">Choose one of your pictures</option>
+              {own.map((entry) => (
+                <option key={entry.id} value={String(entry.id)}>
+                  {entry.title}
+                </option>
+              ))}
+            </select>
+          </label>
+        )
+      ) : (
+        <button data-hint="Takes the picture off this card. The picture stays in your pictures" class="button button-small" type="button" onClick={() => void picture(null)}>
+          Remove the picture
+        </button>
+      )}
       <button data-hint={card.setAside ? 'Returns this card to the deck' : 'Moves this card out of the deck without removing it'} class="button button-small" type="button" onClick={() => void aside(!card.setAside)}>
         {card.setAside ? 'Bring back' : 'Set aside'}
       </button>
@@ -95,6 +120,7 @@ function Card({ card, place, turned }: { card: IdeaCard; place: string; turned: 
         <span>{place}</span>
       </p>
       <h3 class="idea-card-title">{card.title}</h3>
+      {card.pictureId !== null && <img class="idea-card-picture" src={PICTURE_PATH(card.pictureId)} alt={`Picture on the card ${card.title}`} loading="lazy" />}
       {card.idea !== '' && <p class="idea-card-idea">{card.idea}</p>}
       <dl class="idea-card-grounds">
         {card.basis !== '' && (

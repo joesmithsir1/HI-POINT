@@ -9,10 +9,11 @@ interface ExportableProps {
   note?: string;
   rows?: (report: (progress: string) => void) => Promise<Grid | null>;
   picture?: () => Picture;
+  table?: boolean;
   children: ComponentChildren;
 }
 
-export function Exportable({ title, note = '', rows, picture, children }: ExportableProps) {
+export function Exportable({ title, note = '', rows, picture, table = true, children }: ExportableProps) {
   const frame = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
@@ -58,12 +59,16 @@ export function Exportable({ title, note = '', rows, picture, children }: Export
             </button>
           </>
         )}
-        <button data-hint="Copies this table to paste into an email, document or slide" class="export-button" type="button" disabled={busy} onClick={() => void withTable('copy')}>
-          Copy table
-        </button>
-        <button data-hint="Saves this table as an Excel file" class="export-button" type="button" disabled={busy} onClick={() => void withTable('save')}>
-          Download for Excel
-        </button>
+        {table && (
+          <>
+            <button data-hint="Copies this table to paste into an email, document or slide" class="export-button" type="button" disabled={busy} onClick={() => void withTable('copy')}>
+              Copy table
+            </button>
+            <button data-hint="Saves this table as an Excel file" class="export-button" type="button" disabled={busy} onClick={() => void withTable('save')}>
+              Download for Excel
+            </button>
+          </>
+        )}
       </div>
       <p class="export-status" role="status">
         {status}

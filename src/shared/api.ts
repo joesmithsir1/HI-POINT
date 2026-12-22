@@ -879,6 +879,7 @@ export interface IdeaCard {
   origin: string;
   addedBy: string | null;
   setAside: boolean;
+  pictureId: number | null;
 }
 
 export interface IdeaDeck {

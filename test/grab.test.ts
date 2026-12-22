@@ -154,7 +154,7 @@ describe('the grab tool on the page', () => {
     expect(tool).toContain("document.addEventListener('click', press, true);");
     expect(tool).toContain("document.removeEventListener('click', press, true);");
     expect(tool).toMatch(/event\.preventDefault\(\);\s*event\.stopPropagation\(\);/);
-    expect(tool).toContain('for (let from: Element | null = target; from !== null && item === null; from = grabOuter(from)) item = grabbed(grabSource(from), location.pathname);');
+    expect(tool).toContain('for (let from: Element | null = target; from !== null && item === null; from = grabOuter(from)) item = grabbed(grabSource(from), location.pathname + location.hash);');
     expect(tool).toContain("if (event.key === 'Escape' && document.querySelector('dialog[open]') === null) setOn(false);");
     expect(tool).toContain('if (saved !== null) showPinDialog(item.itemKey);');
     expect(tool).toContain("document.documentElement.removeAttribute('data-grabbing');");

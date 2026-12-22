@@ -436,10 +436,10 @@ describe('the Missouri market data page', () => {
   const page = read('web/app/pages/MarketPage.tsx');
 
   it('opens on an index of its sections and shows one section at a time, or all of them', () => {
-    expect(page).toMatch(/const \[open, setOpen\] = useState<MarketSection \| 'all'>\('sales'\);/);
+    expect(page).toMatch(/const \[open, setOpen\] = useState<MarketSection \| 'all'>\(\(\) => sectionOfHash\(location\.hash\) \?\? 'sales'\);/);
     expect(page).toMatch(/if \(open !== 'all' && open !== id\) return null;/);
-    expect(page).toMatch(/<nav class="market-index" aria-label="Sections of Missouri market data">\s*\{sectionIndex\(market\)\.map\(\(entry, position\) => \(\s*<button key=\{entry\.id\} type="button" class="market-index-entry" aria-pressed=\{open === entry\.id\} onClick=\{\(\) => setOpen\(entry\.id\)\}>/);
-    expect(page).toMatch(/class="market-index-entry market-index-all" aria-pressed=\{open === 'all'\} onClick=\{\(\) => setOpen\('all'\)\}/);
+    expect(page).toMatch(/<nav class="market-index" aria-label="Sections of Missouri market data">\s*\{sectionIndex\(market\)\.map\(\(entry, position\) => \(\s*<button key=\{entry\.id\} type="button" class="market-index-entry" aria-pressed=\{open === entry\.id\} onClick=\{\(\) => choose\(entry\.id\)\}>/);
+    expect(page).toMatch(/class="market-index-entry market-index-all" aria-pressed=\{open === 'all'\} onClick=\{\(\) => choose\('all'\)\}/);
     expect([...page.matchAll(/<Plate\s+id="([a-z]+)"\s+open=\{open\}/g)].map((match) => match[1])).toEqual(['sales', 'districts', 'categories', 'consumers', 'supply', 'groups', 'economy']);
   });
 });

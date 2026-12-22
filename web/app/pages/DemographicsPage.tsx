@@ -14,6 +14,7 @@ import { Consumers } from '../parts/Consumers';
 import { AreaLocator, MapGround, MapNames, MapRoads } from '../parts/MapReference';
 import { Link } from '../router';
 import { Exportable } from '../parts/Exportable';
+import { pictureOfSvg, type KeyEntry } from '../export/svg-picture';
 import { PinButton } from '../parts/PinButton';
 import { Traffic } from '../parts/Traffic';
 
@@ -39,6 +40,24 @@ export interface MapLayers {
   roads: boolean;
   parks: boolean;
   names: boolean;
+}
+
+function partsText(item: Element, joiner: string): string {
+  return [...item.childNodes]
+    .map((node) => (node.textContent ?? '').replace(/\s+/g, ' ').trim())
+    .filter((text) => text !== '')
+    .join(joiner);
+}
+
+function mapKey(svg: SVGSVGElement): KeyEntry[] {
+  const frame = svg.closest('.zip-map-frame');
+  if (frame === null) return [];
+  const shades = [...frame.querySelectorAll('.zip-legend li')].map((item) => ({
+    color: getComputedStyle(item.querySelector('.zip-swatch') ?? item).backgroundColor,
+    text: partsText(item, ', '),
+  }));
+  const places = [...frame.querySelectorAll('.map-places li')].map((item) => ({ color: null, text: partsText(item, ' ') }));
+  return [...shades, ...places];
 }
 
 function ZipMap({ data, measure, chosen, view, layers, onChoose }: { data: DemographicData; measure: Measure; chosen: string; view: MapView; layers: MapLayers; onChoose: (zip: string) => void }) {
@@ -101,138 +120,141 @@ function ZipMap({ data, measure, chosen, view, layers, onChoose }: { data: Demog
   const marks = data.stores.map((store) => frame.point(store.longitude, store.latitude));
   const room = small ? LABEL_ROOM_SMALL : LABEL_ROOM;
 
+  const pictureTitle = `Zip codes around Hi-Pointe Cannabis shaded by ${measure.label}`;
   return (
-    <div class="zip-map-frame">
-      <svg class="zip-map" ref={svg} data-view={view} viewBox={`0 0 ${frame.width} ${frame.height.toFixed(0)}`} role="group" aria-label={`Map of ${data.zips.length} zip codes shaded by ${measure.label}`}>
-        {ordered.map((zip) => (
-          <path
-            key={zip.zip}
-            class={`zip-shape ${shade(zip)}${zip.zip === chosen ? ' is-chosen' : ''}`}
-            d={frame.path(data.shapes[zip.zip] ?? [])}
-            tabIndex={0}
-            role="button"
-            aria-pressed={zip.zip === chosen}
-            aria-label={`Zip code ${zip.zip}: ${measureText(measure, zip[measure.key])}`}
-            onClick={() => onChoose(zip.zip)}
-            onMouseEnter={() => onChoose(zip.zip)}
-            onFocus={() => onChoose(zip.zip)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' || event.key === ' ') {
-                event.preventDefault();
-                onChoose(zip.zip);
-              }
-            }}
-          />
-        ))}
-        {context !== null && <MapGround context={context} frame={frame} parks={layers.parks} />}
-        {context !== null && <MapRoads context={context} frame={frame} roads={layers.roads} />}
-        {data.zips.map((zip) => {
-          const [x, y] = clearOf(frame.point(zip.labelLongitude, zip.labelLatitude), marks, room.wide, room.tall);
-          return (
-            <text key={zip.zip} class={`zip-label${zip.zip === chosen ? ' is-chosen' : ''}`} x={x.toFixed(1)} y={y.toFixed(1)} text-anchor="middle" dominant-baseline="middle">
-              {zip.zip}
-            </text>
-          );
-        })}
-        {context !== null && <MapNames context={context} frame={frame} view={view} names={layers.names} roads={layers.roads} parks={layers.parks} />}
-        {showOthers &&
-          data.dispensaries
-            .filter((dispensary) => frame.holds(dispensary.longitude, dispensary.latitude))
-            .map((dispensary) => {
-              const [x, y] = frame.point(dispensary.longitude, dispensary.latitude);
-              return (
-                <circle key={dispensary.license} class="map-dispensary" cx={x.toFixed(1)} cy={y.toFixed(1)} r="3.2">
-                  <title>{`${dispensary.name}, ${dispensary.address}, ${dispensary.city}`}</title>
-                </circle>
-              );
-            })}
-        {competitors.map((store, index) => {
-          const [x, y] = frame.point(store.longitude, store.latitude);
-          return (
-            <g key={store.id} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)})`}>
-              <g class="map-pin map-competitor">
-                <circle r="9" />
-                <text text-anchor="middle" dominant-baseline="central">
-                  {index + 1}
-                </text>
-              </g>
-              <title>{`${store.name}, ${store.miles} miles from Hi-Pointe`}</title>
-            </g>
-          );
-        })}
-        {home !== undefined &&
-          (() => {
-            const [x, y] = frame.point(home.longitude, home.latitude);
+    <Exportable title={pictureTitle} table={false} picture={() => pictureOfSvg(svg.current!, pictureTitle, measure.basis, mapKey(svg.current!))}>
+      <div class="zip-map-frame">
+        <svg class="zip-map" ref={svg} data-view={view} viewBox={`0 0 ${frame.width} ${frame.height.toFixed(0)}`} role="group" aria-label={`Map of ${data.zips.length} zip codes shaded by ${measure.label}`}>
+          {ordered.map((zip) => (
+            <path
+              key={zip.zip}
+              class={`zip-shape ${shade(zip)}${zip.zip === chosen ? ' is-chosen' : ''}`}
+              d={frame.path(data.shapes[zip.zip] ?? [])}
+              tabIndex={0}
+              role="button"
+              aria-pressed={zip.zip === chosen}
+              aria-label={`Zip code ${zip.zip}: ${measureText(measure, zip[measure.key])}`}
+              onClick={() => onChoose(zip.zip)}
+              onMouseEnter={() => onChoose(zip.zip)}
+              onFocus={() => onChoose(zip.zip)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  onChoose(zip.zip);
+                }
+              }}
+            />
+          ))}
+          {context !== null && <MapGround context={context} frame={frame} parks={layers.parks} />}
+          {context !== null && <MapRoads context={context} frame={frame} roads={layers.roads} />}
+          {data.zips.map((zip) => {
+            const [x, y] = clearOf(frame.point(zip.labelLongitude, zip.labelLatitude), marks, room.wide, room.tall);
             return (
-              <g transform={`translate(${x.toFixed(1)} ${y.toFixed(1)})`}>
-                <g class="map-pin map-home">
-                  <path d="M0 -11L11 0L0 11L-11 0Z" />
+              <text key={zip.zip} class={`zip-label${zip.zip === chosen ? ' is-chosen' : ''}`} x={x.toFixed(1)} y={y.toFixed(1)} text-anchor="middle" dominant-baseline="middle">
+                {zip.zip}
+              </text>
+            );
+          })}
+          {context !== null && <MapNames context={context} frame={frame} view={view} names={layers.names} roads={layers.roads} parks={layers.parks} />}
+          {showOthers &&
+            data.dispensaries
+              .filter((dispensary) => frame.holds(dispensary.longitude, dispensary.latitude))
+              .map((dispensary) => {
+                const [x, y] = frame.point(dispensary.longitude, dispensary.latitude);
+                return (
+                  <circle key={dispensary.license} class="map-dispensary" cx={x.toFixed(1)} cy={y.toFixed(1)} r="3.2">
+                    <title>{`${dispensary.name}, ${dispensary.address}, ${dispensary.city}`}</title>
+                  </circle>
+                );
+              })}
+          {competitors.map((store, index) => {
+            const [x, y] = frame.point(store.longitude, store.latitude);
+            return (
+              <g key={store.id} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)})`}>
+                <g class="map-pin map-competitor">
+                  <circle r="9" />
+                  <text text-anchor="middle" dominant-baseline="central">
+                    {index + 1}
+                  </text>
                 </g>
-                <title>Hi-Pointe Cannabis</title>
+                <title>{`${store.name}, ${store.miles} miles from Hi-Pointe`}</title>
               </g>
             );
-          })()}
-      </svg>
-      <div class="zip-map-key">
-        <p class="zip-key-title">{measure.short}</p>
-        <ul class="zip-legend">
-          {steps.map((step) => (
-            <li key={step.step}>
-              <span class={`zip-swatch zip-shade-${shadeOf(step.step, breaks.length + 1, SHADES)}`} aria-hidden="true" />
-              <span>{step.from === step.to ? step.from : `${step.from} to ${step.to}`}</span>
-              <span class="zip-legend-count">
-                {step.areas} {step.areas === 1 ? 'zip code' : 'zip codes'}
-              </span>
-            </li>
-          ))}
-        </ul>
-        <ul class="map-places">
-          <li>
-            <span class="map-place-home" aria-hidden="true" />
-            Hi-Pointe Cannabis
-          </li>
-          {competitors.map((store, index) => (
-            <li key={store.id}>
-              <span class="map-place-number" aria-hidden="true">
-                {index + 1}
-              </span>
-              {store.name}, {store.miles} miles
-            </li>
-          ))}
-          {showOthers && (
+          })}
+          {home !== undefined &&
+            (() => {
+              const [x, y] = frame.point(home.longitude, home.latitude);
+              return (
+                <g transform={`translate(${x.toFixed(1)} ${y.toFixed(1)})`}>
+                  <g class="map-pin map-home">
+                    <path d="M0 -11L11 0L0 11L-11 0Z" />
+                  </g>
+                  <title>Hi-Pointe Cannabis</title>
+                </g>
+              );
+            })()}
+        </svg>
+        <div class="zip-map-key">
+          <p class="zip-key-title">{measure.short}</p>
+          <ul class="zip-legend">
+            {steps.map((step) => (
+              <li key={step.step}>
+                <span class={`zip-swatch zip-shade-${shadeOf(step.step, breaks.length + 1, SHADES)}`} aria-hidden="true" />
+                <span>{step.from === step.to ? step.from : `${step.from} to ${step.to}`}</span>
+                <span class="zip-legend-count">
+                  {step.areas} {step.areas === 1 ? 'zip code' : 'zip codes'}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <ul class="map-places">
             <li>
-              <span class="map-place-dot" aria-hidden="true" />
-              Other licensed dispensaries on the state list
+              <span class="map-place-home" aria-hidden="true" />
+              Hi-Pointe Cannabis
             </li>
-          )}
-          {context !== null && layers.roads && (
-            <>
-              <li>
-                <span class="map-key-road map-key-interstate" aria-hidden="true" />
-                Interstate, with its number
+            {competitors.map((store, index) => (
+              <li key={store.id}>
+                <span class="map-place-number" aria-hidden="true">
+                  {index + 1}
+                </span>
+                {store.name}, {store.miles} miles
               </li>
+            ))}
+            {showOthers && (
               <li>
-                <span class="map-key-road" aria-hidden="true" />
-                Main road
+                <span class="map-place-dot" aria-hidden="true" />
+                Other licensed dispensaries on the state list
               </li>
-            </>
-          )}
-          {context !== null && layers.parks && (
-            <>
-              <li>
-                <span class="map-key-park" aria-hidden="true" />
-                Park
-              </li>
-              <li>
-                <span class="map-key-water" aria-hidden="true" />
-                River or lake
-              </li>
-            </>
-          )}
-        </ul>
-        {context !== null && <AreaLocator context={context} home={homeStore === undefined ? null : [homeStore.longitude, homeStore.latitude]} />}
+            )}
+            {context !== null && layers.roads && (
+              <>
+                <li>
+                  <span class="map-key-road map-key-interstate" aria-hidden="true" />
+                  Interstate, with its number
+                </li>
+                <li>
+                  <span class="map-key-road" aria-hidden="true" />
+                  Main road
+                </li>
+              </>
+            )}
+            {context !== null && layers.parks && (
+              <>
+                <li>
+                  <span class="map-key-park" aria-hidden="true" />
+                  Park
+                </li>
+                <li>
+                  <span class="map-key-water" aria-hidden="true" />
+                  River or lake
+                </li>
+              </>
+            )}
+          </ul>
+          {context !== null && <AreaLocator context={context} home={homeStore === undefined ? null : [homeStore.longitude, homeStore.latitude]} />}
+        </div>
       </div>
-    </div>
+    </Exportable>
   );
 }
 
