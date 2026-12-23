@@ -5,7 +5,7 @@ import { deciders, dollars, everyone, GROUP_CATEGORIES, leansOf, localGroups, me
 import { useCustomerGroups } from '../customer-groups-store';
 import { longDate } from '../dates';
 import { useDemographics, type DemographicData } from '../demographics-store';
-import { REACHES, ROUTE_FACTS, rounded, within, type Reach } from '../demographics/consumers';
+import { REACHES, ROUTE_FACTS, rounded, roundedCount, within, type Reach } from '../demographics/consumers';
 import { consumersIn } from '../demographics/dots';
 import { count } from '../format';
 import { useMarket } from '../market-store';
@@ -154,13 +154,14 @@ function Profile({ target, all, groups, data, zips, homes, reach, path }: { targ
     </Part>
   );
   const live = (
-    <Part title="Where they live" measured={false} note="The zip codes with numbers have the most of them.">
+    <Part title="Where they live" measured={false} note={homes.length < zips.length ? `The ${homes.length} zip codes with the most are highlighted on the map.` : 'The zip codes are numbered from the most.'}>
       <HomesMap data={data} zips={zips} countOf={countOf} words={target.words} named={homes.map((entry) => entry.zip.zip)} />
       <ol class="homes-list">
-        {homes.map((entry) => (
+        {homes.map((entry, index) => (
           <li key={entry.zip.zip}>
+            <span class={`top-zip-rank top-${index + 1}`}>{index + 1}</span>
             <strong>{entry.zip.zip}</strong>
-            <span>{rounded(entry.consumers)}</span>
+            <span>{roundedCount(entry.consumers)}</span>
             <span>{everybody ? `of ${count(entry.zip.adults21Plus)} adults 21 and older` : `${whole(entry.zip.estimatedConsumers === 0 ? 0 : entry.consumers / entry.zip.estimatedConsumers)} of consumers there`}</span>
           </li>
         ))}

@@ -1,4 +1,5 @@
 import type { Picture } from './share';
+import { COLUMNS, KEY_LINE, placeKey, type KeyEntry } from './map-key';
 import { wrapLines } from './wrap';
 import { xmlText } from './xml';
 
@@ -20,21 +21,17 @@ const KEPT = [
   'paint-order',
   'display',
   'visibility',
+  'transform',
 ];
 const WIDE = 1400;
 const SIDE = 40;
 const FONT = 'font-family="Arial, Helvetica, sans-serif"';
 
-export interface KeyEntry {
-  color: string | null;
-  text: string;
-}
-
 function inline(source: Element, copy: Element): void {
   const style = getComputedStyle(source);
   for (const name of KEPT) {
     const value = style.getPropertyValue(name).trim();
-    if (value !== '') copy.setAttribute(name, value);
+    if (value !== '' && !(name === 'transform' && value === 'none')) copy.setAttribute(name, value);
   }
   copy.removeAttribute('class');
   for (let index = 0; index < source.children.length; index += 1) inline(source.children[index]!, copy.children[index]!);
@@ -69,18 +66,18 @@ export function pictureOfSvg(svg: SVGSVGElement, title: string, note: string, ke
   copy.setAttribute('height', String(tall));
   copy.setAttribute('viewBox', `${box.x} ${box.y} ${box.width} ${box.height}`);
   copy.removeAttribute('style');
-  const columns = 3;
   const keyTop = top + tall + 40;
-  const rows = Math.ceil(key.length / columns);
-  const keyMarks = key
-    .map((entry, index) => {
-      const x = SIDE + (index % columns) * ((WIDE - SIDE * 2) / columns);
-      const at = keyTop + Math.floor(index / columns) * 34;
+  const placed = placeKey(key);
+  const keyMarks = placed.entries
+    .map((entry) => {
+      const x = SIDE + entry.column * ((WIDE - SIDE * 2) / COLUMNS);
+      const at = keyTop + entry.down;
       const swatch = entry.color === null ? '' : `<rect x="${x}" y="${at - 16}" width="20" height="20" fill="${entry.color}" stroke="${muted}" stroke-width="1"/>`;
-      return `${swatch}<text x="${x + (entry.color === null ? 0 : 30)}" y="${at}" ${FONT} font-size="19" fill="${ink}">${xmlText(entry.text.slice(0, 48))}</text>`;
+      const words = entry.lines.map((line, index) => `<text x="${x + (entry.color === null ? 0 : 30)}" y="${at + index * KEY_LINE}" ${FONT} font-size="19" fill="${ink}">${xmlText(line)}</text>`);
+      return `${swatch}${words.join('')}`;
     })
     .join('');
-  const height = top + tall + (rows === 0 ? 24 : 40 + rows * 34);
+  const height = top + tall + (key.length === 0 ? 24 : 40 + placed.tall);
   const body = new XMLSerializer().serializeToString(copy);
   return {
     title,

@@ -50,6 +50,8 @@ export function rounded(value: number): string {
   return count(Math.round(value / 10) * 10);
 }
 
+export const roundedCount = (value: number): string => (value > 0 && value < 10 ? 'Under 10' : rounded(value));
+
 export function percent(part: number, whole: number): string {
   return whole <= 0 ? '0%' : `${Math.round((part / whole) * 100)}%`;
 }

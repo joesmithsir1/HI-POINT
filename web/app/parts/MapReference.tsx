@@ -73,10 +73,10 @@ export function MapRoads({ context, frame, roads }: { context: MapContext; frame
   );
 }
 
-export function MapNames({ context, frame, view, names, roads, parks }: { context: MapContext; frame: MapFrame; view: MapView; names: boolean; roads: boolean; parks: boolean }) {
+export function MapNames({ context, frame, view, names, roads, parks, isCovered = () => false }: { context: MapContext; frame: MapFrame; view: MapView; names: boolean; roads: boolean; parks: boolean; isCovered?: (label: MapLabel) => boolean }) {
   return (
     <g class="map-names">
-      {shownLabels(context.labels, view, names, roads, parks).map((label) => (
+      {shownLabels(context.labels, view, names, roads, parks).filter((label) => !isCovered(label)).map((label) => (
         <Label key={`${label.kind}:${label.text}:${label.at.join(',')}`} label={label} frame={frame} />
       ))}
     </g>

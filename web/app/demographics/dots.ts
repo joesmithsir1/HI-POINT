@@ -149,17 +149,26 @@ export function groupHomes(zips: ZipArea[], homes: Homes, countOf: (zip: ZipArea
 export interface DotPaths {
   closest: string;
   others: string;
+  top: string;
   dots: number;
 }
 
-export function dotPaths(groups: GroupHome[], homes: Homes): DotPaths {
-  const paths = { closest: '', others: '', dots: 0 };
+export function peoplePerDot(people: number): number {
+  return people >= 10000 ? CONSUMERS_PER_DOT : people >= 2500 ? 25 : 10;
+}
+
+const TOP_ZIPS = 5;
+
+export const leaders = (groups: GroupHome[]): GroupHome[] => groups.slice(0, TOP_ZIPS).filter((group) => group.consumers > 0);
+
+export function dotPaths(groups: GroupHome[], homes: Homes, perDot: number = CONSUMERS_PER_DOT, top: string[] = []): DotPaths {
+  const paths = { closest: '', others: '', top: '', dots: 0 };
   let counted = 0;
   for (const { zip, consumers } of groups) {
-    const before = Math.round(counted / CONSUMERS_PER_DOT);
+    const before = Math.round(counted / perDot);
     counted += consumers;
-    for (const spot of (homes.spots[zip.zip] ?? []).slice(0, Math.round(counted / CONSUMERS_PER_DOT) - before)) {
-      paths[spot.closest ? 'closest' : 'others'] += `M${spot.at[0].toFixed(1)} ${spot.at[1].toFixed(1)}h0`;
+    for (const spot of (homes.spots[zip.zip] ?? []).slice(0, Math.round(counted / perDot) - before)) {
+      paths[spot.closest ? 'closest' : top.includes(zip.zip) ? 'top' : 'others'] += `M${spot.at[0].toFixed(1)} ${spot.at[1].toFixed(1)}h0`;
       paths.dots += 1;
     }
   }

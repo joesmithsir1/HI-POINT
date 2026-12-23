@@ -6,8 +6,10 @@ import type { AreaEvent, CustomerGroups, Demographics, HousePromotions, Team, Tr
 import { LIMITS } from '../src/shared/api';
 import { AGE_BANDS, ROUTES } from '../src/shared/consumers';
 import { everyone, GROUP_CATEGORIES, localGroups, totalOf, type LocalGroup } from '../web/app/customer-groups';
-import { bandUse, within } from '../web/app/demographics/consumers';
-import { closestArea, CONSUMERS_PER_DOT, consumersIn, dotPaths, groupHomes, groupWords, homesOn, inside, spotsIn, type Homes, type Point } from '../web/app/demographics/dots';
+import { bandUse, roundedCount, within } from '../web/app/demographics/consumers';
+import { closestArea, CONSUMERS_PER_DOT, consumersIn, dotPaths, groupHomes, groupWords, homesOn, inside, leaders, peoplePerDot, spotsIn, type Homes, type Point } from '../web/app/demographics/dots';
+import { placeKey } from '../web/app/export/map-key';
+import { covers, labelSpots, nameBox, overlap, type Box } from '../web/app/demographics/label-spots';
 import { mapFrame, type Shapes } from '../web/app/demographics/projection';
 import { carsBetween, carsOn, busiest, hourFindings, hoursAWeek, occasions, offersOn, openRows, timeOf } from '../web/app/open-hours';
 import { standingFindings } from '../web/app/standing';
@@ -335,6 +337,84 @@ describe('the dot map', () => {
       counted((zip) => consumersIn(zip, women, 'consumers65Plus', 'eat')),
     ];
     expect(new Set(dots).size).toBe(dots.length);
+  });
+
+  it('highlights the zip codes with the most of the people chosen', () => {
+    const found = new Set<string>();
+    for (const sex of ['all', 'women', 'men'] as const) {
+      const uses = sexUses(groups, data.useRates, sex);
+      for (const age of ['all', ...AGE_BANDS.map((band) => band.key)] as const) {
+        for (const use of ['all', ...ROUTES, 'daily'] as const) {
+          const people = (zip: ZipArea): number => consumersIn(zip, uses, age, use);
+          const top = leaders(groupHomes(data.zips, homes, people)).map((group) => group.zip);
+          expect(top).toHaveLength(5);
+          const least = Math.min(...top.map(people));
+          expect(data.zips.filter((zip) => !top.includes(zip) && people(zip) > least), `${sex} ${age} ${use}`).toEqual([]);
+          expect(top.map(people)).toEqual([...top.map(people)].sort((a, b) => b - a));
+          found.add(top.map((zip) => zip.zip).join(' '));
+        }
+      }
+    }
+    expect(found.size).toBeGreaterThan(5);
+    const young = leaders(groupHomes(data.zips, homes, (zip) => consumersIn(zip, sexUses(groups, data.useRates, 'women'), 'consumers2134', 'vape')));
+    expect(young.map((group) => group.zip.zip)).toEqual(['63123', '63116', '63114', '63130', '63108']);
+    const old = leaders(groupHomes(data.zips, homes, (zip) => consumersIn(zip, sexUses(groups, data.useRates, 'women'), 'consumers65Plus', 'eat')));
+    expect(old.map((group) => group.zip.zip)).toEqual(['63122', '63123', '63119', '63109', '63116']);
+    expect(leaders(groupHomes(data.zips, homes, () => 0))).toEqual([]);
+  });
+
+  it('draws the dots of the highlighted zip codes apart from the rest', () => {
+    const groupsHere = groupHomes(data.zips, homes, (zip) => zip.estimatedConsumers);
+    const top = leaders(groupsHere).map((group) => group.zip.zip);
+    const count = (path: string): number => path.split('M').length - 1;
+    const all = dotPaths(groupsHere, homes);
+    const split = dotPaths(groupsHere, homes, CONSUMERS_PER_DOT, top);
+    expect(all.top).toBe('');
+    expect(count(split.top)).toBeGreaterThan(100);
+    expect(count(split.top) + count(split.others)).toBe(count(all.others));
+    expect(split.closest).toBe(all.closest);
+  });
+
+  it('lets a dot stand for fewer people when the group is small, and never shows a group as 0', () => {
+    expect([94940, 10000, 9999, 2500, 2499, 60].map(peoplePerDot)).toEqual([100, 100, 25, 25, 10, 10]);
+    expect([0, 4, 9.9, 10, 214].map(roundedCount)).toEqual(['0', 'Under 10', 'Under 10', '10', '210']);
+  });
+
+  it('writes the whole key under a downloaded map without running entries together', () => {
+    const key = ['The 5 zip codes with the most, numbered from the most', 'Closer to Hi-Pointe than to any other dispensary', 'Park', 'River or lake'].map((text) => ({ color: null, text }));
+    const { entries, tall } = placeKey(key);
+    expect(entries.map((entry) => entry.lines.join(' '))).toEqual(key.map((entry) => entry.text));
+    expect(Math.max(...entries.flatMap((entry) => entry.lines.map((line) => line.length)))).toBeLessThanOrEqual(36);
+    expect(entries.map((entry) => entry.column)).toEqual([0, 1, 2, 0]);
+    expect(entries[3]!.down).toBeGreaterThanOrEqual(2 * 24);
+    expect(tall).toBeGreaterThan(entries[3]!.down);
+    const page = readFileSync(join(ROOT, 'web/app/pages/DemographicsPage.tsx'), 'utf8');
+    expect(page).toContain(".zip-legend:not([hidden]) li");
+    expect(readFileSync(join(ROOT, 'web/app/export/svg-picture.ts'), 'utf8')).toContain("'transform',");
+  });
+
+  it('keeps the numbered labels off the stores, off each other and off place names', () => {
+    const area = (x: number): { at: Point; rings: Point[][] } => ({ at: [x, 100], rings: [[[x - 90, 0], [x + 90, 0], [x + 90, 200], [x - 90, 200]]] });
+    const store: Box = { at: [100, 100], wide: 22, tall: 22 };
+    const name = nameBox({ kind: 'city', text: 'Kirkwood' }, [240, 100], 1);
+    const spots = labelSpots([area(100), area(130), area(240)], [store], [name], 1);
+    for (const spot of spots) expect(overlap(spot, store) + overlap(spot, name)).toBe(0);
+    expect(overlap(spots[0]!, spots[1]!) + overlap(spots[1]!, spots[2]!) + overlap(spots[0]!, spots[2]!)).toBe(0);
+    expect(covers(spots, name)).toBe(false);
+    expect(covers([{ ...name, wide: 74, tall: 38 }], name)).toBe(true);
+    expect(labelSpots([area(100)], [], [], 1)[0]!.at).toEqual([100, 100]);
+  });
+
+  it('marks the same zip codes on both maps and in the lists under them', () => {
+    const page = readFileSync(join(ROOT, 'web/app/pages/DemographicsPage.tsx'), 'utf8');
+    const small = readFileSync(join(ROOT, 'web/app/parts/HomesMap.tsx'), 'utf8');
+    expect(page).toContain('leaders(groups).map(');
+    expect(page).toContain('topClass(topRank(zip.zip))');
+    expect(page).toContain('<TopZipOutlines top={dots.top}');
+    expect(page).toContain('<TopZipList top={dots.top}');
+    for (const choice of ['setSex', 'setAge', 'setUse']) expect(page).toContain(`pick(() => ${choice}(id))`);
+    expect(small).toContain('topClass(named.indexOf(zip.zip))');
+    expect(small).toContain('<TopZipOutlines top={top}');
   });
 
   it('keeps dots inside the zip code, out of parks, and in the same place every time', () => {

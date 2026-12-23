@@ -840,6 +840,24 @@
     border: 1px solid var(--rule);
   }
 
+  .screen .map-answer {
+    grid-template-columns: 1fr 1fr;
+    margin-bottom: 12px;
+  }
+
+  .screen .map-answer > div {
+    padding: 10px 12px;
+  }
+
+  .screen .map-answer dd {
+    font-size: 1.5rem;
+  }
+
+  .screen .map-answer dt {
+    font-size: var(--size-2);
+    line-height: 1.35;
+  }
+
   .screen .zip-map-layout {
     order: 2;
   }

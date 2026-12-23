@@ -162,8 +162,9 @@ export function NewConsumers({ groups, data, zips, found, place, path }: { group
     <Part title="Where they live" measured={false} note="Adults 21 and older in each zip code × the share who have never tried it and would consider it.">
       <HomesMap data={data} zips={zips} countOf={countOf} words="adults who would consider trying cannabis" named={most.map((zip) => zip.zip)} />
       <ol class="homes-list">
-        {most.map((zip) => (
+        {most.map((zip, index) => (
           <li key={zip.zip}>
+            <span class={`top-zip-rank top-${index + 1}`}>{index + 1}</span>
             <strong>{zip.zip}</strong>
             <span>{rounded(countOf(zip))}</span>
             <span>of {count(zip.adults21Plus)} adults 21 and older</span>
