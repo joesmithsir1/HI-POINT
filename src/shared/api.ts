@@ -1172,6 +1172,7 @@ export interface MarketDispensary {
   discountHighPercent: number | null;
   flowerStrains: number;
   listings: number;
+  capturedOn: string;
 }
 
 export interface MarketCategory {
@@ -1203,6 +1204,7 @@ export interface StLouisMarket {
   commonBrands: string[];
   ratingLow: number;
   ratingHigh: number;
+  dispensariesRead: number;
   dispensaries: MarketDispensary[];
   categories: MarketCategory[];
   flowerPrices: MarketFlowerPrice[];

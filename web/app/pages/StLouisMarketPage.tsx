@@ -89,6 +89,7 @@ function Ranking({ market, path }: { market: StLouisMarket; path: string }) {
                 {dispensary.isHiPointe && <span class="district-home" aria-hidden="true" />}
                 {page === null ? dispensary.name : <Link href={page}>{dispensary.name}</Link>}
                 {dispensary.nearest && <span class="rank-tag">One of the nearest</span>}
+                {dispensary.capturedOn !== market.capturedOn && <span class="rank-tag">As of {longDate(dispensary.capturedOn)}</span>}
               </span>
               <span class="rank-track" aria-hidden="true">
                 <span class="rank-fill" style={{ width: `${barShare(measureValue(dispensary, measure), most)}%` }} />
@@ -394,6 +395,7 @@ export function StLouisMarketPage({ path }: { path: string }) {
   const stores = useStores();
   if (market === null) return <p class="empty">Loading the St. Louis market figures.</p>;
   const names = storeNames(market.dispensaries);
+  const older = market.dispensaries.filter((dispensary) => dispensary.capturedOn !== market.capturedOn).length;
   const siteDate = stores?.find((store) => store.isHiPointe)?.menuCapturedOn ?? null;
 
   return (
@@ -401,6 +403,7 @@ export function StLouisMarketPage({ path }: { path: string }) {
       <WhenClosed>
         <p class="basis">
           {market.dispensaries.length} St. Louis-area dispensaries under {names.length} store names. Menus as of {longDate(market.capturedOn)}.
+          {older > 0 && ` The totals cover the ${count(market.dispensariesRead)} dispensaries with a menu that day. The other ${older} show their last figures, with the date.`}
           {siteDate !== null && siteDate !== market.capturedOn && ` Home, Hi-Pointe and the competitor pages use the menus of ${longDate(siteDate)}, so a figure for the same store can differ between the two.`}
         </p>
         <dl class="fact-tiles">

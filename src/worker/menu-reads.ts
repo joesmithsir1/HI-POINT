@@ -12,6 +12,7 @@ const MAX_LIST_CHARACTERS = 200_000;
 const WAIT_MS = 20_000;
 const SAME_PRICE_CENTS = 100;
 const REVIEW_COUNTS_SHOWN = 4;
+const PRICE_PER_GRAM_LIMIT = 3.5;
 
 const CATEGORIES = ['Flower', 'Vape', 'Pre-Rolls', 'Concentrates', 'Edibles'];
 const OTHER_CATEGORIES = ['CBD', 'Tinctures', 'Topicals'];
@@ -201,6 +202,14 @@ function menuStatements(db: D1Database, storeId: number, date: string, strains: 
        FROM stores JOIN menu_incoming ON menu_incoming.store_id = stores.id, json_each(menu_incoming.body, '$.products') AS item
        WHERE stores.id = ?1`,
     ),
+    run(
+      `UPDATE products SET weight_agrees = 0 WHERE store_id = ?1 AND category = 'Flower' AND is_single = 1 AND EXISTS (
+         SELECT 1 FROM products AS other
+         WHERE other.store_id = products.store_id AND other.category_order = products.category_order AND other.is_single = 1 AND other.brand = products.brand
+           AND other.product_name = products.product_name AND other.flower_grade = products.flower_grade AND other.weight_or_size <> products.weight_or_size
+           AND MAX(products.list_cents * CAST(other.weight_or_size AS REAL), other.list_cents * CAST(products.weight_or_size AS REAL))
+             > ${PRICE_PER_GRAM_LIMIT} * MIN(products.list_cents * CAST(other.weight_or_size AS REAL), other.list_cents * CAST(products.weight_or_size AS REAL)))`,
+    ),
     dated(
       `INSERT INTO price_changes (store_id, listing_key, on_date, list_cents, promo_cents)
        SELECT products.store_id, products.listing_key, ?2, products.list_cents, products.promo_cents
@@ -326,24 +335,24 @@ export async function readMarket(db: D1Database, fetcher: Fetcher, feed: MenuFee
   if (!isDate(date) || date > today) throw new ReadFailure('the market date could not be read');
   const [names, places] = await db.batch([
     db.prepare('SELECT name_received AS received, name FROM market_names'),
-    db.prepare('SELECT name, captured_on AS capturedOn FROM stl_dispensaries, (SELECT MAX(captured_on) AS captured_on FROM stl_market)'),
+    db.prepare('SELECT name, (SELECT MAX(captured_on) FROM stl_market) AS capturedOn FROM stl_dispensaries ORDER BY position'),
   ]);
   const nameOf = new Map(((names?.results ?? []) as Array<{ received: string; name: string }>).map((row) => [row.received, row.name]));
   const known = (places?.results ?? []) as Array<{ name: string; capturedOn: string }>;
+  const unknown = new Set<string>();
   const knownNames = new Set(known.map((row) => row.name));
   if (known[0] !== undefined && date < known[0].capturedOn) throw new ReadFailure(`the market figures were dated ${date}, before the ones already here`);
   const readName = (value: unknown): string => {
     const words = wordsIn(value);
-    const name = words === null ? null : (nameOf.get(words) ?? words);
-    if (name === null || !knownNames.has(name)) throw new ReadFailure(`unknown dispensary ${String(value).slice(0, 80)}`);
-    return name;
+    if (words === null) throw new ReadFailure('a dispensary had no name');
+    return nameOf.get(words) ?? words;
   };
   const count = (value: unknown, low: number, high: number, what: string): number => {
     const found = numberIn(value, low, high);
     if (found === null) throw new ReadFailure(`${what} could not be read`);
     return Math.round(found);
   };
-  const stores: MarketStore[] = rowsOf(answer, 'dispensaries').map((row) => {
+  const received: MarketStore[] = rowsOf(answer, 'dispensaries').map((row) => {
     const low = numberIn(row.discount_low_percent, 0, 100);
     const high = numberIn(row.discount_high_percent, 0, 100);
     const pair = low !== null && high !== null;
@@ -357,7 +366,12 @@ export async function readMarket(db: D1Database, fetcher: Fetcher, feed: MenuFee
       reviews: numberIn(row.google_review_count, 0, 1_000_000),
     };
   });
-  if (new Set(stores.map((store) => store.name)).size !== knownNames.size) throw new ReadFailure(`the market had ${stores.length} dispensaries and the site has ${knownNames.size}`);
+  const stores = received.filter((store) => {
+    if (!knownNames.has(store.name)) unknown.add(store.name);
+    return knownNames.has(store.name);
+  });
+  if (new Set(stores.map((store) => store.name)).size !== stores.length) throw new ReadFailure('the market had the same dispensary twice');
+  if (stores.length * 4 < knownNames.size * 3) throw new ReadFailure(`the market had ${stores.length} of the ${knownNames.size} dispensaries`);
   const categories = rowsOf(answer, 'categories').map((row) => ({ name: wordsIn(row.category), percent: count(row.share_percent, 0, 100, 'a category share'), listings: count(row.listings, 0, 1_000_000, 'a category count') }));
   if (CATEGORIES.some((name) => !categories.some((row) => row.name === name))) throw new ReadFailure('the market was missing a category');
   const brands = rowsOf(answer, 'common_brands').map((row) => ({ brand: wordsIn(row.brand), stores: count(row.dispensaries, 1, 1000, 'a brand count') }));
@@ -382,18 +396,19 @@ export async function readMarket(db: D1Database, fetcher: Fetcher, feed: MenuFee
   await db.batch([
     db
       .prepare(
-        `INSERT INTO stl_market (captured_on, listings, brands, common_brands, common_brand_dispensaries, rating_low, rating_high)
-         SELECT ?1, ?2, ?3, ?4, ?5, rating_low, rating_high FROM stl_market WHERE captured_on = (SELECT MAX(captured_on) FROM stl_market)
-         ON CONFLICT (captured_on) DO UPDATE SET listings = excluded.listings, brands = excluded.brands, common_brands = excluded.common_brands, common_brand_dispensaries = excluded.common_brand_dispensaries`,
+        `INSERT INTO stl_market (captured_on, listings, brands, common_brands, common_brand_dispensaries, rating_low, rating_high, dispensaries_read)
+         SELECT ?1, ?2, ?3, ?4, ?5, rating_low, rating_high, ?6 FROM stl_market WHERE captured_on = (SELECT MAX(captured_on) FROM stl_market)
+         ON CONFLICT (captured_on) DO UPDATE SET listings = excluded.listings, brands = excluded.brands, common_brands = excluded.common_brands, common_brand_dispensaries = excluded.common_brand_dispensaries,
+           dispensaries_read = excluded.dispensaries_read`,
       )
-      .bind(date, listings, brandCount, brands.length, Math.min(...brands.map((row) => row.stores))),
+      .bind(date, listings, brandCount, brands.length, Math.min(...brands.map((row) => row.stores)), received.length),
     db
       .prepare(
         `UPDATE stl_dispensaries SET listings = read.value ->> 'listings', promotion_percent = read.value ->> 'share', discount_low_percent = read.value ->> 'low',
-           discount_high_percent = read.value ->> 'high', flower_strains = read.value ->> 'strains'
+           discount_high_percent = read.value ->> 'high', flower_strains = read.value ->> 'strains', captured_on = ?2
          FROM json_each(?1) AS read WHERE stl_dispensaries.name = read.value ->> 'name'`,
       )
-      .bind(asList(stores)),
+      .bind(asList(stores), date),
     db.prepare("UPDATE stl_categories SET percent = read.value ->> 'percent', listings = read.value ->> 'listings' FROM json_each(?1) AS read WHERE stl_categories.category = read.value ->> 'name'").bind(asList(categories)),
     db.prepare('DELETE FROM stl_common_brands'),
     db.prepare("INSERT INTO stl_common_brands (position, brand) SELECT key + 1, value ->> 'brand' FROM json_each(?1)").bind(asList(brands)),
@@ -409,4 +424,6 @@ export async function readMarket(db: D1Database, fetcher: Fetcher, feed: MenuFee
         ]),
   ]);
   if (date < today) throw new ReadFailure(`the newest market figures are dated ${date}`);
+  if (unknown.size > 0) throw new ReadFailure(`saved, without ${[...unknown].join(', ')}, not yet on the site`);
+  if (stores.length < knownNames.size) throw new ReadFailure(`saved, with ${knownNames.size - stores.length} dispensaries still to come`);
 }

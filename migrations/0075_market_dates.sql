@@ -1,0 +1,3 @@
+ALTER TABLE stl_dispensaries ADD COLUMN captured_on TEXT NOT NULL DEFAULT '2026-12-19';
+
+ALTER TABLE stl_market ADD COLUMN dispensaries_read INTEGER NOT NULL DEFAULT 24;

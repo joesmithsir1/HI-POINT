@@ -66,6 +66,7 @@ function door(name: string, values: Partial<MarketDispensary> = {}): MarketDispe
     discountHighPercent: null,
     flowerStrains: 0,
     listings: 0,
+    capturedOn: '2026-12-19',
     ...values,
   };
 }

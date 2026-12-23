@@ -8,7 +8,7 @@ import { readHeadToHead } from '../src/worker/competitors';
 import { dueJob, JOBS, RETRY_SECONDS, runJob } from '../src/worker/daily-reads';
 import { listDeals } from '../src/worker/deals';
 import { readMarket, readMenu, readStores } from '../src/worker/menu-reads';
-import { runScheduled } from '../src/worker/scheduled';
+import { named, READER_NAME, runScheduled } from '../src/worker/scheduled';
 import { readStLouisMarket } from '../src/worker/st-louis';
 import { readStatus } from '../src/worker/status';
 import { listStores, storeRoute } from '../src/worker/stores';
@@ -262,6 +262,27 @@ describe('the days after', () => {
     expect(await rows("SELECT id FROM lower_priced_products WHERE brand = 'Test Carts'")).toHaveLength(1);
   });
 
+  it('leaves out flower priced for another weight, and keeps every real price', async () => {
+    const theirs = copy('codes-hampton');
+    theirs.menu_date = '2026-12-24';
+    await read('codes-hampton', theirs, '2026-12-24');
+    expect(await rows("SELECT id FROM products WHERE category = 'Flower' AND weight_agrees = 0")).toEqual([]);
+    const flower = { category: 'Flower', form: 'Whole flower', extract_tier: '', flower_grade: 'Whole flower', oil_type: null, infused: null, brand: 'Test Flower', strain: null, single: true, sale_price: null, on_promotion_flag: false };
+    const at = (menu: FeedMenu, index: number, weight: string, price: number, name: string) =>
+      Object.assign(menu.products[index]!, flower, { form_weight: `Whole flower, ${weight}`, weight_or_size: weight, product_name: name, list_price: price });
+    const ours = copy('hi-pointe');
+    at(ours, 0, '28 g', 200, 'Test Flower - Deli');
+    at(ours, 1, '3.5 g', 40, 'Test Flower - Deli');
+    at(theirs, 0, '28 g', 30, 'Test Flower');
+    at(theirs, 1, '3.5 g', 30, 'Test Flower');
+    await read('hi-pointe', ours);
+    await read('codes-hampton', theirs, '2026-12-24');
+    expect(await rows("SELECT id FROM lower_priced_products WHERE brand = 'Test Flower'")).toEqual([]);
+    at(theirs, 0, '28 g', 150, 'Test Flower');
+    await read('codes-hampton', theirs, '2026-12-24');
+    expect(await rows("SELECT id FROM lower_priced_products WHERE brand = 'Test Flower'")).toHaveLength(2);
+  });
+
   it('keeps the last strain list when a menu names almost none', async () => {
     const count = async (): Promise<number> => (await rows<{ n: number }>('SELECT COUNT(*) AS n FROM flower_strains WHERE store_id = 1'))[0]!.n;
     const before = await count();
@@ -306,6 +327,13 @@ describe('the order of the daily reads', () => {
     await runJob(db, { name: 'menu-test', run: async () => void (during = await db.prepare("SELECT last_tried_at AS tried, last_error AS error FROM scheduled_reads WHERE job = 'menu-test'").first()) }, TWO_TEN, async () => new Response(''));
     expect(during).toEqual({ tried: TWO_TEN, error: 'did not finish' });
     expect(await db.prepare("SELECT last_error AS error FROM scheduled_reads WHERE job = 'menu-test'").first('error')).toBe('');
+  });
+
+  it('sends a name with every read, beside what the read already sends', async () => {
+    const sent: Headers[] = [];
+    await readStores(db, named(async (_url, init) => (sent.push(new Headers(init.headers)), new Response('', { status: 401 }))), FEED).catch(() => undefined);
+    expect([sent[0]!.get('User-Agent'), sent[0]!.get('Authorization')]).toEqual([READER_NAME, 'Bearer test-key']);
+    expect(readFileSync(join(ROOT, 'src/worker/index.ts'), 'utf8')).toContain('named((url, init) => fetch(url, init))');
   });
 
   it('runs every ten minutes', () => {
@@ -372,12 +400,31 @@ describe('the St. Louis market', () => {
     expect(after.reviewCounts[0]!.reviews).toBe(123);
   });
 
-  it('keeps the last good figures when a dispensary is unknown, missing, or a figure is not a number', async () => {
+  it('saves a market that is missing a few, keeps their last figures with their date, and asks again', async () => {
+    const good = await build('2026-12-23');
+    await expect(ask({ ...good, dispensaries: good.dispensaries.slice(3) }, '2026-12-23')).rejects.toThrow('saved, with 3 dispensaries still to come');
+    const after = await market();
+    expect([after.capturedOn, after.dispensariesRead, after.dispensaries.length]).toEqual(['2026-12-23', 21, 24]);
+    expect(after.dispensaries.filter((row) => row.capturedOn !== '2026-12-23').map((row) => row.name)).toEqual(good.dispensaries.slice(0, 3).map((_, index) => after.dispensaries[index]!.name));
+    expect(after.dispensaries.slice(0, 3).every((row) => row.capturedOn === TODAY)).toBe(true);
+    await ask(good, '2026-12-23');
+    expect((await market()).dispensaries.every((row) => row.capturedOn === '2026-12-23')).toBe(true);
+  });
+
+  it('saves the rest when a dispensary is not on the site yet, and says which', async () => {
+    const good = await build('2026-12-24');
+    const extra = { ...good.dispensaries[0]!, name: 'Somewhere New' };
+    await expect(ask({ ...good, dispensaries: [...good.dispensaries, extra] }, '2026-12-24')).rejects.toThrow('saved, without Somewhere New');
+    const after = await market();
+    expect([after.capturedOn, after.dispensariesRead, after.dispensaries.length]).toEqual(['2026-12-24', 25, 24]);
+  });
+
+  it('keeps the last good figures when too few are there, one is there twice, or a figure is not a number', async () => {
     const before = await market();
-    const good = await build(TODAY);
-    await expect(ask({ ...good, dispensaries: good.dispensaries.map((row, index) => (index === 3 ? { ...row, name: 'Somewhere New' } : row)) })).rejects.toThrow('unknown dispensary Somewhere New');
-    await expect(ask({ ...good, dispensaries: good.dispensaries.slice(1) })).rejects.toThrow('23 dispensaries');
-    await expect(ask({ ...good, dispensaries: good.dispensaries.map((row) => ({ ...row, share_with_sale_price_percent: '20-30' })) })).rejects.toThrow('sale share');
+    const good = await build('2026-12-24');
+    await expect(ask({ ...good, dispensaries: good.dispensaries.slice(7) }, '2026-12-24')).rejects.toThrow('17 of the 24');
+    await expect(ask({ ...good, dispensaries: [...good.dispensaries, good.dispensaries[0]] }, '2026-12-24')).rejects.toThrow('twice');
+    await expect(ask({ ...good, dispensaries: good.dispensaries.map((row) => ({ ...row, share_with_sale_price_percent: '20-30' })) }, '2026-12-24')).rejects.toThrow('sale share');
     await expect(ask({ ...good, menu_date: '2026-12-01' })).rejects.toThrow('before the ones already here');
     await expect(ask('nothing here')).rejects.toThrow('could not be read');
     expect(await market()).toEqual(before);

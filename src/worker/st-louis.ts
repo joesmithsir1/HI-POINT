@@ -12,6 +12,7 @@ interface SnapshotRow {
   commonBrandDispensaries: number;
   ratingLow: number;
   ratingHigh: number;
+  dispensariesRead: number;
 }
 
 type DispensaryRow = Omit<MarketDispensary, 'isHiPointe' | 'nearest'> & { isHiPointe: number | null };
@@ -26,13 +27,13 @@ export async function readStLouisMarket(db: D1Database): Promise<Response> {
   const [snapshot, dispensaries, categories, brands, prices, reviews] = await db.batch([
     db.prepare(
       `SELECT captured_on AS capturedOn, listings, brands, common_brands AS commonBrandCount, common_brand_dispensaries AS commonBrandDispensaries,
-         rating_low AS ratingLow, rating_high AS ratingHigh
+         rating_low AS ratingLow, rating_high AS ratingHigh, dispensaries_read AS dispensariesRead
        FROM stl_market ORDER BY captured_on DESC LIMIT 1`,
     ),
     db.prepare(
       `SELECT stl_dispensaries.name AS name, store_name AS storeName, ownership_group AS ownershipGroup, stores.is_hi_pointe AS isHiPointe,
          promotion_percent AS promotionPercent, discount_low_percent AS discountLowPercent, discount_high_percent AS discountHighPercent,
-         flower_strains AS flowerStrains, listings
+         flower_strains AS flowerStrains, listings, captured_on AS capturedOn
        FROM stl_dispensaries LEFT JOIN stores ON stores.id = stl_dispensaries.store_id ORDER BY position`,
     ),
     db.prepare('SELECT category, percent, listings FROM stl_categories ORDER BY category_order'),
