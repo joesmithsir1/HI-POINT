@@ -153,7 +153,7 @@ describe('the Reviews view', () => {
   it('opens with what customers say, ahead of the ratings and counts', () => {
     expect(page.indexOf('<CustomerVoices report={voices} path={path} />')).toBeGreaterThan(-1);
     expect(page.indexOf('<CustomerVoices report={voices} path={path} />')).toBeLessThan(page.indexOf('<div class="review-grid">'));
-    expect(page.indexOf('{voice !== undefined && <StoreVoicePanel voice={voice} />}')).toBeGreaterThan(-1);
+    expect(page.indexOf(': <StoreVoicePanel voice={voice} />}')).toBeGreaterThan(-1);
     expect(page.indexOf('<StoreVoicePanel voice={voice} />')).toBeLessThan(page.indexOf('<dt>Google rating today</dt>'));
     expect(page).toMatch(/<details class="company-more review-history">/);
   });

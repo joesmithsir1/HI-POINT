@@ -29,7 +29,7 @@ function StoreReviews({ store, voice, path }: { store: ReviewHistory; voice: Sto
           }}
         />
       </header>
-      {voice !== undefined && <StoreVoicePanel voice={voice} />}
+      {voice === undefined ? store.months.length === 0 && <p class="basis">The reviews of this store have not been read. Its Google rating and number of reviews are below.</p> : <StoreVoicePanel voice={voice} />}
       <h3 class="review-over-time">Rating and number of reviews</h3>
       <dl class="fact-tiles review-tiles">
         <div>

@@ -30,10 +30,12 @@ afterAll(async () => {
 const store = (name: string): StoreSummary => stores.find((candidate) => candidate.name === name)!;
 
 describe('stores', () => {
-  it('lists Hi-Pointe and its five competitors nearest first, with every product counted', () => {
+  it('lists Hi-Pointe and its seven competitors nearest first, with every product counted', () => {
     expect(stores.map((candidate) => [candidate.name, candidate.productsListed, candidate.productsOnPromotion])).toEqual([
       ['Hi-Pointe Cannabis', 977, 97],
       ['CODES (Hampton Avenue)', 1401, 104],
+      ['Root 66 (Dogtown)', 0, 0],
+      ['SWADE (Delmar)', 0, 0],
       ['Kind Goods (Hampton Avenue)', 1092, 262],
       ['Good Day Farm (Clayton)', 1295, 53],
       ['Key Missouri (Richmond Heights)', 817, 369],
@@ -44,7 +46,7 @@ describe('stores', () => {
   });
 
   it('orders categories Flower, Vape, Pre-Rolls, Concentrates, Edibles, then the rest', () => {
-    for (const candidate of stores) {
+    for (const candidate of stores.filter((each) => each.menuCapturedOn !== null)) {
       expect(candidate.categories.slice(0, 5).map((row) => row.category)).toEqual(['Flower', 'Vape', 'Pre-Rolls', 'Concentrates', 'Edibles']);
       expect(candidate.categories.reduce((total, row) => total + row.products, 0)).toBe(candidate.productsListed);
     }

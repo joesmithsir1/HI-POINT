@@ -108,13 +108,13 @@ export function PricePoints({ store, path }: { store: StoreSummary; path: string
   return (
     <div class="price-points">
       <p class="basis">
-        Every distinct price at each exact form and weight, with the number of products at that price. Single items only. List prices and promotional
+        Every distinct price at each exact form and weight, with the number of products at that price. Single items only. Edibles are grouped by package size, such as 100 mg. List prices and promotional
         prices are kept apart. Tax gap is the adult-use out-the-door price minus the medical one.
       </p>
       <CategoryChips label="Category" categories={categories.map((candidate) => candidate.category)} selected={category.category} onSelect={setSelected} />
       <Exportable
         title={`${store.name}: ${category.category} price points${store.menuCapturedOn === null ? '' : `, menu as of ${longDate(store.menuCapturedOn)}`}`}
-        note="Every distinct price at each exact form and weight, with the number of products at that price. Single items only."
+        note="Every distinct price at each exact form and weight, with the number of products at that price. Single items only. Edibles are grouped by package size, such as 100 mg."
         rows={async () => pricePointGrid(category)}
       >
         <div class="point-grid">

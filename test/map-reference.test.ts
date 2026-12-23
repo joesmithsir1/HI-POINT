@@ -123,10 +123,10 @@ describe('the area shown on the map', () => {
     expect(corner.y).toBeCloseTo(frame.height - corner.height, 6);
   });
 
-  it('holds Hi-Pointe and all five competitors in the closer view', () => {
+  it('holds Hi-Pointe and all seven competitors in the closer view', () => {
     const home = data.stores.find((store) => store.isHiPointe)!;
     const near = viewBoxAt(frame, frame.point(home.longitude, home.latitude), context.near.zoom, 1);
-    expect(data.stores).toHaveLength(6);
+    expect(data.stores).toHaveLength(8);
     for (const store of data.stores) {
       const [x, y] = frame.point(store.longitude, store.latitude);
       expect([store.name, x > near.x + 12 && x < near.x + near.width - 12 && y > near.y + 12 && y < near.y + near.height - 12]).toEqual([store.name, true]);

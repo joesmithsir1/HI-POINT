@@ -82,23 +82,23 @@ describe('the St. Louis market figures', () => {
     expect([market.brands, market.commonBrandCount, market.commonBrandDispensaries, market.commonBrands.length, market.ratingLow, market.ratingHigh]).toEqual([246, 10, 22, 9, 4.6, 4.9]);
   });
 
-  it('mark Hi-Pointe and its five nearest competitors, each named as it is on its own page', async () => {
+  it('mark Hi-Pointe and its nearest competitors with a menu, each named as it is on its own page', async () => {
     expect(market.dispensaries.filter((dispensary) => dispensary.isHiPointe).map((dispensary) => dispensary.name)).toEqual(['Hi-Pointe Cannabis']);
     const nearest = market.dispensaries.filter((dispensary) => dispensary.nearest).map((dispensary) => dispensary.name);
-    const stores = await database.db.prepare('SELECT name FROM stores WHERE is_hi_pointe = 0').all<{ name: string }>();
+    const stores = await database.db.prepare('SELECT name FROM stores WHERE is_hi_pointe = 0 AND menu_captured_on IS NOT NULL').all<{ name: string }>();
     expect([...nearest].sort()).toEqual(stores.results.map((store) => store.name).sort());
     for (const name of nearest) expect(COMPETITOR_VIEWS.map((view) => view.label)).toContain(name);
     expect(market.dispensaries.filter((dispensary) => dispensary.isHiPointe && dispensary.nearest)).toEqual([]);
   });
 
-  it('show for each of the six tracked stores the products and strains of its own menu, and at least its promotions as sale prices', async () => {
+  it('show for each tracked store with a menu the products and strains of its own menu, and at least its promotions as sale prices', async () => {
     const rows = await database.db
       .prepare(
         `SELECT stores.name AS name, stores.menu_captured_on AS capturedOn,
            (SELECT COUNT(*) FROM products WHERE products.store_id = stores.id) AS listed,
            (SELECT COUNT(promo_cents) FROM products WHERE products.store_id = stores.id) AS promoted,
            (SELECT COUNT(*) FROM flower_strains WHERE flower_strains.store_id = stores.id) AS strains
-         FROM stores`,
+         FROM stores WHERE menu_captured_on IS NOT NULL`,
       )
       .all<{ name: string; capturedOn: string; listed: number; promoted: number; strains: number }>();
     expect(rows.results).toHaveLength(6);

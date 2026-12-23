@@ -111,11 +111,13 @@ describe('head to head', () => {
 });
 
 describe('reviews', () => {
-  it('gives each of the six stores its current Google figures and its month-by-month history', async () => {
+  it('gives each of the eight stores its current Google figures and its month-by-month history', async () => {
     const reviews = await get<ReviewHistory[]>('/api/reviews');
     expect(reviews.map((store) => [store.name, store.googleRating, store.googleReviewCount, store.months.length])).toEqual([
       ['Hi-Pointe Cannabis', 4.8, 527, 14],
       ['CODES (Hampton Avenue)', 4.8, 2107, 61],
+      ['Root 66 (Dogtown)', 4.8, 994, 0],
+      ['SWADE (Delmar)', 4.7, 716, 0],
       ['Kind Goods (Hampton Avenue)', 4.8, 388, 14],
       ['Good Day Farm (Clayton)', 4.9, 180, 20],
       ['Key Missouri (Richmond Heights)', 4.7, 774, 15],

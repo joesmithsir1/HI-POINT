@@ -22,10 +22,11 @@ interface StoreRow {
   medicalRate: number;
   googleRating: number | null;
   googleReviewCount: number | null;
+  menuCapturedOn: string | null;
 }
 
 const STORES = `SELECT id, name, is_hi_pointe AS isHiPointe, miles_from_hi_pointe AS miles, adult_use_tax_rate AS adultUseRate, medical_tax_rate AS medicalRate,
-  google_rating AS googleRating, google_review_count AS googleReviewCount FROM stores ORDER BY miles_from_hi_pointe`;
+  google_rating AS googleRating, google_review_count AS googleReviewCount, menu_captured_on AS menuCapturedOn FROM stores ORDER BY miles_from_hi_pointe, id`;
 
 export async function readHeadToHead(db: D1Database): Promise<Response> {
   const [stores, categories, lower, strains] = await db.batch([
@@ -59,7 +60,7 @@ export async function readHeadToHead(db: D1Database): Promise<Response> {
   const total = (rows: CategoryRow[], pick: (row: CategoryRow) => number): number => rows.reduce((sum, row) => sum + pick(row), 0);
 
   const report: HeadToHead[] = storeRows
-    .filter((store) => store.isHiPointe !== 1)
+    .filter((store) => store.isHiPointe !== 1 && store.menuCapturedOn !== null)
     .map((store) => {
       const mine = categoryRows.filter((row) => row.storeId === store.id);
       const theirs = strainsByStore.get(store.id) ?? [];
@@ -68,7 +69,7 @@ export async function readHeadToHead(db: D1Database): Promise<Response> {
         storeId: store.id,
         name: store.name,
         milesFromHiPointe: store.miles,
-        capturedOn: mine[0]?.capturedOn ?? '',
+        capturedOn: mine[0]?.capturedOn ?? store.menuCapturedOn!,
         sharedProducts: total(mine, (row) => row.sharedProducts),
         hiPointeLower: total(mine, (row) => row.hiPointeLower),
         samePrice: total(mine, (row) => row.samePrice),

@@ -1,4 +1,5 @@
 import type { Fetcher } from './ai-providers';
+import { EDIBLE_MATCHES, EDIBLE_SIZES } from './edible-match';
 import { ReadFailure } from './league-reads';
 
 export interface MenuFeed {
@@ -90,6 +91,7 @@ interface StoreRow {
   capturedOn: string | null;
   products: number;
   strains: number;
+  fromFeed: number;
 }
 
 export async function ask(fetcher: Fetcher, feed: MenuFeed, path: string, limit: number): Promise<string> {
@@ -122,11 +124,13 @@ function problemWith(row: CheckRow, key: string, store: StoreRow, today: string)
   return null;
 }
 
+const COMPARED_AS = "CASE WHEN category = 'Edibles' THEN edible_match WHEN form_weight LIKE 'Form not stated%' THEN '' ELSE form_weight END";
+
 const COMPARED = `lowest AS (
-    SELECT store_id, category, category_order, LOWER(brand) AS brand_key, MIN(brand) AS brand, form_weight, MIN(list_cents) AS cents
+    SELECT store_id, category, category_order, LOWER(brand) AS brand_key, MIN(brand) AS brand, ${COMPARED_AS} AS form_weight, MIN(list_cents) AS cents
     FROM products
-    WHERE is_single = 1 AND weight_agrees = 1 AND category_order < ${CATEGORIES.length} AND TRIM(brand) <> '' AND form_weight <> ''
-    GROUP BY store_id, category, category_order, LOWER(brand), form_weight
+    WHERE is_single = 1 AND weight_agrees = 1 AND category_order < ${CATEGORIES.length} AND TRIM(brand) <> '' AND ${COMPARED_AS} <> ''
+    GROUP BY store_id, category, category_order, LOWER(brand), ${COMPARED_AS}
   ),
   pairs AS (
     SELECT theirs.store_id AS store_id, MIN(home.menu_captured_on, stores.menu_captured_on) AS captured_on, ours.category AS category, ours.category_order AS category_order,
@@ -174,7 +178,7 @@ function strainStatements(db: D1Database, storeId: number, date: string): D1Prep
 function menuStatements(db: D1Database, storeId: number, date: string, strains: boolean): D1PreparedStatement[] {
   const run = (sql: string): D1PreparedStatement => db.prepare(sql).bind(storeId);
   const dated = (sql: string): D1PreparedStatement => db.prepare(sql).bind(storeId, date);
-  const LABEL = "CASE WHEN form_weight = '' THEN product_name ELSE form_weight END";
+  const LABEL = "CASE WHEN form_weight = '' THEN product_name WHEN category = 'Edibles' THEN REPLACE(form_weight, weight_or_size, package_size) ELSE form_weight END";
   const points = (promotional: 0 | 1, price: string): D1PreparedStatement =>
     dated(
       `INSERT INTO price_points (store_id, captured_on, category, category_order, form_weight, is_promotional, price_cents, product_count)
@@ -210,6 +214,8 @@ function menuStatements(db: D1Database, storeId: number, date: string, strains: 
            AND MAX(products.list_cents * CAST(other.weight_or_size AS REAL), other.list_cents * CAST(products.weight_or_size AS REAL))
              > ${PRICE_PER_GRAM_LIMIT} * MIN(products.list_cents * CAST(other.weight_or_size AS REAL), other.list_cents * CAST(products.weight_or_size AS REAL)))`,
     ),
+    run(`${EDIBLE_SIZES} AND products.store_id = ?1`),
+    run(`${EDIBLE_MATCHES} AND products.store_id = ?1`),
     dated(
       `INSERT INTO price_changes (store_id, listing_key, on_date, list_cents, promo_cents)
        SELECT products.store_id, products.listing_key, ?2, products.list_cents, products.promo_cents
@@ -251,7 +257,8 @@ export async function readMenu(db: D1Database, fetcher: Fetcher, feed: MenuFeed,
   const store = await db
     .prepare(
       `SELECT id, menu_captured_on AS capturedOn, (SELECT COUNT(*) FROM products WHERE store_id = stores.id) AS products,
-         (SELECT COUNT(*) FROM flower_strains WHERE store_id = stores.id) AS strains FROM stores WHERE feed_key = ?1`,
+         (SELECT COUNT(*) FROM flower_strains WHERE store_id = stores.id) AS strains,
+         EXISTS (SELECT 1 FROM products WHERE store_id = stores.id AND listing_key <> '') AS fromFeed FROM stores WHERE feed_key = ?1`,
     )
     .bind(key)
     .first<StoreRow>();
@@ -269,6 +276,10 @@ export async function readMenu(db: D1Database, fetcher: Fetcher, feed: MenuFeed,
   if (store.capturedOn !== null && date < store.capturedOn) {
     await clear.run();
     throw new ReadFailure(`the menu was dated ${date}, before the one already here`);
+  }
+  if (date === store.capturedOn && date < today && store.fromFeed === 1) {
+    await clear.run();
+    throw new ReadFailure(`the newest menu is dated ${date}`);
   }
   await db.batch(menuStatements(db, store.id, date, row!.strains * 2 >= store.strains));
   if (date < today) throw new ReadFailure(`the newest menu is dated ${date}`);
@@ -308,7 +319,6 @@ export async function readStores(db: D1Database, fetcher: Fetcher, feed: MenuFee
   }));
   const { results } = await db.prepare('SELECT feed_key AS key FROM stores WHERE feed_key IS NOT NULL').all<{ key: string }>();
   const missing = results.filter((store) => !stores.some((read) => read.key === store.key));
-  if (missing.length > 0) throw new ReadFailure(`the stores were missing ${missing.map((store) => store.key).join(', ')}`);
   await db
     .prepare(
       `UPDATE stores SET google_rating = COALESCE(read.value ->> 'rating', google_rating), google_review_count = COALESCE(CAST(read.value ->> 'reviews' AS INTEGER), google_review_count),
@@ -317,6 +327,7 @@ export async function readStores(db: D1Database, fetcher: Fetcher, feed: MenuFee
     )
     .bind(JSON.stringify(stores))
     .run();
+  if (missing.length > 0) throw new ReadFailure(`saved, without ${missing.map((store) => store.key).join(', ')}`);
 }
 
 interface MarketStore {
@@ -405,7 +416,7 @@ export async function readMarket(db: D1Database, fetcher: Fetcher, feed: MenuFee
     db
       .prepare(
         `UPDATE stl_dispensaries SET listings = read.value ->> 'listings', promotion_percent = read.value ->> 'share', discount_low_percent = read.value ->> 'low',
-           discount_high_percent = read.value ->> 'high', flower_strains = read.value ->> 'strains', captured_on = ?2
+           discount_high_percent = read.value ->> 'high', flower_strains = read.value ->> 'strains', captured_on = ?2, is_read = 1
          FROM json_each(?1) AS read WHERE stl_dispensaries.name = read.value ->> 'name'`,
       )
       .bind(asList(stores), date),

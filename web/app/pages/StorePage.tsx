@@ -21,6 +21,8 @@ import { Screen, Screens, WhenClosed } from '../parts/Screens';
 import { Wordmark } from '../parts/Wordmark';
 import { useHash } from '../router';
 
+export const NOT_READ = 'Its menu, prices and promotions show here after its first menu is read.';
+
 type Tab = 'company' | 'deals' | 'summary' | 'price-points' | 'menu' | 'promotions';
 
 const TABS: Array<[Tab, string]> = [
@@ -36,13 +38,13 @@ function yesNo(value: boolean): string {
 
 function Summary({ store, path }: { store: StoreSummary; path: string }) {
   const most = Math.max(1, ...store.categories.map((row) => row.products));
+  const read = store.menuCapturedOn !== null;
   const facts: Array<[string, string]> = [
-    ['Products listed', count(store.productsListed)],
-    ['On promotion today', `${count(store.productsOnPromotion)} (${percentOf(store.productsOnPromotion, store.productsListed)} of the menu)`],
-    ...(store.productsOnOtherSale === null ? [] : [['Other products with a sale price', `${count(store.productsOnOtherSale)} (${percentOf(store.productsOnOtherSale, store.productsListed)} of the menu)`] as [string, string]]),
+    ...(!read ? [] : [['Products listed', count(store.productsListed)], ['On promotion today', `${count(store.productsOnPromotion)} (${percentOf(store.productsOnPromotion, store.productsListed)} of the menu)`]] as Array<[string, string]>),
+    ...(!read || store.productsOnOtherSale === null ? [] : [['Other products with a sale price', `${count(store.productsOnOtherSale)} (${percentOf(store.productsOnOtherSale, store.productsListed)} of the menu)`] as [string, string]]),
     ['Google rating', store.googleRating === null ? 'Not stated' : `${store.googleRating} stars from ${count(store.googleReviewCount ?? 0)} reviews`],
     ['Pickup', yesNo(store.hasPickup)],
-    ['Delivery', yesNo(store.hasDelivery)],
+    ...(!read ? [] : [['Delivery', yesNo(store.hasDelivery)] as [string, string]]),
     ['Serves medical patients', yesNo(store.servesMedical)],
     ['Tax on adult-use sales', `${rate(store.adultUseTaxRate)} in ${store.taxArea}`],
     ['Tax on medical sales', `${rate(store.medicalTaxRate)} in ${store.taxArea}`],
@@ -70,9 +72,9 @@ function Summary({ store, path }: { store: StoreSummary; path: string }) {
             ))}
           </dl>
         </Exportable>
-        {store.menuCapturedOn !== null && <p class="basis">Menu as of {longDate(store.menuCapturedOn)}.</p>}
+        <p class="basis">{store.menuCapturedOn === null ? NOT_READ : `Menu as of ${longDate(store.menuCapturedOn)}.`}</p>
       </section>
-      <section class="plate store-categories">
+      {read && <section class="plate store-categories">
         <h2>Products by category</h2>
         <Exportable title={`${store.name}: products listed by category${asOf}`}>
           <table class="bar-table">
@@ -97,7 +99,7 @@ function Summary({ store, path }: { store: StoreSummary; path: string }) {
             </tbody>
           </table>
         </Exportable>
-      </section>
+      </section>}
     </div>
   );
 }
@@ -121,7 +123,7 @@ function PhoneStore({ store, path }: { store: StoreSummary; path: string }) {
     <Screen key="summary" id="summary" title="Store facts" figure={rating} detail="Google rating, tax and services">
       <Summary store={store} path={path} />
     </Screen>,
-    <Screen key="menu" id="menu" title="Menu" figure={count(store.productsListed)} detail="Products listed">
+    ...(store.menuCapturedOn === null ? [] : [<Screen key="menu" id="menu" title="Menu" figure={count(store.productsListed)} detail="Products listed">
       <Panel store={store} title="menu">
         <MenuBrowser store={store} />
       </Panel>
@@ -135,7 +137,7 @@ function PhoneStore({ store, path }: { store: StoreSummary; path: string }) {
       <Panel store={store} title="promotions">
         <PromotionList store={store} />
       </Panel>
-    </Screen>,
+    </Screen>]),
   ];
   return (
     <div class="store-page">
@@ -185,7 +187,7 @@ function PhoneStore({ store, path }: { store: StoreSummary; path: string }) {
 }
 
 export function StorePage({ store, path }: { store: StoreSummary; path: string }) {
-  const tabs: Array<[Tab, string]> = store.isHiPointe ? [['company', 'Company'], ['deals', 'Deals and rewards'], ...TABS] : TABS;
+  const tabs: Array<[Tab, string]> = store.isHiPointe ? [['company', 'Company'], ['deals', 'Deals and rewards'], ...TABS] : store.menuCapturedOn === null ? TABS.slice(0, 1) : TABS;
   const hash = useHash();
   const phone = usePhone();
   const [tab, setTab] = useState<Tab>(store.isHiPointe && hash === DEALS_HASH ? 'deals' : tabs[0]![0]);
@@ -203,13 +205,13 @@ export function StorePage({ store, path }: { store: StoreSummary; path: string }
 
   return (
     <div class="store-page">
-      <div class="segmented store-tabs" data-count={tabs.length} role="group" aria-label={`${store.name} views`}>
+      {tabs.length > 1 && <div class="segmented store-tabs" data-count={tabs.length} role="group" aria-label={`${store.name} views`}>
         {tabs.map(([value, label]) => (
           <button key={value} type="button" class="segment" aria-pressed={tab === value} onClick={() => choose(value)}>
             {label}
           </button>
         ))}
-      </div>
+      </div>}
       {tab === 'company' && <CompanyProfile path={path} />}
       {tab === 'deals' && <HousePromotions />}
       {tab === 'summary' && <Summary store={store} path={path} />}

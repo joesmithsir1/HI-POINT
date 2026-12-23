@@ -351,7 +351,7 @@ function Deciders({ market, zips, reach, groups, path }: { market: Market; zips:
         <div>
           <h2>What decides a purchase, and how Hi-Pointe compares</h2>
           <p class="basis">
-            The shares are from the state’s survey of 1,200 Missouri consumers, applied to the zip codes {placeOf(reach)}. The comparisons are from the menus of the six stores as of {groups.menuAsOf === null ? 'the last reading' : longDate(groups.menuAsOf)}.
+            The shares are from the state’s survey of 1,200 Missouri consumers, applied to the zip codes {placeOf(reach)}. The comparisons are from the menus of Hi-Pointe and {groups.standing.length - 1} competitors as of {groups.menuAsOf === null ? 'the last reading' : longDate(groups.menuAsOf)}.
           </p>
         </div>
       </header>

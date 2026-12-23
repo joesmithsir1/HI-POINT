@@ -17,7 +17,7 @@ export function standingFindings(standing: StoreStanding[]): StandingFactor[] {
   const share = (store: StoreStanding): number => (store.flowers === 0 ? 0 : store.flowersAt25 / store.flowers);
   const place = (read: (store: StoreStanding) => number): string => {
     const rank = 1 + others.filter((store) => read(store) > read(ours)).length;
-    return rank === 1 ? 'the most of the six stores' : rank === standing.length ? 'the fewest of the six stores' : `number ${rank} of the ${standing.length} stores`;
+    return rank === 1 ? `the most of the ${standing.length} stores` : rank === standing.length ? `the fewest of the ${standing.length} stores` : `number ${rank} of the ${standing.length} stores`;
   };
   return [
     {

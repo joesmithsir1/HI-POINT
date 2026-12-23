@@ -13,6 +13,7 @@ import { slugOf, withTrail } from '../trail';
 import { usePhone } from '../phone';
 
 const GAPS_SHOWN = 3;
+export const EDIBLES_NOTE = 'Edibles are matched by package size, such as 100 mg, and by cannabinoids, ratio, rosin, and mini or mega pieces.';
 const HEAD_TO_HEAD = '/competitors/head-to-head';
 
 function rating(store: StoreSummary): string {
@@ -94,14 +95,17 @@ export function CompetitorsOverview({ path }: { path: string }) {
   if (stores === null || report === null) return <p class="empty">Loading the competitors.</p>;
   const home = stores.find((store) => store.isHiPointe);
   if (home === undefined || report.length === 0) return <p class="empty">No competitor data has been loaded yet.</p>;
-  const capturedOn = report[0]!.capturedOn;
+  const dates = [...new Set(report.map((match) => match.capturedOn))].sort();
+  const waiting = stores.filter((store) => store.menuCapturedOn === null).map((store) => store.name);
 
   return (
     <div class="overview">
       <WhenClosed>
         <p class="basis">
-          Hi-Pointe against each competitor, one at a time, nearest first. Menus as of {longDate(capturedOn)}. Price counts compare
-          only the same brand, category, form and weight, single items, list price against list price. Prices within $1 count as the same.
+          Hi-Pointe against each competitor, one at a time, nearest first. Menus as of {dates.map(longDate).join(' and ')}. Price counts compare
+          only the same brand, category, form and weight, single items, list price against list price. Prices within $1 count as the same.{' '}
+          {EDIBLES_NOTE}
+          {waiting.length > 0 && ` ${waiting.join(' and ')} will show here after the first menu is read.`}
         </p>
       </WhenClosed>
       <Screens label="Hi-Pointe against each competitor">

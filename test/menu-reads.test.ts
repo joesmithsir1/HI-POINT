@@ -3,10 +3,14 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { menuAddress, readLine } from '../scripts/live-settings';
 import { ROOT } from '../scripts/tools';
-import type { DealsReport, HeadToHead, PromotionPage, SiteStatus, StLouisMarket, StoreSummary } from '../src/shared/api';
+import { storeViews } from '../web/app/sections';
+import { standingFindings } from '../web/app/standing';
+import type { CustomerGroups, DealsReport, HeadToHead, PromotionPage, SiteStatus, StLouisMarket, StoreSummary } from '../src/shared/api';
 import { readHeadToHead } from '../src/worker/competitors';
+import { readCustomerGroups } from '../src/worker/customer-groups';
 import { dueJob, JOBS, RETRY_SECONDS, runJob } from '../src/worker/daily-reads';
 import { listDeals } from '../src/worker/deals';
+import { EDIBLE_MATCHES, EDIBLE_SIZES } from '../src/worker/edible-match';
 import { readMarket, readMenu, readStores } from '../src/worker/menu-reads';
 import { named, READER_NAME, runScheduled } from '../src/worker/scheduled';
 import { readStLouisMarket } from '../src/worker/st-louis';
@@ -18,7 +22,9 @@ import { FEED, menuFrom, serving, type FeedMenu } from './support/menus';
 const at = (time: string): number => Date.parse(time) / 1000;
 const TWO_TEN = at('2026-12-22T20:10:00Z');
 const TODAY = '2026-12-22';
-const KEYS = ['hi-pointe', 'codes-hampton', 'kind-goods-hampton', 'good-day-farm-clayton', 'key-richmond-heights', 'good-day-farm-cwe'];
+const LOADED = ['hi-pointe', 'codes-hampton', 'kind-goods-hampton', 'good-day-farm-clayton', 'key-richmond-heights', 'good-day-farm-cwe'];
+const ADDED = ['root-66-dogtown', 'swade-delmar'];
+const KEYS = [...LOADED.slice(0, 2), ...ADDED, ...LOADED.slice(2)];
 
 let database: LocalDatabase;
 let db: D1Database;
@@ -27,7 +33,11 @@ const menus = new Map<string, FeedMenu>();
 beforeAll(async () => {
   database = await openLocalDatabase();
   db = database.db;
-  for (const key of KEYS) menus.set(key, await menuFrom(db, key, TODAY));
+  for (const key of LOADED) menus.set(key, await menuFrom(db, key, TODAY));
+  for (const [place, key] of ADDED.entries()) {
+    const products = LOADED.flatMap((from) => menus.get(from)!.products.filter((_, index) => index % 10 === place).map((product) => ({ ...product, listing_id: `${from}-${product.listing_id as string}` })));
+    menus.set(key, { store_id: key, menu_date: TODAY, product_count: products.length, products });
+  }
 });
 
 afterAll(async () => {
@@ -45,9 +55,9 @@ const saved = (key: string) => rows(`SELECT product_name, list_cents, promo_cent
 
 describe('the comparisons loaded today', () => {
   it('do not claim a count of other sale prices that December 19 never recorded', async () => {
-    expect((await stores()).map((store) => store.productsOnOtherSale)).toEqual(KEYS.map(() => null));
+    expect((await stores()).filter((store) => store.menuCapturedOn !== null).map((store) => store.productsOnOtherSale)).toEqual(LOADED.map(() => null));
     const report = await deals();
-    expect([report.hiPointe!.productsOnOtherSale, ...report.stores.map((store) => store.productsOnOtherSale)]).toEqual(KEYS.map(() => null));
+    expect([report.hiPointe!.productsOnOtherSale, ...report.stores.map((store) => store.productsOnOtherSale)]).toEqual(LOADED.map(() => null));
   });
 
   it('never set a liquid diamond vape against another oil, or a half gram against a full one', async () => {
@@ -132,8 +142,8 @@ describe('the day the menus are turned on', () => {
   it('reads one store per run, Hi-Pointe first and then nearest first, and leaves every third run to the news', async () => {
     const feed = serving(Object.fromEntries(KEYS.map((key) => [`menu?store_id=${key}`, menus.get(key)])));
     const order: string[] = [];
-    for (let run = 0; run < 12; run += 1) order.push(await runScheduled(db, TWO_TEN + run * 600, feed.fetch, FEED));
-    expect(order.filter((_, run) => (run + 1) % 3 === 0)).toEqual(['news', 'news', 'news', 'news']);
+    for (let run = 0; run < 15; run += 1) order.push(await runScheduled(db, TWO_TEN + run * 600, feed.fetch, FEED));
+    expect(order.filter((_, run) => (run + 1) % 3 === 0)).toEqual(['news', 'news', 'news', 'news', 'news']);
     expect(order.filter((name) => name !== 'news')).toEqual([...KEYS.map((key) => `menu-${key}`), 'menu-stores', 'menu-market']);
     const asked = feed.asked.filter((request) => request.url.startsWith(FEED.address));
     expect(asked[0]).toEqual({ url: 'https://menus.example/api/v1/hub/stl/menu?store_id=hi-pointe', authorization: 'Bearer test-key' });
@@ -146,7 +156,10 @@ describe('the day the menus are turned on', () => {
 
   it('gives the same menus, prices and shared products as the ones loaded by hand', async () => {
     const fresh = await openLocalDatabase();
-    const compare = async (sql: string): Promise<void> => expect((await db.prepare(sql).all()).results).toEqual((await fresh.db.prepare(sql).all()).results);
+    const compare = async (sql: string): Promise<void> => {
+      const older = sql.replace(' WHERE ', ' WHERE store_id < 7 AND ').replace('FROM promotions ORDER', 'FROM promotions WHERE store_id < 7 ORDER');
+      expect((await db.prepare(older).all()).results).toEqual((await fresh.db.prepare(older).all()).results);
+    };
     await compare(`SELECT store_id, category, form, weight_or_size, extract_tier, flower_grade, brand, product_name, thc, is_single, pack_count, list_cents, promo_cents,
       on_promotion FROM products WHERE product_name NOT LIKE '%Vlasic%' ORDER BY store_id, product_name, weight_or_size, list_cents, promo_cents, brand LIMIT 4000`);
     await compare("SELECT store_id, category, form_weight, is_promotional, price_cents, product_count FROM price_points WHERE category IN ('Flower', 'Vape') ORDER BY 1, 2, 3, 4, 5");
@@ -355,10 +368,13 @@ describe('the store details', () => {
     expect(after[0]).toMatchObject({ googleRating: 4.5, googleReviewCount: 900 });
   });
 
-  it('are refused when a store is missing', async () => {
-    await expect(ask([store('hi-pointe')])).rejects.toThrow('missing');
+  it('save the rest when a store is missing, and say which', async () => {
+    await expect(ask([store('hi-pointe', { google_review_count: 901 })])).rejects.toThrow('saved, without codes-hampton');
+    expect((await stores())[0]!.googleReviewCount).toBe(901);
   });
 });
+
+const NEW_TO_MARKET = ['Root 66 (Dogtown)', 'SWADE (Delmar)'];
 
 describe('the St. Louis market', () => {
   const build = async (date: string) => {
@@ -369,7 +385,7 @@ describe('the St. Louis market', () => {
       total_listings: 24_500,
       total_brands: 250,
       categories: now.categories.map((row) => ({ category: row.category, listings: 100, share_percent: 20 })),
-      dispensaries: now.dispensaries.map((row, index) => ({ name: names.get(row.name) ?? row.name, listings: row.listings + 1, share_with_sale_price_percent: index, discount_low_percent: null, discount_high_percent: null, flower_strains: 50, google_review_count: 100 + index })),
+      dispensaries: [...now.dispensaries, ...NEW_TO_MARKET.filter((name) => !now.dispensaries.some((row) => row.name === name)).map((name) => ({ name, listings: 604 }))].map((row, index) => ({ name: names.get(row.name) ?? row.name, listings: row.listings + 1, share_with_sale_price_percent: index, discount_low_percent: null, discount_high_percent: null, flower_strains: 50, google_review_count: 100 + index })),
       common_brands: [{ brand: 'Amaze Cannabis', dispensaries: 24 }, { brand: 'Vibe', dispensaries: 21 }],
       flower_prices: [{ weight: '28g', lowest_price: 90, lowest_product: 'A', lowest_store: 'Luxury Leaf', highest_price: 380, highest_product: 'B', highest_store: 'Hi-Pointe Cannabis' }, { weight: '3.5g', lowest_price: 17.5, lowest_product: 'C', lowest_store: 'Kind Goods - Fenton', highest_price: 56, highest_product: 'D', highest_store: 'Luxury Leaf' }],
     };
@@ -388,8 +404,10 @@ describe('the St. Louis market', () => {
     await ask(await build(TODAY));
     const after = await market();
     expect(after).toMatchObject({ capturedOn: TODAY, listings: 24_500, brands: 250, commonBrands: ['Amaze Cannabis', 'Vibe'], commonBrandCount: 2, commonBrandDispensaries: 21, ratingLow: before.ratingLow });
-    expect(after.dispensaries.map((row) => row.name)).toEqual(before.dispensaries.map((row) => row.name));
-    expect(after.dispensaries.map((row) => row.listings)).toEqual(before.dispensaries.map((row) => row.listings + 1));
+    expect(before.dispensaries.map((row) => row.name)).not.toContain('Root 66 (Dogtown)');
+    expect(after.dispensaries.map((row) => row.name)).toEqual([...before.dispensaries.map((row) => row.name), ...NEW_TO_MARKET]);
+    expect(after.dispensaries.map((row) => row.listings)).toEqual([...before.dispensaries.map((row) => row.listings + 1), 605, 605]);
+    expect(after.dispensaries.filter((row) => NEW_TO_MARKET.includes(row.name)).every((row) => row.nearest)).toBe(true);
     expect(after.flowerPrices.map((price) => [price.weight, price.price, price.soldAt, price.standing])).toEqual([
       ['3.5 g', 17.5, 'Kind Goods (Fenton)', 'lowest'],
       ['3.5 g', 56, 'Luxury Leaf', 'highest'],
@@ -397,14 +415,14 @@ describe('the St. Louis market', () => {
       ['28 g', 380, 'Hi-Pointe Cannabis', 'highest'],
     ]);
     expect(after.reviewCounts).toHaveLength(4);
-    expect(after.reviewCounts[0]!.reviews).toBe(123);
+    expect(after.reviewCounts[0]!.reviews).toBe(125);
   });
 
   it('saves a market that is missing a few, keeps their last figures with their date, and asks again', async () => {
     const good = await build('2026-12-23');
     await expect(ask({ ...good, dispensaries: good.dispensaries.slice(3) }, '2026-12-23')).rejects.toThrow('saved, with 3 dispensaries still to come');
     const after = await market();
-    expect([after.capturedOn, after.dispensariesRead, after.dispensaries.length]).toEqual(['2026-12-23', 21, 24]);
+    expect([after.capturedOn, after.dispensariesRead, after.dispensaries.length]).toEqual(['2026-12-23', 23, 26]);
     expect(after.dispensaries.filter((row) => row.capturedOn !== '2026-12-23').map((row) => row.name)).toEqual(good.dispensaries.slice(0, 3).map((_, index) => after.dispensaries[index]!.name));
     expect(after.dispensaries.slice(0, 3).every((row) => row.capturedOn === TODAY)).toBe(true);
     await ask(good, '2026-12-23');
@@ -416,13 +434,13 @@ describe('the St. Louis market', () => {
     const extra = { ...good.dispensaries[0]!, name: 'Somewhere New' };
     await expect(ask({ ...good, dispensaries: [...good.dispensaries, extra] }, '2026-12-24')).rejects.toThrow('saved, without Somewhere New');
     const after = await market();
-    expect([after.capturedOn, after.dispensariesRead, after.dispensaries.length]).toEqual(['2026-12-24', 25, 24]);
+    expect([after.capturedOn, after.dispensariesRead, after.dispensaries.length]).toEqual(['2026-12-24', 27, 26]);
   });
 
   it('keeps the last good figures when too few are there, one is there twice, or a figure is not a number', async () => {
     const before = await market();
     const good = await build('2026-12-24');
-    await expect(ask({ ...good, dispensaries: good.dispensaries.slice(7) }, '2026-12-24')).rejects.toThrow('17 of the 24');
+    await expect(ask({ ...good, dispensaries: good.dispensaries.slice(7) }, '2026-12-24')).rejects.toThrow('19 of the 26');
     await expect(ask({ ...good, dispensaries: [...good.dispensaries, good.dispensaries[0]] }, '2026-12-24')).rejects.toThrow('twice');
     await expect(ask({ ...good, dispensaries: good.dispensaries.map((row) => ({ ...row, share_with_sale_price_percent: '20-30' })) }, '2026-12-24')).rejects.toThrow('sale share');
     await expect(ask({ ...good, menu_date: '2026-12-01' })).rejects.toThrow('before the ones already here');
@@ -440,6 +458,95 @@ describe('the status check', () => {
     await db.prepare("INSERT INTO scheduled_reads (job) VALUES ('menu-hi-pointe')").run();
     expect((await status(at('2026-12-24T18:00:00Z'))).menus.ok).toBe(true);
     expect((await status(at('2026-12-25T18:00:00Z'))).menus.ok).toBe(false);
+  });
+});
+
+describe('a store waiting for its first menu', () => {
+  let fresh: LocalDatabase;
+  beforeAll(async () => {
+    fresh = await openLocalDatabase();
+  });
+  afterAll(async () => {
+    await fresh.close();
+  });
+  const load = (key: string, menu: unknown, today = TODAY): Promise<void> => readMenu(fresh.db, serving({ [`menu?store_id=${key}`]: menu }).fetch, FEED, key, today);
+  const matches = async (): Promise<HeadToHead[]> => (await readHeadToHead(fresh.db)).json();
+
+  it('is in the store list with its page, in the same order, and in no comparison', async () => {
+    const list = (await (await listStores(fresh.db)).json()) as StoreSummary[];
+    expect(list.filter((store) => !store.isHiPointe).map((store) => store.name)).toEqual(storeViews().map((view) => view.label));
+    expect(list.filter((store) => store.menuCapturedOn === null).map((store) => [store.name, store.milesFromHiPointe, store.adultUseTaxRate, store.medicalTaxRate])).toEqual([
+      ['Root 66 (Dogtown)', 0.97, 0.18679, 0.13679],
+      ['SWADE (Delmar)', 1.61, 0.18679, 0.13679],
+    ]);
+    expect((await matches()).map((match) => match.name)).not.toContain('Root 66 (Dogtown)');
+    const groups = (await (await readCustomerGroups(fresh.db)).json()) as CustomerGroups;
+    expect(groups.standing).toHaveLength(6);
+    expect(JSON.stringify(standingFindings(groups.standing))).toContain('of the 6 stores');
+  });
+
+  it('joins every comparison with its first menu, however small', async () => {
+    await load('hi-pointe', menus.get('hi-pointe'));
+    const small = structuredClone(menus.get('root-66-dogtown')!);
+    small.products = small.products.slice(0, 300);
+    small.product_count = 300;
+    await load('root-66-dogtown', small);
+    const match = (await matches()).find((each) => each.name === 'Root 66 (Dogtown)')!;
+    expect(match.capturedOn).toBe(TODAY);
+    expect(match.sharedProducts).toBeGreaterThan(0);
+    expect(match.categories.every((row) => row.sharedProducts === row.hiPointeLower + row.samePrice + row.competitorLower)).toBe(true);
+    const groups = (await (await readCustomerGroups(fresh.db)).json()) as CustomerGroups;
+    expect(groups.standing.map((store) => store.store)).toContain('Root 66 (Dogtown)');
+    expect(standingFindings(groups.standing)[0]!.finding).toContain('with the 6 competitors');
+  });
+
+  it('does not write the same old menu again each time it asks', async () => {
+    const [before] = (await fresh.db.prepare('SELECT MAX(id) AS id FROM products').all<{ id: number }>()).results;
+    await expect(load('root-66-dogtown', menus.get('root-66-dogtown'), '2026-12-23')).rejects.toThrow(`the newest menu is dated ${TODAY}`);
+    expect((await fresh.db.prepare('SELECT MAX(id) AS id FROM products').all<{ id: number }>()).results).toEqual([before]);
+    expect((await fresh.db.prepare('SELECT store_id FROM menu_incoming').all()).results).toEqual([]);
+  });
+});
+
+describe('edibles', () => {
+  const edible = { category: 'Edibles', extract_tier: '', flower_grade: '', oil_type: null, infused: null, brand: 'Test Sweets', strain: null, single: true, pack_count: null, sale_price: null, on_promotion_flag: false };
+  const compared = async (ours: [string, string, string, number], theirs: [string, string, string, number]) => {
+    const [mine, other] = [copy('hi-pointe'), copy('swade-delmar')];
+    const put = (menu: FeedMenu, [form, weight, name, price]: [string, string, string, number]) =>
+      Object.assign(menu.products[0]!, edible, { form: form.startsWith('Ratio') ? 'Ratio' : form, form_weight: `${form}, ${weight}`, weight_or_size: weight, product_name: name, list_price: price });
+    put(mine, ours);
+    put(other, theirs);
+    await read('hi-pointe', mine);
+    await read('swade-delmar', other);
+    return rows("SELECT form_weight AS label, hi_pointe_list_cents AS ours, competitor_list_cents AS theirs FROM lower_priced_products WHERE brand = 'Test Sweets'");
+  };
+
+  it.each<[string, [string, string, string, number], [string, string, string, number], string | null]>([
+    ['tested weights of the same package', ['Gummy', '103.9 mg', 'Peach - 100mg', 20], ['Gummy', '96.7 mg', 'Lime | 100mg', 15], 'Gummy, 100 mg'],
+    ['a tested weight and a package size', ['Gummy', '91.2 mg', 'Peach - 100mg', 20], ['Gummy', '100 mg', 'Lime', 15], 'Gummy, 100 mg'],
+    ['the size in the name when the test falls between two', ['Chocolate', '272.4 mg', 'Crunch 300mg Bar', 30], ['Chocolate', '300 mg', 'Crunch', 24], 'Chocolate, 300 mg'],
+    ['a ratio written either way round', ['Ratio Gummy', '99 mg', 'Berry 1:3 THC:CBG 100mg', 28], ['Ratio Gummy', '102 mg', 'Berry 3:1 CBG/THC', 20], 'Ratio Gummy, 100 mg, 3:1 CBG'],
+    ['different packages', ['Gummy', '103.9 mg', 'Peach - 100mg', 20], ['Gummy', '51 mg', 'Lime | 50mg', 5], null],
+    ['different cannabinoids', ['Ratio Gummy', '99 mg', 'Berry 1:1 THC:CBG', 28], ['Ratio Gummy', '100 mg', 'Berry 1:1 THC:CBN', 20], null],
+    ['different ratios', ['Ratio Gummy', '99 mg', 'Berry 1:1 THC:CBN', 28], ['Ratio Gummy', '100 mg', 'Berry 5:1 THC:CBN', 20], null],
+    ['rosin and not', ['Gummy', '100 mg', 'Rosin Peach', 28], ['Gummy', '100 mg', 'Peach', 20], null],
+    ['a bar and minis', ['Chocolate', '100 mg', 'Dark Bar', 18], ['Chocolate', '100 mg', 'Mini-Chocolate Dark', 10], null],
+    ['a form the store did not state', ['Form not stated', '100 mg', 'Peach', 28], ['Form not stated', '100 mg', 'Peach', 20], null],
+  ])('are compared by package: %s', async (_title, ours, theirs, label) => {
+    expect(await compared(ours, theirs)).toEqual(label === null ? [] : [{ label, ours: ours[3] * 100, theirs: theirs[3] * 100 }]);
+  });
+
+  it('show one price group for one package size, not one for each test result', async () => {
+    const menu = copy('swade-delmar');
+    for (const [index, weight] of ['96.7 mg', '103.9 mg', '100.2 mg'].entries()) Object.assign(menu.products[index]!, edible, { form: 'Gummy', form_weight: `Gummy, ${weight}`, weight_or_size: weight, product_name: `Test Sweets ${index} 100mg`, list_price: 777 });
+    await read('swade-delmar', menu);
+    expect(await rows('SELECT form_weight AS label, product_count AS products FROM price_points WHERE price_cents = 77700')).toEqual([{ label: 'Gummy, 100 mg', products: 3 }]);
+  });
+
+  it('are worked out the same way for the menus already loaded', () => {
+    const migration = readFileSync(join(ROOT, 'migrations/0079_root_66_and_swade_delmar.sql'), 'utf8');
+    expect(migration).toContain(`${EDIBLE_SIZES};`);
+    expect(migration).toContain(`${EDIBLE_MATCHES};`);
   });
 });
 

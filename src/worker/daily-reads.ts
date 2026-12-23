@@ -233,7 +233,7 @@ export async function dueJob(db: D1Database, now: number, feed: MenuFeed | null 
   if (hour < READ_HOUR) return null;
   const [readRows, storeRows] = await db.batch([
     db.prepare('SELECT job, last_ok_on AS lastOkOn, last_tried_at AS lastTriedAt FROM scheduled_reads'),
-    db.prepare('SELECT feed_key AS key FROM stores WHERE feed_key IS NOT NULL ORDER BY is_hi_pointe DESC, miles_from_hi_pointe'),
+    db.prepare('SELECT feed_key AS key FROM stores WHERE feed_key IS NOT NULL ORDER BY is_hi_pointe DESC, miles_from_hi_pointe, id'),
   ]);
   const reads = new Map(((readRows?.results ?? []) as unknown as ReadRow[]).map((row) => [row.job, row]));
   const menus = feed === null || hour < MENU_HOUR ? [] : menuJobs(feed, ((storeRows?.results ?? []) as Array<{ key: string }>).map((row) => row.key));

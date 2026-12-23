@@ -32,7 +32,7 @@ export async function readCustomerGroups(db: D1Database): Promise<Response> {
            COALESCE(MAX(CASE WHEN products.on_promotion = 1 AND products.is_single = 1 AND products.list_cents > products.promo_cents THEN CAST(ROUND((products.list_cents - products.promo_cents) * 100.0 / products.list_cents) AS INTEGER) END), 0) AS deepest
          FROM products JOIN stores ON stores.id = products.store_id
          WHERE stores.is_hi_pointe = 0 AND products.category_order < ?1
-         GROUP BY stores.id, products.category ORDER BY stores.miles_from_hi_pointe, products.category_order`,
+         GROUP BY stores.id, products.category ORDER BY stores.miles_from_hi_pointe, stores.id, products.category_order`,
       )
       .bind(MAIN_CATEGORIES),
     db.prepare(
@@ -48,7 +48,7 @@ export async function readCustomerGroups(db: D1Database): Promise<Response> {
          TOTAL(head_to_head_categories.shared_products) AS shared, TOTAL(head_to_head_categories.hi_pointe_lower) AS hiPointeLower,
          TOTAL(head_to_head_categories.same_price) AS samePrice, TOTAL(head_to_head_categories.competitor_lower) AS competitorLower
        FROM stores LEFT JOIN head_to_head_categories ON head_to_head_categories.store_id = stores.id
-       GROUP BY stores.id ORDER BY stores.is_hi_pointe DESC, stores.miles_from_hi_pointe`,
+       WHERE stores.menu_captured_on IS NOT NULL GROUP BY stores.id ORDER BY stores.is_hi_pointe DESC, stores.miles_from_hi_pointe, stores.id`,
     ),
     db.prepare(
       `SELECT store_id AS storeId, COUNT(*) AS flowers, SUM(highest >= 25) AS flowersAt25, SUM(highest >= 30) AS flowersAt30

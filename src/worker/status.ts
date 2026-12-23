@@ -14,7 +14,7 @@ export async function readStatus(db: D1Database, now: number): Promise<Response>
   };
   try {
     const [menus, news] = await db.batch([
-      db.prepare('SELECT COUNT(*) AS stores, COUNT(menu_captured_on) AS storesCaptured, MIN(menu_captured_on) AS capturedOn, (SELECT COUNT(*) FROM scheduled_reads WHERE job LIKE \'menu-%\') AS reads FROM stores'),
+      db.prepare('SELECT COUNT(*) AS stores, COUNT(menu_captured_on) AS storesCaptured, MIN(menu_captured_on) AS capturedOn, (SELECT COUNT(*) FROM scheduled_reads WHERE job LIKE \'menu-%\') AS reads, SUM(menu_captured_on IS NULL AND EXISTS (SELECT 1 FROM products WHERE store_id = stores.id)) AS lost FROM stores'),
       db.prepare('SELECT source_id AS id, ok, attempted_at AS attemptedAt FROM news_checks'),
     ]);
     const known = new Set(NEWS_SOURCES.map((source) => source.id));
@@ -26,12 +26,12 @@ export async function readStatus(db: D1Database, now: number): Promise<Response>
       sourcesRead,
       lastCheckedAt: checks.length === 0 ? null : Math.max(...checks.map((check) => check.attemptedAt)),
     };
-    const menuRow = menus?.results[0] as { stores: number; storesCaptured: number; capturedOn: string | null; reads: number } | undefined;
+    const menuRow = menus?.results[0] as { stores: number; storesCaptured: number; capturedOn: string | null; reads: number; lost: number } | undefined;
     status.database.ok = true;
     if (menuRow !== undefined) {
-      const { reads, ...counts } = menuRow;
-      const current = reads === 0 || (counts.capturedOn !== null && counts.capturedOn >= centralDay(now - MENU_DAYS_ALLOWED * 86_400).date);
-      status.menus = { ...counts, ok: counts.stores > 0 && counts.storesCaptured === counts.stores && current };
+      const { reads, lost, ...counts } = menuRow;
+      const current = reads === 0 || (counts.storesCaptured === counts.stores && counts.capturedOn !== null && counts.capturedOn >= centralDay(now - MENU_DAYS_ALLOWED * 86_400).date);
+      status.menus = { ...counts, ok: counts.storesCaptured > 0 && lost === 0 && current };
     }
   } catch (error) {
     console.error(error);

@@ -91,10 +91,10 @@ describe("today's competitor promotions", () => {
   it('counts for each store the products it lists, the products on promotion, its largest discount and the promoted items Hi-Pointe also carries', async () => {
     expect(report.hiPointe).toEqual({ productsListed: 977, productsOnPromotion: 97, productsOnOtherSale: null, menuAsOf: '2026-12-19' });
     expect(report.stores.map((store) => [store.productsOnPromotion, store.productsListed, store.deepestPercentOff, store.alsoAtHiPointe])).toEqual([
-      [104, 1401, 50, 26],
+      [104, 1401, 50, 29],
       [262, 1092, 50, 54],
-      [53, 1295, 50, 5],
-      [369, 817, 33, 14],
+      [53, 1295, 50, 7],
+      [369, 817, 33, 18],
       [24, 1311, 30, 6],
     ]);
     for (const store of report.stores) {
@@ -109,7 +109,7 @@ describe("today's competitor promotions", () => {
       expect(store.deepestPercentOff).toBe(store.deals[0]!.percentOff);
     }
     expect(report.carriedTotal).toBe(report.stores.reduce((total, store) => total + store.alsoAtHiPointe, 0));
-    expect(report.carriedTotal).toBe(105);
+    expect(report.carriedTotal).toBe(114);
   });
 
   it('lists the largest discounts across all five competitors, largest first, single items in the five main categories only', async () => {
@@ -162,8 +162,8 @@ describe("today's competitor promotions", () => {
         .prepare(
           `INSERT INTO products (id, store_id, captured_on, category, category_order, form, weight_or_size, extract_tier, flower_grade, brand, product_name,
              strain_type, thc_unit, is_single, list_cents, promo_cents, list_out_the_door_adult_use_cents, list_out_the_door_medical_cents,
-             promo_out_the_door_adult_use_cents, promo_out_the_door_medical_cents, on_promotion)
-           VALUES (?1, ?2, '2026-12-19', 'Edibles', 4, 'Test form', '7 g', '', '', ?3, 'Test product', '', '', ?4, 10000, ?5, 11000, 10400, ?6, ?7, ?5 IS NOT NULL)`,
+             promo_out_the_door_adult_use_cents, promo_out_the_door_medical_cents, on_promotion, edible_match)
+           VALUES (?1, ?2, '2026-12-19', 'Edibles', 4, 'Test form', '7 g', '', '', ?3, 'Test product', '', '', ?4, 10000, ?5, 11000, 10400, ?6, ?7, ?5 IS NOT NULL, 'Test form, 7 g')`,
         )
         .bind(id, store, brand, single, promo, promo === null ? null : 1100, promo === null ? null : 1040);
     try {
@@ -195,7 +195,7 @@ describe('site status', () => {
     expect(status).toEqual({
       checkedAt: site.now,
       database: { ok: true },
-      menus: { ok: true, stores: 6, storesCaptured: 6, capturedOn: '2026-12-19' },
+      menus: { ok: true, stores: 8, storesCaptured: 6, capturedOn: '2026-12-19' },
       news: { ok: false, sources: 3, sourcesRead: 0, lastCheckedAt: null },
     });
   });
@@ -204,7 +204,7 @@ describe('site status', () => {
     await database.db.prepare("UPDATE stores SET menu_captured_on = NULL WHERE name = 'Key Missouri (Richmond Heights)'").run();
     try {
       const status = (await (await site.signedIn(token, '/api/status')).json()) as SiteStatus;
-      expect(status.menus).toEqual({ ok: false, stores: 6, storesCaptured: 5, capturedOn: '2026-12-19' });
+      expect(status.menus).toEqual({ ok: false, stores: 8, storesCaptured: 5, capturedOn: '2026-12-19' });
       expect(status.database.ok).toBe(true);
     } finally {
       await database.db.prepare("UPDATE stores SET menu_captured_on = '2026-12-19' WHERE name = 'Key Missouri (Richmond Heights)'").run();

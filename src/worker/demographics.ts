@@ -10,7 +10,7 @@ export async function readDemographics(db: D1Database): Promise<Response> {
   const [zips, areas, stores, dispensaries, listed, rateRows, source] = await db.batch([
     db.prepare(`SELECT zip, miles_from_hi_pointe AS milesFromHiPointe, label_latitude AS labelLatitude, label_longitude AS labelLongitude, ${MEASURES} FROM zip_areas ORDER BY zip`),
     db.prepare(`SELECT name, kind, estimated_consumers_low AS estimatedConsumersLow, estimated_consumers_high AS estimatedConsumersHigh, ${MEASURES} FROM demographic_areas ORDER BY position`),
-    db.prepare('SELECT id, name, is_hi_pointe AS isHiPointe, latitude, longitude, miles_from_hi_pointe AS miles FROM stores ORDER BY is_hi_pointe DESC, miles_from_hi_pointe'),
+    db.prepare('SELECT id, name, is_hi_pointe AS isHiPointe, latitude, longitude, miles_from_hi_pointe AS miles FROM stores ORDER BY is_hi_pointe DESC, miles_from_hi_pointe, id'),
     db.prepare(
       `SELECT license, name, address, city, zip, latitude, longitude FROM dispensaries
        WHERE store_id IS NULL AND latitude IS NOT NULL AND longitude IS NOT NULL

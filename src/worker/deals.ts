@@ -46,23 +46,25 @@ interface StandingRow {
   alsoHere: number;
 }
 
-const SAME_PRODUCT = ['category', 'brand_key', 'form', 'weight_or_size', 'extract_tier', 'flower_grade', 'infused'].map((column) => `ours.${column} IS offers.${column}`).join(' AND ') + ' AND offers.weight_agrees = 1';
+const SAME_PRODUCT = ['category', 'brand_key', 'compared_as', 'extract_tier', 'flower_grade', 'infused'].map((column) => `ours.${column} IS offers.${column}`).join(' AND ') + ' AND offers.weight_agrees = 1';
+
+const COMPARED_AS = "CASE WHEN category = 'Edibles' THEN edible_match ELSE form || ', ' || weight_or_size END";
 
 const PERCENT_OFF = 'CAST(ROUND((list_cents - promo_cents) * 1.0 / list_cents * 100) AS INTEGER)';
 
 const OFFERS = `offers AS MATERIALIZED (
-    SELECT id, store_id, category, category_order, brand, LOWER(brand) AS brand_key, product_name, form, weight_or_size, extract_tier, flower_grade, infused, weight_agrees, list_cents, promo_cents,
+    SELECT id, store_id, category, category_order, brand, LOWER(brand) AS brand_key, product_name, form, weight_or_size, ${COMPARED_AS} AS compared_as, extract_tier, flower_grade, infused, weight_agrees, list_cents, promo_cents,
            promo_out_the_door_adult_use_cents, promo_out_the_door_medical_cents, ${PERCENT_OFF} AS percent_off
     FROM products
     WHERE store_id IN (SELECT id FROM stores WHERE is_hi_pointe = 0) AND on_promotion = 1 AND is_single = 1 AND category_order < ?1 AND list_cents > promo_cents
   )`;
 
 const OURS = `ours AS MATERIALIZED (
-    SELECT category, LOWER(brand) AS brand_key, form, weight_or_size, extract_tier, flower_grade, infused, COUNT(*) AS products, JSON_GROUP_ARRAY(list_cents) AS listed,
+    SELECT category, LOWER(brand) AS brand_key, ${COMPARED_AS} AS compared_as, extract_tier, flower_grade, infused, COUNT(*) AS products, JSON_GROUP_ARRAY(list_cents) AS listed,
       JSON_GROUP_ARRAY(CASE WHEN on_promotion = 1 THEN promo_cents END) AS promoted
     FROM products
-    WHERE store_id IN (SELECT id FROM stores WHERE is_hi_pointe = 1) AND is_single = 1 AND category_order < ?1 AND TRIM(brand) <> '' AND weight_agrees = 1
-    GROUP BY category, LOWER(brand), form, weight_or_size, extract_tier, flower_grade, infused
+    WHERE store_id IN (SELECT id FROM stores WHERE is_hi_pointe = 1) AND is_single = 1 AND category_order < ?1 AND TRIM(brand) <> '' AND weight_agrees = 1 AND ${COMPARED_AS} <> ''
+    GROUP BY category, LOWER(brand), ${COMPARED_AS}, extract_tier, flower_grade, infused
   )`;
 
 const OFFER_COLUMNS = `offers.id AS id, offers.store_id AS storeId, offers.category AS category, offers.brand AS brand, offers.product_name AS productName, offers.form AS form,
@@ -93,7 +95,7 @@ export async function listDeals(db: D1Database): Promise<Response> {
          ORDER BY miles, position`,
       )
       .bind(MAIN_CATEGORIES, LIMITS.dealsPerStore),
-    db.prepare('SELECT id, name, is_hi_pointe AS isHiPointe, menu_captured_on AS menuAsOf FROM stores ORDER BY miles_from_hi_pointe'),
+    db.prepare('SELECT id, name, is_hi_pointe AS isHiPointe, menu_captured_on AS menuAsOf FROM stores ORDER BY miles_from_hi_pointe, id'),
     db.prepare("SELECT store_id AS storeId, COUNT(*) AS listed, SUM(on_promotion) AS promoted, CASE WHEN MAX(listing_key) = '' THEN NULL ELSE COUNT(promo_cents) - SUM(on_promotion) END AS otherSale FROM products GROUP BY store_id"),
     db
       .prepare(

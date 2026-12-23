@@ -13,7 +13,7 @@ import { usePhone } from '../phone';
 import { Screen, Screens, WhenClosed } from '../parts/Screens';
 import { useStores } from '../stores-store';
 import { slugOf } from '../trail';
-import { storeRows } from './CompetitorsOverview';
+import { EDIBLES_NOTE, storeRows } from './CompetitorsOverview';
 
 type Basis = 'list' | 'outTheDoorAdultUse' | 'outTheDoorMedical';
 
@@ -94,12 +94,12 @@ function Match({ home, store, match, path }: { home: StoreSummary; store: StoreS
             <h2>List prices on identical products</h2>
             <p class="basis">
               The {match.sharedProducts} products both stores carry with the same brand, category, form and weight. Single items. List price against list
-              price. Prices within $1 count as the same.
+              price. Prices within $1 count as the same. {EDIBLES_NOTE}
             </p>
             <PriceSplit hiPointeLower={match.hiPointeLower} samePrice={match.samePrice} competitorLower={match.competitorLower} competitor={store.name} capturedOn={match.capturedOn} />
             <Exportable
               title={`Hi-Pointe Cannabis and ${store.name}: list prices on identical products by category, menus as of ${longDate(match.capturedOn)}`}
-              note="Same brand, category, form and weight. Single items. List price against list price. Prices within $1 count as the same."
+              note="Same brand, category, form and weight. Single items. List price against list price. Prices within $1 count as the same. Edibles are matched by package size, cannabinoids, ratio, rosin, and mini or mega pieces."
             >
               <table class="data-table match-categories">
                 <thead>

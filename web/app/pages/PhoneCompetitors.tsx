@@ -34,8 +34,8 @@ function Menu({ open }: { open: (id: string) => void }) {
                   {place}
                 </span>
                 <span class="screen-link-figure">
-                  {store === undefined ? '' : count(store.productsOnPromotion)}
-                  <span>on promotion</span>
+                  {store === undefined || store.menuCapturedOn === null ? '' : count(store.productsOnPromotion)}
+                  {store?.menuCapturedOn !== null && <span>on promotion</span>}
                 </span>
               </button>
             </li>

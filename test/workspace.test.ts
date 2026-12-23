@@ -35,7 +35,7 @@ async function workspace(token: string): Promise<Workspace> {
 describe('the Hi-Pointe facts the AI reads', () => {
   it('lists every fact in order, each with a value and its basis', async () => {
     const facts = (await (await listFacts(database.db)).json()) as Fact[];
-    expect(facts.length).toBe(52);
+    expect(facts.length).toBe(56);
     expect(facts[0]).toEqual({
       slug: 'competitors-codes-hampton-avenue-google-rating',
       category: 'Competitors',

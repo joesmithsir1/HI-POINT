@@ -34,7 +34,7 @@ export async function readStLouisMarket(db: D1Database): Promise<Response> {
       `SELECT stl_dispensaries.name AS name, store_name AS storeName, ownership_group AS ownershipGroup, stores.is_hi_pointe AS isHiPointe,
          promotion_percent AS promotionPercent, discount_low_percent AS discountLowPercent, discount_high_percent AS discountHighPercent,
          flower_strains AS flowerStrains, listings, captured_on AS capturedOn
-       FROM stl_dispensaries LEFT JOIN stores ON stores.id = stl_dispensaries.store_id ORDER BY position`,
+       FROM stl_dispensaries LEFT JOIN stores ON stores.id = stl_dispensaries.store_id WHERE is_read = 1 ORDER BY position`,
     ),
     db.prepare('SELECT category, percent, listings FROM stl_categories ORDER BY category_order'),
     db.prepare('SELECT brand FROM stl_common_brands ORDER BY position'),

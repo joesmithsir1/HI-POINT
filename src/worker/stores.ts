@@ -37,7 +37,7 @@ export const withTax = (cents: number, rate: number): number => Math.round(cents
 
 export async function listStores(db: D1Database): Promise<Response> {
   const [stores, counts] = await db.batch([
-    db.prepare(`SELECT ${STORE_COLUMNS} FROM stores ORDER BY miles_from_hi_pointe`),
+    db.prepare(`SELECT ${STORE_COLUMNS} FROM stores ORDER BY miles_from_hi_pointe, id`),
     db.prepare(
       `SELECT store_id AS storeId, category, MIN(category_order) AS position, COUNT(*) AS products, SUM(on_promotion) AS onPromotion,
               CASE WHEN MAX(listing_key) = '' THEN NULL ELSE COUNT(promo_cents) - SUM(on_promotion) END AS otherSale

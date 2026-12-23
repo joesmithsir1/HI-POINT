@@ -44,6 +44,8 @@ describe('sections', () => {
       'Overview',
       'Head to head',
       'CODES (Hampton Avenue)',
+      'Root 66 (Dogtown)',
+      'SWADE (Delmar)',
       'Kind Goods (Hampton Avenue)',
       'Good Day Farm (Clayton)',
       'Key Missouri (Richmond Heights)',
@@ -53,10 +55,12 @@ describe('sections', () => {
     ]);
   });
 
-  it('split the competitor views into the four about all five stores and the five stores themselves, nearest first', () => {
+  it('split the competitor views into the four about all the stores and the seven stores themselves, nearest first', () => {
     expect(generalViews().map((view) => view.label)).toEqual(['Overview', 'Head to head', 'Reviews', 'St. Louis market']);
     expect(storeViews().map((view) => view.label)).toEqual([
       'CODES (Hampton Avenue)',
+      'Root 66 (Dogtown)',
+      'SWADE (Delmar)',
       'Kind Goods (Hampton Avenue)',
       'Good Day Farm (Clayton)',
       'Key Missouri (Richmond Heights)',

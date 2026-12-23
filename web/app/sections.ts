@@ -66,6 +66,8 @@ export const COMPETITOR_VIEWS: View[] = [
   { id: 'overview', label: 'Overview' },
   { id: 'head-to-head', label: 'Head to head' },
   { id: 'codes-hampton-avenue', label: 'CODES (Hampton Avenue)' },
+  { id: 'root-66-dogtown', label: 'Root 66 (Dogtown)' },
+  { id: 'swade-delmar', label: 'SWADE (Delmar)' },
   { id: 'kind-goods-hampton-avenue', label: 'Kind Goods (Hampton Avenue)' },
   { id: 'good-day-farm-clayton', label: 'Good Day Farm (Clayton)' },
   { id: 'key-missouri-richmond-heights', label: 'Key Missouri (Richmond Heights)' },

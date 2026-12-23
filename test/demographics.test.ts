@@ -90,10 +90,12 @@ describe('the demographics data', () => {
     expect(data.areas.find((area) => area.name === 'Missouri')).toMatchObject({ population: 6191814, adults21Plus: 4566968 });
   });
 
-  it('marks Hi-Pointe and its five competitors, and leaves them out of the other dispensaries', () => {
+  it('marks Hi-Pointe and its seven competitors, and leaves them out of the other dispensaries', () => {
     expect(data.stores.map((store) => [store.name, store.isHiPointe])).toEqual([
       ['Hi-Pointe Cannabis', true],
       ['CODES (Hampton Avenue)', false],
+      ['Root 66 (Dogtown)', false],
+      ['SWADE (Delmar)', false],
       ['Kind Goods (Hampton Avenue)', false],
       ['Good Day Farm (Clayton)', false],
       ['Key Missouri (Richmond Heights)', false],
@@ -101,7 +103,7 @@ describe('the demographics data', () => {
     ]);
     expect(data.dispensariesOnStateList).toBe(238);
     const licenses = data.dispensaries.map((dispensary) => dispensary.license);
-    for (const tracked of ['DIS000210', 'DIS000058', 'DIS000114', 'DIS000052', 'DIS000126', 'DIS000038']) expect(licenses).not.toContain(tracked);
+    for (const tracked of ['DIS000210', 'DIS000058', 'DIS000114', 'DIS000052', 'DIS000126', 'DIS000038', 'DIS000036', 'DIS000002']) expect(licenses).not.toContain(tracked);
     expect(licenses.length).toBeGreaterThan(20);
     for (const dispensary of data.dispensaries) {
       expect(Math.abs(dispensary.latitude - 38.63246)).toBeLessThan(0.2);
@@ -120,6 +122,8 @@ describe('the demographics data', () => {
       ['Kind Goods (Hampton Avenue)', 'DIS000052', '2652'],
       ['Good Day Farm (Clayton)', 'DIS000126', '118'],
       ['Good Day Farm (Central West End)', 'DIS000038', '20'],
+      ['Root 66 (Dogtown)', 'DIS000036', '6660'],
+      ['SWADE (Delmar)', 'DIS000002', '6166'],
     ]);
   });
 });
