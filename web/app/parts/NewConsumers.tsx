@@ -78,7 +78,7 @@ function FirstVisitReviews() {
   const said = (report?.stores ?? []).flatMap((store) => [...store.praise, ...store.complaints].filter((point) => point.subject === 'First-visit discount').map((point) => ({ store: store.name, detail: point.detail })));
   if (said.length === 0) return null;
   return (
-    <Part title="What reviewers say about first-visit discounts" measured note="Google reviews of Hi-Pointe and five competitors.">
+    <Part title="What reviewers say about first-visit discounts" measured note="Google reviews of the stores named here.">
       <ul class="plan-why">
         {said.map((entry) => (
           <li key={entry.store}>

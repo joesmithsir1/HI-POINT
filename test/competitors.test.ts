@@ -32,11 +32,11 @@ const against = (name: string): HeadToHead => report.find((candidate) => candida
 describe('head to head', () => {
   it('covers the five competitors, nearest first, with the counts on identical products', () => {
     expect(report.map((row) => [row.name, row.sharedProducts, row.hiPointeLower, row.samePrice, row.competitorLower])).toEqual([
-      ['CODES (Hampton Avenue)', 33, 7, 21, 5],
-      ['Kind Goods (Hampton Avenue)', 73, 11, 22, 40],
-      ['Good Day Farm (Clayton)', 29, 6, 16, 7],
-      ['Key Missouri (Richmond Heights)', 27, 4, 19, 4],
-      ['Good Day Farm (Central West End)', 32, 7, 18, 7],
+      ['CODES (Hampton Avenue)', 62, 8, 40, 14],
+      ['Kind Goods (Hampton Avenue)', 79, 17, 20, 42],
+      ['Good Day Farm (Clayton)', 69, 12, 44, 13],
+      ['Key Missouri (Richmond Heights)', 38, 4, 28, 6],
+      ['Good Day Farm (Central West End)', 70, 14, 43, 13],
     ]);
     for (const row of report) {
       expect(row.hiPointeLower + row.samePrice + row.competitorLower).toBe(row.sharedProducts);
@@ -51,7 +51,7 @@ describe('head to head', () => {
       { category: 'Vape', sharedProducts: 8, hiPointeLower: 2, samePrice: 6, competitorLower: 0 },
       { category: 'Pre-Rolls', sharedProducts: 7, hiPointeLower: 1, samePrice: 4, competitorLower: 2 },
       { category: 'Concentrates', sharedProducts: 8, hiPointeLower: 2, samePrice: 6, competitorLower: 0 },
-      { category: 'Edibles', sharedProducts: 1, hiPointeLower: 0, samePrice: 1, competitorLower: 0 },
+      { category: 'Edibles', sharedProducts: 30, hiPointeLower: 1, samePrice: 20, competitorLower: 9 },
     ]);
     for (const row of report) {
       const order = row.categories.map((category) => ['Flower', 'Vape', 'Pre-Rolls', 'Concentrates', 'Edibles'].indexOf(category.category));
@@ -114,15 +114,16 @@ describe('reviews', () => {
   it('gives each of the eight stores its current Google figures and its month-by-month history', async () => {
     const reviews = await get<ReviewHistory[]>('/api/reviews');
     expect(reviews.map((store) => [store.name, store.googleRating, store.googleReviewCount, store.months.length])).toEqual([
-      ['Hi-Pointe Cannabis', 4.8, 527, 14],
-      ['CODES (Hampton Avenue)', 4.8, 2107, 61],
-      ['Root 66 (Dogtown)', 4.8, 994, 0],
+      ['Hi-Pointe Cannabis', 4.8, 590, 14],
+      ['CODES (Hampton Avenue)', 4.8, 2131, 61],
+      ['Root 66 (Dogtown)', 4.8, 995, 0],
       ['SWADE (Delmar)', 4.7, 716, 0],
-      ['Kind Goods (Hampton Avenue)', 4.8, 388, 14],
-      ['Good Day Farm (Clayton)', 4.9, 180, 20],
-      ['Key Missouri (Richmond Heights)', 4.7, 774, 15],
-      ['Good Day Farm (Central West End)', 4.6, 1585, 24],
+      ['Kind Goods (Hampton Avenue)', 4.7, 447, 14],
+      ['Good Day Farm (Clayton)', 4.9, 206, 20],
+      ['Key Missouri (Richmond Heights)', 4.7, 787, 15],
+      ['Good Day Farm (Central West End)', 4.6, 1591, 24],
     ]);
+    expect(reviews.every((store) => store.googleRatingOn === '2026-12-23')).toBe(true);
     const home = reviews[0]!;
     expect(home.isHiPointe).toBe(true);
     expect(home.months[0]).toEqual({ month: '2025-09', reviewsToDate: 9, ratingToDate: 5 });

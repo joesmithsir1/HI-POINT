@@ -20,17 +20,16 @@ import {
 import { Exportable } from '../parts/Exportable';
 import { PinButton } from '../parts/PinButton';
 import { Link } from '../router';
-import { COMPETITOR_VIEWS, viewPath } from '../sections';
+import { storePath } from '../sections';
 import { useStores } from '../stores-store';
+import { ratingRange, type RatingRange } from '../google-rating';
 import { Screen, Screens, WhenClosed } from '../parts/Screens';
 
 const weightsOf = (market: StLouisMarket): string[] => [...new Set(market.flowerPrices.map((price) => price.weight))];
 const STANDING = { lowest: 'Lowest', between: '', highest: 'Highest' };
 
 function pageOf(dispensary: MarketDispensary): string | null {
-  if (dispensary.isHiPointe) return '/hi-pointe';
-  const view = COMPETITOR_VIEWS.find((candidate) => candidate.label === dispensary.name);
-  return dispensary.nearest && view !== undefined ? viewPath(view) : null;
+  return dispensary.isHiPointe || dispensary.nearest ? storePath(dispensary.name) : null;
 }
 
 function Ranking({ market, path }: { market: StLouisMarket; path: string }) {
@@ -347,8 +346,8 @@ function FlowerPrices({ market, path }: { market: StLouisMarket; path: string })
   );
 }
 
-function Reviews({ market, path }: { market: StLouisMarket; path: string }) {
-  const lead = `Every dispensary is rated between ${market.ratingLow} and ${market.ratingHigh} stars on Google.`;
+function Reviews({ market, ratings, path }: { market: StLouisMarket; ratings: RatingRange | null; path: string }) {
+  const lead = ratings === null ? 'No star ratings are loaded.' : `Hi-Pointe and its ${ratings.stores - 1} closest competitors are rated ${ratings.text} on Google, as of ${longDate(ratings.asOf)}.`;
   const most = Math.max(...market.reviewCounts.map((review) => review.reviews));
   return (
     <section class="plate market-reviews" aria-labelledby="market-reviews-title">
@@ -360,6 +359,7 @@ function Reviews({ market, path }: { market: StLouisMarket; path: string }) {
         <PinButton item={{ itemKey: 'st-louis-market:reviews', title: 'St. Louis market: Google reviews', detail: lead, path }} />
       </header>
       <h3>The most Google reviews</h3>
+      <p class="basis">Google figures are read less often than menus.</p>
       <Exportable title={`St. Louis market: the most Google reviews, ${longDate(market.capturedOn)}`}>
         <table class="bar-table market-bars">
           <thead class="visually-hidden">
@@ -396,6 +396,7 @@ export function StLouisMarketPage({ path }: { path: string }) {
   if (market === null) return <p class="empty">Loading the St. Louis market figures.</p>;
   const names = storeNames(market.dispensaries);
   const older = market.dispensaries.filter((dispensary) => dispensary.capturedOn !== market.capturedOn).length;
+  const ratings = ratingRange(stores ?? []);
   const siteDate = stores?.find((store) => store.isHiPointe)?.menuCapturedOn ?? null;
 
   return (
@@ -424,12 +425,6 @@ export function StLouisMarketPage({ path }: { path: string }) {
             <dd>{count(market.brands)}</dd>
           </div>
           <div>
-            <dt>Google ratings</dt>
-            <dd>
-              {market.ratingLow} to {market.ratingHigh} stars
-            </dd>
-          </div>
-          <div>
             <dt>Menus as of</dt>
             <dd>{longDate(market.capturedOn)}</dd>
           </div>
@@ -448,8 +443,8 @@ export function StLouisMarketPage({ path }: { path: string }) {
         <Screen id="flower-prices" title="Flower prices" detail="The lowest and highest regular prices listed">
           <FlowerPrices market={market} path={path} />
         </Screen>
-        <Screen id="google-reviews" title="Google reviews" figure={`${market.ratingLow} to ${market.ratingHigh}`} detail="Lowest and highest star ratings">
-          <Reviews market={market} path={path} />
+        <Screen id="google-reviews" title="Google reviews" figure={ratings?.text.replace(' stars', '') ?? ''} detail="Star ratings of Hi-Pointe and the closest competitors">
+          <Reviews market={market} ratings={ratings} path={path} />
         </Screen>
       </Screens>
     </div>

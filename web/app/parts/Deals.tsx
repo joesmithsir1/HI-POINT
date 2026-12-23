@@ -6,17 +6,12 @@ import { longDate } from '../dates';
 import { money, productTitle } from '../format';
 import { usePhone } from '../phone';
 import { Link } from '../router';
-import { COMPETITOR_VIEWS, viewPath } from '../sections';
+import { storePath } from '../sections';
 import { DEAL_HEADERS, dealRow } from '../export/rows';
 import { Exportable } from './Exportable';
 import { PinButton } from './PinButton';
 import { Screen, Screens } from './Screens';
 import { slugOf } from '../trail';
-
-function storePath(store: string): string {
-  const view = COMPETITOR_VIEWS.find((candidate) => candidate.label === store);
-  return view === undefined ? '/competitors' : viewPath(view);
-}
 
 function productLine(deal: Deal): string {
   return productTitle(deal.brand, deal.productName);

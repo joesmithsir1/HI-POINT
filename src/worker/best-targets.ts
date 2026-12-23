@@ -10,7 +10,7 @@ export async function readBestTargets(db: D1Database): Promise<Response> {
     db.prepare(
       `SELECT lines.category AS category, lines.brand AS brand, lines.form_weight AS formWeight, lines.hi_pointe_list_cents AS listPrice, lines.competitor_list_cents AS lowestPrice,
          GROUP_CONCAT(stores.name, '; ') AS lowestAt,
-         (SELECT COUNT(*) FROM products WHERE products.store_id = (SELECT id FROM stores WHERE is_hi_pointe = 1) AND products.category = lines.category AND LOWER(products.brand) = LOWER(lines.brand)
+         (SELECT COUNT(*) FROM products WHERE products.store_id = (SELECT id FROM stores WHERE is_hi_pointe = 1) AND products.category_order = lines.category_order AND products.category = lines.category AND LOWER(products.brand) = LOWER(lines.brand)
             AND products.list_cents = lines.hi_pointe_list_cents AND INSTR(lines.form_weight, RTRIM(CASE WHEN INSTR(products.form, ' (') > 0 THEN SUBSTR(products.form, 1, INSTR(products.form, ' (') - 1) ELSE products.form END, 's')) = 1) AS products
        FROM lower_priced_products AS lines JOIN stores ON stores.id = lines.store_id
        WHERE lines.competitor_list_cents = (SELECT MIN(other.competitor_list_cents) FROM lower_priced_products AS other WHERE other.category = lines.category AND other.brand = lines.brand AND other.form_weight = lines.form_weight AND other.hi_pointe_list_cents = lines.hi_pointe_list_cents)

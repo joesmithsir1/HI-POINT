@@ -232,7 +232,7 @@ interface ReadRow {
 function menuJobs(feed: MenuFeed, keys: string[]): Job[] {
   return [
     ...keys.map((key) => ({ name: `menu-${key}`, run: ({ db, fetcher, today }: Context) => readMenu(db, fetcher, feed, key, today) })),
-    { name: 'menu-stores', run: ({ db, fetcher }) => readStores(db, fetcher, feed) },
+    { name: 'menu-stores', run: ({ db, fetcher, today }) => readStores(db, fetcher, feed, today) },
     { name: 'menu-market', run: ({ db, fetcher, today }) => readMarket(db, fetcher, feed, today) },
   ];
 }

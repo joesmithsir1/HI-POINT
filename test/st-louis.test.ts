@@ -26,7 +26,7 @@ import {
   standingOf,
   storeNames,
 } from '../web/app/market/st-louis';
-import { COMPETITOR_VIEWS } from '../web/app/sections';
+import { COMPETITOR_VIEWS, matchRoute, storePath } from '../web/app/sections';
 import { clearTables, openLocalDatabase, type LocalDatabase } from './support/local-database';
 import { addAccount, createSite, sessionToken, type TestSite } from './support/site';
 
@@ -79,7 +79,7 @@ describe('the St. Louis market figures', () => {
     expect(storeNames(market.dispensaries)).toHaveLength(14);
     expect(market.dispensaries.reduce((sum, dispensary) => sum + dispensary.listings, 0)).toBe(market.listings);
     expect(market.listings).toBe(24120);
-    expect([market.brands, market.commonBrandCount, market.commonBrandDispensaries, market.commonBrands.length, market.ratingLow, market.ratingHigh]).toEqual([246, 10, 22, 9, 4.6, 4.9]);
+    expect([market.brands, market.commonBrandCount, market.commonBrandDispensaries, market.commonBrands.length]).toEqual([246, 10, 22, 9]);
   });
 
   it('mark Hi-Pointe and its nearest competitors with a menu, each named as it is on its own page', async () => {
@@ -87,7 +87,7 @@ describe('the St. Louis market figures', () => {
     const nearest = market.dispensaries.filter((dispensary) => dispensary.nearest).map((dispensary) => dispensary.name);
     const stores = await database.db.prepare('SELECT name FROM stores WHERE is_hi_pointe = 0 AND menu_captured_on IS NOT NULL').all<{ name: string }>();
     expect([...nearest].sort()).toEqual(stores.results.map((store) => store.name).sort());
-    for (const name of nearest) expect(COMPETITOR_VIEWS.map((view) => view.label)).toContain(name);
+    for (const name of nearest) expect(matchRoute(storePath(name))).toMatchObject({ kind: 'section', section: { id: 'competitors' } });
     expect(market.dispensaries.filter((dispensary) => dispensary.isHiPointe && dispensary.nearest)).toEqual([]);
   });
 
@@ -285,7 +285,7 @@ describe('where the two are shown', () => {
     expect(COMPETITOR_VIEWS.at(-1)).toEqual({ id: 'st-louis-market', label: 'St. Louis market' });
     const page = read('web/app/pages/SectionPage.tsx');
     expect(page).toMatch(/\{view\?\.id === 'st-louis-market' && <StLouisMarketPage path=\{path\} \/>\}/);
-    expect(page).toContain('(view !== null && storeViews().includes(view))');
+    expect(page).toContain('isStoreView(view)');
   });
 
   it('says which day the figures are from, and when the other pages use a different day', () => {

@@ -254,7 +254,7 @@ async function back(): Promise<void> {
 }
 
 const READS = [
-  '/', '/api/session', '/api/workspace', '/api/deals', '/api/status', '/api/news', '/api/company', '/api/head-to-head', '/api/reviews', '/api/customer-reviews', '/api/demographics', '/api/customer-groups', '/api/teams',
+  '/', '/api/session', '/api/workspace', '/api/deals', '/api/menu-changes', '/api/edible-value', '/api/status', '/api/news', '/api/company', '/api/head-to-head', '/api/reviews', '/api/customer-reviews', '/api/demographics', '/api/customer-groups', '/api/teams',
   '/api/deadlines', '/api/search?q=hi', '/api/traffic', '/api/market', '/api/st-louis-market', '/api/companies', '/api/regulations', '/api/regulations/rules/1', '/api/regulations/rules/2', '/api/regulations/rules/3', '/api/cultivation-strains', '/api/lists', '/api/house-promotions',
   '/api/events', '/api/city-events', '/api/updates', '/api/best-targets', '/api/organizations', '/api/contacts', '/api/scenarios', '/api/crossword', '/api/crossword/games/1', '/api/ready-projects', '/api/pictures', '/api/idea-cards', '/api/projects', '/api/desk', '/api/stores',
   '/api/stores/1/menu', '/api/stores/1/price-points', '/api/ai', '/api/ai/chats',

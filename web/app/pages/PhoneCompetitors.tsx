@@ -20,7 +20,7 @@ function Menu({ open }: { open: (id: string) => void }) {
     <div class="phone-competitors">
       <h2 class="phone-heading">Competitors, nearest first</h2>
       <ul class="screen-menu is-rows">
-        {storeViews().map((view, index) => {
+        {storeViews(stores).map((view, index) => {
           const { name, place } = storeNameParts(view.label);
           const store = stores?.find((candidate) => candidate.name === view.label);
           return (

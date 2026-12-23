@@ -13,7 +13,7 @@ import { dueJob, EVENT_JOBS, JOBS, RETRY_SECONDS, runJob } from '../src/worker/d
 import { listDeals } from '../src/worker/deals';
 import { readEdibleValue } from '../src/worker/edible-value';
 import { EDIBLE_DOUBTS, EDIBLE_MATCHES, EDIBLE_THC } from '../src/worker/edible-match';
-import { readMarket, readMenu, readStores } from '../src/worker/menu-reads';
+import { readMarket, readMenu, readStores, taxStatements } from '../src/worker/menu-reads';
 import { named, READER_NAME, runScheduled } from '../src/worker/scheduled';
 import { readStLouisMarket } from '../src/worker/st-louis';
 import { readStatus } from '../src/worker/status';
@@ -347,7 +347,7 @@ describe('the order of the daily reads', () => {
 
   it('sends a name with every read, beside what the read already sends', async () => {
     const sent: Headers[] = [];
-    await readStores(db, named(async (_url, init) => (sent.push(new Headers(init.headers)), new Response('', { status: 401 }))), FEED).catch(() => undefined);
+    await readStores(db, named(async (_url, init) => (sent.push(new Headers(init.headers)), new Response('', { status: 401 }))), FEED, TODAY).catch(() => undefined);
     expect([sent[0]!.get('User-Agent'), sent[0]!.get('Authorization')]).toEqual([READER_NAME, 'Bearer test-key']);
     expect(readFileSync(join(ROOT, 'src/worker/index.ts'), 'utf8')).toContain('named((url, init) => fetch(url, init))');
   });
@@ -358,17 +358,52 @@ describe('the order of the daily reads', () => {
 });
 
 describe('the store details', () => {
-  const store = (key: string, change: Record<string, unknown> = {}) => ({ store_id: key, google_rating: 4.5, google_review_count: 900, serves_medical: true, has_pickup: true, has_delivery: false, adult_use_tax_rate: 0.3, medical_tax_rate: 0.2, ...change });
-  const ask = (list: unknown[]) => readStores(db, serving({ stores: { stores: list } }).fetch, FEED);
+  const store = (key: string, change: Record<string, unknown> = {}) => ({ store_id: key, google_rating: 4.5, google_review_count: 900, serves_medical: true, has_pickup: true, has_delivery: false, adult_use_tax_rate: 0.18679, medical_tax_rate: 0.13679, ...change });
+  const ask = (list: unknown[], today = TODAY) => readStores(db, serving({ stores: { stores: list } }).fetch, FEED, today);
 
-  it('update ratings and services, and never the tax rates', async () => {
+  it('take the rating, services and tax rates from each store’s own record, and keep what a record leaves out', async () => {
     const before = await stores();
-    await ask(KEYS.map((key) => store(key, key === 'codes-hampton' ? { has_delivery: true, google_rating: null } : {})));
+    await ask(KEYS.map((key) => store(key, key === 'codes-hampton' ? { has_delivery: true, google_rating: null } : key === 'good-day-farm-cwe' ? { adult_use_tax_rate: 0.19679, medical_tax_rate: 0.14679 } : { adult_use_tax_rate: 0.3, medical_tax_rate: 0.2 })));
     const after = await stores();
-    expect(after.map((each) => [each.adultUseTaxRate, each.medicalTaxRate])).toEqual(before.map((each) => [each.adultUseTaxRate, each.medicalTaxRate]));
     const codes = after.find((each) => each.name.startsWith('CODES'))!;
     expect([codes.googleRating, codes.googleReviewCount, codes.hasDelivery]).toEqual([before.find((each) => each.name === codes.name)!.googleRating, 900, true]);
-    expect(after[0]).toMatchObject({ googleRating: 4.5, googleReviewCount: 900 });
+    expect(after[0]).toMatchObject({ googleRating: 4.5, googleReviewCount: 900, adultUseTaxRate: 0.3, medicalTaxRate: 0.2 });
+    expect(after.find((each) => each.name.includes('Central West End'))).toMatchObject({ adultUseTaxRate: 0.19679, medicalTaxRate: 0.14679 });
+  });
+
+  it('work out every saved after-tax price again when a rate changes, and write nothing when none does', async () => {
+    const off = async () =>
+      (
+        await rows<{ off: number }>(
+          `SELECT (SELECT COUNT(*) FROM products JOIN stores ON stores.id = products.store_id WHERE list_out_the_door_adult_use_cents <> CAST(ROUND(list_cents * (1 + adult_use_tax_rate)) AS INTEGER) OR list_out_the_door_medical_cents <> CAST(ROUND(list_cents * (1 + medical_tax_rate)) AS INTEGER)
+             OR promo_out_the_door_adult_use_cents IS NOT CAST(ROUND(promo_cents * (1 + adult_use_tax_rate)) AS INTEGER) OR promo_out_the_door_medical_cents IS NOT CAST(ROUND(promo_cents * (1 + medical_tax_rate)) AS INTEGER))
+           + (SELECT COUNT(*) FROM promotions JOIN stores ON stores.id = promotions.store_id WHERE promo_out_the_door_adult_use_cents <> CAST(ROUND(promo_cents * (1 + adult_use_tax_rate)) AS INTEGER) OR promo_out_the_door_medical_cents <> CAST(ROUND(promo_cents * (1 + medical_tax_rate)) AS INTEGER)) AS off`,
+        )
+      )[0]!.off;
+    expect(await off()).toBe(0);
+    const written = (await db.batch(taxStatements(db))).map((result) => result.meta.changes);
+    expect(written).toEqual([0, 0]);
+    await ask(KEYS.map((key) => store(key)));
+    expect(await off()).toBe(0);
+    expect((await stores()).every((each) => each.adultUseTaxRate === 0.18679)).toBe(true);
+  });
+
+  it('leave a tax rate alone when the record has none that makes sense, and say which store', async () => {
+    const odd = { 'hi-pointe': { adult_use_tax_rate: null }, 'swade-delmar': { adult_use_tax_rate: 19.679 }, 'root-66-dogtown': { adult_use_tax_rate: 0.1, medical_tax_rate: 0.2 } } as Record<string, Record<string, unknown>>;
+    await expect(ask(KEYS.map((key) => store(key, odd[key] ?? {})))).rejects.toThrow('saved, without a tax rate for hi-pointe, root-66-dogtown, swade-delmar');
+    expect((await stores()).every((each) => each.adultUseTaxRate === 0.18679 && each.medicalTaxRate === 0.13679)).toBe(true);
+  });
+
+  it('date a rating by the day it changed, not by the day it was asked for', async () => {
+    const all = (change: Record<string, unknown>) => KEYS.map((key) => store(key, key === 'hi-pointe' ? change : {}));
+    await ask(all({ google_review_count: 950 }), '2026-12-24');
+    await ask(all({ google_review_count: 950 }), '2026-12-29');
+    const [home] = await stores();
+    expect([home!.googleReviewCount, home!.googleRatingOn]).toEqual([950, '2026-12-24']);
+  });
+
+  it('say when a store is in the list and not on the site', async () => {
+    await expect(ask([...KEYS.map((key) => store(key)), store('ninth-store')])).rejects.toThrow('saved, and not yet on the site: ninth-store');
   });
 
   it('save the rest when a store is missing, and say which', async () => {
@@ -406,7 +441,7 @@ describe('the St. Louis market', () => {
     const before = await market();
     await ask(await build(TODAY));
     const after = await market();
-    expect(after).toMatchObject({ capturedOn: TODAY, listings: 24_500, brands: 250, commonBrands: ['Amaze Cannabis', 'Vibe'], commonBrandCount: 2, commonBrandDispensaries: 21, ratingLow: before.ratingLow });
+    expect(after).toMatchObject({ capturedOn: TODAY, listings: 24_500, brands: 250, commonBrands: ['Amaze Cannabis', 'Vibe'], commonBrandCount: 2, commonBrandDispensaries: 21 });
     expect(before.dispensaries.map((row) => row.name)).not.toContain('Root 66 (Dogtown)');
     expect(after.dispensaries.map((row) => row.name)).toEqual([...before.dispensaries.map((row) => row.name), ...NEW_TO_MARKET]);
     expect(after.dispensaries.map((row) => row.listings)).toEqual([...before.dispensaries.map((row) => row.listings + 1), 605, 605]);
@@ -430,6 +465,12 @@ describe('the St. Louis market', () => {
     expect(after.dispensaries.slice(0, 3).every((row) => row.capturedOn === TODAY)).toBe(true);
     await ask(good, '2026-12-23');
     expect((await market()).dispensaries.every((row) => row.capturedOn === '2026-12-23')).toBe(true);
+  });
+
+  it('knows The Forest by its new name and its old one', async () => {
+    const names = await rows<{ name: string }>("SELECT name FROM market_names WHERE name_received IN ('The Forest - St. Ann', 'The Forest St. Louis')");
+    expect(names.map((row) => row.name)).toEqual(['The Forest (St. Ann)', 'The Forest (St. Ann)']);
+    expect(await rows("SELECT license FROM area_dispensaries WHERE trades_as = 'The Forest' AND address LIKE '%Grand%'")).toEqual([]);
   });
 
   it('saves the rest when a dispensary is not on the site yet, and says which', async () => {
@@ -477,10 +518,10 @@ describe('a store waiting for its first menu', () => {
 
   it('is in the store list with its page, in the same order, and in no comparison', async () => {
     const list = (await (await listStores(fresh.db)).json()) as StoreSummary[];
-    expect(list.filter((store) => !store.isHiPointe).map((store) => store.name)).toEqual(storeViews().map((view) => view.label));
+    expect(list.filter((store) => !store.isHiPointe).map((store) => store.name)).toEqual(storeViews(list).map((view) => view.label));
     expect(list.filter((store) => store.menuCapturedOn === null).map((store) => [store.name, store.milesFromHiPointe, store.adultUseTaxRate, store.medicalTaxRate])).toEqual([
       ['Root 66 (Dogtown)', 0.97, 0.18679, 0.13679],
-      ['SWADE (Delmar)', 1.61, 0.18679, 0.13679],
+      ['SWADE (Delmar)', 1.61, 0.19679, 0.14679],
     ]);
     expect((await matches()).map((match) => match.name)).not.toContain('Root 66 (Dogtown)');
     const groups = (await (await readCustomerGroups(fresh.db)).json()) as CustomerGroups;
@@ -583,11 +624,12 @@ describe('edibles', () => {
     expect(await rows('SELECT form_weight AS label, product_count AS products FROM price_points WHERE price_cents = 77700')).toEqual([{ label: 'Gummy, 100 mg', products: 3 }]);
   });
 
-  it('are worked out the same way for the menus already loaded', () => {
-    const migration = readFileSync(join(ROOT, 'migrations/0080_edible_thc.sql'), 'utf8');
-    expect(migration).toContain(`${EDIBLE_THC};`);
-    expect(migration).toContain(`${EDIBLE_DOUBTS};`);
-    expect(migration).toContain(`${EDIBLE_MATCHES};`);
+  it('are worked out the same way for the menus already loaded', async () => {
+    const edibles = "SELECT id, thc_mg, package_size, edible_match FROM products WHERE category = 'Edibles' ORDER BY id";
+    const loaded = await rows(edibles);
+    expect(loaded.length).toBeGreaterThan(500);
+    await database.db.batch([EDIBLE_THC, EDIBLE_DOUBTS, EDIBLE_MATCHES].map((sql) => database.db.prepare(sql)));
+    expect(await rows(edibles)).toEqual(loaded);
   });
 });
 

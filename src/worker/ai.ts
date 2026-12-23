@@ -264,7 +264,7 @@ async function send(env: Env, session: Session, chatId: number | null, body: Rec
   if (!choice.ok) return failed(choice.failure, choice.detail);
   const lastPerson = history.filter((turn) => turn.role === 'person').at(-1)?.text ?? '';
   const wanted = [...new Set([...DATASETS.filter((dataset) => focus?.datasets.includes(dataset.name)), ...chosenDatasets(choice.value.text)])];
-  const pack = await readDataPack({ db, session, now, words: searchWords(question, lastPerson) }, wanted, DATA_BUDGET, focus);
+  const pack = await readDataPack({ db, session, now, words: searchWords(question, lastPerson), version: env.VERSION?.id }, wanted, DATA_BUDGET, focus);
   const projects = await projectNames(db, session.accountId);
   const workspace = [...(focus === null ? [] : [focus.line]), ...suggestionInstructions(projects)];
   const answer = await ask(fetcher, row.provider, key, row.model, {

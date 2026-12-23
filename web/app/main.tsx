@@ -19,7 +19,8 @@ import { DeskPage } from './pages/DeskPage';
 import { MapPage } from './pages/MapPage';
 import { usePhone } from './phone';
 import { Link, startRouter, usePath } from './router';
-import { matchRoute, sectionTitle } from './sections';
+import { isStoreView, matchRoute, sectionTitle, storeViews } from './sections';
+import { useStores } from './stores-store';
 import { Shell } from './Shell';
 import { startSplash } from './splash';
 import { startTaps } from './taps';
@@ -46,6 +47,9 @@ function App() {
     document.title = `${title} | Hi-Pointe Cannabis`;
   }, [route.kind, route.kind === 'section' ? route.section.id : '']);
 
+  const storeView = route.kind === 'section' && isStoreView(route.view) ? route.view : null;
+  const storeName = storeViews(useStores(storeView !== null)).find((candidate) => candidate.id === storeView?.id)?.label;
+
   const name = session?.displayName ?? '';
   if (route.kind === 'workspace') return <DeskPage name={name} />;
   if (route.kind === 'library' || route.kind === 'project') {
@@ -65,7 +69,7 @@ function App() {
   return (
     <Shell
       current={route.kind === 'section' ? route.section : null}
-      view={route.kind === 'section' && route.view !== null && route.view.id !== 'overview' ? route.view.label : undefined}
+      view={route.kind === 'section' && route.view !== null && route.view.id !== 'overview' ? (storeName ?? route.view.label) : undefined}
       session={session}
       version={version}
       rail={

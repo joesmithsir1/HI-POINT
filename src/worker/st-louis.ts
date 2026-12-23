@@ -2,6 +2,7 @@ import { LIMITS, SERVICE_ANSWERS, type AreaBrand, type AreaDispensary, type Comp
 import { WEEK, spanOf } from '../shared/store-hours';
 import { json, readJsonObject } from './http';
 import { badRequest, notFound, text } from './input';
+import { answersChanged } from './saved-answers';
 import type { Session } from './sessions';
 
 interface SnapshotRow {
@@ -10,8 +11,6 @@ interface SnapshotRow {
   brands: number;
   commonBrandCount: number;
   commonBrandDispensaries: number;
-  ratingLow: number;
-  ratingHigh: number;
   dispensariesRead: number;
 }
 
@@ -27,7 +26,7 @@ export async function readStLouisMarket(db: D1Database): Promise<Response> {
   const [snapshot, dispensaries, categories, brands, prices, reviews] = await db.batch([
     db.prepare(
       `SELECT captured_on AS capturedOn, listings, brands, common_brands AS commonBrandCount, common_brand_dispensaries AS commonBrandDispensaries,
-         rating_low AS ratingLow, rating_high AS ratingHigh, dispensaries_read AS dispensariesRead
+         dispensaries_read AS dispensariesRead
        FROM stl_market ORDER BY captured_on DESC LIMIT 1`,
     ),
     db.prepare(
@@ -194,6 +193,7 @@ export async function writeDispensaryDetails(request: Request, db: D1Database, s
            updated_at = excluded.updated_at, updated_by = excluded.updated_by`,
       )
       .bind(id, input.hours === null ? '' : JSON.stringify(input.hours), input.driveThrough, input.delivery, input.deliveryArea, input.onlinePickup, CENTRAL_DATE.format(new Date(now * 1000)), now, session.displayName),
+    answersChanged(db),
   ]);
   return readCompanyDirectory(db);
 }

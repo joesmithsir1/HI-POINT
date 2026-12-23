@@ -80,7 +80,7 @@ describe('the company profile', () => {
       ['Hours', 'Sunday to Wednesday 8 AM to 8 PM. Thursday to Saturday 8 AM to 10 PM'],
       ['Deli counter', 'Flower weighed to order from 1 gram'],
       ['Dispensaries carrying Lush Labs', '14 in Missouri, including Hi-Pointe'],
-      ['Google rating', '4.8 stars from 527 ratings'],
+      ['Google rating', '4.8 stars from 590 reviews, as of December 23, 2026'],
       ['Grows its own flower', 'One of five St. Louis-area retailers that do'],
     ]);
     expect(chapters[0]!.point).toBe('An independent, locally operated dispensary in the Hi-Pointe neighborhood of St. Louis. It is St. Louis-area owned, and it grows, makes and sells its own.');

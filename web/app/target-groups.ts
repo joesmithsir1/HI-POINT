@@ -206,7 +206,7 @@ const off = (discount: number): string => (discount === 0 ? 'at the shelf price'
 
 export const CHOOSE_DAY = 'Choose the day of the week, the hours and the end date.';
 export const OPEN_TO_ALL = 'Give the price to every customer. Aim the advertising, not the discount.';
-export const FIRST_VISIT_CHECK = 'Test the first-visit discount at the register and online. Reviews of Hi-Pointe and five competitors name one that did not apply as a common complaint.';
+export const FIRST_VISIT_CHECK = 'Test the first-visit discount at the register and online. Google reviews of Hi-Pointe and its competitors name one that did not apply as a common complaint.';
 export const CLAIM_RULE = 'Check that no ad says or suggests cannabis treats or cures anything. 19 CSR 100-1.100(5)(B)2.';
 export const RECORD_RULE = 'Record every discounted or free product in the track and trace system. 19 CSR 100-1.180(2)(D)2.F.';
 

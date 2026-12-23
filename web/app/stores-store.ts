@@ -5,16 +5,16 @@ import { api } from './api';
 let cached: StoreSummary[] | null = null;
 let pending: Promise<StoreSummary[] | null> | null = null;
 
-export function useStores(): StoreSummary[] | null {
+export function useStores(wanted = true): StoreSummary[] | null {
   const [stores, setStores] = useState(cached);
   useEffect(() => {
-    if (cached !== null) return;
+    if (cached !== null || !wanted) return;
     pending ??= api<StoreSummary[]>('GET', '/api/stores').then((result) => {
       cached = result.data;
       pending = null;
       return cached;
     });
     void pending.then(setStores);
-  }, []);
-  return stores;
+  }, [wanted]);
+  return stores ?? cached;
 }

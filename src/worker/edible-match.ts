@@ -1,8 +1,6 @@
 const SIZES = [2.5, 5, 10, 15, 20, 25, 30, 40, 50, 60, 75, 100, 120, 150, 200, 250, 300, 400, 500, 600, 750, 800, 1000, 1500, 2000];
 const TESTED_WITHIN = 0.15;
 const NAMED_WITHIN = 0.2;
-const SMALL_AMOUNTS = 200;
-const LARGE_AMOUNTS = 760;
 const TOO_CHEAP = 2;
 const CANNABINOIDS = ['CBC', 'CBD', 'CBG', 'CBN', 'THCV'];
 const LARGEST_PAIR = 30;
@@ -23,11 +21,9 @@ const TESTED = 'CAST(products.weight_or_size AS REAL)';
 const PIECES = 'COALESCE(products.pack_count, 1)';
 const NAMES_AN_AMOUNT = `${NAME} GLOB '*[0-9]mg*'`;
 
-const amounts = (): number[] => [...Array.from({ length: SMALL_AMOUNTS }, (_, index) => index + 1), ...Array.from({ length: LARGE_AMOUNTS }, (_, index) => SMALL_AMOUNTS + (index + 1) * 5)];
-
-const namedNear = (amount: string): string => `(SELECT named.value FROM json_each('${JSON.stringify(amounts())}') AS named
-      WHERE ABS(named.value - ${amount}) <= ${NAMED_WITHIN} * named.value AND ${NAME} GLOB '*[^0-9.]' || named.value || 'mg*'
-      ORDER BY ABS(named.value - ${amount}) LIMIT 1)`;
+const namedNear = (amount: string): string => `(SELECT named.mg FROM edible_amounts AS named
+      WHERE named.mg BETWEEN ${amount} / ${1 + NAMED_WITHIN} - 1 AND ${amount} / ${1 - NAMED_WITHIN} + 1 AND ABS(named.mg - ${amount}) <= ${NAMED_WITHIN} * named.mg AND ${NAME} GLOB '*[^0-9.]' || named.mg || 'mg*'
+      ORDER BY ABS(named.mg - ${amount}) LIMIT 1)`;
 
 const STANDARD = `COALESCE((SELECT size.value FROM json_each('${JSON.stringify(SIZES)}') AS size
       WHERE ABS(size.value - ${TESTED}) <= ${TESTED_WITHIN} * size.value ORDER BY ABS(size.value - ${TESTED}) LIMIT 1), ${TESTED})`;
@@ -46,13 +42,11 @@ const EXTRACT = `CASE WHEN ${NAME} LIKE '%rosin%' OR ${NAME} LIKE '%solventless%
 const BLENDED = "products.form LIKE 'Ratio%'";
 const TYPE = "CASE WHEN INSTR(products.form_weight, ',') > 0 THEN SUBSTR(products.form_weight, 1, INSTR(products.form_weight, ',') - 1) ELSE products.form END";
 
-const CLOSEST_AGREED = `(SELECT MIN(agreed.list_cents / agreed.thc_mg) FROM products AS agreed
-    WHERE agreed.category = 'Edibles' AND agreed.thc_mg > 0 AND LOWER(agreed.brand) = LOWER(products.brand) AND LOWER(agreed.product_name) LIKE '%mg%')`;
-
 export const EDIBLE_THC = `UPDATE products SET thc_mg = ${THC} WHERE products.category = 'Edibles'`;
 
 export const EDIBLE_DOUBTS = `UPDATE products SET thc_mg = NULL
-  WHERE products.thc_mg > 0 AND NOT ${NAMES_AN_AMOUNT} AND products.list_cents / products.thc_mg * ${TOO_CHEAP} < ${CLOSEST_AGREED} AND products.category = 'Edibles'`;
+  FROM (SELECT LOWER(brand) AS brand_key, MIN(list_cents / thc_mg) AS cents FROM products WHERE category = 'Edibles' AND thc_mg > 0 AND LOWER(product_name) LIKE '%mg%' GROUP BY LOWER(brand)) AS agreed
+  WHERE agreed.brand_key = LOWER(products.brand) AND products.thc_mg > 0 AND NOT ${NAMES_AN_AMOUNT} AND products.list_cents / products.thc_mg * ${TOO_CHEAP} < agreed.cents AND products.category = 'Edibles'`;
 
 export const EDIBLE_MATCHES = `UPDATE products SET
   package_size = CASE WHEN products.thc_mg IS NULL THEN products.weight_or_size ELSE CASE WHEN products.thc_mg = CAST(products.thc_mg AS INTEGER) THEN CAST(products.thc_mg AS INTEGER) ELSE products.thc_mg END || ' mg' END,

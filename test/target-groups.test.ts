@@ -252,11 +252,11 @@ describe('how Hi-Pointe compares on what consumers say decides', () => {
   it('matches the menus, the head to head and the strain lists', async () => {
     expect(groups.standing.map((store) => [store.store, store.shared, store.hiPointeLower, store.samePrice, store.competitorLower, store.strains])).toEqual([
       ['Hi-Pointe Cannabis', 0, 0, 0, 0, 81],
-      ['CODES (Hampton Avenue)', 33, 7, 21, 5, 187],
-      ['Kind Goods (Hampton Avenue)', 73, 11, 22, 40, 62],
-      ['Good Day Farm (Clayton)', 29, 6, 16, 7, 127],
-      ['Key Missouri (Richmond Heights)', 27, 4, 19, 4, 102],
-      ['Good Day Farm (Central West End)', 32, 7, 18, 7, 157],
+      ['CODES (Hampton Avenue)', 62, 8, 40, 14, 187],
+      ['Kind Goods (Hampton Avenue)', 79, 17, 20, 42, 62],
+      ['Good Day Farm (Clayton)', 69, 12, 44, 13, 127],
+      ['Key Missouri (Richmond Heights)', 38, 4, 28, 6, 102],
+      ['Good Day Farm (Central West End)', 70, 14, 43, 13, 157],
     ]);
     const { results } = await database.db.prepare("SELECT LOWER(brand) || '|' || LOWER(product_name) AS name, thc FROM products WHERE store_id = 1 AND category = 'Flower' AND form = 'Whole flower' AND thc IS NOT NULL").all<{ name: string; thc: number }>();
     const highest = new Map<string, number>();
@@ -267,7 +267,7 @@ describe('how Hi-Pointe compares on what consumers say decides', () => {
 
   it('states each one in plain words', () => {
     expect(standingFindings(groups.standing).map((entry) => [entry.factor, entry.finding])).toEqual([
-      ['Price', 'Across 194 comparisons with the 5 competitors, Hi-Pointe lists for less on 35, the same on 96, and a competitor lists for less on 63.'],
+      ['Price', 'Across 318 comparisons with the 5 competitors, Hi-Pointe lists for less on 55, the same on 175, and a competitor lists for less on 88.'],
       ['THC potency', '34 of Hi-Pointe’s 86 whole flowers, 40%. The competitors run from 41% to 57%.'],
       ['Convenience', 'Hi-Pointe is open 90 hours a week, number 2 of the 6 stores.'],
       ['Strain', 'Hi-Pointe lists 81 strains, number 5 of the 6 stores.'],

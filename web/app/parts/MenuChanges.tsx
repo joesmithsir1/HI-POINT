@@ -4,7 +4,7 @@ import { useAllMenuChanges, useMenuChanges } from '../competitors-store';
 import { longDate } from '../dates';
 import { count, money, productTitle } from '../format';
 import { ALL_STORES, CHANGE_GROUPS, changeCount, changeFinding, changesShown, firstGroup, totalChanges, type ChangeGroup } from '../menu-changes';
-import { COMPETITOR_VIEWS, viewPath } from '../sections';
+import { storePath } from '../sections';
 import { Choices } from './Choices';
 import { Exportable } from './Exportable';
 import { PinButton } from './PinButton';
@@ -25,10 +25,6 @@ const difference = (change: MenuChange): string => {
   if (change.before === null || change.now === null) return '';
   const gap = change.now - change.before;
   return `${money(Math.abs(gap))} ${gap < 0 ? 'lower' : 'higher'}`;
-};
-const pathOf = (store: string): string => {
-  const view = COMPETITOR_VIEWS.find((candidate) => candidate.label === store);
-  return view === undefined ? '/hi-pointe' : viewPath(view);
 };
 
 function Changes({ rows, total, label, dated }: { rows: MenuChange[]; total: number; label: string; dated: boolean }) {
@@ -83,7 +79,7 @@ function Changes({ rows, total, label, dated }: { rows: MenuChange[]; total: num
                       itemKey: `menu-change:${row.onDate}:${row.kind}:${row.store}:${row.productName}:${row.formWeight}`.slice(0, 200),
                       title: `${row.store}: ${productTitle(row.brand, row.productName)}`.slice(0, 200),
                       detail: `${label}, ${longDate(row.onDate)}. ${row.formWeight}. ${was(row) === '' ? '' : `Was ${was(row)}. `}Now: ${now(row)}.`,
-                      path: pathOf(row.store),
+                      path: storePath(row.store),
                     }}
                   />
                 </td>

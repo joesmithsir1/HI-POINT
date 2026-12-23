@@ -1,3 +1,4 @@
+import { longDate } from '../shared/dates';
 import { LIMITS, type CompanyChapter, type CompanyItem, type CompanyItemInput } from '../shared/api';
 import { isIsoDate } from '../shared/dates';
 import { json, readJsonObject } from './http';
@@ -44,16 +45,31 @@ const CHAPTER_COLUMNS = 'id, slug, title, point, kind, as_of AS asOf, updated_at
 const ITEM_COLUMNS = `id, chapter_id AS chapterId, label, value, detail, source, happened_on AS happenedOn, headline, rows_title AS rowsTitle,
   updated_at AS updatedAt, updated_by AS updatedBy`;
 
+const GOOGLE_RATING = '{Google rating}';
+
+interface GoogleRow {
+  rating: number | null;
+  reviews: number | null;
+  readOn: string | null;
+}
+
+function ratingWords(row: GoogleRow | undefined): string {
+  if (row === undefined || row.rating === null) return 'Not stated';
+  return `${row.rating.toFixed(1)} stars from ${(row.reviews ?? 0).toLocaleString('en-US')} reviews${row.readOn === null ? '' : `, as of ${longDate(row.readOn)}`}`;
+}
+
 export async function readCompany(db: D1Database): Promise<Response> {
-  const [chapters, items, rows] = await db.batch([
+  const [chapters, items, rows, stores] = await db.batch([
     db.prepare(`SELECT ${CHAPTER_COLUMNS} FROM company_chapters ORDER BY position`),
     db.prepare(`SELECT ${ITEM_COLUMNS} FROM company_items WHERE removed_at IS NULL ORDER BY chapter_id, happened_on, position, id`),
     db.prepare('SELECT item_id AS itemId, name, place, note FROM company_item_rows ORDER BY item_id, position'),
+    db.prepare('SELECT google_rating AS rating, google_review_count AS reviews, google_rating_on AS readOn FROM stores WHERE is_hi_pointe = 1'),
   ]);
+  const google = ratingWords(stores?.results[0] as unknown as GoogleRow | undefined);
   const itemsById = new Map<number, CompanyItem>();
   const itemsByChapter = new Map<number, CompanyItem[]>();
   for (const { chapterId, headline, ...row } of (items?.results ?? []) as unknown as ItemRow[]) {
-    const item: CompanyItem = { ...row, headline: headline === 1, rows: [] };
+    const item: CompanyItem = { ...row, value: row.value.replace(GOOGLE_RATING, google), headline: headline === 1, rows: [] };
     itemsById.set(item.id, item);
     itemsByChapter.set(chapterId, [...(itemsByChapter.get(chapterId) ?? []), item]);
   }

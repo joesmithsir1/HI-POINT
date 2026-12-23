@@ -140,6 +140,7 @@ export interface StoreSummary {
   hasDelivery: boolean;
   googleRating: number | null;
   googleReviewCount: number | null;
+  googleRatingOn: string | null;
   menuCapturedOn: string | null;
   taxArea: string;
   adultUseTaxRate: number;
@@ -580,6 +581,7 @@ export interface ReviewHistory {
   isHiPointe: boolean;
   googleRating: number | null;
   googleReviewCount: number | null;
+  googleRatingOn: string | null;
   months: ReviewMonth[];
 }
 
@@ -1383,8 +1385,6 @@ export interface StLouisMarket {
   commonBrandCount: number;
   commonBrandDispensaries: number;
   commonBrands: string[];
-  ratingLow: number;
-  ratingHigh: number;
   dispensariesRead: number;
   dispensaries: MarketDispensary[];
   categories: MarketCategory[];

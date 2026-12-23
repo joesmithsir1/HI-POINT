@@ -32,12 +32,13 @@ import { readMarket } from './market';
 import { readNews, refreshNextSource } from './news';
 import { markRegulationRow, readRegulations, readRuleText } from './regulations';
 import { changePassword, confirmPassword } from './password-change';
+import { savedAnswer } from './saved-answers';
 import { markWelcomePlayed, type Session } from './sessions';
 import { listAccountNames, projectsRoute, readDeadlines } from './projects';
 import { copyWorkspace, findRecipient, readExtras } from './sharing';
 import { readCompanyDirectory, readStLouisMarket, writeDispensaryDetails } from './st-louis';
 import { readStatus } from './status';
-import { storeRoute } from './stores';
+import { listStores, storeRoute } from './stores';
 import { readTraffic } from './traffic';
 import { addTodo, readWorkspace, savePin, updatePin, updateTodo } from './workspace';
 
@@ -52,25 +53,29 @@ export async function apiRoute(request: Request, env: Env, session: Session, now
   const method = request.method;
   const db = env.DB;
   const account = session.accountId;
+  const version = env.VERSION?.id ?? '';
 
   if (method === 'GET' || method === 'HEAD') {
     if (path === '/api/ai' || path.startsWith('/api/ai/')) return aiRoute(request, env, session, now, path);
     if (path === '/api/desk') return deskRoute(request, db, session, now, path);
     if (path === '/api/workspace') return readWorkspace(db, account);
-    if (path === '/api/deals') return listDeals(db);
+    if (path === '/api/deals') return savedAnswer(db, version, path, listDeals);
     if (path === '/api/status') return readStatus(db, now);
     if (path === '/api/updates') return readUpdates(db, now);
-    if (path === '/api/best-targets') return readBestTargets(db);
+    if (path === '/api/best-targets') return savedAnswer(db, version, path, readBestTargets);
     if (path === '/api/city-events') return readCityEvents(db, centralDay(now).date);
     if (path === '/api/news') return json(await readNews(db, now));
     if (path === '/api/company') return readCompany(db);
-    if (path === '/api/head-to-head') return readHeadToHead(db);
-    if (path === '/api/edible-value') return readEdibleValue(db);
-    if (path === '/api/menu-changes') return readMenuChanges(db, new URL(request.url).searchParams.get('days') === 'all' ? 'all' : 'newest');
+    if (path === '/api/head-to-head') return savedAnswer(db, version, path, readHeadToHead);
+    if (path === '/api/edible-value') return savedAnswer(db, version, path, readEdibleValue);
+    if (path === '/api/menu-changes') {
+      const days = new URL(request.url).searchParams.get('days') === 'all' ? 'all' : 'newest';
+      return savedAnswer(db, version, `${path}?days=${days}`, (reader) => readMenuChanges(reader, days));
+    }
     if (path === '/api/reviews') return readReviews(db);
     if (path === '/api/customer-reviews') return readCustomerReviews(db);
     if (path === '/api/demographics') return readDemographics(db);
-    if (path === '/api/customer-groups') return readCustomerGroups(db);
+    if (path === '/api/customer-groups') return savedAnswer(db, version, path, readCustomerGroups);
     if (path === '/api/teams') return readTeams(db);
     if (path === '/api/deadlines') return readDeadlines(db, session);
     if (path === '/api/search') return searchWorkspace(db, session, new URL(request.url).searchParams);
@@ -80,7 +85,7 @@ export async function apiRoute(request: Request, env: Env, session: Session, now
     if (path === '/api/companies') return readCompanyDirectory(db);
     if (path === '/api/regulations') return readRegulations(db);
     if (RULE_TEXT_PATH.test(path)) return readRuleText(db, Number(path.at(-1)));
-    if (path === '/api/cultivation-strains') return readCultivationStrains(db);
+    if (path === '/api/cultivation-strains') return savedAnswer(db, version, path, readCultivationStrains);
     if (path === '/api/accounts') return listAccountNames(db, session);
     if (path === '/api/lists') return listsRoute(request, db, session, now, path);
     if (path === '/api/house-promotions') return housePromotionsRoute(request, db, session, now, path);
@@ -93,6 +98,7 @@ export async function apiRoute(request: Request, env: Env, session: Session, now
     if (path === '/api/pictures' || path.startsWith('/api/pictures/')) return picturesRoute(request, db, session, now, path);
     if (path === '/api/idea-cards') return ideaCardsRoute(request, db, session, now, path);
     if (path === '/api/projects' || path.startsWith('/api/projects/')) return projectsRoute(request, db, session, now, path);
+    if (path === '/api/stores') return savedAnswer(db, version, path, listStores);
     if (path === '/api/stores' || path.startsWith('/api/stores/')) return storeRoute(db, path, new URL(request.url).searchParams);
     return notFound();
   }

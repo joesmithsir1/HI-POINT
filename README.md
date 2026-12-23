@@ -24,6 +24,19 @@ Run each from this folder.
 
 `npm run migrate` and `npm run account` act on the database on this laptop. Add `--remote` at the end of an `account` command to act on the live one. The two databases are separate: accounts and workspace items made in one are not in the other.
 
+## Publishing from GitHub
+
+Cloudflare can publish the site each time `main` changes on GitHub. In Cloudflare, open the `hi-pointe` Worker, then Settings, then Builds, then Connect, and enter:
+
+| Setting | Value |
+|---|---|
+| Repository | `joesmithsir1/HI-POINT` |
+| Branch | `main` |
+| Build command | `npm run gate` |
+| Deploy command | `npm run live -- publish` |
+
+The API token chosen there also needs the permission Account, D1, Edit. Without it the database update stops and the live site is not changed. A gate that fails stops the build before anything is published. The free plan has 3,000 build minutes a month.
+
 ## Layout
 
 | Path | Contents |

@@ -2,6 +2,7 @@ import type { Fetcher } from './ai-providers';
 import { EDIBLE_DOUBTS, EDIBLE_MATCHES, EDIBLE_THC, ONE_PACKAGE } from './edible-match';
 import { ReadFailure } from './league-reads';
 import { changeStatements } from './menu-changes';
+import { answersChanged } from './saved-answers';
 
 export interface MenuFeed {
   address: string;
@@ -15,6 +16,8 @@ const WAIT_MS = 20_000;
 const SAME_PRICE_CENTS = 100;
 const REVIEW_COUNTS_SHOWN = 4;
 const PRICE_PER_GRAM_LIMIT = 3.5;
+const LOWEST_TAX = 0.04;
+const HIGHEST_TAX = 0.35;
 
 const CATEGORIES = ['Flower', 'Vape', 'Pre-Rolls', 'Concentrates', 'Edibles'];
 const OTHER_CATEGORIES = ['CBD', 'Tinctures', 'Topicals'];
@@ -127,10 +130,10 @@ function problemWith(row: CheckRow, key: string, store: StoreRow, today: string)
 
 const COMPARED_AS = "CASE WHEN category = 'Edibles' THEN edible_match WHEN form_weight LIKE 'Form not stated%' THEN '' ELSE form_weight END";
 
-const COMPARED = `lowest AS (
+const COMPARED = `lowest AS MATERIALIZED (
     SELECT store_id, category, category_order, LOWER(brand) AS brand_key, MIN(brand) AS brand, ${COMPARED_AS} AS form_weight, MIN(list_cents) AS cents, CASE WHEN category = 'Edibles' THEN pack_count END AS pieces
     FROM products
-    WHERE ${ONE_PACKAGE} AND weight_agrees = 1 AND category_order < ${CATEGORIES.length} AND TRIM(brand) <> '' AND ${COMPARED_AS} <> ''
+    WHERE store_id IN (SELECT id FROM stores WHERE is_hi_pointe = 1 UNION SELECT id FROM compared_now) AND category_order < ${CATEGORIES.length} AND ${ONE_PACKAGE} AND weight_agrees = 1 AND TRIM(brand) <> '' AND ${COMPARED_AS} <> ''
     GROUP BY store_id, category, category_order, LOWER(brand), ${COMPARED_AS}
   ),
   pairs AS (
@@ -143,23 +146,27 @@ const COMPARED = `lowest AS (
     WHERE home.is_hi_pointe = 1 AND stores.is_hi_pointe = 0
   )`;
 
-export function comparisonStatements(db: D1Database): D1PreparedStatement[] {
-  const both = `(SELECT id FROM stores WHERE is_hi_pointe = 0
+const COMPARED_NOW = `compared_now AS MATERIALIZED (
+    SELECT id FROM stores WHERE is_hi_pointe = 0 AND (id = ?1 OR ?1 = (SELECT id FROM stores WHERE is_hi_pointe = 1))
       AND EXISTS (SELECT 1 FROM products WHERE products.store_id = stores.id AND listing_key <> '')
-      AND EXISTS (SELECT 1 FROM products JOIN stores AS home ON home.id = products.store_id WHERE home.is_hi_pointe = 1 AND listing_key <> ''))`;
+      AND EXISTS (SELECT 1 FROM products WHERE products.store_id = (SELECT id FROM stores WHERE is_hi_pointe = 1) AND listing_key <> '')
+  )`;
+
+export function comparisonStatements(db: D1Database, storeId: number): D1PreparedStatement[] {
+  const run = (sql: string): D1PreparedStatement => db.prepare(sql).bind(storeId);
   return [
-    db.prepare(`DELETE FROM head_to_head_categories WHERE store_id IN ${both}`),
-    db.prepare(`DELETE FROM lower_priced_products WHERE store_id IN ${both}`),
-    db.prepare(
+    run(`WITH ${COMPARED_NOW} DELETE FROM head_to_head_categories WHERE store_id IN (SELECT id FROM compared_now)`),
+    run(`WITH ${COMPARED_NOW} DELETE FROM lower_priced_products WHERE store_id IN (SELECT id FROM compared_now)`),
+    run(
       `INSERT INTO head_to_head_categories (store_id, captured_on, category, category_order, shared_products, hi_pointe_lower, same_price, competitor_lower)
-       WITH ${COMPARED}
+       WITH ${COMPARED_NOW}, ${COMPARED}
        SELECT store_id, captured_on, category, category_order, COUNT(*), SUM(theirs - ours > ${SAME_PRICE_CENTS}), SUM(ABS(theirs - ours) <= ${SAME_PRICE_CENTS}), SUM(ours - theirs > ${SAME_PRICE_CENTS})
-       FROM pairs WHERE store_id IN ${both} GROUP BY store_id, captured_on, category, category_order`,
+       FROM pairs WHERE store_id IN (SELECT id FROM compared_now) GROUP BY store_id, captured_on, category, category_order`,
     ),
-    db.prepare(
+    run(
       `INSERT INTO lower_priced_products (store_id, captured_on, category, category_order, brand, form_weight, hi_pointe_list_cents, competitor_list_cents, hi_pointe_pieces, competitor_pieces)
-       WITH ${COMPARED}
-       SELECT store_id, captured_on, category, category_order, brand, form_weight, ours, theirs, our_pieces, their_pieces FROM pairs WHERE ours - theirs > ${SAME_PRICE_CENTS} AND store_id IN ${both}`,
+       WITH ${COMPARED_NOW}, ${COMPARED}
+       SELECT store_id, captured_on, category, category_order, brand, form_weight, ours, theirs, our_pieces, their_pieces FROM pairs WHERE ours - theirs > ${SAME_PRICE_CENTS} AND store_id IN (SELECT id FROM compared_now)`,
     ),
   ];
 }
@@ -208,12 +215,12 @@ function menuStatements(db: D1Database, storeId: number, date: string, strains: 
        WHERE stores.id = ?1`,
     ),
     run(
-      `UPDATE products SET weight_agrees = 0 WHERE store_id = ?1 AND category = 'Flower' AND is_single = 1 AND EXISTS (
-         SELECT 1 FROM products AS other
-         WHERE other.store_id = products.store_id AND other.category_order = products.category_order AND other.is_single = 1 AND other.brand = products.brand
-           AND other.product_name = products.product_name AND other.flower_grade = products.flower_grade AND other.weight_or_size <> products.weight_or_size
-           AND MAX(products.list_cents * CAST(other.weight_or_size AS REAL), other.list_cents * CAST(products.weight_or_size AS REAL))
-             > ${PRICE_PER_GRAM_LIMIT} * MIN(products.list_cents * CAST(other.weight_or_size AS REAL), other.list_cents * CAST(products.weight_or_size AS REAL)))`,
+      `UPDATE products SET weight_agrees = 0
+       FROM (SELECT brand, product_name, flower_grade, MIN(list_cents / CAST(weight_or_size AS REAL)) AS lowest, MAX(list_cents / CAST(weight_or_size AS REAL)) AS highest
+         FROM products WHERE store_id = ?1 AND category_order = 0 AND is_single = 1 AND CAST(weight_or_size AS REAL) > 0
+         GROUP BY brand, product_name, flower_grade HAVING COUNT(DISTINCT weight_or_size) > 1) AS sizes
+       WHERE products.store_id = ?1 AND products.category_order = 0 AND products.is_single = 1 AND products.brand = sizes.brand AND products.product_name = sizes.product_name AND products.flower_grade = sizes.flower_grade
+         AND (sizes.highest * CAST(products.weight_or_size AS REAL) > ${PRICE_PER_GRAM_LIMIT} * products.list_cents OR products.list_cents > ${PRICE_PER_GRAM_LIMIT} * sizes.lowest * CAST(products.weight_or_size AS REAL))`,
     ),
     run(`${EDIBLE_THC} AND products.store_id = ?1`),
     run(`${EDIBLE_DOUBTS} AND products.store_id = ?1`),
@@ -251,7 +258,8 @@ function menuStatements(db: D1Database, storeId: number, date: string, strains: 
     ...(strains ? strainStatements(db, storeId, date) : []),
     dated('UPDATE stores SET previous_menu_on = CASE WHEN menu_captured_on < ?2 THEN menu_captured_on ELSE previous_menu_on END, menu_captured_on = ?2 WHERE id = ?1'),
     ...changeStatements(db, storeId, date),
-    ...comparisonStatements(db),
+    ...comparisonStatements(db, storeId),
+    answersChanged(db),
     run('DELETE FROM menu_incoming WHERE store_id = ?1'),
   ];
 }
@@ -311,26 +319,66 @@ const numberIn = (value: unknown, low: number, high: number): number | null => (
 const wordsIn = (value: unknown): string | null => (typeof value === 'string' && value.trim() !== '' && value.length <= 200 ? value.trim() : null);
 const flag = (value: unknown): 0 | 1 | null => (value === true ? 1 : value === false ? 0 : null);
 
-export async function readStores(db: D1Database, fetcher: Fetcher, feed: MenuFeed): Promise<void> {
-  const stores = rowsOf(parsed(await ask(fetcher, feed, 'stores', MAX_LIST_CHARACTERS)), 'stores').map((store) => ({
-    key: wordsIn(store.store_id),
-    rating: numberIn(store.google_rating, 1, 5),
-    reviews: numberIn(store.google_review_count, 0, 1_000_000),
-    medical: flag(store.serves_medical),
-    pickup: flag(store.has_pickup),
-    delivery: flag(store.has_delivery),
-  }));
+const TAXED: Array<[table: string, columns: Array<[after: string, before: string, rate: string]>]> = [
+  ['products', [
+    ['list_out_the_door_adult_use_cents', 'list_cents', 'adult_use_tax_rate'],
+    ['list_out_the_door_medical_cents', 'list_cents', 'medical_tax_rate'],
+    ['promo_out_the_door_adult_use_cents', 'promo_cents', 'adult_use_tax_rate'],
+    ['promo_out_the_door_medical_cents', 'promo_cents', 'medical_tax_rate'],
+  ]],
+  ['promotions', [
+    ['promo_out_the_door_adult_use_cents', 'promo_cents', 'adult_use_tax_rate'],
+    ['promo_out_the_door_medical_cents', 'promo_cents', 'medical_tax_rate'],
+  ]],
+];
+
+export const taxStatements = (db: D1Database): D1PreparedStatement[] =>
+  TAXED.map(([table, columns]) => {
+    const taxed = columns.map(([after, before, rate]) => [after, withTax(`${table}.${before}`, rate)] as const);
+    return db.prepare(
+      `UPDATE ${table} SET ${taxed.map(([after, price]) => `${after} = ${price}`).join(', ')} FROM stores
+       WHERE stores.id = ${table}.store_id AND (${taxed.map(([after, price]) => `${table}.${after} IS NOT ${price}`).join(' OR ')})`,
+    );
+  });
+
+export async function readStores(db: D1Database, fetcher: Fetcher, feed: MenuFeed, today: string): Promise<void> {
+  const stores = rowsOf(parsed(await ask(fetcher, feed, 'stores', MAX_LIST_CHARACTERS)), 'stores').map((store) => {
+    const adultUse = numberIn(store.adult_use_tax_rate, LOWEST_TAX, HIGHEST_TAX);
+    const medical = numberIn(store.medical_tax_rate, LOWEST_TAX, HIGHEST_TAX);
+    const taxed = adultUse !== null && medical !== null && medical <= adultUse;
+    return {
+      key: wordsIn(store.store_id),
+      rating: numberIn(store.google_rating, 1, 5),
+      reviews: numberIn(store.google_review_count, 0, 1_000_000),
+      medical: flag(store.serves_medical),
+      pickup: flag(store.has_pickup),
+      delivery: flag(store.has_delivery),
+      adultUseTax: taxed ? adultUse : null,
+      medicalTax: taxed ? medical : null,
+    };
+  });
   const { results } = await db.prepare('SELECT feed_key AS key FROM stores WHERE feed_key IS NOT NULL').all<{ key: string }>();
-  const missing = results.filter((store) => !stores.some((read) => read.key === store.key));
-  await db
-    .prepare(
-      `UPDATE stores SET google_rating = COALESCE(read.value ->> 'rating', google_rating), google_review_count = COALESCE(CAST(read.value ->> 'reviews' AS INTEGER), google_review_count),
-         serves_medical = COALESCE(read.value ->> 'medical', serves_medical), has_pickup = COALESCE(read.value ->> 'pickup', has_pickup), has_delivery = COALESCE(read.value ->> 'delivery', has_delivery)
-       FROM json_each(?1) AS read WHERE stores.feed_key = read.value ->> 'key'`,
-    )
-    .bind(JSON.stringify(stores))
-    .run();
-  if (missing.length > 0) throw new ReadFailure(`saved, without ${missing.map((store) => store.key).join(', ')}`);
+  await db.batch([
+    db
+      .prepare(
+        `UPDATE stores SET
+           google_rating_on = CASE WHEN COALESCE(read.value ->> 'rating', google_rating) IS NOT google_rating OR COALESCE(read.value ->> 'reviews', google_review_count) IS NOT google_review_count THEN ?2 ELSE google_rating_on END,
+           google_rating = COALESCE(read.value ->> 'rating', google_rating), google_review_count = COALESCE(CAST(read.value ->> 'reviews' AS INTEGER), google_review_count),
+           serves_medical = COALESCE(read.value ->> 'medical', serves_medical), has_pickup = COALESCE(read.value ->> 'pickup', has_pickup), has_delivery = COALESCE(read.value ->> 'delivery', has_delivery),
+           adult_use_tax_rate = COALESCE(read.value ->> 'adultUseTax', adult_use_tax_rate), medical_tax_rate = COALESCE(read.value ->> 'medicalTax', medical_tax_rate)
+         FROM json_each(?1) AS read WHERE stores.feed_key = read.value ->> 'key'`,
+      )
+      .bind(JSON.stringify(stores), today),
+    ...taxStatements(db),
+    answersChanged(db),
+  ]);
+  const known = new Set(results.map((store) => store.key));
+  const problems = [
+    ['without', results.filter((store) => !stores.some((read) => read.key === store.key)).map((store) => store.key)],
+    ['without a tax rate for', stores.filter((store) => store.key !== null && known.has(store.key) && store.adultUseTax === null).map((store) => store.key)],
+    ['and not yet on the site:', stores.filter((store) => store.key === null || !known.has(store.key)).map((store) => store.key ?? 'a store with no id')],
+  ].flatMap(([words, keys]) => (keys!.length === 0 ? [] : [`${words as string} ${(keys as string[]).join(', ')}`]));
+  if (problems.length > 0) throw new ReadFailure(`saved, ${problems.join('; ')}`);
 }
 
 interface MarketStore {
@@ -410,8 +458,8 @@ export async function readMarket(db: D1Database, fetcher: Fetcher, feed: MenuFee
   await db.batch([
     db
       .prepare(
-        `INSERT INTO stl_market (captured_on, listings, brands, common_brands, common_brand_dispensaries, rating_low, rating_high, dispensaries_read)
-         SELECT ?1, ?2, ?3, ?4, ?5, rating_low, rating_high, ?6 FROM stl_market WHERE captured_on = (SELECT MAX(captured_on) FROM stl_market)
+        `INSERT INTO stl_market (captured_on, listings, brands, common_brands, common_brand_dispensaries, dispensaries_read)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6)
          ON CONFLICT (captured_on) DO UPDATE SET listings = excluded.listings, brands = excluded.brands, common_brands = excluded.common_brands, common_brand_dispensaries = excluded.common_brand_dispensaries,
            dispensaries_read = excluded.dispensaries_read`,
       )

@@ -154,7 +154,7 @@ describe('the Reviews view', () => {
     expect(page.indexOf('<CustomerVoices report={voices} path={path} />')).toBeGreaterThan(-1);
     expect(page.indexOf('<CustomerVoices report={voices} path={path} />')).toBeLessThan(page.indexOf('<div class="review-grid">'));
     expect(page.indexOf(': <StoreVoicePanel voice={voice} />}')).toBeGreaterThan(-1);
-    expect(page.indexOf('<StoreVoicePanel voice={voice} />')).toBeLessThan(page.indexOf('<dt>Google rating today</dt>'));
+    expect(page.indexOf('<StoreVoicePanel voice={voice} />')).toBeLessThan(page.indexOf('<dt>Google rating{asOf(store)}</dt>'));
     expect(page).toMatch(/<details class="company-more review-history">/);
   });
 

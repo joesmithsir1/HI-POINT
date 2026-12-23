@@ -9,13 +9,14 @@ import { Exportable } from '../parts/Exportable';
 import { PinButton } from '../parts/PinButton';
 import { ReviewChart } from '../parts/ReviewChart';
 import { Screen, Screens } from '../parts/Screens';
+import { asOf, ratingText, starsText } from '../google-rating';
 import { usePhone } from '../phone';
 import { slugOf } from '../trail';
 
 function StoreReviews({ store, voice, path }: { store: ReviewHistory; voice: StoreVoice | undefined; path: string }) {
   const first = store.months[0];
   const last = store.months.at(-1);
-  const current = store.googleRating === null ? 'Not stated' : `${store.googleRating} stars`;
+  const current = starsText(store);
   return (
     <section class="plate review-plate">
       <header class="section-plate-head">
@@ -24,7 +25,7 @@ function StoreReviews({ store, voice, path }: { store: ReviewHistory; voice: Sto
           item={{
             itemKey: `reviews:${store.storeId}`,
             title: `Google reviews: ${store.name}`,
-            detail: `${current} from ${count(store.googleReviewCount ?? 0)} reviews`,
+            detail: ratingText(store),
             path,
           }}
         />
@@ -33,11 +34,11 @@ function StoreReviews({ store, voice, path }: { store: ReviewHistory; voice: Sto
       <h3 class="review-over-time">Rating and number of reviews</h3>
       <dl class="fact-tiles review-tiles">
         <div>
-          <dt>Google rating today</dt>
+          <dt>Google rating{asOf(store)}</dt>
           <dd>{current}</dd>
         </div>
         <div>
-          <dt>Google reviews today</dt>
+          <dt>Google reviews{asOf(store)}</dt>
           <dd>{count(store.googleReviewCount ?? 0)}</dd>
         </div>
         {last !== undefined && (
@@ -119,7 +120,7 @@ export function ReviewsPage({ path }: { path: string }) {
           {reviews.map((store) => {
             const voice = voices === null ? undefined : voiceOf(voices.stores, store.storeId);
             return (
-              <Screen key={store.storeId} id={slugOf(store.name)} title={store.name} figure={store.googleRating === null ? '' : String(store.googleRating)} detail={voice === undefined ? `${count(store.googleReviewCount ?? 0)} Google reviews` : voice.lead}>
+              <Screen key={store.storeId} id={slugOf(store.name)} title={store.name} figure={store.googleRating === null ? '' : store.googleRating.toFixed(1)} detail={voice === undefined ? `${count(store.googleReviewCount ?? 0)} Google reviews` : voice.lead}>
                 <StoreReviews store={store} voice={voice} path={path} />
               </Screen>
             );

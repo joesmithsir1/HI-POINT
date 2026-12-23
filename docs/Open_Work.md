@@ -2,7 +2,7 @@
 
 Everything asked for that is not finished, in the order it will be built. Each numbered heading is one patch. An item is removed from this file by the patch that finishes it.
 
-Last updated December 22, 2026, after patch 68.
+Last updated December 23, 2026, after patch 79.
 
 ## Waiting on Tim. More ready-made projects
 
@@ -15,12 +15,12 @@ Last updated December 22, 2026, after patch 68.
 ## Waiting on data that does not exist yet
 
 - [ ] What customers say in reviews is refreshed when the reviews are read again. The figures in the site end on November 8, 2026.
-- [ ] The daily update covers all 24 St. Louis dispensaries, so the St. Louis market view stays on the same day as the six-store pages.
-- [ ] Receive the daily menu and promotions update for Hi-Pointe and its 5 competitors. Needs the sending side and its key to exist.
 - [ ] Missouri monthly sales: the state publishes them only in a dashboard that needs a viewer token, not as a file the site can read. Market figures are updated by a patch when new reports are out.
 
 ## Next, on the live site
 
+- [ ] Connect the `hi-pointe` Worker to GitHub in Cloudflare, so a change to `main` is checked and published without the laptop. The settings are in `README.md`.
+- [ ] Read the rows used on the first full day with all eight menus, in Cloudflare under the database's Metrics. Worked out here: about 730,000 of 5,000,000 rows read for the menus, and about 86,000 of 100,000 written on the first day a menu is loaded, 63,000 after.
 - [ ] Run `npm run live -- measure` after patch 68. After patch 67 one address was over the limit every time, sign-in (11 to 13 ms), and the rule text was over twice in three tries (8 to 13 ms). Sign-in now makes two trips to the database in place of eight, and the database builds the rule text itself. Both need a new reading.
 - [ ] Measure an AI question on Cloudflare against the 10 ms limit, with the largest parts of the site data and a large project; time waiting on the provider does not count.
 - [ ] Measure each daily league read on Cloudflare against the 10 ms limit. The soccer schedule read grows when the 2027 to 2028 schedule is published.
@@ -28,10 +28,6 @@ Last updated December 22, 2026, after patch 68.
 ## Later. Customer groups, measured
 
 - [ ] Replace the estimates on the customer groups page with Hi-Pointe's own records when they are available: zip code, age and purchases, no names.
-
-## Later. Traffic on the map
-
-- [ ] Draw the daily counts on the map of roads around the store.
 
 ## Checks only Tim can do
 

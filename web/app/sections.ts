@@ -1,3 +1,5 @@
+import { slugOf } from './trail';
+
 export interface Section {
   id: string;
   path: string;
@@ -68,26 +70,19 @@ export const COMPETITOR_VIEWS: View[] = [
   { id: 'overview', label: 'Overview' },
   { id: 'head-to-head', label: 'Head to head' },
   { id: 'edibles-by-thc', label: 'Edibles by THC' },
-  { id: 'codes-hampton-avenue', label: 'CODES (Hampton Avenue)' },
-  { id: 'root-66-dogtown', label: 'Root 66 (Dogtown)' },
-  { id: 'swade-delmar', label: 'SWADE (Delmar)' },
-  { id: 'kind-goods-hampton-avenue', label: 'Kind Goods (Hampton Avenue)' },
-  { id: 'good-day-farm-clayton', label: 'Good Day Farm (Clayton)' },
-  { id: 'key-missouri-richmond-heights', label: 'Key Missouri (Richmond Heights)' },
-  { id: 'good-day-farm-central-west-end', label: 'Good Day Farm (Central West End)' },
   { id: 'reviews', label: 'Reviews' },
   { id: 'st-louis-market', label: 'St. Louis market' },
 ];
 
-const GENERAL_VIEWS = ['overview', 'head-to-head', 'edibles-by-thc', 'reviews', 'st-louis-market'];
+export const HOME_STORE = 'Hi-Pointe Cannabis';
+const STORE_VIEW = /^[a-z0-9-]{1,80}$/;
 
-export function generalViews(): View[] {
-  return COMPETITOR_VIEWS.filter((view) => GENERAL_VIEWS.includes(view.id));
+export function storeViews(stores: Array<{ name: string; isHiPointe: boolean }> | null): View[] {
+  return (stores ?? []).filter((store) => !store.isHiPointe).map((store) => ({ id: slugOf(store.name), label: store.name }));
 }
 
-export function storeViews(): View[] {
-  return COMPETITOR_VIEWS.filter((view) => !GENERAL_VIEWS.includes(view.id));
-}
+export const isStoreView = (view: View | null): boolean => view !== null && !COMPETITOR_VIEWS.some((each) => each.id === view.id);
+export const storePath = (name: string): string => (name === HOME_STORE ? '/hi-pointe' : viewPath({ id: slugOf(name), label: name }));
 
 export function storeNameParts(label: string): { name: string; place: string } {
   const parts = /^(.*) \((.*)\)$/.exec(label);
@@ -120,7 +115,7 @@ export function matchRoute(path: string): Route {
   if (clean === '/competitors' || clean.startsWith('/competitors/')) {
     const section = SECTIONS.find((candidate) => candidate.id === 'competitors')!;
     const viewId = clean === '/competitors' ? 'overview' : clean.slice('/competitors/'.length);
-    const view = COMPETITOR_VIEWS.find((candidate) => candidate.id === viewId);
+    const view = COMPETITOR_VIEWS.find((candidate) => candidate.id === viewId) ?? (STORE_VIEW.test(viewId) ? { id: viewId, label: '' } : undefined);
     return view === undefined ? { kind: 'not-found' } : { kind: 'section', section, view, trail: [] };
   }
   const rules = /^\/missouri-regulations\/([a-z0-9-]{1,80})(?:\/([a-z0-9-]{1,80}))?$/.exec(clean);

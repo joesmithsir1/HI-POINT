@@ -9,11 +9,11 @@ const MAIN_CATEGORIES = 5;
 
 const LABEL = "CASE WHEN category = 'Edibles' THEN edible_match WHEN form_weight LIKE 'Form not stated%' THEN '' ELSE form_weight END";
 
-const CHANGED = `WITH relisted AS (
+const CHANGED = `WITH relisted AS MATERIALIZED (
     SELECT brand, product_name, form_weight, MIN(list_cents) AS list_cents, MIN(promo_cents) AS promo_cents
     FROM tracked_products WHERE store_id = ?1 AND gone_on = ?2 GROUP BY brand, product_name, form_weight
   ),
-  touched AS (
+  touched AS MATERIALIZED (
     SELECT listed.listing_key AS listing_key, listed.category AS category, listed.brand AS brand, listed.product_name AS product_name, listed.form_weight AS form_weight,
       listed.list_cents AS list_now, listed.promo_cents AS sale_now, listed.first_seen_on = ?2 AS is_new, relisted.list_cents IS NOT NULL AS is_relisted,
       CASE WHEN listed.first_seen_on = ?2 THEN relisted.list_cents ELSE earlier.list_cents END AS list_before,
@@ -37,7 +37,7 @@ const CHANGED = `WITH relisted AS (
     UNION ALL
     SELECT 'gone', gone.listing_key, gone.category, gone.brand, gone.product_name, gone.form_weight, gone.list_cents, gone.promo_cents, 0, 0, gone.list_cents, gone.promo_cents, gone.promo_cents, NULL
       FROM tracked_products AS gone WHERE gone.store_id = ?1 AND gone.gone_on = ?2
-        AND NOT EXISTS (SELECT 1 FROM touched WHERE touched.is_new = 1 AND touched.brand = gone.brand AND touched.product_name = gone.product_name AND touched.form_weight = gone.form_weight)
+        AND (gone.brand, gone.product_name, gone.form_weight) NOT IN (SELECT brand, product_name, form_weight FROM touched WHERE is_new = 1)
   ),
   ours AS MATERIALIZED (
     SELECT category, LOWER(brand) AS brand_key, ${LABEL} AS label, MIN(list_cents) AS cents FROM products

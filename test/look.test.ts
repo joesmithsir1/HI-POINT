@@ -486,8 +486,8 @@ describe('choosing a competitor view', () => {
   const css = read('web/app/styles/pages.css');
 
   it('shows the views about all five stores as one strip, then the five stores as numbered buttons with their distance', () => {
-    expect(page).toMatch(/<nav class="competitor-views" aria-label="Competitors">\s*<div class="competitor-general">\s*\{generalViews\(\)\.map/);
-    expect(page).toMatch(/<div class="competitor-stores" role="group" aria-labelledby="competitor-stores-title">\s*\{storeViews\(\)\.map\(\(candidate, index\) => \{/);
+    expect(page).toMatch(/<nav class="competitor-views" aria-label="Competitors">\s*<div class="competitor-general">\s*\{COMPETITOR_VIEWS\.map/);
+    expect(page).toMatch(/<div class="competitor-stores" role="group" aria-labelledby="competitor-stores-title">\s*\{competitors\.map\(\(candidate, index\) => \{/);
     expect(page).toMatch(/<span class="store-link-number" aria-hidden="true">\s*\{index \+ 1\}\s*<\/span>\s*<span class="store-link-name">\{name\}<\/span>\s*<span class="store-link-place">\s*\{place\}\s*\{miles === undefined \? '' : `, \$\{miles\} miles`\}/);
     expect(page).toMatch(/stores\?\.find\(\(each\) => each\.name === candidate\.label\)\?\.milesFromHiPointe/);
   });

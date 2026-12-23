@@ -22,6 +22,7 @@ interface StoreRow {
   hasDelivery: number;
   googleRating: number | null;
   googleReviewCount: number | null;
+  googleRatingOn: string | null;
   menuCapturedOn: string | null;
   taxArea: string;
   adultUseTaxRate: number;
@@ -29,7 +30,7 @@ interface StoreRow {
 }
 
 const STORE_COLUMNS = `id, name, is_hi_pointe AS isHiPointe, address, miles_from_hi_pointe AS milesFromHiPointe, serves_medical AS servesMedical,
-  has_pickup AS hasPickup, has_delivery AS hasDelivery, google_rating AS googleRating, google_review_count AS googleReviewCount,
+  has_pickup AS hasPickup, has_delivery AS hasDelivery, google_rating AS googleRating, google_review_count AS googleReviewCount, google_rating_on AS googleRatingOn,
   menu_captured_on AS menuCapturedOn, tax_area AS taxArea, adult_use_tax_rate AS adultUseTaxRate, medical_tax_rate AS medicalTaxRate`;
 
 export const dollars = (cents: number): number => cents / 100;

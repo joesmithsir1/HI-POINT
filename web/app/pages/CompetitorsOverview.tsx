@@ -11,15 +11,12 @@ import { Screen, Screens, WhenClosed } from '../parts/Screens';
 import { Link } from '../router';
 import { useStores } from '../stores-store';
 import { slugOf, withTrail } from '../trail';
+import { starsText } from '../google-rating';
 import { usePhone } from '../phone';
 
 const GAPS_SHOWN = 3;
 export const EDIBLES_NOTE = 'Edibles are compared at the same THC, cannabinoids and extract, whatever the number of pieces.';
 const HEAD_TO_HEAD = '/competitors/head-to-head';
-
-function rating(store: StoreSummary): string {
-  return store.googleRating === null ? 'Not stated' : `${store.googleRating} stars`;
-}
 
 export function storeRows(home: StoreSummary, store: StoreSummary, match: HeadToHead): Array<[string, string, string]> {
   return [
@@ -27,8 +24,9 @@ export function storeRows(home: StoreSummary, store: StoreSummary, match: HeadTo
     ['Distinct flower strains', count(match.strains.hiPointe), count(match.strains.competitor)],
     ['Share of the menu on promotion today', percentOf(home.productsOnPromotion, home.productsListed), percentOf(store.productsOnPromotion, store.productsListed)],
     ...(home.productsOnOtherSale === null || store.productsOnOtherSale === null ? [] : [['Other products with a sale price', count(home.productsOnOtherSale), count(store.productsOnOtherSale)] as [string, string, string]]),
-    ['Google rating', rating(home), rating(store)],
+    ['Google rating', starsText(home), starsText(store)],
     ['Google reviews', count(home.googleReviewCount ?? 0), count(store.googleReviewCount ?? 0)],
+    ...(home.googleRatingOn === null || store.googleRatingOn === null ? [] : [['Google figures as of', longDate(home.googleRatingOn), longDate(store.googleRatingOn)] as [string, string, string]]),
   ];
 }
 

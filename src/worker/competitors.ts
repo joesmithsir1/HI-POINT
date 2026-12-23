@@ -22,11 +22,12 @@ interface StoreRow {
   medicalRate: number;
   googleRating: number | null;
   googleReviewCount: number | null;
+  googleRatingOn: string | null;
   menuCapturedOn: string | null;
 }
 
 const STORES = `SELECT id, name, is_hi_pointe AS isHiPointe, miles_from_hi_pointe AS miles, adult_use_tax_rate AS adultUseRate, medical_tax_rate AS medicalRate,
-  google_rating AS googleRating, google_review_count AS googleReviewCount, menu_captured_on AS menuCapturedOn FROM stores ORDER BY miles_from_hi_pointe, id`;
+  google_rating AS googleRating, google_review_count AS googleReviewCount, google_rating_on AS googleRatingOn, menu_captured_on AS menuCapturedOn FROM stores ORDER BY miles_from_hi_pointe, id`;
 
 export async function readHeadToHead(db: D1Database): Promise<Response> {
   const [stores, categories, lower, strains] = await db.batch([
@@ -111,6 +112,7 @@ export async function readReviews(db: D1Database): Promise<Response> {
     isHiPointe: store.isHiPointe === 1,
     googleRating: store.googleRating,
     googleReviewCount: store.googleReviewCount,
+    googleRatingOn: store.googleRatingOn,
     months: monthRows.filter((row) => row.storeId === store.id).map(({ storeId: _storeId, ...row }) => row),
   }));
   return json(report);

@@ -740,7 +740,7 @@ export function MapPage() {
                 <h3>Colors</h3>
                 <ul class="map-key">
                   <li class="is-own">Hi-Pointe</li>
-                  <li class="is-tracked">The 7 closest competitors</li>
+                  <li class="is-tracked">The {spots.filter((spot) => spot.kind === 'tracked').length} closest competitors</li>
                   <li class="is-store">Other dispensaries</li>
                   <li class="is-value">Figure for a ZIP code</li>
                   <li class="is-traffic">Cars a day</li>

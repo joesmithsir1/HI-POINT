@@ -1,4 +1,5 @@
 import type { ComponentChildren } from 'preact';
+import { ratingText } from '../google-rating';
 import { useEffect, useState } from 'preact/hooks';
 import type { StoreSummary } from '../../../src/shared/api';
 import { longDate } from '../dates';
@@ -42,7 +43,7 @@ function Summary({ store, path }: { store: StoreSummary; path: string }) {
   const facts: Array<[string, string]> = [
     ...(!read ? [] : [['Products listed', count(store.productsListed)], ['On promotion today', `${count(store.productsOnPromotion)} (${percentOf(store.productsOnPromotion, store.productsListed)} of the menu)`]] as Array<[string, string]>),
     ...(!read || store.productsOnOtherSale === null ? [] : [['Other products with a sale price', `${count(store.productsOnOtherSale)} (${percentOf(store.productsOnOtherSale, store.productsListed)} of the menu)`] as [string, string]]),
-    ['Google rating', store.googleRating === null ? 'Not stated' : `${store.googleRating} stars from ${count(store.googleReviewCount ?? 0)} reviews`],
+    ['Google rating', ratingText(store)],
     ['Pickup', yesNo(store.hasPickup)],
     ...(!read ? [] : [['Delivery', yesNo(store.hasDelivery)] as [string, string]]),
     ['Serves medical patients', yesNo(store.servesMedical)],
@@ -118,7 +119,7 @@ function Panel({ store, title, children }: { store: StoreSummary; title: string;
 function PhoneStore({ store, path }: { store: StoreSummary; path: string }) {
   const strains = useCultivationStrains();
   const house = useHousePromotions().report;
-  const rating = store.googleRating === null ? '' : String(store.googleRating);
+  const rating = store.googleRating === null ? '' : store.googleRating.toFixed(1);
   const shared = [
     <Screen key="summary" id="summary" title="Store facts" figure={rating} detail="Google rating, tax and services">
       <Summary store={store} path={path} />

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { nextIndex, previousIndex, progress } from '../web/app/cycle';
-import { AI_SECTION, COMPETITOR_VIEWS, generalViews, MAIN_SECTIONS, MARKET_GROUP, matchRoute, REFERENCE_GROUPS, REFERENCE_SECTIONS, SECTIONS, sectionTitle, storeNameParts, storeViews, viewPath } from '../web/app/sections';
+import { AI_SECTION, COMPETITOR_VIEWS, isStoreView, MAIN_SECTIONS, MARKET_GROUP, matchRoute, REFERENCE_GROUPS, REFERENCE_SECTIONS, SECTIONS, sectionTitle, storeNameParts, storePath, storeViews, viewPath } from '../web/app/sections';
 
 describe('sections', () => {
   it('are in the agreed order: three on the left, the customers and market group under them, then the reference pages in three groups', () => {
@@ -39,35 +39,16 @@ describe('sections', () => {
     }
   });
 
-  it('list the competitor views in the agreed order, nearest competitor first', () => {
-    expect(COMPETITOR_VIEWS.map((view) => view.label)).toEqual([
-      'Overview',
-      'Head to head',
-      'Edibles by THC',
-      'CODES (Hampton Avenue)',
-      'Root 66 (Dogtown)',
-      'SWADE (Delmar)',
-      'Kind Goods (Hampton Avenue)',
-      'Good Day Farm (Clayton)',
-      'Key Missouri (Richmond Heights)',
-      'Good Day Farm (Central West End)',
-      'Reviews',
-      'St. Louis market',
-    ]);
+  it('list the views about all the stores in the agreed order', () => {
+    expect(COMPETITOR_VIEWS.map((view) => view.label)).toEqual(['Overview', 'Head to head', 'Edibles by THC', 'Reviews', 'St. Louis market']);
   });
 
-  it('split the competitor views into the four about all the stores and the seven stores themselves, nearest first', () => {
-    expect(generalViews().map((view) => view.label)).toEqual(['Overview', 'Head to head', 'Edibles by THC', 'Reviews', 'St. Louis market']);
-    expect(storeViews().map((view) => view.label)).toEqual([
-      'CODES (Hampton Avenue)',
-      'Root 66 (Dogtown)',
-      'SWADE (Delmar)',
-      'Kind Goods (Hampton Avenue)',
-      'Good Day Farm (Clayton)',
-      'Key Missouri (Richmond Heights)',
-      'Good Day Farm (Central West End)',
-    ]);
-    expect([...generalViews(), ...storeViews()].map((view) => view.id).sort()).toEqual(COMPETITOR_VIEWS.map((view) => view.id).sort());
+  it('list the stores that were loaded, in the order they came, without Hi-Pointe', () => {
+    const stores = [{ name: 'Hi-Pointe Cannabis', isHiPointe: true }, { name: 'SWADE (Delmar)', isHiPointe: false }, { name: 'Any New Store', isHiPointe: false }];
+    expect(storeViews(stores)).toEqual([{ id: 'swade-delmar', label: 'SWADE (Delmar)' }, { id: 'any-new-store', label: 'Any New Store' }]);
+    expect(storeViews(null)).toEqual([]);
+    expect([storePath('SWADE (Delmar)'), storePath('Hi-Pointe Cannabis')]).toEqual(['/competitors/swade-delmar', '/hi-pointe']);
+    expect([isStoreView({ id: 'swade-delmar', label: '' }), isStoreView(COMPETITOR_VIEWS[0]!), isStoreView(null)]).toEqual([true, false, false]);
     expect(storeNameParts('Good Day Farm (Central West End)')).toEqual({ name: 'Good Day Farm', place: 'Central West End' });
     expect(storeNameParts('Luxury Leaf')).toEqual({ name: 'Luxury Leaf', place: '' });
   });
@@ -95,7 +76,9 @@ describe('sections', () => {
   });
 
   it('report an unknown address as not found', () => {
-    expect(matchRoute('/competitors/nobody')).toEqual({ kind: 'not-found' });
+    expect(matchRoute('/competitors/any-new-store')).toMatchObject({ kind: 'section', view: { id: 'any-new-store' } });
+    expect(matchRoute('/competitors/Not a store')).toEqual({ kind: 'not-found' });
+    expect(matchRoute('/competitors/one/two')).toEqual({ kind: 'not-found' });
     expect(matchRoute('/elsewhere')).toEqual({ kind: 'not-found' });
     expect(matchRoute('/organizations/extra')).toEqual({ kind: 'not-found' });
     expect(matchRoute('/reference')).toEqual({ kind: 'not-found' });

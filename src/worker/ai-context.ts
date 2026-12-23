@@ -26,6 +26,7 @@ import { projectsRoute } from './projects';
 import { readyProjectsRoute } from './ready-projects';
 import { readRegulations } from './regulations';
 import { scenariosRoute } from './scenarios';
+import { savedAnswer } from './saved-answers';
 import type { Session } from './sessions';
 import { readCompanyDirectory, readStLouisMarket } from './st-louis';
 import { readStatus } from './status';
@@ -39,6 +40,7 @@ export interface Reading {
   session: Session;
   now: number;
   words: string[];
+  version?: string;
 }
 
 export interface Dataset {
@@ -176,12 +178,12 @@ export const DATASETS: Dataset[] = [
     name: 'stores',
     label: 'Stores',
     about: 'Hi-Pointe and its closest competitors: address, miles from Hi-Pointe, medical, pickup, delivery, Google rating, tax area and tax rates, products listed by category',
-    read: ({ db }) => text(listStores(db)),
+    read: ({ db, version = '' }) => text(savedAnswer(db, version, '/api/stores', listStores)),
   },
-  { name: 'competitor-deals', label: 'Competitor promotions', about: 'Promotions at each of the closest competitors, deepest discounts, and which promoted products Hi-Pointe also carries', read: ({ db }) => text(listDeals(db)) },
-  { name: 'head-to-head', label: 'Head to head', about: 'Products sold at both Hi-Pointe and a competitor, by category, with where each is priced lower', read: ({ db }) => text(readHeadToHead(db)) },
-  { name: 'menu-changes', label: 'Menu changes', about: 'What changed on the newest menu of Hi-Pointe and each competitor: list prices, sale prices, products added and taken off', read: ({ db }) => text(readMenuChanges(db, 'newest')) },
-  { name: 'edible-value', label: 'Edibles by THC value', about: 'The lowest price for each amount of THC in an edible package at Hi-Pointe and each competitor, shelf and promotional prices apart, with pieces', read: ({ db }) => text(readEdibleValue(db)) },
+  { name: 'competitor-deals', label: 'Competitor promotions', about: 'Promotions at each of the closest competitors, deepest discounts, and which promoted products Hi-Pointe also carries', read: ({ db, version = '' }) => text(savedAnswer(db, version, '/api/deals', listDeals)) },
+  { name: 'head-to-head', label: 'Head to head', about: 'Products sold at both Hi-Pointe and a competitor, by category, with where each is priced lower', read: ({ db, version = '' }) => text(savedAnswer(db, version, '/api/head-to-head', readHeadToHead)) },
+  { name: 'menu-changes', label: 'Menu changes', about: 'What changed on the newest menu of Hi-Pointe and each competitor: list prices, sale prices, products added and taken off', read: ({ db, version = '' }) => text(savedAnswer(db, version, '/api/menu-changes?days=newest', (reader) => readMenuChanges(reader, 'newest'))) },
+  { name: 'edible-value', label: 'Edibles by THC value', about: 'The lowest price for each amount of THC in an edible package at Hi-Pointe and each competitor, shelf and promotional prices apart, with pieces', read: ({ db, version = '' }) => text(savedAnswer(db, version, '/api/edible-value', readEdibleValue)) },
   { name: 'price-points', label: 'Price points', about: 'Every distinct price at each category, form and weight at Hi-Pointe and each competitor, with product counts; shelf and promotional prices kept apart', read: storePricePoints },
   {
     name: 'menu-products',
@@ -190,7 +192,7 @@ export const DATASETS: Dataset[] = [
     read: menuProducts,
   },
   { name: 'reviews', label: 'Reviews', about: 'Google ratings over time for Hi-Pointe and its competitors, and what reviewers praise and complain about', read: async ({ db }) => `{"ratings":${await text(readReviews(db))},"readings":${await text(readCustomerReviews(db))}}` },
-  { name: 'flower-strains', label: 'Flower strains', about: 'Flower strains on the Hi-Pointe menu from the brands it grows, with potency and 3.5 g list price', read: ({ db }) => text(readCultivationStrains(db)) },
+  { name: 'flower-strains', label: 'Flower strains', about: 'Flower strains on the Hi-Pointe menu from the brands it grows, with potency and 3.5 g list price', read: ({ db, version = '' }) => text(savedAnswer(db, version, '/api/cultivation-strains', readCultivationStrains)) },
   { name: 'st-louis-market', label: 'St. Louis market', about: 'The St. Louis dispensary market: dispensaries, discounts, flower prices, common brands, review counts', read: ({ db }) => text(readStLouisMarket(db)) },
   {
     name: 'st-louis-dispensaries',
@@ -206,8 +208,8 @@ export const DATASETS: Dataset[] = [
   },
   { name: 'missouri-market', label: 'Missouri market data', about: 'Missouri cannabis sales by year and month, adult use and medical, districts, jobs and taxes, consumer spending and purchase factors', read: ({ db }) => text(readMarket(db)) },
   { name: 'demographics', label: 'Local demographics', about: 'Hi-Pointe area demographics by area and ZIP code: population, adults 21 and over, income, rent, estimated consumers, cannabis use rates', read: ({ db }) => text(readDemographics(db)) },
-  { name: 'customer-groups', label: 'Customer groups', about: 'What women, men and each generation of cannabis consumers buy and spend, why they use it, what makes them choose, how many adults are new to cannabis or would try it, how many first-time customers return, competitor promotions by category, and which Hi-Pointe offers and products suit each group', read: ({ db }) => text(readCustomerGroups(db)) },
-  { name: 'best-targets', label: 'Best targets', about: 'What each age and sex of consumer likes, what puts them off, when they shop and what brings them in, and the products a nearby competitor lists for less than Hi-Pointe', read: ({ db }) => text(readBestTargets(db)) },
+  { name: 'customer-groups', label: 'Customer groups', about: 'What women, men and each generation of cannabis consumers buy and spend, why they use it, what makes them choose, how many adults are new to cannabis or would try it, how many first-time customers return, competitor promotions by category, and which Hi-Pointe offers and products suit each group', read: ({ db, version = '' }) => text(savedAnswer(db, version, '/api/customer-groups', readCustomerGroups)) },
+  { name: 'best-targets', label: 'Best targets', about: 'What each age and sex of consumer likes, what puts them off, when they shop and what brings them in, and the products a nearby competitor lists for less than Hi-Pointe', read: ({ db, version = '' }) => text(savedAnswer(db, version, '/api/best-targets', readBestTargets)) },
   { name: 'regulations', label: 'Missouri regulations', about: 'Missouri cannabis regulations by area and topic: what licensees may and may not do, with citations', read: ({ db }) => text(readRegulations(db)) },
   { name: 'regulation-text', label: 'Regulation text', about: 'Paragraphs of Missouri Constitution Article XIV and 19 CSR 100-1 that match words in the question', read: ruleParagraphs },
   { name: 'st-louis-events', label: 'St. Louis events', about: 'Large St. Louis events: dates, place, attendance, audience', read: ({ db }) => text(readAreaEvents(db)) },

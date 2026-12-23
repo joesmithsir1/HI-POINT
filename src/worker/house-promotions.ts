@@ -2,6 +2,7 @@ import { HOUSE_PROMOTION_KINDS, LIMITS, type HousePromotion, type HousePromotion
 import { isClockTime } from '../shared/dates';
 import { json, readJsonObject } from './http';
 import { badRequest, limitReached, notFound, text } from './input';
+import { answersChanged } from './saved-answers';
 import type { Session } from './sessions';
 
 const MAX_BODY_CHARACTERS = 8192;
@@ -70,7 +71,7 @@ export async function housePromotionsRoute(request: Request, db: D1Database, ses
       )
       .bind(input.kind, input.name, input.gives, input.days, input.startsAt, input.endsAt, input.who, input.rules, input.source, now, session.displayName)
       .first<{ id: number }>();
-    await recordChange(db, session, now, added!.id, 'add', {}).run();
+    await db.batch([recordChange(db, session, now, added!.id, 'add', {}), answersChanged(db)]);
     return readHousePromotions(db, 201);
   }
 
@@ -82,6 +83,7 @@ export async function housePromotionsRoute(request: Request, db: D1Database, ses
     await db.batch([
       recordChange(db, session, now, id, 'remove', existing),
       db.prepare('UPDATE house_promotions SET removed_at = ?2, updated_at = ?2, updated_by = ?3 WHERE id = ?1').bind(id, now, session.displayName),
+      answersChanged(db),
     ]);
     return readHousePromotions(db);
   }
@@ -97,6 +99,7 @@ export async function housePromotionsRoute(request: Request, db: D1Database, ses
            updated_at = ?11, updated_by = ?12 WHERE id = ?1`,
       )
       .bind(id, input.kind, input.name, input.gives, input.days, input.startsAt, input.endsAt, input.who, input.rules, input.source, now, session.displayName),
+    answersChanged(db),
   ]);
   return readHousePromotions(db);
 }

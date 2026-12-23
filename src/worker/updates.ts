@@ -56,7 +56,7 @@ export async function readUpdates(db: D1Database, now: number): Promise<Response
       schedule: 'Every day, starting at 2 PM Central',
       parts: [
         ...((stores?.results ?? []) as Array<{ name: string; key: string | null; loadedOn: string | null }>).flatMap((store) => (store.key === null ? [] : [menuOf(store.key, store.name, store.loadedOn)])),
-        menuOf('stores', 'Ratings, hours and tax rates', null),
+        menuOf('stores', 'Ratings, services and tax rates', null),
         menuOf('market', 'St. Louis market', null),
       ],
     },

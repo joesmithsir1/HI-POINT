@@ -15,14 +15,15 @@ import { ReviewsPage } from './ReviewsPage';
 import { StLouisMarketPage } from './StLouisMarketPage';
 import { StorePage } from './StorePage';
 import { Link } from '../router';
-import { generalViews, sectionTitle, storeNameParts, storeViews, viewPath, type Section, type View } from '../sections';
+import { COMPETITOR_VIEWS, HOME_STORE, isStoreView, sectionTitle, storeNameParts, storeViews, viewPath, type Section, type View } from '../sections';
 
 export function SectionPage({ section, view, trail }: { section: Section; view: View | null; trail: string[] }) {
   const path = view === null ? section.path : viewPath(view);
   const stores = useStores();
-  const storeName = section.id === 'hi-pointe' ? 'Hi-Pointe Cannabis' : (view?.label ?? '');
+  const competitors = storeViews(stores);
+  const isStorePage = section.id === 'hi-pointe' || isStoreView(view);
+  const storeName = section.id === 'hi-pointe' ? HOME_STORE : competitors.find((candidate) => candidate.id === view?.id)?.label;
   const store = stores?.find((candidate) => candidate.name === storeName);
-  const isStorePage = section.id === 'hi-pointe' || (view !== null && storeViews().includes(view));
 
   const phone = usePhone();
 
@@ -36,7 +37,7 @@ export function SectionPage({ section, view, trail }: { section: Section; view: 
       {view !== null && !phone && (
         <nav class="competitor-views" aria-label="Competitors">
           <div class="competitor-general">
-            {generalViews().map((candidate) => (
+            {COMPETITOR_VIEWS.map((candidate) => (
               <Link key={candidate.id} class="view-link" href={viewPath(candidate)} current={candidate.id === view.id}>
                 {candidate.label}
               </Link>
@@ -46,7 +47,7 @@ export function SectionPage({ section, view, trail }: { section: Section; view: 
             The competitors, nearest first
           </p>
           <div class="competitor-stores" role="group" aria-labelledby="competitor-stores-title">
-            {storeViews().map((candidate, index) => {
+            {competitors.map((candidate, index) => {
               const { name, place } = storeNameParts(candidate.label);
               const miles = stores?.find((each) => each.name === candidate.label)?.milesFromHiPointe;
               return (
@@ -65,7 +66,7 @@ export function SectionPage({ section, view, trail }: { section: Section; view: 
           </div>
         </nav>
       )}
-      {isStorePage && stores !== null && store === undefined && <p class="empty">No data has been loaded for this store yet.</p>}
+      {isStorePage && stores !== null && store === undefined && <p class="empty">This store is not one of the competitors on this site.</p>}
       {isStorePage && store !== undefined && <StorePage key={store.id} store={store} path={path} />}
       {view?.id === 'overview' && !phone && <CompetitorsOverview path={path} />}
       {view?.id === 'overview' && phone && <PhoneCompetitors path={path} />}
