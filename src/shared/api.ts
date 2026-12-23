@@ -484,6 +484,38 @@ export interface LowerPricedProduct {
   outTheDoorMedical: PricePair;
 }
 
+export type MenuChangeKind = 'lower' | 'higher' | 'sale-started' | 'sale-changed' | 'sale-ended' | 'new' | 'back' | 'gone';
+
+export interface MenuChange {
+  id: number;
+  store: string;
+  onDate: string;
+  kind: MenuChangeKind;
+  category: string;
+  brand: string;
+  productName: string;
+  formWeight: string;
+  before: number | null;
+  now: number | null;
+  listPrice: number;
+  hiPointeListPrice: number | null;
+}
+
+export interface MenuChangeStore {
+  store: string;
+  isHiPointe: boolean;
+  milesFromHiPointe: number;
+  menuAsOf: string;
+  since: string | null;
+  counts: Array<{ kind: MenuChangeKind; products: number; alsoHere: number }>;
+}
+
+export interface MenuChanges {
+  days: number;
+  stores: MenuChangeStore[];
+  changes: MenuChange[];
+}
+
 export interface EdiblePrice {
   store: string;
   isHiPointe: boolean;

@@ -4,6 +4,7 @@ import type { SessionInfo, VersionInfo } from '../../../src/shared/api';
 import { awayText, stageLabel, upcomingAlerts } from '../alerts';
 import { weekdayName } from '../dates';
 import { leaders } from '../deals';
+import { useMenuChanges } from '../competitors-store';
 import { useDeals } from '../deals-store';
 import { count } from '../format';
 import { Alerts } from '../parts/Alerts';
@@ -13,6 +14,7 @@ import { Deals } from '../parts/Deals';
 import { DeskIcon, type DeskTool } from '../parts/DeskIcon';
 import { HomeLinks } from '../parts/HomeLinks';
 import { NavIcon } from '../parts/NavIcon';
+import { MenuChanges } from '../parts/MenuChanges';
 import { News, useNews } from '../parts/News';
 import { Screen, Screens } from '../parts/Screens';
 import { SettingsBody } from '../parts/SidePanel';
@@ -20,6 +22,7 @@ import { SiteStatus } from '../parts/SiteStatus';
 import { useDeadlines, useProjects } from '../projects-store';
 import { Link } from '../router';
 import { MARKET_GROUP, REFERENCE_SECTIONS } from '../sections';
+import { ALL_STORES, changeCount, totalChanges } from '../menu-changes';
 import { gamesByDate, gameTitle } from '../teams';
 import { useTeams } from '../teams-store';
 import { useWorkspace } from '../workspace-store';
@@ -31,13 +34,14 @@ interface TileProps {
   figure: string;
   detail: string;
   late?: boolean;
+  line?: boolean;
   onOpen: () => void;
   children?: ComponentChildren;
 }
 
-function Tile({ tool, title, figure, detail, late, onOpen }: TileProps) {
+function Tile({ tool, title, figure, detail, late, line, onOpen }: TileProps) {
   return (
-    <button class={`today-tile${late ? ' is-late' : ''}`} type="button" onClick={onOpen}>
+    <button class={`today-tile${late ? ' is-late' : ''}${line ? ' is-line' : ''}`} type="button" onClick={onOpen}>
       <span class="today-tile-title">
         {tool === undefined ? <NavIcon id="reference" /> : <DeskIcon tool={tool} />}
         {title}
@@ -53,6 +57,7 @@ function Front({ today, open, onLogo }: { today: string; open: (id: string) => v
   const projects = useProjects();
   const deadlines = useDeadlines();
   const deals = useDeals();
+  const changes = useMenuChanges();
   const { teams } = useTeams();
   const { report } = useNews();
 
@@ -95,7 +100,13 @@ function Front({ today, open, onLogo }: { today: string; open: (id: string) => v
           onOpen={() => open('calendar')}
         />
         <Tile tool="promotions" title="Promotions" figure={deals === null ? '' : count(promoted)} detail={lead === undefined ? '' : `Most: ${lead.store}, ${lead.figure}`} onOpen={() => open('promotions')} />
-        <Tile title="News" figure="" detail={story === undefined ? '' : story.title} onOpen={() => open('news')} />
+        <Tile
+          title="Menu changes"
+          figure={changes === null || changes.stores.every((store) => store.since === null) ? '' : count(totalChanges(changes, false))}
+          detail={changes === null ? '' : changes.stores.every((store) => store.since === null) ? 'After the second daily menu' : `${count(changeCount(changes, 'lower', ALL_STORES, false))} lower list prices at competitors`}
+          onOpen={() => open('menu-changes')}
+        />
+        <Tile line title="News" figure="" detail={story === undefined ? '' : story.title} onOpen={() => open('news')} />
       </section>
       <nav class="front-reference" aria-label="Reference">
         {[...MARKET_GROUP.sections, ...REFERENCE_SECTIONS].map((section) => (
@@ -126,6 +137,9 @@ export function PhoneHome({ today, session, version, onLogo }: { today: string; 
         </Screen>
         <Screen id="promotions" title="Promotions today">
           <Deals />
+        </Screen>
+        <Screen id="menu-changes" title="What changed on the menus">
+          <MenuChanges />
         </Screen>
         <Screen id="news" title="Industry news">
           <News />

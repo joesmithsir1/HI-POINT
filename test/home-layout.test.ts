@@ -75,8 +75,8 @@ describe('the Home page layout', () => {
   const shell = read('web/app/styles/shell.css');
   const css = read('web/app/styles/home.css');
 
-  it('puts the wide workspace panel first, then the calendar, the news and the promotions', () => {
-    expect(home).toMatch(/<Alerts \/>\s*<HomeWorkspace today=\{today\} \/>\s*<Calendar key=\{today\} today=\{today\} \/>\s*<News \/>\s*<Deals \/>/);
+  it('puts the wide workspace panel first, then the menu changes, the calendar, the news and the promotions', () => {
+    expect(home).toMatch(/<Alerts \/>\s*<HomeWorkspace today=\{today\} \/>\s*<MenuChanges \/>\s*<Calendar key=\{today\} today=\{today\} \/>\s*<News \/>\s*<Deals \/>/);
     expect(home).not.toMatch(/home-top|SiteStatus|LINK_GROUPS/);
     expect(css).not.toMatch(/\.home-top/);
   });

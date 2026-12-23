@@ -1,6 +1,7 @@
 import type { Fetcher } from './ai-providers';
 import { EDIBLE_DOUBTS, EDIBLE_MATCHES, EDIBLE_THC, ONE_PACKAGE } from './edible-match';
 import { ReadFailure } from './league-reads';
+import { changeStatements } from './menu-changes';
 
 export interface MenuFeed {
   address: string;
@@ -248,7 +249,8 @@ function menuStatements(db: D1Database, storeId: number, date: string, strains: 
     points(0, 'list_cents'),
     points(1, 'promo_cents'),
     ...(strains ? strainStatements(db, storeId, date) : []),
-    dated('UPDATE stores SET menu_captured_on = ?2 WHERE id = ?1'),
+    dated('UPDATE stores SET previous_menu_on = CASE WHEN menu_captured_on < ?2 THEN menu_captured_on ELSE previous_menu_on END, menu_captured_on = ?2 WHERE id = ?1'),
+    ...changeStatements(db, storeId, date),
     ...comparisonStatements(db),
     run('DELETE FROM menu_incoming WHERE store_id = ?1'),
   ];

@@ -11,6 +11,7 @@ import { addCalendarItem, updateCalendarItem } from './calendar';
 import { readCompany, writeCompany } from './company';
 import { readCultivationStrains, readCustomerReviews, readHeadToHead, readReviews } from './competitors';
 import { readEdibleValue } from './edible-value';
+import { readMenuChanges } from './menu-changes';
 import { readCustomerGroups } from './customer-groups';
 import { readDemographics } from './demographics';
 import { readTeams } from './teams';
@@ -58,6 +59,7 @@ export async function apiRoute(request: Request, env: Env, session: Session, now
     if (path === '/api/company') return readCompany(db);
     if (path === '/api/head-to-head') return readHeadToHead(db);
     if (path === '/api/edible-value') return readEdibleValue(db);
+    if (path === '/api/menu-changes') return readMenuChanges(db, new URL(request.url).searchParams.get('days') === 'all' ? 'all' : 'newest');
     if (path === '/api/reviews') return readReviews(db);
     if (path === '/api/customer-reviews') return readCustomerReviews(db);
     if (path === '/api/demographics') return readDemographics(db);
