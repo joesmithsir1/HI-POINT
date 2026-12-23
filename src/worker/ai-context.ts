@@ -1,5 +1,7 @@
 import type { PricePoint, PricePointCategory } from '../shared/api';
 import { readAreaEvents } from './area-events';
+import { readCityEvents } from './city-events';
+import { centralDay } from './daily-reads';
 import { readCompany } from './company';
 import { readCultivationStrains, readCustomerReviews, readHeadToHead, readReviews } from './competitors';
 import { readEdibleValue } from './edible-value';
@@ -207,6 +209,7 @@ export const DATASETS: Dataset[] = [
   { name: 'regulations', label: 'Missouri regulations', about: 'Missouri cannabis regulations by area and topic: what licensees may and may not do, with citations', read: ({ db }) => text(readRegulations(db)) },
   { name: 'regulation-text', label: 'Regulation text', about: 'Paragraphs of Missouri Constitution Article XIV and 19 CSR 100-1 that match words in the question', read: ruleParagraphs },
   { name: 'st-louis-events', label: 'St. Louis events', about: 'Large St. Louis events: dates, place, attendance, audience', read: ({ db }) => text(readAreaEvents(db)) },
+  { name: 'st-louis-calendar', label: 'St. Louis calendar', about: 'What is on in St. Louis day by day: festivals, special events, music, food and drink, and events in Forest Park near the store, with dates, hours, place and cost', read: ({ db, now }) => text(readCityEvents(db, centralDay(now).date)) },
   { name: 'organizations', label: 'Organizations and government offices', about: 'Business and community organizations, and government offices and authorities', read: ({ db }) => text(readOrganizations(db)) },
   { name: 'teams', label: 'St. Louis teams', about: 'St. Louis sports teams: schedules, scores and standings', read: ({ db }) => text(readTeams(db)) },
   { name: 'traffic', label: 'Traffic', about: 'Vehicle counts on roads near Hi-Pointe, and Highway 40 at Skinker by hour and day of the week', read: ({ db }) => text(readTraffic(db)) },

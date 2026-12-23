@@ -1,6 +1,9 @@
 import { aiRoute } from './ai';
 import { deskRoute } from './desk';
 import { areaEventsRoute } from './area-events';
+import { readCityEvents } from './city-events';
+import { centralDay } from './daily-reads';
+import { readUpdates } from './updates';
 import { organizationsRoute } from './organizations';
 import { contactsRoute } from './contacts';
 import { scenariosRoute } from './scenarios';
@@ -55,6 +58,8 @@ export async function apiRoute(request: Request, env: Env, session: Session, now
     if (path === '/api/workspace') return readWorkspace(db, account);
     if (path === '/api/deals') return listDeals(db);
     if (path === '/api/status') return readStatus(db, now);
+    if (path === '/api/updates') return readUpdates(db, now);
+    if (path === '/api/city-events') return readCityEvents(db, centralDay(now).date);
     if (path === '/api/news') return json(await readNews(db, now));
     if (path === '/api/company') return readCompany(db);
     if (path === '/api/head-to-head') return readHeadToHead(db);

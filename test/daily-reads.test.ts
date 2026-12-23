@@ -4,7 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { ROOT } from '../scripts/tools';
 import type { Team } from '../src/shared/api';
 import { longDate } from '../src/shared/dates';
-import { centralDay, dueJob, JOBS, READ_HOUR, RETRY_SECONDS, runJob } from '../src/worker/daily-reads';
+import { centralDay, dueJob, EVENT_JOBS, JOBS, READ_HOUR, RETRY_SECONDS, runJob } from '../src/worker/daily-reads';
 import { central, mlbSchedule, mlbSeason, mlbStandings, mlsGames, mlsSeasonName, mlsSeasons, mlsStandings, nhlSchedule, nhlSeason, nhlStandings, played, westernClubs } from '../src/worker/league-reads';
 import { runScheduled } from '../src/worker/scheduled';
 import { openLocalDatabase, type LocalDatabase } from './support/local-database';
@@ -138,12 +138,15 @@ describe('the daily reads', () => {
     await database.db.prepare('DELETE FROM scheduled_reads').run();
   });
 
+  const eventsRead = (day: string): Promise<unknown> => database.db.batch(EVENT_JOBS.map((job) => database.db.prepare('INSERT INTO scheduled_reads (job, last_ok_on, last_ok_at, last_tried_at) VALUES (?1, ?2, ?3, ?3)').bind(job.name, day, DEC_22_6AM - 600)));
+
   const teams = async (): Promise<Team[]> => (await readTeams(database.db)).json();
 
   it('runs nothing before 4 AM Central, then one league read per run, each once a day', async () => {
     const early = Date.parse('2026-12-22T09:30:00Z') / 1000;
     expect(centralDay(early).hour).toBe(READ_HOUR - 1);
     expect(await dueJob(database.db, early)).toBeNull();
+    await eventsRead('2026-12-22');
     const fake = leagues();
     const order: string[] = [];
     for (let run = 0; run < JOBS.length + 1; run += 1) order.push(await runScheduled(database.db, OFF_NEWS + run * 1800, fake.fetch));
@@ -151,7 +154,7 @@ describe('the daily reads', () => {
     expect(await runScheduled(database.db, DEC_22_6AM, fake.fetch)).toBe('news');
     expect(await dueJob(database.db, DEC_22_6AM + 6 * 3600)).toBeNull();
     expect((await dueJob(database.db, DEC_22_6AM + 24 * 3600))?.name).toBe('blues-schedule');
-    const { results } = await database.db.prepare("SELECT job, last_ok_on AS day, last_error AS error FROM scheduled_reads WHERE job <> 'news' ORDER BY job").all();
+    const { results } = await database.db.prepare("SELECT job, last_ok_on AS day, last_error AS error FROM scheduled_reads WHERE job NOT LIKE 'events-%' ORDER BY job").all();
     expect(results).toEqual(JOBS.map((job) => ({ job: job.name, day: '2026-12-22', error: '' })).sort((a, b) => a.job.localeCompare(b.job)));
   });
 
@@ -202,6 +205,7 @@ describe('the daily reads', () => {
   });
 
   it('keeps the last good data and tries again after 50 minutes when a league fails', async () => {
+    await eventsRead('2026-12-22');
     const before = await teams();
     const failing = leagues({ 'club-schedule-season': () => new Response('down', { status: 503 }) });
     expect((await dueJob(database.db, DEC_22_6AM))?.name).toBe('blues-schedule');

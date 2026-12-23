@@ -197,6 +197,7 @@ describe('site status', () => {
       database: { ok: true },
       menus: { ok: true, stores: 8, storesCaptured: 6, capturedOn: '2026-12-19' },
       news: { ok: false, sources: 3, sourcesRead: 0, lastCheckedAt: null },
+      daily: { ok: true, tried: 0, current: 0 },
     });
   });
 
@@ -223,6 +224,7 @@ describe('site status', () => {
       database: { ok: false },
       menus: { ok: false, stores: 0, storesCaptured: 0, capturedOn: null },
       news: { ok: false, sources: 3, sourcesRead: 0, lastCheckedAt: null },
+      daily: { ok: false, tried: 0, current: 0 },
     });
   });
 });

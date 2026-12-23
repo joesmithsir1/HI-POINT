@@ -4,6 +4,7 @@ import { centralDateTime } from '../../shared/central-time';
 import { currentTheme, setTheme, themeLabel, type Theme } from '../../shared/theme';
 import { api } from '../api';
 import { AiSettings } from './AiSettings';
+import { UpdateList } from './UpdateList';
 
 interface SidePanelProps {
   open: boolean;
@@ -95,6 +96,7 @@ export function SettingsBody({ session, version }: { session: SessionInfo | null
         </div>
       </section>
       <AiSettings />
+      <UpdateList />
       <section class="panel-section">
         <h4>Account</h4>
         <dl class="panel-facts">

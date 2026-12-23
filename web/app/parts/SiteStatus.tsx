@@ -11,7 +11,7 @@ interface Check {
 }
 
 function checks(status: Status): Check[] {
-  const { database, menus, news } = status;
+  const { database, menus, news, daily } = status;
   return [
     { name: 'Database', ok: database.ok, detail: database.ok ? 'Answering' : 'Not answering' },
     {
@@ -23,6 +23,11 @@ function checks(status: Status): Check[] {
       name: 'Industry news',
       ok: news.ok,
       detail: `${news.sourcesRead} of ${news.sources} sources read${news.lastCheckedAt === null ? '' : `, last checked at ${centralTime(news.lastCheckedAt)} Central`}`,
+    },
+    {
+      name: 'Events and team schedules',
+      ok: daily.ok,
+      detail: daily.tried === 0 ? 'Waiting for the first daily update' : `${daily.current} of ${daily.tried} parts current. Settings lists each one`,
     },
   ];
 }

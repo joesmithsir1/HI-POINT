@@ -1,5 +1,6 @@
 import type { Fetcher } from './ai-providers';
 import { longDate } from '../shared/dates';
+import { EVENT_PAGES, EVENT_RETRY_SECONDS, readEventPage } from './city-events';
 import { MENU_HOUR, readMarket, readMenu, readStores, type MenuFeed } from './menu-reads';
 import {
   MLB_TEAM,
@@ -42,11 +43,13 @@ interface Context {
   db: D1Database;
   fetcher: Fetcher;
   today: string;
+  now: number;
 }
 
 interface Job {
   name: string;
   team?: string;
+  retrySeconds?: number;
   run: (context: Context) => Promise<void>;
 }
 
@@ -214,6 +217,12 @@ export const JOBS: Job[] = [
   },
 ];
 
+export const EVENT_JOBS: Job[] = EVENT_PAGES.map((page) => ({
+  name: page.job,
+  retrySeconds: EVENT_RETRY_SECONDS,
+  run: ({ db, fetcher, today, now }) => readEventPage(db, fetcher, page, today, now),
+}));
+
 interface ReadRow {
   job: string;
   lastOkOn: string | null;
@@ -241,7 +250,7 @@ export async function dueJob(db: D1Database, now: number, feed: MenuFeed | null 
     const at = reads.get(job.name)?.lastTriedAt ?? null;
     return at !== null && centralDay(at).date === date ? at : 0;
   };
-  const due = [...JOBS, ...menus].filter((job) => reads.get(job.name)?.lastOkOn !== date && now - triedToday(job) >= RETRY_SECONDS);
+  const due = [...JOBS, ...menus, ...EVENT_JOBS].filter((job) => reads.get(job.name)?.lastOkOn !== date && now - triedToday(job) >= (job.retrySeconds ?? RETRY_SECONDS));
   return due.sort((a, b) => triedToday(a) - triedToday(b))[0] ?? null;
 }
 
@@ -252,7 +261,7 @@ export async function runJob(db: D1Database, job: Job, now: number, fetcher: Fet
     .bind(job.name, now)
     .run();
   try {
-    await job.run({ db, fetcher, today });
+    await job.run({ db, fetcher, today, now });
   } catch (error) {
     const message = error instanceof ReadFailure ? error.message : error instanceof Error ? `failed: ${error.message}` : 'failed';
     await db

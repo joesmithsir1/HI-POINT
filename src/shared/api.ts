@@ -670,6 +670,48 @@ export interface SiteStatus {
   database: { ok: boolean };
   menus: { ok: boolean; stores: number; storesCaptured: number; capturedOn: string | null };
   news: { ok: boolean; sources: number; sourcesRead: number; lastCheckedAt: number | null };
+  daily: { ok: boolean; tried: number; current: number };
+}
+
+export interface UpdatePart {
+  name: string;
+  lastAt: number | null;
+  loadedOn: string | null;
+  triedAt: number | null;
+  late: boolean;
+}
+
+export interface UpdateGroup {
+  title: string;
+  schedule: string;
+  parts: UpdatePart[];
+}
+
+export interface Updates {
+  groups: UpdateGroup[];
+  byHand: Array<{ name: string; basis: string; on: string }>;
+}
+
+export interface CityEvent {
+  key: string;
+  name: string;
+  place: string;
+  cost: string;
+  startsOn: string;
+  endsOn: string;
+  hours: string;
+  repeats: boolean;
+  festival: boolean;
+  music: boolean;
+  food: boolean;
+  family: boolean;
+  nearStore: boolean;
+  link: string;
+}
+
+export interface CityEvents {
+  readOn: string | null;
+  events: CityEvent[];
 }
 
 export interface RegulationRow {

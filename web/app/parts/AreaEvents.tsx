@@ -8,6 +8,7 @@ import { addToEventsOfInterest, listAddText } from '../lists-store';
 import { usePhone } from '../phone';
 import { slugOf } from '../trail';
 import { addCalendarItem } from '../workspace-store';
+import { CityEvents } from './CityEvents';
 import { AreaEventEditor, type EventEdit } from './AreaEventEditor';
 import { PinButton } from './PinButton';
 import { Screen, Screens, WhenClosed } from './Screens';
@@ -105,7 +106,7 @@ export function AreaEvents({ after }: { after?: ComponentChildren }) {
   ];
   const monthsPlate = (
     <section class="plate plate-marked events-ahead" aria-labelledby="events-ahead-title">
-      <h2 id="events-ahead-title">The next 12 months</h2>
+      <h2 id="events-ahead-title">Large yearly events, the next 12 months</h2>
       <ol class="events-months">
         {monthsAhead(events, today, 12).map((entry) => (
           <li key={entry.month} class={entry.events.length > 0 ? 'has-events' : undefined}>
@@ -143,19 +144,23 @@ export function AreaEvents({ after }: { after?: ComponentChildren }) {
       <WhenClosed>
         <div class="reference-tools">
           <p class="basis">
-            {events.length} events. Each states only what its organizer or the named source has published. Add one to your workspace list or your calendar in one press.
+            {events.length} large yearly events are kept in full below, and the day-by-day list of what is on updates itself. Add any event to your workspace list or your calendar in one press.
           </p>
           <button data-hint="Adds an event to this list" class="button button-small" type="button" onClick={() => setEdit({ kind: 'new' })}>
             Add an event
           </button>
         </div>
       </WhenClosed>
+      {!phone && <CityEvents today={today} />}
       {!phone && upcoming.length > 0 && monthsPlate}
       {events.length === 0 && <p class="empty">No events are listed yet.</p>}
       {phone ? (
         <Screens label="St. Louis events">
+          <Screen id="what-is-on" title="What is on" detail="Day by day, updated daily">
+            <CityEvents today={today} />
+          </Screen>
           {upcoming.length > 0 && (
-            <Screen id="months" title="The next 12 months" detail="Month by month">
+            <Screen id="months" title="Large yearly events" detail="The next 12 months">
               {monthsPlate}
             </Screen>
           )}

@@ -75,7 +75,7 @@ describe('St. Louis events', () => {
     for (const event of seeded) {
       expect(event.source, event.name).not.toBe('');
       expect(event.link, event.name).toMatch(/^https:\/\/\S+$/);
-      expect([event.asOf, event.updatedAt, event.updatedBy], event.name).toEqual(['2026-12-20', null, '']);
+      expect([event.asOf, event.updatedAt, event.updatedBy], event.name).toEqual([event.name === 'St. Louis Earth Day Festival' ? '2026-12-23' : '2026-12-20', null, '']);
       for (const value of [event.held, event.place, event.attendance, event.audience, event.about, event.organizer, event.cost]) {
         expect(value.length, event.name).toBeGreaterThan(0);
         expect(value.length, event.name).toBeLessThanOrEqual(LIMITS.listText);
@@ -83,10 +83,11 @@ describe('St. Louis events', () => {
     }
   });
 
-  it('gives a date only to the five events whose 2027 dates are published', () => {
+  it('gives a date only to the six events whose 2027 dates are published', () => {
     expect(seeded.filter((event) => event.startsOn !== '').map((event) => [event.name.split(':')[0], event.startsOn, event.endsOn])).toEqual([
       ['Soulard Mardi Gras', '2027-02-06', '2027-02-06'],
       ["St. Patrick's Day in Dogtown", '2027-03-17', '2027-03-17'],
+      ['St. Louis Earth Day Festival', '2027-04-24', '2027-04-24'],
       ['The Muny, 2027 season', '2027-06-14', ''],
       ['MATI (Music at the Intersection)', '2027-07-15', '2027-07-18'],
       ['Great Forest Park Balloon Race', '2027-09-17', '2027-09-18'],
@@ -102,12 +103,12 @@ describe('St. Louis events', () => {
   });
 
   it('puts dated events first, soonest first, then the ones with no date, and separates events already held', () => {
-    expect(inOrder(seeded).map((event) => event.id)).toEqual([1, 2, 6, 8, 10, 3, 4, 5, 7, 9, 11]);
-    expect(inOrder([...seeded].reverse()).map((event) => event.id)).toEqual([1, 2, 6, 8, 10, 11, 9, 7, 5, 4, 3]);
+    expect(inOrder(seeded).map((event) => event.id)).toEqual([1, 2, 3, 6, 8, 10, 4, 5, 7, 9, 11]);
+    expect(inOrder([...seeded].reverse()).map((event) => event.id)).toEqual([1, 2, 3, 6, 8, 10, 11, 9, 7, 5, 4]);
     const early = split(seeded, '2026-12-20');
-    expect([early.upcoming.length, early.undated.length, early.past.length]).toEqual([5, 6, 0]);
+    expect([early.upcoming.length, early.undated.length, early.past.length]).toEqual([6, 5, 0]);
     const later = split(seeded, '2027-07-16');
-    expect(later.past.map((event) => event.id)).toEqual([1, 2, 6]);
+    expect(later.past.map((event) => event.id)).toEqual([1, 2, 3, 6]);
     expect(later.upcoming.map((event) => event.id)).toEqual([8, 10]);
     expect(split(seeded, '2027-07-19').upcoming.map((event) => event.id)).toEqual([10]);
   });
