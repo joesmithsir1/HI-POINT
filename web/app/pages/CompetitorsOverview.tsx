@@ -1,6 +1,7 @@
 import type { HeadToHead, StoreSummary } from '../../../src/shared/api';
 import { chooseCompetitor, useHeadToHead } from '../competitors-store';
 import { longDate } from '../dates';
+import { piecesNote } from '../edible-value';
 import { count, money, percentOf } from '../format';
 import { CompareTable } from '../parts/CompareTable';
 import { Exportable } from '../parts/Exportable';
@@ -13,7 +14,7 @@ import { slugOf, withTrail } from '../trail';
 import { usePhone } from '../phone';
 
 const GAPS_SHOWN = 3;
-export const EDIBLES_NOTE = 'Edibles are matched by package size, such as 100 mg, and by cannabinoids, ratio, rosin, and mini or mega pieces.';
+export const EDIBLES_NOTE = 'Edibles are compared at the same THC, cannabinoids and extract, whatever the number of pieces.';
 const HEAD_TO_HEAD = '/competitors/head-to-head';
 
 function rating(store: StoreSummary): string {
@@ -70,6 +71,7 @@ function CompetitorPlate({ home, store, match, path }: { home: StoreSummary; sto
                   <li key={product.id}>
                     <span class="gap-product">
                       {product.brand}, {product.formWeight}
+                      {piecesNote(product)}
                     </span>
                     <span class="gap-prices">
                       Hi-Pointe {money(product.list.hiPointe)}, {store.name} {money(product.list.competitor)}

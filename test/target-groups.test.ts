@@ -157,11 +157,11 @@ describe('the promotions', () => {
 
   it('show each competitor as its menu has it, promotions on one item only', async () => {
     expect(rivalsIn(groups.rivals, 'Edibles').map((rival) => [rival.store, rival.onPromotion, rival.products, rival.deepest])).toEqual([
-      ['CODES (Hampton Avenue)', 23, 190, 25],
-      ['Kind Goods (Hampton Avenue)', 9, 94, 0],
+      ['CODES (Hampton Avenue)', 23, 190, 50],
+      ['Kind Goods (Hampton Avenue)', 9, 94, 50],
       ['Good Day Farm (Clayton)', 10, 228, 25],
-      ['Key Missouri (Richmond Heights)', 94, 164, 30],
-      ['Good Day Farm (Central West End)', 4, 232, 0],
+      ['Key Missouri (Richmond Heights)', 94, 164, 31],
+      ['Good Day Farm (Central West End)', 4, 232, 25],
     ]);
     expect(groups.rivals.map((rival) => rival.store)).not.toContain('Hi-Pointe Cannabis');
     expect(new Set(groups.rivals.map((rival) => rival.category))).toEqual(new Set(GROUP_CATEGORIES));
@@ -173,7 +173,7 @@ describe('the promotions', () => {
     const worth = worthOf(plan!, 2, 20);
     const project = projectFrom(plan!, { name: chosen.name, place: 'within 5 miles of the store', homes: 'The most live in 63123.', rivals: rivalsIn(groups.rivals, 'Edibles'), ticketOffers: groups.ticketOffers, worth, discount: 20, win: 2 });
     expect(project.sections.map((section) => section.heading)).toEqual(['Who it is for', 'What to offer', 'Why it fits them', 'What competitors have on promotion', 'What it could bring']);
-    expect(project.sections[3]!.body).toContain('Kind Goods (Hampton Avenue): 9 of 94 edible products, in bundles only.');
+    expect(project.sections[3]!.body).toContain('Kind Goods (Hampton Avenue): 9 of 94 edible products, up to 50% off one item.');
     const response = await site.signedIn(token, '/api/projects', write('POST', project));
     expect(response.status).toBe(201);
     const created = (await response.json()) as Project;

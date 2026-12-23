@@ -20,7 +20,7 @@ export function PriceSplit({ hiPointeLower, samePrice, competitorLower, competit
     [`${competitor} lists for less`, competitorLower, 'is-theirs'],
   ];
   const title = `Hi-Pointe Cannabis and ${competitor}: list prices on identical products`;
-  const note = `${total} products both stores carry with the same brand, category, form and weight. Single items, list price against list price; within $1 counts as the same. Menus as of ${longDate(capturedOn)}.`;
+  const note = `${total} products both stores carry with the same brand, category, form and weight. Single items, list price against list price; within $1 counts as the same. Edibles at the same THC. Menus as of ${longDate(capturedOn)}.`;
   return (
     <Exportable
       title={title}

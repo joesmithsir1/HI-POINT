@@ -75,7 +75,7 @@ function Standing({ report }: { report: DealsReport }) {
       </dl>
       <Exportable
         title={`Promotions today, store by store${report.capturedOn === null ? '' : `, ${longDate(report.capturedOn)}`}`}
-        note="Promoted items Hi-Pointe also carries are single items of the same brand, category, form and weight."
+        note="Promoted items Hi-Pointe also carries are single items of the same brand, category, form and weight. An edible package counts as one item, compared by its THC."
         rows={async () => ({
           headers: ['Store', 'Miles from Hi-Pointe', 'Products on promotion', 'Share of its menu on promotion', ...(others ? ['Other products with a sale price'] : []), 'Menu as of', 'Largest discount on a single item', 'Promoted single items Hi-Pointe also carries'],
           rows: [
@@ -167,7 +167,7 @@ function Carried({ report }: { report: DealsReport }) {
   return (
     <>
       <p class="basis">
-        {report.carriedTotal} competitor promotions today are on a product Hi-Pointe also carries: the same brand, category, form and weight, single items. The{' '}
+        {report.carriedTotal} competitor promotions today are on a product Hi-Pointe also carries: the same brand, category, form and weight, single items. An edible package counts as one item, compared by its THC. The{' '}
         {report.carried.length} largest discounts are shown. List price sits beside list price and promotional price beside promotional price.
       </p>
       <Exportable

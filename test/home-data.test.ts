@@ -41,7 +41,7 @@ describe("today's competitor promotions", () => {
     ]);
   });
 
-  it('shows each store its largest discounts first, at most five, and counts every single item on promotion', async () => {
+  it('shows each store its largest discounts first, at most five, and counts every single item and edible package on promotion', async () => {
     for (const store of report.stores) {
       expect(store.deals.length).toBeLessThanOrEqual(LIMITS.dealsPerStore);
       expect(store.deals.length).toBeGreaterThan(0);
@@ -50,7 +50,7 @@ describe("today's competitor promotions", () => {
       const counted = await database.db
         .prepare(
           `SELECT COUNT(*) AS total FROM promotions JOIN stores ON stores.id = promotions.store_id
-           WHERE stores.name = ?1 AND promotions.is_single = 1 AND promotions.category_order < 5`,
+           WHERE stores.name = ?1 AND (promotions.is_single = 1 OR promotions.category = 'Edibles') AND promotions.category_order < 5`,
         )
         .bind(store.store)
         .first<{ total: number }>();
@@ -68,14 +68,14 @@ describe("today's competitor promotions", () => {
     });
   });
 
-  it('leaves out packs and bundles and categories outside flower, vape, pre-rolls, concentrates and edibles', async () => {
+  it('leaves out packs and bundles, except edible packages, and categories outside flower, vape, pre-rolls, concentrates and edibles', async () => {
     const ids = report.stores.flatMap((store) => store.deals.map((deal) => deal.id));
     const rows = await database.db
       .prepare(`SELECT is_single AS single, category_order AS position FROM promotions WHERE id IN (${ids.join(',')})`)
       .all<{ single: number; position: number }>();
     expect(rows.results).toHaveLength(ids.length);
     for (const row of rows.results) {
-      expect(row.single).toBe(1);
+      expect(row.single === 1 || row.position === 4).toBe(true);
       expect(row.position).toBeLessThan(5);
     }
     for (const store of report.stores) {
@@ -91,11 +91,11 @@ describe("today's competitor promotions", () => {
   it('counts for each store the products it lists, the products on promotion, its largest discount and the promoted items Hi-Pointe also carries', async () => {
     expect(report.hiPointe).toEqual({ productsListed: 977, productsOnPromotion: 97, productsOnOtherSale: null, menuAsOf: '2026-12-19' });
     expect(report.stores.map((store) => [store.productsOnPromotion, store.productsListed, store.deepestPercentOff, store.alsoAtHiPointe])).toEqual([
-      [104, 1401, 50, 29],
-      [262, 1092, 50, 54],
-      [53, 1295, 50, 7],
-      [369, 817, 33, 18],
-      [24, 1311, 30, 6],
+      [104, 1401, 50, 33],
+      [262, 1092, 50, 55],
+      [53, 1295, 50, 9],
+      [369, 817, 33, 23],
+      [24, 1311, 30, 7],
     ]);
     for (const store of report.stores) {
       const counted = await database.db
@@ -109,7 +109,7 @@ describe("today's competitor promotions", () => {
       expect(store.deepestPercentOff).toBe(store.deals[0]!.percentOff);
     }
     expect(report.carriedTotal).toBe(report.stores.reduce((total, store) => total + store.alsoAtHiPointe, 0));
-    expect(report.carriedTotal).toBe(114);
+    expect(report.carriedTotal).toBe(127);
   });
 
   it('lists the largest discounts across all five competitors, largest first, single items in the five main categories only', async () => {
@@ -123,7 +123,7 @@ describe("today's competitor promotions", () => {
       expect(deal.promoPrice).toBeLessThan(deal.listPrice);
       expect(deal.percentOff).toBe(Math.round(((deal.listPrice - deal.promoPrice) / deal.listPrice) * 100));
       const row = await database.db.prepare('SELECT is_single AS single, category_order AS position FROM products WHERE id = ?1').bind(deal.id).first<{ single: number; position: number }>();
-      expect(row).toEqual({ single: 1, position: expect.any(Number) });
+      expect(row!.single === 1 || row!.position === 4).toBe(true);
       expect(row!.position).toBeLessThan(5);
     }
     expect(report.largest[0]!.percentOff).toBe(Math.max(...report.stores.map((store) => store.deepestPercentOff)));
@@ -133,16 +133,16 @@ describe("today's competitor promotions", () => {
     expect(report.carried).toHaveLength(LIMITS.carriedDeals);
     for (const deal of report.carried) {
       const theirs = await database.db
-        .prepare('SELECT category, brand, form, weight_or_size AS weight, extract_tier AS tier, flower_grade AS grade FROM products WHERE id = ?1')
+        .prepare('SELECT category, brand, form, weight_or_size AS weight, extract_tier AS tier, flower_grade AS grade, edible_match AS thc FROM products WHERE id = ?1')
         .bind(deal.id)
-        .first<{ category: string; brand: string; form: string; weight: string; tier: string; grade: string }>();
+        .first<{ category: string; brand: string; form: string; weight: string; tier: string; grade: string; thc: string }>();
       const ours = await database.db
         .prepare(
           `SELECT list_cents AS list, promo_cents AS promo FROM products
-           WHERE store_id = (SELECT id FROM stores WHERE is_hi_pointe = 1) AND is_single = 1 AND category = ?1 AND lower(brand) = lower(?2)
-             AND form = ?3 AND weight_or_size = ?4 AND extract_tier = ?5 AND flower_grade = ?6 AND weight_agrees = 1`,
+           WHERE store_id = (SELECT id FROM stores WHERE is_hi_pointe = 1) AND category = ?1 AND lower(brand) = lower(?2) AND extract_tier = ?5 AND flower_grade = ?6 AND weight_agrees = 1
+             AND CASE WHEN category = 'Edibles' THEN edible_match = ?7 AND ?7 <> '' ELSE is_single = 1 AND form = ?3 AND weight_or_size = ?4 END`,
         )
-        .bind(theirs!.category, theirs!.brand, theirs!.form, theirs!.weight, theirs!.tier, theirs!.grade)
+        .bind(theirs!.category, theirs!.brand, theirs!.form, theirs!.weight, theirs!.tier, theirs!.grade, theirs!.thc)
         .all<{ list: number; promo: number | null }>();
       expect(ours.results.length).toBeGreaterThan(0);
       expect(deal.hiPointeProducts).toBe(ours.results.length);
@@ -163,7 +163,7 @@ describe("today's competitor promotions", () => {
           `INSERT INTO products (id, store_id, captured_on, category, category_order, form, weight_or_size, extract_tier, flower_grade, brand, product_name,
              strain_type, thc_unit, is_single, list_cents, promo_cents, list_out_the_door_adult_use_cents, list_out_the_door_medical_cents,
              promo_out_the_door_adult_use_cents, promo_out_the_door_medical_cents, on_promotion, edible_match)
-           VALUES (?1, ?2, '2026-12-19', 'Edibles', 4, 'Test form', '7 g', '', '', ?3, 'Test product', '', '', ?4, 10000, ?5, 11000, 10400, ?6, ?7, ?5 IS NOT NULL, 'Test form, 7 g')`,
+           VALUES (?1, ?2, '2026-12-19', 'Concentrates', 3, 'Test form', '7 g', '', '', ?3, 'Test product', '', '', ?4, 10000, ?5, 11000, 10400, ?6, ?7, ?5 IS NOT NULL, '')`,
         )
         .bind(id, store, brand, single, promo, promo === null ? null : 1100, promo === null ? null : 1040);
     try {

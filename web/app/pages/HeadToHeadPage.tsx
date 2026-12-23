@@ -3,6 +3,7 @@ import { useState } from 'preact/hooks';
 import type { HeadToHead, PricePair, StoreSummary } from '../../../src/shared/api';
 import { chooseCompetitor, chosenCompetitorName, useHeadToHead } from '../competitors-store';
 import { longDate } from '../dates';
+import { piecesNote } from '../edible-value';
 import { count, money, rate } from '../format';
 import { withTransition } from '../motion';
 import { CompareTable } from '../parts/CompareTable';
@@ -99,7 +100,7 @@ function Match({ home, store, match, path }: { home: StoreSummary; store: StoreS
             <PriceSplit hiPointeLower={match.hiPointeLower} samePrice={match.samePrice} competitorLower={match.competitorLower} competitor={store.name} capturedOn={match.capturedOn} />
             <Exportable
               title={`Hi-Pointe Cannabis and ${store.name}: list prices on identical products by category, menus as of ${longDate(match.capturedOn)}`}
-              note="Same brand, category, form and weight. Single items. List price against list price. Prices within $1 count as the same. Edibles are matched by package size, cannabinoids, ratio, rosin, and mini or mega pieces."
+              note="Same brand, category, form and weight. Single items. List price against list price. Prices within $1 count as the same. Edibles are compared at the same THC, whatever the number of pieces."
             >
               <table class="data-table match-categories">
                 <thead>
@@ -166,7 +167,7 @@ function Match({ home, store, match, path }: { home: StoreSummary; store: StoreS
                           <th scope="row">
                             <span class="deal-category">{product.category}</span>
                             <span class="deal-product">{product.brand}</span>
-                            <span class="deal-form">{product.formWeight}</span>
+                            <span class="deal-form">{product.formWeight}{piecesNote(product)}</span>
                           </th>
                           <td data-label={`Hi-Pointe, ${basisLabel.toLowerCase()}`}>{money(pair.hiPointe)}</td>
                           <td data-label={`${store.name}, ${basisLabel.toLowerCase()}`}>{money(pair.competitor)}</td>

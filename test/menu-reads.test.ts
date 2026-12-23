@@ -4,13 +4,15 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { menuAddress, readLine } from '../scripts/live-settings';
 import { ROOT } from '../scripts/tools';
 import { storeViews } from '../web/app/sections';
+import { ALL_KINDS, bestByStore, pricesFor } from '../web/app/edible-value';
 import { standingFindings } from '../web/app/standing';
-import type { CustomerGroups, DealsReport, HeadToHead, PromotionPage, SiteStatus, StLouisMarket, StoreSummary } from '../src/shared/api';
+import type { CustomerGroups, DealsReport, EdibleValue, HeadToHead, PromotionPage, SiteStatus, StLouisMarket, StoreSummary } from '../src/shared/api';
 import { readHeadToHead } from '../src/worker/competitors';
 import { readCustomerGroups } from '../src/worker/customer-groups';
 import { dueJob, JOBS, RETRY_SECONDS, runJob } from '../src/worker/daily-reads';
 import { listDeals } from '../src/worker/deals';
-import { EDIBLE_MATCHES, EDIBLE_SIZES } from '../src/worker/edible-match';
+import { readEdibleValue } from '../src/worker/edible-value';
+import { EDIBLE_DOUBTS, EDIBLE_MATCHES, EDIBLE_THC } from '../src/worker/edible-match';
 import { readMarket, readMenu, readStores } from '../src/worker/menu-reads';
 import { named, READER_NAME, runScheduled } from '../src/worker/scheduled';
 import { readStLouisMarket } from '../src/worker/st-louis';
@@ -510,30 +512,67 @@ describe('a store waiting for its first menu', () => {
 
 describe('edibles', () => {
   const edible = { category: 'Edibles', extract_tier: '', flower_grade: '', oil_type: null, infused: null, brand: 'Test Sweets', strain: null, single: true, pack_count: null, sale_price: null, on_promotion_flag: false };
-  const compared = async (ours: [string, string, string, number], theirs: [string, string, string, number]) => {
+  type Sold = [form: string, weight: string, name: string, price: number, pieces?: number];
+  const put = (menu: FeedMenu, index: number, [form, weight, name, price, pieces]: Sold, brand = 'Test Sweets') =>
+    Object.assign(menu.products[index]!, edible, {
+      brand,
+      form: form.startsWith('Ratio') ? 'Ratio' : form,
+      form_weight: `${form}, ${weight}${pieces === undefined ? '' : `, ${pieces} pcs`}`,
+      weight_or_size: weight,
+      product_name: name,
+      list_price: price,
+      single: pieces === undefined,
+      pack_count: pieces ?? null,
+    });
+  const compared = async (ours: Sold, theirs: Sold) => {
     const [mine, other] = [copy('hi-pointe'), copy('swade-delmar')];
-    const put = (menu: FeedMenu, [form, weight, name, price]: [string, string, string, number]) =>
-      Object.assign(menu.products[0]!, edible, { form: form.startsWith('Ratio') ? 'Ratio' : form, form_weight: `${form}, ${weight}`, weight_or_size: weight, product_name: name, list_price: price });
-    put(mine, ours);
-    put(other, theirs);
+    put(mine, 0, ours);
+    put(other, 0, theirs);
     await read('hi-pointe', mine);
     await read('swade-delmar', other);
-    return rows("SELECT form_weight AS label, hi_pointe_list_cents AS ours, competitor_list_cents AS theirs FROM lower_priced_products WHERE brand = 'Test Sweets'");
+    return rows("SELECT form_weight AS label, hi_pointe_list_cents AS ours, competitor_list_cents AS theirs, hi_pointe_pieces AS ourPieces, competitor_pieces AS theirPieces FROM lower_priced_products WHERE brand = 'Test Sweets'");
   };
 
-  it.each<[string, [string, string, string, number], [string, string, string, number], string | null]>([
+  it.each<[string, Sold, Sold, string | null]>([
     ['tested weights of the same package', ['Gummy', '103.9 mg', 'Peach - 100mg', 20], ['Gummy', '96.7 mg', 'Lime | 100mg', 15], 'Gummy, 100 mg'],
     ['a tested weight and a package size', ['Gummy', '91.2 mg', 'Peach - 100mg', 20], ['Gummy', '100 mg', 'Lime', 15], 'Gummy, 100 mg'],
-    ['the size in the name when the test falls between two', ['Chocolate', '272.4 mg', 'Crunch 300mg Bar', 30], ['Chocolate', '300 mg', 'Crunch', 24], 'Chocolate, 300 mg'],
+    ['the THC in the name when the test falls between two', ['Chocolate', '272.4 mg', 'Crunch 300mg Bar', 30], ['Chocolate', '300 mg', 'Crunch', 24], 'Chocolate, 300 mg'],
     ['a ratio written either way round', ['Ratio Gummy', '99 mg', 'Berry 1:3 THC:CBG 100mg', 28], ['Ratio Gummy', '102 mg', 'Berry 3:1 CBG/THC', 20], 'Ratio Gummy, 100 mg, 3:1 CBG'],
-    ['different packages', ['Gummy', '103.9 mg', 'Peach - 100mg', 20], ['Gummy', '51 mg', 'Lime | 50mg', 5], null],
+    ['one piece and ten with the same THC', ['Gummy', '100 mg', 'Peach 100mg', 20], ['Gummy', '100 mg', 'Lime 100mg', 15, 10], 'Gummy, 100 mg'],
+    ['the THC of one piece multiplied by the pieces', ['Gummy', '10.3 mg', 'Peach 100mg (10pk)', 20, 10], ['Gummy', '98 mg', 'Lime 100mg', 15, 20], 'Gummy, 100 mg'],
+    ['the THC of one piece in the name', ['Chew', '250 mg', 'Peach 25mg', 30, 10], ['Chew', '247 mg', 'Lime 250mg', 25], 'Chew, 250 mg'],
+    ['a bar and minis with the same THC', ['Chocolate', '100 mg', 'Dark Bar', 18], ['Chocolate', '100 mg', 'Mini-Chocolate Dark', 10], 'Chocolate, 100 mg'],
+    ['different THC', ['Gummy', '103.9 mg', 'Peach - 100mg', 20], ['Gummy', '51 mg', 'Lime | 50mg', 5], null],
+    ['a name that states ten times less', ['Gummy', '263 mg', 'Peach Single 25mg', 60], ['Gummy', '250 mg', 'Lime 250mg', 20], null],
     ['different cannabinoids', ['Ratio Gummy', '99 mg', 'Berry 1:1 THC:CBG', 28], ['Ratio Gummy', '100 mg', 'Berry 1:1 THC:CBN', 20], null],
     ['different ratios', ['Ratio Gummy', '99 mg', 'Berry 1:1 THC:CBN', 28], ['Ratio Gummy', '100 mg', 'Berry 5:1 THC:CBN', 20], null],
     ['rosin and not', ['Gummy', '100 mg', 'Rosin Peach', 28], ['Gummy', '100 mg', 'Peach', 20], null],
-    ['a bar and minis', ['Chocolate', '100 mg', 'Dark Bar', 18], ['Chocolate', '100 mg', 'Mini-Chocolate Dark', 10], null],
     ['a form the store did not state', ['Form not stated', '100 mg', 'Peach', 28], ['Form not stated', '100 mg', 'Peach', 20], null],
-  ])('are compared by package: %s', async (_title, ours, theirs, label) => {
-    expect(await compared(ours, theirs)).toEqual(label === null ? [] : [{ label, ours: ours[3] * 100, theirs: theirs[3] * 100 }]);
+  ])('are compared by THC: %s', async (_title, ours, theirs, label) => {
+    expect(await compared(ours, theirs)).toEqual(label === null ? [] : [{ label, ours: ours[3] * 100, theirs: theirs[3] * 100, ourPieces: ours[4] ?? null, theirPieces: theirs[4] ?? null }]);
+  });
+
+  it('put the best value first, with promotional prices apart, and leave out THC that cannot be right', async () => {
+    const [mine, other] = [copy('hi-pointe'), copy('swade-delmar')];
+    put(mine, 0, ['Gummy', '1000 mg', 'Best 1000mg', 20, 10]);
+    put(mine, 1, ['Gummy', '100 mg', 'Dear 100mg', 90]);
+    Object.assign(mine.products[1]!, { sale_price: 1, on_promotion_flag: true });
+    put(mine, 2, ['Gummy', '100 mg', 'Unmarked 100mg', 80]);
+    Object.assign(mine.products[2]!, { sale_price: 0.5, on_promotion_flag: false });
+    put(other, 0, ['Chocolate', '100 mg', 'Bar 100mg', 20], 'Test Doubt');
+    put(other, 1, ['Chocolate', '1001 mg', 'Dark Bar', 28], 'Test Doubt');
+    await read('swade-delmar', other);
+    await read('hi-pointe', mine);
+    const value = (await (await readEdibleValue(db)).json()) as EdibleValue;
+    const best = bestByStore(pricesFor(value.prices, ALL_KINDS, false, 'price'));
+    expect(best[0]).toMatchObject({ store: 'Hi-Pointe Cannabis', productName: 'Best 1000mg', thcMg: 1000, pieces: 10, paid: 20, perHundred: 2 });
+    expect(best.map((row) => row.perHundred)).toEqual([...best.map((row) => row.perHundred)].sort((a, b) => a - b));
+    expect(new Set(best.map((row) => row.store)).size).toBe(best.length);
+    expect(pricesFor(value.prices, ALL_KINDS, false, 'price').some((row) => row.paid === 1)).toBe(false);
+    expect(bestByStore(pricesFor(value.prices, ALL_KINDS, true, 'price'))[0]).toMatchObject({ productName: 'Dear 100mg', paid: 1 });
+    expect(value.leftOut).toContainEqual({ store: 'SWADE (Delmar)', brand: 'Test Doubt', productName: 'Dark Bar', listed: '1001 mg', pieces: null, price: 28 });
+    expect(value.prices.map((row) => row.productName)).not.toContain('Dark Bar');
+    expect(value.prices.find((row) => row.productName === 'Best 1000mg')).toMatchObject({ outTheDoorAdultUse: 23.74, outTheDoorMedical: 22.74 });
   });
 
   it('show one price group for one package size, not one for each test result', async () => {
@@ -544,8 +583,9 @@ describe('edibles', () => {
   });
 
   it('are worked out the same way for the menus already loaded', () => {
-    const migration = readFileSync(join(ROOT, 'migrations/0079_root_66_and_swade_delmar.sql'), 'utf8');
-    expect(migration).toContain(`${EDIBLE_SIZES};`);
+    const migration = readFileSync(join(ROOT, 'migrations/0080_edible_thc.sql'), 'utf8');
+    expect(migration).toContain(`${EDIBLE_THC};`);
+    expect(migration).toContain(`${EDIBLE_DOUBTS};`);
     expect(migration).toContain(`${EDIBLE_MATCHES};`);
   });
 });

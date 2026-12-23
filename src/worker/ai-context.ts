@@ -2,6 +2,7 @@ import type { PricePoint, PricePointCategory } from '../shared/api';
 import { readAreaEvents } from './area-events';
 import { readCompany } from './company';
 import { readCultivationStrains, readCustomerReviews, readHeadToHead, readReviews } from './competitors';
+import { readEdibleValue } from './edible-value';
 import { projectContents, projectsWithin, readJournal, readMyDesk } from './ai-workspace';
 import { contactsRoute } from './contacts';
 import { crosswordRoute } from './crossword';
@@ -175,6 +176,7 @@ export const DATASETS: Dataset[] = [
   },
   { name: 'competitor-deals', label: 'Competitor promotions', about: 'Promotions at each of the closest competitors, deepest discounts, and which promoted products Hi-Pointe also carries', read: ({ db }) => text(listDeals(db)) },
   { name: 'head-to-head', label: 'Head to head', about: 'Products sold at both Hi-Pointe and a competitor, by category, with where each is priced lower', read: ({ db }) => text(readHeadToHead(db)) },
+  { name: 'edible-value', label: 'Edibles by THC value', about: 'The lowest price for each amount of THC in an edible package at Hi-Pointe and each competitor, shelf and promotional prices apart, with pieces', read: ({ db }) => text(readEdibleValue(db)) },
   { name: 'price-points', label: 'Price points', about: 'Every distinct price at each category, form and weight at Hi-Pointe and each competitor, with product counts; shelf and promotional prices kept apart', read: storePricePoints },
   {
     name: 'menu-products',

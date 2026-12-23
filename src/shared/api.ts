@@ -478,9 +478,32 @@ export interface LowerPricedProduct {
   category: string;
   brand: string;
   formWeight: string;
+  pieces: { hiPointe: number | null; competitor: number | null };
   list: PricePair;
   outTheDoorAdultUse: PricePair;
   outTheDoorMedical: PricePair;
+}
+
+export interface EdiblePrice {
+  store: string;
+  isHiPointe: boolean;
+  milesFromHiPointe: number;
+  menuAsOf: string;
+  kind: string;
+  thcMg: number;
+  promotional: boolean;
+  brand: string;
+  productName: string;
+  pieces: number | null;
+  price: number;
+  outTheDoorAdultUse: number;
+  outTheDoorMedical: number;
+  packages: number;
+}
+
+export interface EdibleValue {
+  prices: EdiblePrice[];
+  leftOut: Array<{ store: string; brand: string; productName: string; listed: string; pieces: number | null; price: number }>;
 }
 
 export interface HeadToHeadCategory {

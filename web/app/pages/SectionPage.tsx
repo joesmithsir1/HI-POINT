@@ -3,6 +3,7 @@ import { usePhone } from '../phone';
 import { PhoneCompetitors } from './PhoneCompetitors';
 import { AiChatPage } from './AiChatPage';
 import { CompetitorsOverview } from './CompetitorsOverview';
+import { EdibleValuePage } from './EdibleValuePage';
 import { HeadToHeadPage } from './HeadToHeadPage';
 import { CustomerGroupsPage } from './CustomerGroupsPage';
 import { DemographicsPage } from './DemographicsPage';
@@ -20,7 +21,7 @@ export function SectionPage({ section, view, trail }: { section: Section; view: 
   const stores = useStores();
   const storeName = section.id === 'hi-pointe' ? 'Hi-Pointe Cannabis' : (view?.label ?? '');
   const store = stores?.find((candidate) => candidate.name === storeName);
-  const isStorePage = section.id === 'hi-pointe' || (view !== null && !['overview', 'head-to-head', 'reviews', 'st-louis-market'].includes(view.id));
+  const isStorePage = section.id === 'hi-pointe' || (view !== null && storeViews().includes(view));
 
   const phone = usePhone();
 
@@ -68,6 +69,7 @@ export function SectionPage({ section, view, trail }: { section: Section; view: 
       {view?.id === 'overview' && !phone && <CompetitorsOverview path={path} />}
       {view?.id === 'overview' && phone && <PhoneCompetitors path={path} />}
       {view?.id === 'head-to-head' && <HeadToHeadPage path={path} />}
+      {view?.id === 'edibles-by-thc' && <EdibleValuePage path={path} />}
       {view?.id === 'reviews' && <ReviewsPage path={path} />}
       {view?.id === 'st-louis-market' && <StLouisMarketPage path={path} />}
       {section.id === 'local-demographics' && <DemographicsPage path={path} />}

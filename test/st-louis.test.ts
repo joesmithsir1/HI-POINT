@@ -285,7 +285,7 @@ describe('where the two are shown', () => {
     expect(COMPETITOR_VIEWS.at(-1)).toEqual({ id: 'st-louis-market', label: 'St. Louis market' });
     const page = read('web/app/pages/SectionPage.tsx');
     expect(page).toMatch(/\{view\?\.id === 'st-louis-market' && <StLouisMarketPage path=\{path\} \/>\}/);
-    expect(page).toMatch(/!\['overview', 'head-to-head', 'reviews', 'st-louis-market'\]\.includes\(view\.id\)/);
+    expect(page).toContain('(view !== null && storeViews().includes(view))');
   });
 
   it('says which day the figures are from, and when the other pages use a different day', () => {

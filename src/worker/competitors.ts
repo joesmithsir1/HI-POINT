@@ -37,7 +37,7 @@ export async function readHeadToHead(db: D1Database): Promise<Response> {
        FROM head_to_head_categories ORDER BY store_id, category_order, category`,
     ),
     db.prepare(
-      `SELECT id, store_id AS storeId, category, brand, form_weight AS formWeight, hi_pointe_list_cents AS hiPointeCents, competitor_list_cents AS competitorCents
+      `SELECT id, store_id AS storeId, category, brand, form_weight AS formWeight, hi_pointe_list_cents AS hiPointeCents, competitor_list_cents AS competitorCents, hi_pointe_pieces AS hiPointePieces, competitor_pieces AS competitorPieces
        FROM lower_priced_products ORDER BY store_id, category_order, hi_pointe_list_cents - competitor_list_cents DESC, brand COLLATE NOCASE, form_weight, id`,
     ),
     db.prepare('SELECT store_id AS storeId, strain FROM flower_strains ORDER BY strain COLLATE NOCASE'),
@@ -54,7 +54,7 @@ export async function readHeadToHead(db: D1Database): Promise<Response> {
   const homeKeys = new Set(homeStrains.map((strain) => strain.toLowerCase()));
 
   type CategoryRow = { storeId: number; capturedOn: string; category: string; sharedProducts: number; hiPointeLower: number; samePrice: number; competitorLower: number };
-  type LowerRow = { id: number; storeId: number; category: string; brand: string; formWeight: string; hiPointeCents: number; competitorCents: number };
+  type LowerRow = { id: number; storeId: number; category: string; brand: string; formWeight: string; hiPointeCents: number; competitorCents: number; hiPointePieces: number | null; competitorPieces: number | null };
   const categoryRows = (categories?.results ?? []) as CategoryRow[];
   const lowerRows = (lower?.results ?? []) as LowerRow[];
   const total = (rows: CategoryRow[], pick: (row: CategoryRow) => number): number => rows.reduce((sum, row) => sum + pick(row), 0);
@@ -82,6 +82,7 @@ export async function readHeadToHead(db: D1Database): Promise<Response> {
             category: row.category,
             brand: row.brand,
             formWeight: row.formWeight,
+            pieces: { hiPointe: row.hiPointePieces, competitor: row.competitorPieces },
             list: { hiPointe: dollars(row.hiPointeCents), competitor: dollars(row.competitorCents) },
             outTheDoorAdultUse: { hiPointe: withTax(row.hiPointeCents, home.adultUseRate), competitor: withTax(row.competitorCents, store.adultUseRate) },
             outTheDoorMedical: { hiPointe: withTax(row.hiPointeCents, home.medicalRate), competitor: withTax(row.competitorCents, store.medicalRate) },

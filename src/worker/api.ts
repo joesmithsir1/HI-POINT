@@ -10,6 +10,7 @@ import { picturesRoute } from './pictures';
 import { addCalendarItem, updateCalendarItem } from './calendar';
 import { readCompany, writeCompany } from './company';
 import { readCultivationStrains, readCustomerReviews, readHeadToHead, readReviews } from './competitors';
+import { readEdibleValue } from './edible-value';
 import { readCustomerGroups } from './customer-groups';
 import { readDemographics } from './demographics';
 import { readTeams } from './teams';
@@ -56,6 +57,7 @@ export async function apiRoute(request: Request, env: Env, session: Session, now
     if (path === '/api/news') return json(await readNews(db, now));
     if (path === '/api/company') return readCompany(db);
     if (path === '/api/head-to-head') return readHeadToHead(db);
+    if (path === '/api/edible-value') return readEdibleValue(db);
     if (path === '/api/reviews') return readReviews(db);
     if (path === '/api/customer-reviews') return readCustomerReviews(db);
     if (path === '/api/demographics') return readDemographics(db);

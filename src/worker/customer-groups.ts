@@ -29,7 +29,7 @@ export async function readCustomerGroups(db: D1Database): Promise<Response> {
       .prepare(
         `SELECT stores.name AS store, stores.miles_from_hi_pointe AS milesFromHiPointe, stores.menu_captured_on AS menuAsOf, products.category AS category, COUNT(*) AS products,
            SUM(products.on_promotion) AS onPromotion,
-           COALESCE(MAX(CASE WHEN products.on_promotion = 1 AND products.is_single = 1 AND products.list_cents > products.promo_cents THEN CAST(ROUND((products.list_cents - products.promo_cents) * 100.0 / products.list_cents) AS INTEGER) END), 0) AS deepest
+           COALESCE(MAX(CASE WHEN products.on_promotion = 1 AND (products.is_single = 1 OR products.category = 'Edibles') AND products.list_cents > products.promo_cents THEN CAST(ROUND((products.list_cents - products.promo_cents) * 100.0 / products.list_cents) AS INTEGER) END), 0) AS deepest
          FROM products JOIN stores ON stores.id = products.store_id
          WHERE stores.is_hi_pointe = 0 AND products.category_order < ?1
          GROUP BY stores.id, products.category ORDER BY stores.miles_from_hi_pointe, stores.id, products.category_order`,

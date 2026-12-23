@@ -65,6 +65,7 @@ export function sectionTitle(section: Section): string {
 export const COMPETITOR_VIEWS: View[] = [
   { id: 'overview', label: 'Overview' },
   { id: 'head-to-head', label: 'Head to head' },
+  { id: 'edibles-by-thc', label: 'Edibles by THC' },
   { id: 'codes-hampton-avenue', label: 'CODES (Hampton Avenue)' },
   { id: 'root-66-dogtown', label: 'Root 66 (Dogtown)' },
   { id: 'swade-delmar', label: 'SWADE (Delmar)' },
@@ -76,7 +77,7 @@ export const COMPETITOR_VIEWS: View[] = [
   { id: 'st-louis-market', label: 'St. Louis market' },
 ];
 
-const GENERAL_VIEWS = ['overview', 'head-to-head', 'reviews', 'st-louis-market'];
+const GENERAL_VIEWS = ['overview', 'head-to-head', 'edibles-by-thc', 'reviews', 'st-louis-market'];
 
 export function generalViews(): View[] {
   return COMPETITOR_VIEWS.filter((view) => GENERAL_VIEWS.includes(view.id));

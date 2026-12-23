@@ -1,4 +1,5 @@
 import { LIMITS, type CarriedDeal, type DealsReport, type StoreDeal, type StoreDeals } from '../shared/api';
+import { ONE_PACKAGE } from './edible-match';
 import { json } from './http';
 
 interface DealRow {
@@ -32,7 +33,10 @@ interface OfferRow {
   percentOff: number;
   adultUseCents: number | null;
   medicalCents: number | null;
+  pieces: number | null;
 }
+
+const piecesIn = (row: { pieces: number | null }): string => (row.pieces !== null && row.pieces > 1 ? `, ${row.pieces} pieces` : '');
 
 interface CarriedRow extends OfferRow {
   products: number;
@@ -53,22 +57,22 @@ const COMPARED_AS = "CASE WHEN category = 'Edibles' THEN edible_match ELSE form 
 const PERCENT_OFF = 'CAST(ROUND((list_cents - promo_cents) * 1.0 / list_cents * 100) AS INTEGER)';
 
 const OFFERS = `offers AS MATERIALIZED (
-    SELECT id, store_id, category, category_order, brand, LOWER(brand) AS brand_key, product_name, form, weight_or_size, ${COMPARED_AS} AS compared_as, extract_tier, flower_grade, infused, weight_agrees, list_cents, promo_cents,
+    SELECT id, store_id, category, category_order, brand, LOWER(brand) AS brand_key, product_name, form, weight_or_size, package_size, pack_count, ${COMPARED_AS} AS compared_as, extract_tier, flower_grade, infused, weight_agrees, list_cents, promo_cents,
            promo_out_the_door_adult_use_cents, promo_out_the_door_medical_cents, ${PERCENT_OFF} AS percent_off
     FROM products
-    WHERE store_id IN (SELECT id FROM stores WHERE is_hi_pointe = 0) AND on_promotion = 1 AND is_single = 1 AND category_order < ?1 AND list_cents > promo_cents
+    WHERE store_id IN (SELECT id FROM stores WHERE is_hi_pointe = 0) AND on_promotion = 1 AND ${ONE_PACKAGE} AND category_order < ?1 AND list_cents > promo_cents
   )`;
 
 const OURS = `ours AS MATERIALIZED (
     SELECT category, LOWER(brand) AS brand_key, ${COMPARED_AS} AS compared_as, extract_tier, flower_grade, infused, COUNT(*) AS products, JSON_GROUP_ARRAY(list_cents) AS listed,
       JSON_GROUP_ARRAY(CASE WHEN on_promotion = 1 THEN promo_cents END) AS promoted
     FROM products
-    WHERE store_id IN (SELECT id FROM stores WHERE is_hi_pointe = 1) AND is_single = 1 AND category_order < ?1 AND TRIM(brand) <> '' AND weight_agrees = 1 AND ${COMPARED_AS} <> ''
+    WHERE store_id IN (SELECT id FROM stores WHERE is_hi_pointe = 1) AND ${ONE_PACKAGE} AND category_order < ?1 AND TRIM(brand) <> '' AND weight_agrees = 1 AND ${COMPARED_AS} <> ''
     GROUP BY category, LOWER(brand), ${COMPARED_AS}, extract_tier, flower_grade, infused
   )`;
 
 const OFFER_COLUMNS = `offers.id AS id, offers.store_id AS storeId, offers.category AS category, offers.brand AS brand, offers.product_name AS productName, offers.form AS form,
-  offers.weight_or_size AS weightOrSize, offers.list_cents AS listCents, offers.promo_cents AS promoCents, offers.percent_off AS percentOff,
+  CASE WHEN offers.category = 'Edibles' AND offers.package_size <> '' THEN offers.package_size ELSE offers.weight_or_size END AS weightOrSize, CASE WHEN offers.category = 'Edibles' THEN offers.pack_count END AS pieces, offers.list_cents AS listCents, offers.promo_cents AS promoCents, offers.percent_off AS percentOff,
   offers.promo_out_the_door_adult_use_cents AS adultUseCents, offers.promo_out_the_door_medical_cents AS medicalCents`;
 
 const LARGEST_FIRST = 'offers.percent_off DESC, offers.list_cents - offers.promo_cents DESC, offers.store_id, offers.category_order, offers.product_name COLLATE NOCASE, offers.id';
@@ -89,7 +93,7 @@ export async function listDeals(db: D1Database): Promise<Response> {
                   promotions.percent_off AS percentOff, promotions.promo_out_the_door_adult_use_cents AS adultUseCents,
                   promotions.promo_out_the_door_medical_cents AS medicalCents
            FROM promotions JOIN stores ON stores.id = promotions.store_id
-           WHERE stores.is_hi_pointe = 0 AND promotions.on_promotion = 1 AND promotions.is_single = 1 AND promotions.category_order < ?1
+           WHERE stores.is_hi_pointe = 0 AND promotions.on_promotion = 1 AND (promotions.is_single = 1 OR promotions.category = 'Edibles') AND promotions.category_order < ?1
          )
          WHERE position <= ?2
          ORDER BY miles, position`,
@@ -160,7 +164,7 @@ export async function listDeals(db: D1Database): Promise<Response> {
     category: row.category,
     brand: row.brand,
     productName: row.productName,
-    formWeight: `${row.form}, ${row.weightOrSize}`,
+    formWeight: `${row.form}, ${row.weightOrSize}${piecesIn(row)}`,
     listPrice: row.listCents / 100,
     promoPrice: row.promoCents / 100,
     percentOff: row.percentOff,

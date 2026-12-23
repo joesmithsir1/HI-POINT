@@ -43,6 +43,7 @@ describe('sections', () => {
     expect(COMPETITOR_VIEWS.map((view) => view.label)).toEqual([
       'Overview',
       'Head to head',
+      'Edibles by THC',
       'CODES (Hampton Avenue)',
       'Root 66 (Dogtown)',
       'SWADE (Delmar)',
@@ -56,7 +57,7 @@ describe('sections', () => {
   });
 
   it('split the competitor views into the four about all the stores and the seven stores themselves, nearest first', () => {
-    expect(generalViews().map((view) => view.label)).toEqual(['Overview', 'Head to head', 'Reviews', 'St. Louis market']);
+    expect(generalViews().map((view) => view.label)).toEqual(['Overview', 'Head to head', 'Edibles by THC', 'Reviews', 'St. Louis market']);
     expect(storeViews().map((view) => view.label)).toEqual([
       'CODES (Hampton Avenue)',
       'Root 66 (Dogtown)',

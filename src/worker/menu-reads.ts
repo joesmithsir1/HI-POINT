@@ -1,5 +1,5 @@
 import type { Fetcher } from './ai-providers';
-import { EDIBLE_MATCHES, EDIBLE_SIZES } from './edible-match';
+import { EDIBLE_DOUBTS, EDIBLE_MATCHES, EDIBLE_THC, ONE_PACKAGE } from './edible-match';
 import { ReadFailure } from './league-reads';
 
 export interface MenuFeed {
@@ -127,14 +127,14 @@ function problemWith(row: CheckRow, key: string, store: StoreRow, today: string)
 const COMPARED_AS = "CASE WHEN category = 'Edibles' THEN edible_match WHEN form_weight LIKE 'Form not stated%' THEN '' ELSE form_weight END";
 
 const COMPARED = `lowest AS (
-    SELECT store_id, category, category_order, LOWER(brand) AS brand_key, MIN(brand) AS brand, ${COMPARED_AS} AS form_weight, MIN(list_cents) AS cents
+    SELECT store_id, category, category_order, LOWER(brand) AS brand_key, MIN(brand) AS brand, ${COMPARED_AS} AS form_weight, MIN(list_cents) AS cents, CASE WHEN category = 'Edibles' THEN pack_count END AS pieces
     FROM products
-    WHERE is_single = 1 AND weight_agrees = 1 AND category_order < ${CATEGORIES.length} AND TRIM(brand) <> '' AND ${COMPARED_AS} <> ''
+    WHERE ${ONE_PACKAGE} AND weight_agrees = 1 AND category_order < ${CATEGORIES.length} AND TRIM(brand) <> '' AND ${COMPARED_AS} <> ''
     GROUP BY store_id, category, category_order, LOWER(brand), ${COMPARED_AS}
   ),
   pairs AS (
     SELECT theirs.store_id AS store_id, MIN(home.menu_captured_on, stores.menu_captured_on) AS captured_on, ours.category AS category, ours.category_order AS category_order,
-      ours.brand AS brand, ours.form_weight AS form_weight, ours.cents AS ours, theirs.cents AS theirs
+      ours.brand AS brand, ours.form_weight AS form_weight, ours.cents AS ours, theirs.cents AS theirs, ours.pieces AS our_pieces, theirs.pieces AS their_pieces
     FROM stores AS home
     JOIN lowest AS ours ON ours.store_id = home.id
     JOIN lowest AS theirs ON theirs.category = ours.category AND theirs.brand_key = ours.brand_key AND theirs.form_weight = ours.form_weight
@@ -156,9 +156,9 @@ export function comparisonStatements(db: D1Database): D1PreparedStatement[] {
        FROM pairs WHERE store_id IN ${both} GROUP BY store_id, captured_on, category, category_order`,
     ),
     db.prepare(
-      `INSERT INTO lower_priced_products (store_id, captured_on, category, category_order, brand, form_weight, hi_pointe_list_cents, competitor_list_cents)
+      `INSERT INTO lower_priced_products (store_id, captured_on, category, category_order, brand, form_weight, hi_pointe_list_cents, competitor_list_cents, hi_pointe_pieces, competitor_pieces)
        WITH ${COMPARED}
-       SELECT store_id, captured_on, category, category_order, brand, form_weight, ours, theirs FROM pairs WHERE ours - theirs > ${SAME_PRICE_CENTS} AND store_id IN ${both}`,
+       SELECT store_id, captured_on, category, category_order, brand, form_weight, ours, theirs, our_pieces, their_pieces FROM pairs WHERE ours - theirs > ${SAME_PRICE_CENTS} AND store_id IN ${both}`,
     ),
   ];
 }
@@ -183,7 +183,7 @@ function menuStatements(db: D1Database, storeId: number, date: string, strains: 
     dated(
       `INSERT INTO price_points (store_id, captured_on, category, category_order, form_weight, is_promotional, price_cents, product_count)
        SELECT store_id, ?2, category, category_order, ${LABEL}, ${promotional}, ${price}, COUNT(*) FROM products
-       WHERE store_id = ?1 AND is_single = 1 AND ${price} IS NOT NULL GROUP BY store_id, category, category_order, ${LABEL}, ${price}`,
+       WHERE store_id = ?1 AND ${ONE_PACKAGE} AND ${price} IS NOT NULL GROUP BY store_id, category, category_order, ${LABEL}, ${price}`,
     );
   return [
     run('DELETE FROM products WHERE store_id = ?1'),
@@ -214,7 +214,8 @@ function menuStatements(db: D1Database, storeId: number, date: string, strains: 
            AND MAX(products.list_cents * CAST(other.weight_or_size AS REAL), other.list_cents * CAST(products.weight_or_size AS REAL))
              > ${PRICE_PER_GRAM_LIMIT} * MIN(products.list_cents * CAST(other.weight_or_size AS REAL), other.list_cents * CAST(products.weight_or_size AS REAL)))`,
     ),
-    run(`${EDIBLE_SIZES} AND products.store_id = ?1`),
+    run(`${EDIBLE_THC} AND products.store_id = ?1`),
+    run(`${EDIBLE_DOUBTS} AND products.store_id = ?1`),
     run(`${EDIBLE_MATCHES} AND products.store_id = ?1`),
     dated(
       `INSERT INTO price_changes (store_id, listing_key, on_date, list_cents, promo_cents)
