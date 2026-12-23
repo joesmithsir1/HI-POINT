@@ -1,0 +1,41 @@
+UPDATE stores SET latitude = (SELECT latitude FROM dispensaries WHERE dispensaries.store_id = stores.id), longitude = (SELECT longitude FROM dispensaries WHERE dispensaries.store_id = stores.id)
+WHERE name IN ('Hi-Pointe Cannabis', 'Key Missouri (Richmond Heights)') AND EXISTS (SELECT 1 FROM dispensaries WHERE dispensaries.store_id = stores.id AND latitude IS NOT NULL AND longitude IS NOT NULL);
+
+UPDATE stores SET miles_from_hi_pointe = 0.97 WHERE name = 'CODES (Hampton Avenue)';
+UPDATE facts SET value = '0.97 miles' WHERE label = 'Distance from Hi-Pointe, CODES (Hampton Avenue)';
+UPDATE stores SET miles_from_hi_pointe = 2.2 WHERE name = 'Key Missouri (Richmond Heights)';
+UPDATE facts SET value = '2.2 miles' WHERE label = 'Distance from Hi-Pointe, Key Missouri (Richmond Heights)';
+UPDATE stores SET miles_from_hi_pointe = 1.77 WHERE name = 'Kind Goods (Hampton Avenue)';
+UPDATE facts SET value = '1.77 miles' WHERE label = 'Distance from Hi-Pointe, Kind Goods (Hampton Avenue)';
+UPDATE stores SET miles_from_hi_pointe = 1.91 WHERE name = 'Good Day Farm (Clayton)';
+UPDATE facts SET value = '1.91 miles' WHERE label = 'Distance from Hi-Pointe, Good Day Farm (Clayton)';
+UPDATE stores SET miles_from_hi_pointe = 2.37 WHERE name = 'Good Day Farm (Central West End)';
+UPDATE facts SET value = '2.37 miles' WHERE label = 'Distance from Hi-Pointe, Good Day Farm (Central West End)';
+
+UPDATE zip_areas SET miles_from_hi_pointe = 3.69 WHERE zip = '63103';
+UPDATE zip_areas SET miles_from_hi_pointe = 3.62 WHERE zip = '63104';
+UPDATE zip_areas SET miles_from_hi_pointe = 0.02 WHERE zip = '63105';
+UPDATE zip_areas SET miles_from_hi_pointe = 4.08 WHERE zip = '63106';
+UPDATE zip_areas SET miles_from_hi_pointe = 4.39 WHERE zip = '63107';
+UPDATE zip_areas SET miles_from_hi_pointe = 2.31 WHERE zip = '63109';
+UPDATE zip_areas SET miles_from_hi_pointe = 0.03 WHERE zip = '63110';
+UPDATE zip_areas SET miles_from_hi_pointe = 4.81 WHERE zip = '63111';
+UPDATE zip_areas SET miles_from_hi_pointe = 0.85 WHERE zip = '63112';
+UPDATE zip_areas SET miles_from_hi_pointe = 2.38 WHERE zip = '63113';
+UPDATE zip_areas SET miles_from_hi_pointe = 3.76 WHERE zip = '63114';
+UPDATE zip_areas SET miles_from_hi_pointe = 3.57 WHERE zip = '63115';
+UPDATE zip_areas SET miles_from_hi_pointe = 2.6 WHERE zip = '63116';
+UPDATE zip_areas SET miles_from_hi_pointe = 0 WHERE zip = '63117';
+UPDATE zip_areas SET miles_from_hi_pointe = 3.83 WHERE zip = '63118';
+UPDATE zip_areas SET miles_from_hi_pointe = 2.39 WHERE zip = '63119';
+UPDATE zip_areas SET miles_from_hi_pointe = 3.44 WHERE zip = '63120';
+UPDATE zip_areas SET miles_from_hi_pointe = 3.58 WHERE zip = '63121';
+UPDATE zip_areas SET miles_from_hi_pointe = 4.19 WHERE zip = '63122';
+UPDATE zip_areas SET miles_from_hi_pointe = 3.16 WHERE zip = '63123';
+UPDATE zip_areas SET miles_from_hi_pointe = 2.2 WHERE zip = '63124';
+UPDATE zip_areas SET miles_from_hi_pointe = 0.95 WHERE zip = '63130';
+UPDATE zip_areas SET miles_from_hi_pointe = 3.14 WHERE zip = '63132';
+UPDATE zip_areas SET miles_from_hi_pointe = 2.15 WHERE zip = '63133';
+UPDATE zip_areas SET miles_from_hi_pointe = 0.05 WHERE zip = '63139';
+UPDATE zip_areas SET miles_from_hi_pointe = 0.76 WHERE zip = '63143';
+UPDATE zip_areas SET miles_from_hi_pointe = 1.63 WHERE zip = '63144';

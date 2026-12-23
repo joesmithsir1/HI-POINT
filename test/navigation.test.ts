@@ -10,6 +10,11 @@ const css = read('web/app/styles/shell.css');
 const phone = read('web/app/parts/PhonePage.tsx');
 
 describe('the left panel', () => {
+  it('holds the customers and market pages in a smaller group of their own, under Workspace', () => {
+    expect(shell).toMatch(/<span class="tab-label">Workspace<\/span>\s*<\/button>\s*<div class="market-group" role="group" aria-label=\{MARKET_GROUP\.title\}>\s*<p class="reference-group-title">\{MARKET_GROUP\.title\}<\/p>\s*\{MARKET_GROUP\.sections\.map\(/);
+    expect(css).toMatch(/\.market-group \.tab \{\s*min-height: 38px;/);
+  });
+
   it('holds Home, Hi-Pointe and Competitors, then a Workspace button, with no AI tab, and that opens the workspace in its own window', () => {
     expect(shell).toMatch(
       /\{MAIN_SECTIONS\.map\([\s\S]*?\)\)\}\s*<button class="tab" type="button" data-hint="Opens your workspace in its own window" onClick=\{\(\) => openWorkspaceWindow\(\)\}>\s*<NavIcon id="workspace" \/>\s*<span class="tab-label">Workspace<\/span>/,
@@ -47,7 +52,7 @@ describe('the reference panel on the right', () => {
   it('draws its edge line on its left side and keeps the group names for screen readers when folded', () => {
     expect(css).toMatch(/\.reference::after \{\s*right: auto;\s*left: 0;/);
     expect(css).toMatch(/\.reference-group \+ \.reference-group \{\s*padding-top: 12px;\s*border-top: 1px solid var\(--rule\);/);
-    expect(css).toMatch(/\.reference\[data-fold='narrow'\] \.reference-group-title \{\s*position: absolute;\s*width: 1px;\s*height: 1px;\s*overflow: hidden;\s*clip-path: inset\(50%\);/);
+    expect(css).toMatch(/\.tabs\[data-fold='narrow'\] \.reference-group-title \{\s*position: absolute;\s*width: 1px;\s*height: 1px;\s*overflow: hidden;\s*clip-path: inset\(50%\);/);
   });
 });
 
@@ -68,7 +73,7 @@ describe('the phone version', () => {
 
   it('puts every reference page on Home, and Settings on the name', () => {
     const home = read('web/app/pages/PhoneHome.tsx');
-    expect(home).toMatch(/\{REFERENCE_SECTIONS\.map\(\(section\) => \(\s*<Link key=\{section\.id\} class="front-app" href=\{section\.path\}>/);
+    expect(home).toMatch(/\{\[\.\.\.MARKET_GROUP\.sections, \.\.\.REFERENCE_SECTIONS\]\.map\(\(section\) => \(\s*<Link key=\{section\.id\} class="front-app" href=\{section\.path\}>/);
     expect(phone).toContain("href={withTrail('/', ['settings'])}");
     expect(home).toMatch(/<Screen id="settings" title="Settings">/);
   });

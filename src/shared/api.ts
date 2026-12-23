@@ -797,6 +797,7 @@ export const LIMITS = {
   ideasPerProject: 500,
   materialsPerProject: 300,
   sectionsPerProject: 60,
+  startingItems: 20,
   tasksPerProject: 300,
   shoppingPerProject: 200,
   milestonesPerProject: 100,
@@ -933,6 +934,7 @@ export interface GenerationSpending {
   preRolls: number;
   concentrates: number;
   edibles: number;
+  womenShare: number;
   sameBrandAgain: number;
   visitDollars: number | null;
   visitItems: number | null;
@@ -941,10 +943,31 @@ export interface GenerationSpending {
 export interface AdultsByAge {
   ageGroup: string;
   thousands: number;
+  women: number;
+  men: number;
+}
+
+export interface GroupAnswer {
+  who: 'all' | 'women' | 'men' | 'new';
+  topic: string;
+  answer: string;
+  share: number;
+  compared: number | null;
+  sourceId: string;
+}
+
+export interface RivalCategory {
+  store: string;
+  milesFromHiPointe: number;
+  menuAsOf: string | null;
+  category: string;
+  products: number;
+  onPromotion: number;
+  deepest: number;
 }
 
 export interface GroupOffer {
-  matches: 'age' | 'category';
+  matches: 'age' | 'category' | 'first visit' | 'ticket';
   value: string;
   name: string;
   gives: string;
@@ -957,6 +980,20 @@ export interface MenuForm {
   products: number;
 }
 
+export interface StoreStanding {
+  store: string;
+  isHiPointe: boolean;
+  hours: string[] | null;
+  flowers: number;
+  flowersAt25: number;
+  flowersAt30: number;
+  strains: number;
+  shared: number;
+  hiPointeLower: number;
+  samePrice: number;
+  competitorLower: number;
+}
+
 export interface CustomerGroups {
   sources: GroupSource[];
   generations: GenerationSpending[];
@@ -965,6 +1002,12 @@ export interface CustomerGroups {
   offers: GroupOffer[];
   menu: MenuForm[];
   menuAsOf: string | null;
+  answers: GroupAnswer[];
+  figures: Record<string, number>;
+  firstVisitOffers: GroupOffer[];
+  ticketOffers: GroupOffer[];
+  standing: StoreStanding[];
+  rivals: RivalCategory[];
 }
 
 export const OWN_IDEAS_THEME = 'Our own ideas';

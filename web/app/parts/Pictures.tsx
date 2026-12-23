@@ -8,7 +8,7 @@ import { changeProject } from '../projects-store';
 import { ConfirmButton } from './ConfirmButton';
 import { UseInProject } from './UseInProject';
 
-function Card({ picture }: { picture: Picture }) {
+export function PictureCard({ picture }: { picture: Picture }) {
   const [title, setTitle] = useState(picture.title);
   const [status, setStatus] = useState('');
 
@@ -107,7 +107,7 @@ export function Pictures() {
       {all.length > 0 && (
         <ul class="picture-cards">
           {all.map((picture) => (
-            <Card key={picture.id} picture={picture} />
+            <PictureCard key={picture.id} picture={picture} />
           ))}
         </ul>
       )}

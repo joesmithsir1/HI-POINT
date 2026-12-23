@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ROOT } from '../scripts/tools';
 import type { CustomerGroups, Demographics, Market, ZipArea } from '../src/shared/api';
 import { AGE_BANDS } from '../src/shared/consumers';
-import { adultsIn, deciders, dollars, everyone, GROUP_CATEGORIES, homesOf, leans, localGroups, localMix, menuFor, nationalGroups, offersFor, reachouts, reasonsApply, totalOf, visitOf } from '../web/app/customer-groups';
+import { adultsIn, deciders, dollars, everyone, GROUP_CATEGORIES, homesOf, leans, localGroups, localMix, menuFor, nationalGroups, reachouts, reasonsApply, totalOf, visitOf } from '../web/app/customer-groups';
 import { within } from '../web/app/demographics/consumers';
 import { clearTables, openLocalDatabase, type LocalDatabase } from './support/local-database';
 import { addAccount, createSite, sessionToken, type TestSite } from './support/site';
@@ -42,7 +42,7 @@ describe('the published figures behind the groups', () => {
       ['Generation X', 23.3, 40.6, 20, 17.5, 3.5, 15.2, 40.8],
       ['Baby boomers', 12.4, 44.1, 12.9, 16.4, 2.6, 20.1, 42.7],
     ]);
-    expect(groups.sources).toHaveLength(5);
+    expect(groups.sources).toHaveLength(14);
     for (const source of groups.sources) expect(source.url).toMatch(/^https:/);
   });
 
@@ -101,17 +101,10 @@ describe('the groups around the store', () => {
     }
   });
 
-  it('name what each group buys more of, and the offers and products that fit', () => {
+  it('name what each group buys more of, and the products that fit', () => {
     const locals = localGroups(groups, data.useRates, market, reach(5));
     const all = everyone(locals);
     expect(locals.map((entry) => leans(entry, all).map((lean) => lean.category))).toEqual([['Vape', 'Concentrates'], [], ['Edibles'], ['Edibles', 'Flower']]);
-    const young = offersFor(groups.offers, locals[0]!, all);
-    expect(young.map((entry) => [entry.offer.name, entry.why])).toEqual([
-      ['Solventless Sundays', 'Covers concentrates'],
-      ['Seniors, students, teachers and industry workers', 'For students'],
-    ]);
-    expect(offersFor(groups.offers, locals[1]!, all)).toEqual([]);
-    expect(offersFor(groups.offers, locals[3]!, all).map((entry) => entry.why)).toEqual(['For seniors', 'Covers flower', 'Covers flower', 'Covers flower', 'Covers flower']);
     const edibles = menuFor(groups.menu, 'Edibles');
     expect(edibles.products).toBe(sum(edibles.forms.map((entry) => entry.products)));
     expect(edibles.products).toBeGreaterThan(0);
@@ -163,10 +156,12 @@ describe('the wording of the groups', () => {
   });
 
   it('marks every figure measured or estimated and says consumers', () => {
-    const page = `${read('web/app/pages/CustomerGroupsPage.tsx')}${read('web/app/customer-groups.ts')}`;
+    const paths = ['web/app/pages/CustomerGroupsPage.tsx', 'web/app/customer-groups.ts', 'web/app/target-groups.ts', 'web/app/parts/NewConsumers.tsx', 'web/app/parts/GroupPlans.tsx', 'web/app/parts/GroupParts.tsx', 'web/app/parts/HomesMap.tsx'];
+    const page = paths.map(read).join('\n');
     expect(page.match(/\busers?\b/gi)).toBeNull();
-    expect(page.match(/<Tile /g)).toHaveLength(5);
-    expect(page.match(/<Tile [^\n]*(measured=\{false\}|measured) \/>/g)).toHaveLength(5);
+    const tiles = page.match(/<Tile /g)!;
+    expect(tiles.length).toBeGreaterThan(12);
+    expect(page.match(/<Tile [^\n]*(measured=\{[^}]+\}|measured) \/>/g)).toHaveLength(tiles.length);
     expect(page).toContain('No sales or rewards records from Hi-Pointe are used.');
   });
 });

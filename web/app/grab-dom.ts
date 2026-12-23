@@ -1,5 +1,6 @@
-import { clean, GRAB_SELECTOR, GRAB_SKIP, type GrabLine, type GrabSource } from './grab';
+import { clean, GRAB_AREA, GRAB_DRAWING, GRAB_SELECTOR, GRAB_SKIP, isItem, type GrabLine, type GrabSource } from './grab';
 
+const SVG = 'http://www.w3.org/2000/svg';
 const HEADINGS = 'h2, h3, h4, figcaption, legend';
 const CARDS = 'li, article, [class$="-card"], [class*="-card "], [class$="-entry"], [class*="-entry "]';
 const CONTROLS = 'button, select, input, textarea, .pin-button, .export-button, .visually-hidden';
@@ -53,7 +54,7 @@ function ownHeading(element: Element): string {
   if (element.tagName === 'DETAILS') return linesOf(element.querySelector(':scope > summary') ?? element)[0] ?? '';
   for (const heading of element.querySelectorAll(HEADINGS)) {
     const fold = heading.closest('details:not([open])');
-    if (heading.closest(GRAB_SELECTOR) === element && (fold === null || !element.contains(fold))) return textOf(heading);
+    if ((heading.closest(GRAB_SELECTOR) === element || !element.matches(GRAB_SELECTOR)) && (fold === null || !element.contains(fold))) return textOf(heading);
   }
   return '';
 }
@@ -66,15 +67,28 @@ function headingOf(element: Element): string {
   return textOf(document.querySelector('.page-title, h1'));
 }
 
+const inPage = (element: Element | null): Element | null => (element === null || element.closest(GRAB_AREA) === null ? null : element);
+
+function oneOfMany(element: Element): boolean {
+  const name = element.classList[0];
+  if (name === undefined || element.namespaceURI === SVG) return false;
+  const beside = [...(element.parentElement?.children ?? [])].some((other) => other !== element && other.tagName === element.tagName && other.classList.contains(name));
+  return beside && isItem(linesOf(element));
+}
+
 export function grabTarget(node: EventTarget | null): Element | null {
   if (!(node instanceof Element) || node.closest(GRAB_SKIP) !== null) return null;
-  const target = node.closest(GRAB_SELECTOR);
-  return target === null || target.closest('main') === null ? null : target;
+  for (let element: Element | null = node; element !== null; element = element.parentElement) if (element.matches(GRAB_SELECTOR) || oneOfMany(element)) return inPage(element);
+  return null;
+}
+
+export function pictureTarget(node: EventTarget | null): Element | null {
+  if (!(node instanceof Element) || node.closest(GRAB_SKIP) !== null) return null;
+  return inPage(node.closest(GRAB_DRAWING) ?? grabTarget(node));
 }
 
 export function grabOuter(element: Element): Element | null {
-  const outer = element.parentElement?.closest(GRAB_SELECTOR) ?? null;
-  return outer === null || outer.closest('main') === null ? null : outer;
+  return inPage(element.parentElement?.closest(GRAB_SELECTOR) ?? null);
 }
 
 export function grabSource(element: Element): GrabSource {

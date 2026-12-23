@@ -1,4 +1,4 @@
-import type { DemographicArea, MeasureKey, UseRate, ZipArea } from '../../../src/shared/api';
+import type { DemographicArea, UseRate, ZipArea } from '../../../src/shared/api';
 import { AGE_BANDS, bandRate, ROUTES, type AgeBand, type BandKey, type Route } from '../../../src/shared/consumers';
 import { count } from '../format';
 
@@ -26,14 +26,6 @@ export const REACHES: Reach[] = [
   { id: '1', miles: 1, label: 'Within 1 mile' },
   { id: '2.5', miles: 2.5, label: 'Within 2.5 miles' },
   { id: '5', miles: 5, label: 'Within 5 miles' },
-];
-
-export type MapChoice = { key: MeasureKey; label: string };
-
-export const MAP_CHOICES: MapChoice[] = [
-  { key: 'estimatedConsumers', label: 'All consumers' },
-  ...ROUTES.map((route) => ({ key: ROUTE_FACTS[route].key, label: ROUTE_FACTS[route].products })),
-  { key: 'consumersDaily', label: 'Daily or near-daily' },
 ];
 
 type Area = ZipArea | DemographicArea;
@@ -64,6 +56,7 @@ export function percent(part: number, whole: number): string {
 
 export interface BandUse {
   band: AgeBand;
+  part: number;
   currentUse: number;
   daily: number;
   routes: Record<Route, number>;
@@ -76,6 +69,7 @@ export function bandUse(rates: UseRate[]): BandUse[] {
     if (currentUse === null) return [];
     uses.push({
       band,
+      part: 1,
       currentUse,
       daily: bandRate(rates, band, (rate) => (rate.dailyUse / rate.currentUse) * 100)!,
       routes: { smoke: bandRate(rates, band, (rate) => rate.smoke)!, vape: bandRate(rates, band, (rate) => rate.vape)!, dab: bandRate(rates, band, (rate) => rate.dab)!, eat: bandRate(rates, band, (rate) => rate.eat)! },

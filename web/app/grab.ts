@@ -43,6 +43,14 @@ export type GrabSource =
 
 export const GRAB_SELECTOR = 'tbody tr, dl > div, li, figure, article, .season-day.is-game[title], .use-bar, .reach-count, [class$="-card"], [class*="-card "], [class$="-entry"], [class*="-entry "], .plate';
 export const GRAB_SKIP = '.masthead, nav, dialog, .phone-bar, .app-bar, .grab-bar, form';
+export const GRAB_AREA = 'main, .stage';
+export const GRAB_DRAWING = '.exportable, .traffic-chart, .spend-pairs, .run-grid, table, svg';
+const ITEM_LONGEST = 600;
+
+export function isItem(lines: string[]): boolean {
+  return lines.length >= 2 && lines.join('').length <= ITEM_LONGEST;
+}
+
 export const GRAB_PROJECT_KEY = 'hp-grab-project';
 
 export function clean(text: string): string {

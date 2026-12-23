@@ -38,9 +38,9 @@ describe('what customers say in reviews', () => {
     expect(report.stores.map((candidate) => [candidate.name, candidate.isHiPointe, candidate.reviewsRead, candidate.positive, candidate.negative, candidate.namingStaff])).toEqual([
       ['Hi-Pointe Cannabis', true, 198, 189, 9, 67],
       ['CODES (Hampton Avenue)', false, 1827, 1761, 64, 632],
-      ['Key Missouri (Richmond Heights)', false, 85, 71, 14, 20],
       ['Kind Goods (Hampton Avenue)', false, 343, 322, 21, 93],
       ['Good Day Farm (Clayton)', false, 192, 189, 3, 69],
+      ['Key Missouri (Richmond Heights)', false, 85, 71, 14, 20],
       ['Good Day Farm (Central West End)', false, 156, 136, 20, 38],
     ]);
     expect(report.reviewsRead).toBe(2801);
@@ -51,8 +51,8 @@ describe('what customers say in reviews', () => {
     expect(report.stores.map((candidate) => [candidate.praisedMost, candidate.complainedMost])).toEqual([
       ['Staff and service', 'Price and deals'],
       ['Staff and service', 'Price and deals'],
-      ['Staff and service', 'Staff and service'],
       ['Staff and service', 'Price and deals'],
+      ['Staff and service', 'Staff and service'],
       ['Staff and service', 'Staff and service'],
       ['Staff and service', 'Price and deals'],
     ]);
@@ -124,7 +124,7 @@ describe('what customers say in reviews', () => {
 
 describe('reading the review figures', () => {
   it('works out the share of reviews that are negative, to one decimal place', () => {
-    expect(report.stores.map((candidate) => negativeText(candidate))).toEqual(['9 of 198 (4.5%)', '64 of 1,827 (3.5%)', '14 of 85 (16.5%)', '21 of 343 (6.1%)', '3 of 192 (1.6%)', '20 of 156 (12.8%)']);
+    expect(report.stores.map((candidate) => negativeText(candidate))).toEqual(['9 of 198 (4.5%)', '64 of 1,827 (3.5%)', '21 of 343 (6.1%)', '3 of 192 (1.6%)', '14 of 85 (16.5%)', '20 of 156 (12.8%)']);
     expect(shareText(0)).toBe('0.0%');
     expect(negativeShare(store('CODES (Hampton Avenue)'))).toBeCloseTo(64 / 1827, 12);
     expect(negativeShare({ ...report.stores[0]!, reviewsRead: 0, negative: 0 })).toBe(0);
@@ -133,7 +133,7 @@ describe('reading the review figures', () => {
   it('draws each bar against the store with the largest share', () => {
     const largest = largestShare(report.stores);
     expect(largest).toBeCloseTo(14 / 85, 10);
-    expect(report.stores.map((candidate) => barWidth(negativeShare(candidate), largest))).toEqual([28, 21, 100, 37, 9, 78]);
+    expect(report.stores.map((candidate) => barWidth(negativeShare(candidate), largest))).toEqual([28, 21, 37, 9, 100, 78]);
     expect([barWidth(0.0001, largest), barWidth(0.1, 0)]).toEqual([2, 0]);
   });
 
@@ -141,7 +141,7 @@ describe('reading the review figures', () => {
     expect(mentionsText({ subject: 's', mentions: 77, detail: '' }, 'praise')).toBe('77 positive mentions');
     expect(mentionsText({ subject: 's', mentions: 1, detail: '' }, 'complaint')).toBe('1 negative mention');
     expect(mentionsText({ subject: 's', mentions: null, detail: '' }, 'complaint')).toBe('');
-    expect(voiceOf(report.stores, report.stores[2]!.storeId)!.name).toBe('Key Missouri (Richmond Heights)');
+    expect(voiceOf(report.stores, report.stores[4]!.storeId)!.name).toBe('Key Missouri (Richmond Heights)');
     expect(voiceOf(report.stores, 999)).toBeUndefined();
   });
 });

@@ -99,7 +99,16 @@ export function useAccounts(): AccountName[] {
   return useStore(() => accounts ?? []);
 }
 
-export async function createProject(input: { kind: ProjectKind; title: string; goal: string; eventDate: string }): Promise<Project | null> {
+export interface NewProject {
+  kind: ProjectKind;
+  title: string;
+  goal: string;
+  eventDate: string;
+  sections?: Array<{ heading: string; body: string }>;
+  tasks?: string[];
+}
+
+export async function createProject(input: NewProject): Promise<Project | null> {
   const result = await api<Project>('POST', '/api/projects', input);
   if (!result.ok || result.data === null) return null;
   await loadProjects();

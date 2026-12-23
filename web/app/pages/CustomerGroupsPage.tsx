@@ -1,41 +1,77 @@
-import type { ComponentChildren } from 'preact';
-import { useMemo, useRef, useState } from 'preact/hooks';
-import type { CustomerGroups, Market, UseRate, ZipArea } from '../../../src/shared/api';
-import { bandRate, ROUTES, type AgeBand } from '../../../src/shared/consumers';
-import { deciders, dollars, everyone, GROUP_CATEGORIES, homesOf, leans, localGroups, menuFor, offersFor, reachouts, reasonsApply, totalOf, visitOf, whole, type LocalGroup } from '../customer-groups';
+import { useMemo, useState } from 'preact/hooks';
+import type { CustomerGroups, Market, ZipArea } from '../../../src/shared/api';
+import { AGE_BANDS, ROUTES } from '../../../src/shared/consumers';
+import { deciders, dollars, everyone, GROUP_CATEGORIES, leansOf, localGroups, menuFor, reachouts, reasonsApply, totalOf, visitOf, whole, type ByCategory, type LocalGroup } from '../customer-groups';
 import { useCustomerGroups } from '../customer-groups-store';
 import { longDate } from '../dates';
 import { useDemographics, type DemographicData } from '../demographics-store';
 import { REACHES, ROUTE_FACTS, rounded, within, type Reach } from '../demographics/consumers';
-import { classBreaks, classOf, shadeOf } from '../demographics/measures';
-import { mapFrame } from '../demographics/projection';
-import { pictureOfSvg } from '../export/svg-picture';
+import { consumersIn } from '../demographics/dots';
 import { count } from '../format';
 import { useMarket } from '../market-store';
 import { usePhone } from '../phone';
+import { Choices } from '../parts/Choices';
 import { Exportable } from '../parts/Exportable';
+import { AnswerBars, Kind, Part, Tile } from '../parts/GroupParts';
+import { GroupPlans } from '../parts/GroupPlans';
+import { HomesMap } from '../parts/HomesMap';
+import { CountThem, NewConsumers } from '../parts/NewConsumers';
 import { PatientSpending } from '../parts/PatientSpending';
 import { PinButton } from '../parts/PinButton';
+import { OpenHours } from '../parts/OpenHours';
 import { Screen, Screens, WhenClosed } from '../parts/Screens';
-import { Link, navigate } from '../router';
-import { slugOf, withTrail } from '../trail';
+import { Standing } from '../parts/Standing';
+import { Link } from '../router';
+import { slugOf } from '../trail';
+import { answersFor, categoriesFor, newConsumers, newPlans, offersForTarget, plansFor, SEXES, sexRows, sexUses, targetName, targetOf, WHO_CHOICES, type AgePick, type Sex, type SexRow, type Target, type Who } from '../target-groups';
 
 const HOMES = 5;
-const SHADES = 5;
-const MAP_WIDE = 420;
-const MAP_PAD = 8;
+const SEX_NAMES: Record<Sex, string> = { women: 'Women', men: 'Men' };
+const AGES: Array<{ id: AgePick; label: string }> = [{ id: 'all', label: 'All ages' }, ...AGE_BANDS.map((band) => ({ id: band.key, label: band.label }))];
+const picked: { who: Who; age: AgePick; reach: string } = { who: 'all', age: 'all', reach: REACHES.at(-1)!.id };
 
 const placeOf = (reach: Reach): string => `${reach.label.toLowerCase()} of the store`;
-const agesTitle = (band: AgeBand): string => `Ages ${band.label}`;
 
-function Kind({ measured }: { measured: boolean }) {
-  return <span class={`figure-kind${measured ? ' is-measured' : ''}`}>{measured ? 'Measured' : 'Estimated'}</span>;
+interface Pick {
+  who: Who;
+  age: AgePick;
 }
 
-function SpendingBlocks({ locals, chosen, onChoose }: { locals: LocalGroup[]; chosen: string; onChoose: (key: string) => void }) {
-  const labelFrom = usePhone() ? 0.12 : 0.08;
+function SpendingRows({ rows, chosen, onChoose }: { rows: SexRow[]; chosen: Pick; onChoose: (pick: Pick) => void }) {
+  const labelFrom = usePhone() ? 0.2 : 0.11;
+  const most = Math.max(...rows.flatMap((row) => SEXES.map((sex) => row[sex].monthly)));
+  const all = (sex: Sex): number => rows.reduce((sum, row) => sum + row[sex].monthly, 0);
+  const counted = (sex: Sex, age: AgePick): boolean => (chosen.who === 'all' || chosen.who === sex) && (chosen.age === 'all' || chosen.age === age);
+  const cell = (row: SexRow, sex: Sex) => {
+    const { spend, monthly } = row[sex];
+    return (
+      <button
+        type="button"
+        class={`pair-cell is-${sex}${counted(sex, row.band.key) ? ' is-counted' : ''}`}
+        aria-pressed={chosen.who === sex && chosen.age === row.band.key}
+        data-hint={`Shows ${SEX_NAMES[sex].toLowerCase()} aged ${row.band.label} below`}
+        onClick={() => onChoose({ who: sex, age: row.band.key })}
+      >
+        <span class="pair-value">{dollars(monthly)}</span>
+        <span class="pair-track">
+          <span class="pair-bar" style={{ width: `${(monthly / most) * 100}%` }}>
+            {GROUP_CATEGORIES.map((category) => (
+              <span
+                key={category}
+                class={`spend-part is-${slugOf(category)}`}
+                style={{ width: `${(spend[category] / monthly) * 100}%` }}
+                title={`${category}, ${SEX_NAMES[sex].toLowerCase()} aged ${row.band.label}: ${dollars(spend[category])} a month, ${whole(spend[category] / monthly)} of what they spend`}
+              >
+                {(spend[category] / most) >= labelFrom && <span>{whole(spend[category] / monthly)}</span>}
+              </span>
+            ))}
+          </span>
+        </span>
+      </button>
+    );
+  };
   return (
-    <div class="spend-blocks">
+    <div class="spend-pairs">
       <ul class="spend-key" aria-label="Colors">
         {GROUP_CATEGORIES.map((category) => (
           <li key={category}>
@@ -44,127 +80,66 @@ function SpendingBlocks({ locals, chosen, onChoose }: { locals: LocalGroup[]; ch
           </li>
         ))}
       </ul>
-      {locals.map((group) => (
-        <button
-          key={group.band.key}
-          type="button"
-          class="spend-block"
-          aria-pressed={chosen === group.band.key}
-          data-hint={`Shows what ages ${group.band.label} buy, where they live and what Hi-Pointe has for them`}
-          onClick={() => onChoose(group.band.key)}
-        >
-          <span class="spend-block-name">
-            <strong>{group.band.label}</strong>
-            <span>{dollars(group.monthly)}</span>
-          </span>
-          <span class="spend-block-bar" style={{ height: `${Math.max(34, Math.round(group.monthlyShare * 340))}px` }}>
-            {GROUP_CATEGORIES.map((category) => (
-              <span key={category} class={`spend-part is-${slugOf(category)}`} style={{ width: `${group.mix[category] * 100}%` }} title={`${category}, ages ${group.band.label}: ${dollars(group.spend[category])} a month, ${whole(group.mix[category])} of what they spend`}>
-                {group.mix[category] >= labelFrom && <span>{whole(group.mix[category])}</span>}
-              </span>
-            ))}
-          </span>
-        </button>
+      <div class="pair-row pair-head">
+        {SEXES.map((sex) => (
+          <button key={sex} type="button" class={`pair-total is-${sex}`} aria-pressed={chosen.who === sex && chosen.age === 'all'} data-hint={`Shows all ${sex} below`} onClick={() => onChoose({ who: sex, age: 'all' })}>
+            <strong>{SEX_NAMES[sex]}</strong>
+            <span>{dollars(all(sex))} a month</span>
+          </button>
+        ))}
+      </div>
+      {rows.map((row) => (
+        <div class="pair-row" key={row.band.key}>
+          {cell(row, 'women')}
+          <button type="button" class="pair-age" aria-pressed={chosen.who === 'all' && chosen.age === row.band.key} data-hint={`Shows everyone aged ${row.band.label} below`} onClick={() => onChoose({ who: 'all', age: row.band.key })}>
+            {row.band.label}
+          </button>
+          {cell(row, 'men')}
+        </div>
       ))}
     </div>
   );
 }
 
-function Tile({ label, figure, detail, measured }: { label: string; figure: string; detail: string; measured: boolean }) {
-  return (
-    <div class="group-tile">
-      <p class="group-tile-label">{label}</p>
-      <p class="group-tile-figure">{figure}</p>
-      <p class="group-tile-detail">{detail}</p>
-      <Kind measured={measured} />
-    </div>
-  );
+function visitTile(groups: CustomerGroups, target: Target): { figure: string; detail: string } | null {
+  const byAge = target.band === null ? null : visitOf(groups, target.band);
+  if (target.who === 'all') return byAge;
+  const items = groups.figures[`${target.who}VisitItems`]!.toFixed(1);
+  return { figure: `$${Math.round(groups.figures[`${target.who}VisitDollars`]!)}`, detail: `${SEX_NAMES[target.who]} of all ages, ${items} items${byAge === null ? '' : `. ${target.band!.label}, everyone: ${byAge.figure}`}` };
 }
 
-function Part({ title, note, measured, children }: { title: string; note?: string; measured?: boolean; children: ComponentChildren }) {
-  return (
-    <section class="group-part">
-      <h3>{title}</h3>
-      {note !== undefined && (
-        <p class="basis">
-          {measured !== undefined && <Kind measured={measured} />} {note}
-        </p>
-      )}
-      {children}
-    </section>
-  );
-}
-
-function HomesMap({ data, zips, band, named }: { data: DemographicData; zips: ZipArea[]; band: AgeBand; named: string[] }) {
-  const svg = useRef<SVGSVGElement>(null);
-  const frame = useMemo(() => mapFrame(Object.fromEntries(zips.map((zip) => [zip.zip, data.shapes[zip.zip] ?? []])), MAP_WIDE, MAP_PAD), [data.shapes, zips.length]);
-  const values = zips.map((zip) => zip[band.key] ?? 0);
-  const breaks = classBreaks(values, SHADES);
-  const home = data.stores.find((store) => store.isHiPointe);
-  const title = `Where consumers aged ${band.label} live, by zip code`;
-  return (
-    <Exportable title={title} table={false} picture={() => pictureOfSvg(svg.current!, title, 'Estimated monthly consumers. The zip codes with numbers have the most.', [])}>
-      <svg class="zip-map homes-map" ref={svg} viewBox={`0 0 ${frame.width} ${frame.height.toFixed(0)}`} role="img" aria-label={title}>
-        {zips.map((zip) => (
-          <path key={zip.zip} class={`zip-shape zip-shade-${shadeOf(classOf(zip[band.key] ?? 0, breaks), breaks.length + 1, SHADES)}`} d={frame.path(data.shapes[zip.zip] ?? [])}>
-            <title>{`${zip.zip}: an estimated ${rounded(zip[band.key] ?? 0)} consumers aged ${band.label}`}</title>
-          </path>
-        ))}
-        {zips
-          .filter((zip) => named.includes(zip.zip))
-          .map((zip) => {
-            const [x, y] = frame.point(zip.labelLongitude, zip.labelLatitude);
-            return (
-              <text key={zip.zip} class="zip-label homes-label" x={x.toFixed(1)} y={y.toFixed(1)} text-anchor="middle" dominant-baseline="middle">
-                {zip.zip}
-              </text>
-            );
-          })}
-        {home !== undefined &&
-          (() => {
-            const [x, y] = frame.point(home.longitude, home.latitude);
-            return (
-              <g class="homes-store" transform={`translate(${x.toFixed(1)} ${y.toFixed(1)})`}>
-                <path d="M0 -8L8 0L0 8L-8 0Z" />
-                <title>Hi-Pointe Cannabis</title>
-              </g>
-            );
-          })()}
-      </svg>
-    </Exportable>
-  );
-}
-
-function Profile({ group, locals, groups, data, zips, rates, reach, path }: { group: LocalGroup; locals: LocalGroup[]; groups: CustomerGroups; data: DemographicData; zips: ZipArea[]; rates: UseRate[]; reach: Reach; path: string }) {
+function Profile({ target, all, groups, data, zips, homes, reach, path }: { target: Target; all: ByCategory; groups: CustomerGroups; data: DemographicData; zips: ZipArea[]; homes: Array<{ zip: ZipArea; consumers: number }>; reach: Reach; path: string }) {
   const phone = usePhone();
-  const all = everyone(locals);
-  const visit = visitOf(groups, group.band);
-  const homes = homesOf(zips, group.band, HOMES);
-  const leaning = leans(group, all);
-  const shown = leaning.length > 0 ? leaning.map((lean) => lean.category) : [[...GROUP_CATEGORIES].sort((a, b) => group.mix[b] - group.mix[a])[0]!];
-  const offers = offersFor(groups.offers, group, all);
-  const widest = Math.max(...GROUP_CATEGORIES.map((category) => Math.max(group.mix[category], all[category])));
+  const uses = useMemo(() => sexUses(groups, data.useRates, target.who), [groups, data.useRates, target.who]);
+  const countOf = (zip: ZipArea): number => consumersIn(zip, uses, target.band === null ? 'all' : target.band.key, 'all');
+  const visit = visitTile(groups, target);
+  const leaning = leansOf(target.mix, all).map((lean) => lean.category);
+  const categories = categoriesFor(target, all);
+  const shown = categories.slice(0, Math.max(2, leaning.length));
+  const offers = offersForTarget(groups.offers, shown, target.band);
+  const widest = Math.max(...GROUP_CATEGORIES.map((category) => Math.max(target.mix[category], all[category])));
+  const everybody = target.who === 'all' && target.band === null;
   const buy = (
-    <Part title="What they buy" measured={false} note="Share of what they spend. The line marks all consumers here.">
+    <Part title="What they buy" measured={false} note={everybody ? 'Share of what they spend.' : 'Share of what they spend. The line marks all consumers here.'}>
       <Exportable
-        title={`What consumers aged ${group.band.label} buy, ${placeOf(reach)}`}
+        title={`What ${target.words} buy, ${placeOf(reach)}`}
         note="Estimated."
         rows={async () => ({
           headers: ['Category', 'Share of what they spend', 'Share for all consumers', 'Estimated dollars a month', 'Estimated dollars a month each'],
-          rows: GROUP_CATEGORIES.map((category) => [category, whole(group.mix[category]), whole(all[category]), dollars(group.spend[category]), dollars(group.perConsumer * group.mix[category])]),
+          rows: GROUP_CATEGORIES.map((category) => [category, whole(target.mix[category]), whole(all[category]), dollars(target.spend[category]), dollars(target.perConsumer * target.mix[category])]),
         })}
       >
         <ul class="lean-list">
           {GROUP_CATEGORIES.map((category) => (
-            <li key={category} title={`${category}: ${whole(group.mix[category])} of what they spend, ${whole(all[category])} for all consumers here`}>
+            <li key={category} title={`${category}: ${whole(target.mix[category])} of what they spend, ${whole(all[category])} for all consumers here`}>
               <span class="lean-name">{category}</span>
               <span class="lean-value">
-                {whole(group.mix[category])}
-                <span>{dollars(group.perConsumer * group.mix[category])} each</span>
+                {whole(target.mix[category])}
+                <span>{dollars(target.perConsumer * target.mix[category])} each</span>
               </span>
               <span class="lean-track">
-                <span class={`lean-fill is-${slugOf(category)}`} style={{ width: `${(group.mix[category] / widest) * 100}%` }} />
-                <span class="lean-mark" style={{ left: `${(all[category] / widest) * 100}%` }} />
+                <span class={`lean-fill is-${slugOf(category)}`} style={{ width: `${(target.mix[category] / widest) * 100}%` }} />
+                {!everybody && <span class="lean-mark" style={{ left: `${(all[category] / widest) * 100}%` }} />}
               </span>
             </li>
           ))}
@@ -172,53 +147,51 @@ function Profile({ group, locals, groups, data, zips, rates, reach, path }: { gr
       </Exportable>
     </Part>
   );
+  const months = target.who === 'women' ? answersFor(groups, 'women', 'month') : [];
+  const month = months.length === 0 ? null : (
+    <Part title="What women say they spend a month" measured note="Women of all ages who use cannabis, national. The survey does not give a figure for $150 to $250.">
+      <AnswerBars answers={months} />
+    </Part>
+  );
   const live = (
-    <Part title="Where they live" measured={false} note="The zip codes with numbers have the most consumers that age.">
-      <HomesMap data={data} zips={zips} band={group.band} named={homes.map((entry) => entry.zip.zip)} />
+    <Part title="Where they live" measured={false} note="The zip codes with numbers have the most of them.">
+      <HomesMap data={data} zips={zips} countOf={countOf} words={target.words} named={homes.map((entry) => entry.zip.zip)} />
       <ol class="homes-list">
         {homes.map((entry) => (
           <li key={entry.zip.zip}>
             <strong>{entry.zip.zip}</strong>
             <span>{rounded(entry.consumers)}</span>
-            <span>{whole(entry.share)} of consumers there</span>
+            <span>{everybody ? `of ${count(entry.zip.adults21Plus)} adults 21 and older` : `${whole(entry.zip.estimatedConsumers === 0 ? 0 : entry.consumers / entry.zip.estimatedConsumers)} of consumers there`}</span>
           </li>
         ))}
       </ol>
     </Part>
   );
   const use = (
-    <Part title="How they use it" measured note="Share of consumers that age, 22 states. One person can do more than one.">
-      <ul class="lean-list">
-        {ROUTES.map((route) => {
-          const share = bandRate(rates, group.band, (rate) => rate[route]) ?? 0;
-          return (
-            <li key={route}>
-              <span class="lean-name">{ROUTE_FACTS[route].verb.replace(' it', '').replace(/^./, (letter) => letter.toUpperCase())}</span>
-              <span class="lean-value">{Math.round(share)}%</span>
-              <span class="lean-track">
-                <span class="lean-fill is-plain" style={{ width: `${share}%` }} />
-              </span>
-            </li>
-          );
-        })}
-      </ul>
+    <Part title="How they use it" measured={target.who === 'all'} note={`Share of ${target.words}, 22 states. One person can do more than one.`}>
+      <AnswerBars answers={ROUTES.map((route) => ({ answer: ROUTE_FACTS[route].verb.replace(' it', '').replace(/^./, (letter) => letter.toUpperCase()), share: target.routes[route], compared: null }))} />
     </Part>
   );
-  const why = reasonsApply(group.band) ? (
+  const older = target.band !== null && target.who !== 'women' && reasonsApply(target.band);
+  const why = older ? (
     <Part title="Why they use it" measured note="Adults 50 and older who used cannabis in the past year, national.">
-      <ul class="lean-list">
-        {groups.reasons.slice(0, 6).map((entry) => (
-          <li key={entry.reason}>
-            <span class="lean-name">{entry.reason}</span>
-            <span class="lean-value">{entry.share}%</span>
-            <span class="lean-track">
-              <span class="lean-fill is-plain" style={{ width: `${entry.share}%` }} />
-            </span>
-          </li>
-        ))}
-      </ul>
+      <AnswerBars answers={groups.reasons.slice(0, 6).map((entry) => ({ answer: entry.reason, share: entry.share, compared: null }))} />
     </Part>
-  ) : null;
+  ) : target.who === 'men' ? (
+    <Part title="Medical reasons they give" measured note="Men of all ages who use it for a medical reason, national. The line marks women.">
+      <AnswerBars answers={answersFor(groups, 'men', 'reason')} compared="women" />
+    </Part>
+  ) : (
+    <Part title="Why they use it" measured note={target.who === 'women' ? 'Women of all ages who use cannabis, national.' : 'Adults of all ages who have ever used cannabis, national.'}>
+      <AnswerBars answers={answersFor(groups, target.who, 'reason')} />
+    </Part>
+  );
+  const choices = target.who === 'women' ? answersFor(groups, 'women', 'choice') : [];
+  const choice = choices.length === 0 ? null : (
+    <Part title="What makes them choose a product" measured note="Women of all ages who use cannabis, national.">
+      <AnswerBars answers={choices} />
+    </Part>
+  );
   const has = (
     <Part title="What Hi-Pointe has for them" note={groups.menuAsOf === null ? undefined : `Menu as of ${longDate(groups.menuAsOf)}.`}>
       {shown.map((category) => {
@@ -234,11 +207,11 @@ function Profile({ group, locals, groups, data, zips, rates, reach, path }: { gr
       })}
       {offers.length > 0 && (
         <ul class="group-offers">
-          {offers.map(({ offer, why }) => (
-            <li key={`${offer.name}:${why}`}>
+          {offers.map((offer) => (
+            <li key={offer.name}>
               <strong>{offer.gives}</strong>
               <span>{offer.name}</span>
-              <span class="basis">{why}</span>
+              <span class="basis">{offer.who}</span>
             </li>
           ))}
         </ul>
@@ -248,40 +221,45 @@ function Profile({ group, locals, groups, data, zips, rates, reach, path }: { gr
       </Link>
     </Part>
   );
+  const buying = leaning.length > 0 ? `More ${leaning.map((category) => category.toLowerCase()).join(' and ')} than consumers overall` : 'Close to the mix for all consumers';
   return (
     <section class="plate plate-marked group-profile">
-      <header class="section-plate-head">
-        <div>
-          <h2>{agesTitle(group.band)}</h2>
-          <p class="basis">
-            {leaning.length > 0
-              ? `They put more of their spending into ${leaning.map((lean) => lean.category.toLowerCase()).join(' and ')} than consumers overall.`
-              : 'What they buy is close to the mix for all consumers.'}{' '}
-            Figures cover the zip codes {placeOf(reach)} unless marked national.
-          </p>
-        </div>
-        <PinButton
-          item={{
-            itemKey: `customer-groups:${group.band.key}:${reach.id}`,
-            title: `Consumers aged ${group.band.label}: ${rounded(group.consumers)} people, ${dollars(group.monthly)} a month ${placeOf(reach)}`,
-            detail: `Estimated. ${GROUP_CATEGORIES.map((category) => `${category}: ${whole(group.mix[category])}, ${dollars(group.spend[category])} a month`).join('. ')}.`,
-            path,
-          }}
-        />
-      </header>
       <WhenClosed>
+        <header class="section-plate-head">
+          <div>
+            <h2>{target.name}</h2>
+            <p class="basis">
+              {leaning.length > 0
+                ? `They put more of their spending into ${leaning.map((category) => category.toLowerCase()).join(' and ')} than consumers overall.`
+                : everybody
+                  ? 'Women and men of every age together.'
+                  : 'What they buy is close to the mix for all consumers.'}{' '}
+              Figures cover the zip codes {placeOf(reach)} unless marked national.
+            </p>
+          </div>
+          <PinButton
+            item={{
+              itemKey: `customer-groups:${target.who}:${target.band?.key ?? 'all'}:${reach.id}`,
+              title: `${target.name}: ${rounded(target.consumers)} people, ${dollars(target.monthly)} a month ${placeOf(reach)}`,
+              detail: `Estimated. ${GROUP_CATEGORIES.map((category) => `${category}: ${whole(target.mix[category])}, ${dollars(target.spend[category])} a month`).join('. ')}.`,
+              path,
+            }}
+          />
+        </header>
         <div class="group-tiles">
-          <Tile label="Consumers" figure={rounded(group.consumers)} detail={`${whole(group.consumerShare)} of consumers here`} measured={false} />
-          <Tile label="Each spends a month" figure={dollars(group.perConsumer)} detail={`${whole(group.monthlyShare)} of all spending here`} measured={false} />
-          <Tile label="Spent per visit, national" figure={visit.figure} detail={visit.detail} measured />
-          <Tile label="Use on 20 or more days a month" figure={`${Math.round(group.daily)}%`} detail="Of consumers that age, 22 states" measured />
-          <Tile label="Buy the same brand again, national" figure={`${Math.round(group.national.sameBrandAgain)}%`} detail="Of the brands they have bought" measured={false} />
+          <Tile label="Consumers" figure={rounded(target.consumers)} detail={everybody ? placeOf(reach).replace(/^./, (letter) => letter.toUpperCase()) : `${whole(target.consumerShare)} of consumers here`} measured={false} />
+          <Tile label="Spend a month, together" figure={dollars(target.monthly)} detail={everybody ? 'Wherever they shop' : `${whole(target.monthlyShare)} of all spending here`} measured={false} />
+          <Tile label="Each spends a month" figure={dollars(target.perConsumer)} detail="Wherever they shop" measured={false} />
+          <Tile label="Use on 20 or more days a month" figure={`${Math.round(target.daily)}%`} detail={`Of ${target.words}, 22 states`} measured={target.who === 'all'} />
+          {visit !== null && <Tile label="Spent per visit, national" figure={visit.figure} detail={visit.detail} measured />}
+          {target.who === 'women' && <Tile label="Hold a medical card, national" figure={`${groups.figures.womenMedicalCard}%`} detail="Of women who use cannabis" measured />}
         </div>
       </WhenClosed>
       {phone ? (
-        <Screens label={agesTitle(group.band)}>
-          <Screen id="buy" title="What they buy" detail={leaning.length > 0 ? `More ${leaning.map((lean) => lean.category.toLowerCase()).join(' and ')} than consumers overall` : 'Close to the mix for all consumers'}>
+        <Screens label={target.name}>
+          <Screen id="buy" title="What they buy" detail={buying}>
             {buy}
+            {month}
           </Screen>
           <Screen id="live" title="Where they live" detail={`Most in ${homes.slice(0, 3).map((entry) => entry.zip.zip).join(', ')}`}>
             {live}
@@ -289,11 +267,10 @@ function Profile({ group, locals, groups, data, zips, rates, reach, path }: { gr
           <Screen id="use" title="How they use it" detail="Smoke, vape, dab or eat">
             {use}
           </Screen>
-          {why !== null && (
-            <Screen id="why" title="Why they use it" detail={groups.reasons.slice(0, 2).map((entry) => `${entry.reason}, ${entry.share}%`).join('. ')}>
-              {why}
-            </Screen>
-          )}
+          <Screen id="why" title="Why they use it" detail={target.who === 'women' ? 'Reasons, and what makes them choose' : 'The reasons they give'}>
+            {why}
+            {choice}
+          </Screen>
           <Screen id="for-them" title="What Hi-Pointe has for them" detail={shown.map((category) => `${count(menuFor(groups.menu, category).products)} ${category}`).join(', ')}>
             {has}
           </Screen>
@@ -303,14 +280,39 @@ function Profile({ group, locals, groups, data, zips, rates, reach, path }: { gr
           <div>
             {buy}
             {use}
-            {why}
+            {month}
           </div>
           <div>
             {live}
             {has}
           </div>
+          <div>{why}</div>
+          {choice !== null && <div>{choice}</div>}
         </div>
       )}
+    </section>
+  );
+}
+
+function Differences({ groups }: { groups: CustomerGroups }) {
+  const { figures } = groups;
+  const less = (value: number): string => `$${Math.abs(value).toFixed(0)} less`;
+  return (
+    <section class="plate">
+      <header class="section-plate-head">
+        <div>
+          <h2>What else changes how much a person spends</h2>
+          <p class="basis">
+            <Kind measured /> 1,524 consumers across the country, January 2025. Each difference is with the other traits held equal.
+          </p>
+        </div>
+      </header>
+      <div class="group-tiles">
+        <Tile label="Every consumer" figure={`$${figures.monthlyMean!.toFixed(0)}`} detail="A month, average" measured />
+        <Tile label="A college degree" figure={less(figures.monthlyDegree!)} detail="A month than consumers without one" measured />
+        <Tile label="Every 10 years of age" figure={less(figures.monthlyPerYear! * 10)} detail="A month" measured />
+        <Tile label="Women and men" figure={`$${Math.abs(figures.monthlyWomen!).toFixed(0)} apart`} detail="A month, too small to count as a difference" measured />
+      </div>
     </section>
   );
 }
@@ -320,7 +322,7 @@ function ToReach({ locals, zips, groups, market, reach, path }: { locals: LocalG
     <section class="plate">
       <header class="section-plate-head">
         <div>
-          <h2>Who to reach, and with what</h2>
+          <h2>What stands out at each age</h2>
           <p class="basis">Written from the figures for the zip codes {placeOf(reach)}. Zip codes are followed by their estimated consumers.</p>
         </div>
       </header>
@@ -339,63 +341,72 @@ function ToReach({ locals, zips, groups, market, reach, path }: { locals: LocalG
   );
 }
 
-function Deciders({ market, zips, reach }: { market: Market; zips: ZipArea[]; reach: Reach }) {
+function Deciders({ market, zips, reach, groups, path }: { market: Market; zips: ZipArea[]; reach: Reach; groups: CustomerGroups; path: string }) {
   const found = deciders(market, zips);
   const most = found[0]?.consumers ?? 1;
   return (
     <section class="plate">
       <header class="section-plate-head">
         <div>
-          <h2>What decides a purchase</h2>
+          <h2>What decides a purchase, and how Hi-Pointe compares</h2>
           <p class="basis">
-            Estimated consumers {placeOf(reach)} who say each one affects what they buy. The shares are from the state’s survey of 1,200 Missouri consumers, applied to the congressional district each zip code is in. The survey does not break them out by age.
+            The shares are from the state’s survey of 1,200 Missouri consumers, applied to the zip codes {placeOf(reach)}. The comparisons are from the menus of the six stores as of {groups.menuAsOf === null ? 'the last reading' : longDate(groups.menuAsOf)}.
           </p>
         </div>
       </header>
-      <Exportable title={`What decides a purchase, consumers ${placeOf(reach)}`} note="Missouri Cannabis Market Study, Phase 1, October 2026.">
-        <table class="data-table decider-table">
-          <thead>
-            <tr>
-              <th scope="col">What affects the choice</th>
-              <th scope="col">Estimated consumers</th>
-              {found[0]?.byDistrict.map((entry) => (
-                <th scope="col" key={entry.district}>
-                  District {entry.district}
-                </th>
-              ))}
-              <th scope="col">Most important one, Missouri</th>
-            </tr>
-          </thead>
-          <tbody>
-            {found.map((decider) => (
-              <tr key={decider.factor}>
-                <th scope="row">{decider.factor}</th>
-                <td class="decider-count" data-label="Estimated consumers">
-                  <span class="decider-bar" aria-hidden="true">
-                    <span style={{ width: `${(decider.consumers / most) * 100}%` }} />
-                  </span>
-                  {rounded(decider.consumers)}
-                </td>
-                {decider.byDistrict.map((entry) => (
-                  <td key={entry.district} data-label={`District ${entry.district}`}>
-                    {whole(entry.share)}
-                  </td>
+      <Standing standing={groups.standing} deciders={found} path={path} />
+      <details class="company-more">
+        <summary>
+          <span class="company-more-mark" aria-hidden="true" />
+          Everything the survey asked about, by district
+        </summary>
+        <div class="company-more-body">
+          <Exportable title={`What decides a purchase, consumers ${placeOf(reach)}`} note="Missouri Cannabis Market Study, Phase 1, October 2026.">
+            <table class="data-table decider-table">
+              <thead>
+                <tr>
+                  <th scope="col">What affects the choice</th>
+                  <th scope="col">Estimated consumers</th>
+                  {found[0]?.byDistrict.map((entry) => (
+                    <th scope="col" key={entry.district}>
+                      District {entry.district}
+                    </th>
+                  ))}
+                  <th scope="col">Most important one, Missouri</th>
+                </tr>
+              </thead>
+              <tbody>
+                {found.map((decider) => (
+                  <tr key={decider.factor}>
+                    <th scope="row">{decider.factor}</th>
+                    <td class="decider-count" data-label="Estimated consumers">
+                      <span class="decider-bar" aria-hidden="true">
+                        <span style={{ width: `${(decider.consumers / most) * 100}%` }} />
+                      </span>
+                      {rounded(decider.consumers)}
+                    </td>
+                    {decider.byDistrict.map((entry) => (
+                      <td key={entry.district} data-label={`District ${entry.district}`}>
+                        {whole(entry.share)}
+                      </td>
+                    ))}
+                    <td data-label="Most important one, Missouri">{decider.first === null ? 'Not published' : whole(decider.first)}</td>
+                  </tr>
                 ))}
-                <td data-label="Most important one, Missouri">{decider.first === null ? 'Not published' : whole(decider.first)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </Exportable>
-      <ul class="measure-notes">
-        {market.districts
-          .filter((district) => found[0]?.byDistrict.some((entry) => entry.district === district.district))
-          .map((district) => (
-            <li key={district.district}>
-              <strong>District {district.district}.</strong> {district.area}.{district.holdsHiPointe ? ' Hi-Pointe is in it.' : ''}
-            </li>
-          ))}
-      </ul>
+              </tbody>
+            </table>
+          </Exportable>
+          <ul class="measure-notes">
+            {market.districts
+              .filter((district) => found[0]?.byDistrict.some((entry) => entry.district === district.district))
+              .map((district) => (
+                <li key={district.district}>
+                  <strong>District {district.district}.</strong> {district.area}.{district.holdsHiPointe ? ' Hi-Pointe is in it.' : ''}
+                </li>
+              ))}
+          </ul>
+        </div>
+      </details>
     </section>
   );
 }
@@ -427,6 +438,14 @@ function Basis({ groups }: { groups: CustomerGroups }) {
         <div>
           <dt>What each age buys</dt>
           <dd>Each generation’s mix of spending, adjusted so the four ages together match what licensed stores in these congressional districts sold in 2025. Products outside the five categories are left out.</dd>
+        </div>
+        <div>
+          <dt>Women and men</dt>
+          <dd>Consumers of each age are split by the number of women and men that age in the country × the share of each who use cannabis. Spending of each age is split by the register spending of women and men in each generation. The published gender figures for Generation X and baby boomers are worked out from the totals.</dd>
+        </div>
+        <div>
+          <dt>New to cannabis</dt>
+          <dd>Adults 21 and older in each zip code × the share of adults across the country who have never tried cannabis and would consider it, 7%, or who tried it for the first time in 2024, 0.6%.</dd>
         </div>
       </dl>
       <details class="company-more">
@@ -483,79 +502,102 @@ function Basis({ groups }: { groups: CustomerGroups }) {
 }
 
 function Loaded({ data, groups, market, path }: { data: DemographicData; groups: CustomerGroups; market: Market; path: string }) {
-  const [reachId, setReachId] = useState(REACHES.at(-1)!.id);
-  const [chosen, setChosen] = useState('');
-  const phone = usePhone();
-  const reach = REACHES.find((candidate) => candidate.id === reachId)!;
+  const [choice, setChoice] = useState({ ...picked });
+  const change = (next: Partial<typeof picked>): void => setChoice(Object.assign(picked, next) && { ...picked });
+  const reach = REACHES.find((candidate) => candidate.id === choice.reach)!;
   const zips = within(data.zips, reach.miles);
-  const locals = useMemo(() => localGroups(groups, data.useRates, market, zips), [groups, data, market, reachId]);
-  if (locals.length === 0) return <p class="empty">No figures on customer groups are loaded.</p>;
-  const largest = [...locals].sort((a, b) => b.monthly - a.monthly)[0]!;
-  const group = locals.find((candidate) => candidate.band.key === chosen) ?? largest;
-  const profile = (shown: LocalGroup) => <Profile group={shown} locals={locals} groups={groups} data={data} zips={zips} rates={data.useRates} reach={reach} path={path} />;
-  const choose = (key: string): void => {
-    if (!phone) return setChosen(key);
-    navigate(withTrail(location.pathname, [slugOf(locals.find((entry) => entry.band.key === key)!.band.label)]));
-  };
-  const all = locals.reduce((sum, entry) => sum + entry.monthly, 0);
+  const locals = useMemo(() => localGroups(groups, data.useRates, market, zips), [groups, data, market, choice.reach]);
+  const rows = useMemo(() => sexRows(groups, data.useRates, locals), [groups, data, locals]);
+  if (locals.length === 0 || rows.length === 0) return <p class="empty">No figures on customer groups are loaded.</p>;
+  const all = everyone(locals);
+  const isNew = choice.who === 'new';
+  const who = choice.who === 'new' ? 'all' : choice.who;
+  const target = targetOf(groups, data.useRates, rows, who, choice.age);
+  if (target === null) return <p class="empty">No figures on customer groups are loaded.</p>;
+  const uses = sexUses(groups, data.useRates, who);
+  const homes = zips
+    .map((zip) => ({ zip, consumers: consumersIn(zip, uses, choice.age, 'all') }))
+    .sort((a, b) => b.consumers - a.consumers || a.zip.zip.localeCompare(b.zip.zip))
+    .slice(0, HOMES);
+  const found = newConsumers(groups, zips);
+  const crowded = [...zips].sort((a, b) => b.adults21Plus - a.adults21Plus).slice(0, 3).map((zip) => zip.zip);
+  const nearest = homes.slice(0, 3).map((entry) => entry.zip.zip);
+  const plans = isNew ? newPlans(groups, found, crowded) : plansFor(groups, target, all, nearest);
+  const about = isNew
+    ? { key: `new:${reach.id}`, name: 'Adults who have never tried cannabis and would consider it', words: 'people new to cannabis', place: placeOf(reach), homes: `The most live in ${crowded.join(', ')}.` }
+    : { key: `${who}:${choice.age}:${reach.id}`, name: target.name, words: target.words, place: placeOf(reach), homes: `The most live in ${homes.slice(0, 3).map((entry) => `${entry.zip.zip} (${rounded(entry.consumers)})`).join(', ')}.` };
+  const total = locals.reduce((sum, entry) => sum + entry.monthly, 0);
+  const plansPlate = <GroupPlans plans={plans} about={about} rivals={groups.rivals} ticketOffers={groups.ticketOffers} path={path} />;
 
   return (
     <div class="demographics consumers customer-groups">
       <WhenClosed>
-        <div class="field reach-switch">
-          <span class="field-label" id="groups-reach-label">
-            Zip codes counted, by distance from the store
-          </span>
-          <div class="segmented" role="group" aria-labelledby="groups-reach-label">
-            {REACHES.map((candidate) => (
-              <button key={candidate.id} type="button" class="segment" aria-pressed={candidate.id === reachId} onClick={() => setReachId(candidate.id)}>
-                {candidate.label}
-              </button>
-            ))}
-          </div>
-        </div>
+        <section class="plate group-picker" aria-label="Who to reach">
+          <Choices label="Who to reach" id="groups-who" choices={WHO_CHOICES} chosen={choice.who} onChoose={(id) => change({ who: id })} />
+          {!isNew && <Choices label="Age" id="groups-age" choices={AGES} chosen={choice.age} onChoose={(id) => change({ age: id })} />}
+          <Choices label="Distance from the store" id="groups-reach" choices={REACHES} chosen={choice.reach} onChoose={(id) => change({ reach: id })} />
+        </section>
       </WhenClosed>
       <Screens label="Customer groups">
-        <Screen id="spending" title="What each age group spends" figure={dollars(all)} detail={`A month, ${placeOf(reach)}`}>
-          <section class="plate">
-            <header class="section-plate-head">
-              <div>
-                <h2>
-                  Ages {largest.band.label} spend the most: {dollars(largest.monthly)} of {dollars(all)} a month
-                </h2>
-                <p class="basis">
-                  <Kind measured={false} /> The taller the row, the more that age group spends. Widths show what the money goes to.{phone ? '' : ' Choose a row to see that group below.'}
-                </p>
-              </div>
-            </header>
-            <Exportable
-              title={`Estimated monthly spending by age and category, ${placeOf(reach)}`}
-              note="Estimated."
-              rows={async () => ({
-                headers: ['Age', 'Consumers', 'Dollars a month', ...GROUP_CATEGORIES],
-                rows: locals.map((entry) => [`Ages ${entry.band.label}`, rounded(entry.consumers), dollars(totalOf(entry.spend)), ...GROUP_CATEGORIES.map((category) => dollars(entry.spend[category]))]),
-              })}
-            >
-              <SpendingBlocks locals={locals} chosen={phone ? '' : group.band.key} onChoose={choose} />
-            </Exportable>
-          </section>
+        {isNew ? (
+          <Screen id="new" title="New to cannabis" figure={rounded(found.wouldTry)} detail={`Adults ${placeOf(reach)} who would consider trying it`}>
+            <NewConsumers groups={groups} data={data} zips={zips} found={found} place={placeOf(reach)} path={path} />
+          </Screen>
+        ) : (
+          <Screen id="group" title={target.name} figure={rounded(target.consumers)} detail={`Consumers. ${dollars(target.monthly)} a month, ${dollars(target.perConsumer)} each`}>
+            <Profile target={target} all={all} groups={groups} data={data} zips={zips} homes={homes} reach={reach} path={path} />
+          </Screen>
+        )}
+        <Screen id="promotions" title={isNew ? 'Promotions for new consumers' : `Promotions for ${target.words}`} figure={String(plans.length)} detail="Built from everything on this page">
+          {plansPlate}
         </Screen>
-        {phone
-          ? locals.map((entry) => (
-              <Screen key={entry.band.key} id={slugOf(entry.band.label)} title={agesTitle(entry.band)} figure={rounded(entry.consumers)} detail={`Consumers. ${dollars(entry.perConsumer)} a month each`}>
-                {profile(entry)}
-              </Screen>
-            ))
-          : profile(group)}
-        <Screen id="to-reach" title="Who to reach, and with what" detail="The findings, with zip codes and products">
-          <ToReach locals={locals} zips={zips} groups={groups} market={market} reach={reach} path={path} />
+        <Screen id="when" title="When to run it" detail="Traffic by hour, store hours and Hi-Pointe’s offers">
+          <OpenHours standing={groups.standing} path={path} />
         </Screen>
-        <Screen id="deciders" title="What decides a purchase" detail="Price, potency, strain, testing and the rest">
-          <Deciders market={market} zips={zips} reach={reach} />
-        </Screen>
-        <Screen id="patients" title="Medical patients" detail="What they spend against adult-use consumers">
-          <PatientSpending />
-        </Screen>
+        {isNew ? (
+          <Screen id="count" title="How to count them" detail="Five things the store can record">
+            <CountThem groups={groups} />
+          </Screen>
+        ) : (
+          <Screen id="spending" title="Women and men of each age" figure={dollars(total)} detail={`A month, everyone ${placeOf(reach)}`}>
+            <section class="plate">
+              <header class="section-plate-head">
+                <div>
+                  <h2>What women and men of each age spend</h2>
+                  <p class="basis">
+                    <Kind measured={false} /> {dollars(total)} a month {placeOf(reach)}. The longer the bar, the more they spend. Colors show what the money goes to. Choose a bar to see that group.
+                  </p>
+                </div>
+              </header>
+              <Exportable
+                title={`Estimated monthly spending by sex, age and category, ${placeOf(reach)}`}
+                note="Estimated."
+                rows={async () => ({
+                  headers: ['Group', 'Consumers', 'Dollars a month', 'Dollars a month each', ...GROUP_CATEGORIES],
+                  rows: rows.flatMap((row) => SEXES.map((sex) => [targetName(sex, row.band), rounded(row[sex].consumers), dollars(totalOf(row[sex].spend)), dollars(row[sex].monthly / row[sex].consumers), ...GROUP_CATEGORIES.map((category) => dollars(row[sex].spend[category]))])),
+                })}
+              >
+                <SpendingRows rows={rows} chosen={choice} onChoose={change} />
+              </Exportable>
+            </section>
+          </Screen>
+        )}
+        {!isNew && (
+          <Screen id="to-reach" title="What stands out at each age" detail="The findings, with zip codes and products">
+            <ToReach locals={locals} zips={zips} groups={groups} market={market} reach={reach} path={path} />
+          </Screen>
+        )}
+        {!isNew && (
+          <Screen id="deciders" title="What decides a purchase" detail="Price, potency, hours and strains, against each competitor">
+            <Deciders market={market} zips={zips} reach={reach} groups={groups} path={path} />
+          </Screen>
+        )}
+        {!isNew && (
+          <Screen id="patients" title="What else changes spending" detail="Medical patients, education and age">
+            <PatientSpending />
+            <Differences groups={groups} />
+          </Screen>
+        )}
         <Screen id="how-figured" title="How these figures are made" detail="What is measured, what is estimated, and the sources">
           <Basis groups={groups} />
         </Screen>

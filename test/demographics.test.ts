@@ -50,7 +50,7 @@ describe('the demographics data', () => {
   it('carries the Census figures for a zip code as loaded', () => {
     const zip = data.zips.find((candidate) => candidate.zip === '63139')!;
     expect(zip).toMatchObject({
-      milesFromHiPointe: 0,
+      milesFromHiPointe: 0.05,
       population: 21631,
       adults21Plus: 18321,
       households: 11501,
@@ -94,9 +94,9 @@ describe('the demographics data', () => {
     expect(data.stores.map((store) => [store.name, store.isHiPointe])).toEqual([
       ['Hi-Pointe Cannabis', true],
       ['CODES (Hampton Avenue)', false],
-      ['Key Missouri (Richmond Heights)', false],
       ['Kind Goods (Hampton Avenue)', false],
       ['Good Day Farm (Clayton)', false],
+      ['Key Missouri (Richmond Heights)', false],
       ['Good Day Farm (Central West End)', false],
     ]);
     expect(data.dispensariesOnStateList).toBe(238);
@@ -104,8 +104,8 @@ describe('the demographics data', () => {
     for (const tracked of ['DIS000210', 'DIS000058', 'DIS000114', 'DIS000052', 'DIS000126', 'DIS000038']) expect(licenses).not.toContain(tracked);
     expect(licenses.length).toBeGreaterThan(20);
     for (const dispensary of data.dispensaries) {
-      expect(Math.abs(dispensary.latitude - 38.630306)).toBeLessThan(0.2);
-      expect(Math.abs(dispensary.longitude + 90.303103)).toBeLessThan(0.26);
+      expect(Math.abs(dispensary.latitude - 38.63246)).toBeLessThan(0.2);
+      expect(Math.abs(dispensary.longitude + 90.304961)).toBeLessThan(0.26);
     }
   });
 

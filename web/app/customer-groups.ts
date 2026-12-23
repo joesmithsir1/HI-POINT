@@ -1,4 +1,4 @@
-import type { CustomerGroups, GenerationSpending, GroupOffer, Market, MenuForm, UseRate, ZipArea } from '../../src/shared/api';
+import type { AdultsByAge, CustomerGroups, GenerationSpending, Market, MenuForm, UseRate, ZipArea } from '../../src/shared/api';
 import { AGE_BANDS, bandRate, type AgeBand } from '../../src/shared/consumers';
 import { rounded } from './demographics/consumers';
 import { count } from './format';
@@ -18,12 +18,12 @@ const BAND_YEARS: Record<string, [number, number]> = { '21 to 34': [21, 34], '35
 const OLDEST = 120;
 const FIT_ROUNDS = 60;
 
-const PRODUCT_NOUN: Record<GroupCategory, string> = { Flower: 'flower', Vape: 'vape', 'Pre-Rolls': 'pre-roll', Concentrates: 'concentrate', Edibles: 'edible' };
+export const PRODUCT_NOUN: Record<GroupCategory, string> = { Flower: 'flower', Vape: 'vape', 'Pre-Rolls': 'pre-roll', Concentrates: 'concentrate', Edibles: 'edible' };
 
 export type ByCategory = Record<GroupCategory, number>;
 
-const byCategory = (read: (category: GroupCategory) => number): ByCategory => Object.fromEntries(GROUP_CATEGORIES.map((category) => [category, read(category)])) as ByCategory;
-const sumOf = (values: number[]): number => values.reduce((sum, value) => sum + value, 0);
+export const byCategory = (read: (category: GroupCategory) => number): ByCategory => Object.fromEntries(GROUP_CATEGORIES.map((category) => [category, read(category)])) as ByCategory;
+export const sumOf = (values: number[]): number => values.reduce((sum, value) => sum + value, 0);
 export const totalOf = (amounts: ByCategory): number => sumOf(GROUP_CATEGORIES.map((category) => amounts[category]));
 
 function yearsShared([from, to]: [number, number], [start, end]: [number, number]): number {
@@ -35,17 +35,17 @@ function agesOf(label: string): [number, number] {
   return [Number(found[1]), found[2] === undefined ? OLDEST : Number(found[2])];
 }
 
-export function adultsIn(groups: CustomerGroups, band: AgeBand): number {
+export function adultsIn(groups: CustomerGroups, band: AgeBand, read: (entry: AdultsByAge) => number = (entry) => entry.thousands): number {
   const years = BAND_YEARS[band.label]!;
   return sumOf(
     groups.adults.map((entry) => {
       const ages = agesOf(entry.ageGroup);
-      return (entry.thousands * yearsShared(ages, years)) / (ages[1] - ages[0] + 1);
+      return (read(entry) * yearsShared(ages, years)) / (ages[1] - ages[0] + 1);
     }),
   );
 }
 
-function generationParts(groups: CustomerGroups, band: AgeBand): Array<{ generation: GenerationSpending; dollars: number }> {
+export function generationParts(groups: CustomerGroups, band: AgeBand): Array<{ generation: GenerationSpending; dollars: number }> {
   return groups.generations.map((generation) => {
     const ages: [number, number] = [generation.ageFrom, generation.ageTo];
     return { generation, dollars: (generation.spendingShare * yearsShared(ages, BAND_YEARS[band.label]!)) / (ages[1] - ages[0] + 1) };
@@ -169,18 +169,13 @@ export interface Lean {
 
 const LEAN_FROM = 1.1;
 
-export function leans(group: LocalGroup, all: ByCategory): Lean[] {
-  return GROUP_CATEGORIES.map((category) => ({ category, times: all[category] === 0 ? 0 : group.mix[category] / all[category] }))
+export function leansOf(mix: ByCategory, all: ByCategory): Lean[] {
+  return GROUP_CATEGORIES.map((category) => ({ category, times: all[category] === 0 ? 0 : mix[category] / all[category] }))
     .filter((lean) => lean.times >= LEAN_FROM)
     .sort((a, b) => b.times - a.times);
 }
 
-export function offersFor(offers: GroupOffer[], group: LocalGroup, all: ByCategory): Array<{ offer: GroupOffer; why: string }> {
-  const leaning = leans(group, all).map((lean) => lean.category as string);
-  return offers
-    .filter((offer) => (offer.matches === 'age' ? offer.value === group.band.label : leaning.includes(offer.value)))
-    .map((offer) => ({ offer, why: offer.matches === 'age' ? (group.band.label === '65 and older' ? 'For seniors' : 'For students') : `Covers ${offer.value.toLowerCase()}` }));
-}
+export const leans = (group: LocalGroup, all: ByCategory): Lean[] => leansOf(group.mix, all);
 
 export function menuFor(menu: MenuForm[], category: string): { products: number; forms: MenuForm[] } {
   const forms = menu.filter((entry) => entry.category === category);

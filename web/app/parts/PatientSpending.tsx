@@ -14,7 +14,7 @@ export function PatientSpending() {
       <header class="section-plate-head">
         <div>
           <h2>Medical patients spend {money(patients)} a month, adult-use consumers {money(adults)}</h2>
-          <p class="basis">Measured. Average spending per past-month consumer, licensed and unlicensed sources together. Missouri Cannabis Market Study, Phase 1, October 2026. Statewide, not local.</p>
+          <p class="basis">Measured. Average spending per past-month consumer, licensed and unlicensed sources together. Missouri Cannabis Market Study, Phase 1, October 2026.</p>
         </div>
       </header>
       <div class="spend-grid">

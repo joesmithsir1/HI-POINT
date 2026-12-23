@@ -1,17 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { nextIndex, previousIndex, progress } from '../web/app/cycle';
-import { AI_SECTION, COMPETITOR_VIEWS, generalViews, MAIN_SECTIONS, matchRoute, REFERENCE_GROUPS, REFERENCE_SECTIONS, SECTIONS, sectionTitle, storeNameParts, storeViews, viewPath } from '../web/app/sections';
+import { AI_SECTION, COMPETITOR_VIEWS, generalViews, MAIN_SECTIONS, MARKET_GROUP, matchRoute, REFERENCE_GROUPS, REFERENCE_SECTIONS, SECTIONS, sectionTitle, storeNameParts, storeViews, viewPath } from '../web/app/sections';
 
 describe('sections', () => {
-  it('are in the agreed order: three on the left, then the reference pages in four groups', () => {
+  it('are in the agreed order: three on the left, the customers and market group under them, then the reference pages in three groups', () => {
     expect(MAIN_SECTIONS.map((section) => section.label)).toEqual(['Home', 'Hi-Pointe', 'Competitors']);
     expect(REFERENCE_GROUPS.map((group) => [group.title, group.sections.map((section) => section.label)])).toEqual([
-      ['St. Louis area', ['Local demographics', 'Customer groups', 'St. Louis events']],
-      ['Cannabis market', ['Missouri market data', 'Cannabis companies']],
+      ['St. Louis', ['St. Louis events', 'Cannabis companies']],
       ['Rules', ['Missouri regulations']],
       ['Groups and offices', ['Organizations', 'Government offices']],
     ]);
-    expect(SECTIONS).toEqual([...MAIN_SECTIONS, ...REFERENCE_SECTIONS, AI_SECTION]);
+    expect([MARKET_GROUP.title, MARKET_GROUP.sections.map((section) => section.label)]).toEqual(['Customers and market', ['Customer groups', 'Local demographics', 'Missouri market data']]);
+    expect(SECTIONS).toEqual([...MAIN_SECTIONS, ...MARKET_GROUP.sections, ...REFERENCE_SECTIONS, AI_SECTION]);
     expect(AI_SECTION).toEqual({ id: 'ai-chat', path: '/ai-chat', label: 'AI chat', tile: 'Ask AI' });
     expect(matchRoute('/ai-chat')).toMatchObject({ kind: 'section', section: AI_SECTION });
     expect(new Set(SECTIONS.map((section) => section.id)).size).toBe(12);
@@ -44,9 +44,9 @@ describe('sections', () => {
       'Overview',
       'Head to head',
       'CODES (Hampton Avenue)',
-      'Key Missouri (Richmond Heights)',
       'Kind Goods (Hampton Avenue)',
       'Good Day Farm (Clayton)',
+      'Key Missouri (Richmond Heights)',
       'Good Day Farm (Central West End)',
       'Reviews',
       'St. Louis market',
@@ -57,9 +57,9 @@ describe('sections', () => {
     expect(generalViews().map((view) => view.label)).toEqual(['Overview', 'Head to head', 'Reviews', 'St. Louis market']);
     expect(storeViews().map((view) => view.label)).toEqual([
       'CODES (Hampton Avenue)',
-      'Key Missouri (Richmond Heights)',
       'Kind Goods (Hampton Avenue)',
       'Good Day Farm (Clayton)',
+      'Key Missouri (Richmond Heights)',
       'Good Day Farm (Central West End)',
     ]);
     expect([...generalViews(), ...storeViews()].map((view) => view.id).sort()).toEqual(COMPETITOR_VIEWS.map((view) => view.id).sort());

@@ -20,6 +20,13 @@ async function write(method: 'POST' | 'PATCH' | 'DELETE', path: string, body?: u
 }
 
 export const addPicture = (input: { title: string; width: number; height: number; data: string }): Promise<number> => write('POST', '/api/pictures', input);
+export async function keepPicture(input: { title: string; width: number; height: number; data: string }): Promise<Picture | 'full' | null> {
+  const result = await api<Picture[]>('POST', '/api/pictures', input);
+  if (!result.ok || result.data === null) return result.status === 409 ? 'full' : null;
+  set(result.data);
+  return result.data[0] ?? null;
+}
+
 export const savePicture = async (id: number, change: { title?: string; note?: string }): Promise<boolean> => (await write('PATCH', `/api/pictures/${id}`, change)) === 200;
 export const removePicture = async (id: number): Promise<boolean> => (await write('DELETE', `/api/pictures/${id}`)) === 200;
 

@@ -222,21 +222,43 @@ function whole(value: unknown, min: number, max: number): number | null {
   return typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max ? value : null;
 }
 
+function starting<Item>(value: unknown, read: (item: unknown) => Item | null): Item[] | null {
+  if (value === undefined) return [];
+  if (!Array.isArray(value) || value.length > LIMITS.startingItems) return null;
+  const items = value.map(read);
+  return items.includes(null) ? null : (items as Item[]);
+}
+
+function startingSection(value: unknown): { heading: string; body: string } | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const heading = text((value as Body).heading, LIMITS.sectionHeading);
+  const body = text((value as Body).body ?? '', LIMITS.sectionBody, 0);
+  return heading === null || body === null ? null : { heading, body };
+}
+
 async function createProject(db: D1Database, session: Session, body: Body, now: number): Promise<Response> {
   const kind = oneOf(body.kind, KINDS);
   const title = text(body.title, LIMITS.projectTitle);
   const goal = text(body.goal, LIMITS.projectGoal, 0);
   const eventDate = dateOrEmpty(body.eventDate ?? '');
-  if (kind === null || title === null || goal === null || eventDate === null) return badRequest();
+  const sections = starting(body.sections, startingSection);
+  const tasks = starting(body.tasks, (value) => text(value, LIMITS.taskText));
+  if (kind === null || title === null || goal === null || eventDate === null || sections === null || tasks === null) return badRequest();
   const owned = await db.prepare('SELECT COUNT(*) AS total FROM projects WHERE owner_id = ?1').bind(session.accountId).first<{ total: number }>();
   if ((owned?.total ?? 0) >= LIMITS.projectsPerAccount) return limitReached();
   const created = await db
     .prepare(
-      `INSERT INTO projects (owner_id, kind, title, goal, stage, event_date, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, 'brainstorm', ?5, ?6, ?6) RETURNING id`,
+      `INSERT INTO projects (owner_id, kind, title, goal, stage, event_date, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?7, ?5, ?6, ?6) RETURNING id`,
     )
-    .bind(session.accountId, kind, title, goal, eventDate, now)
+    .bind(session.accountId, kind, title, goal, eventDate, now, sections.length > 0 ? 'plan' : 'brainstorm')
     .first<{ id: number }>();
-  await db.prepare('INSERT INTO project_members (project_id, account_id, added_at) VALUES (?1, ?2, ?3)').bind(created!.id, session.accountId, now).run();
+  await db.batch([
+    db.prepare('INSERT INTO project_members (project_id, account_id, added_at) VALUES (?1, ?2, ?3)').bind(created!.id, session.accountId, now),
+    ...sections.map((section, position) =>
+      db.prepare('INSERT INTO project_sections (project_id, position, heading, body, created_at) VALUES (?1, ?2, ?3, ?4, ?5)').bind(created!.id, position + 1, section.heading, section.body, now),
+    ),
+    ...tasks.map((task) => db.prepare('INSERT INTO project_tasks (project_id, text, owner_name, due_on, created_at) VALUES (?1, ?2, ?3, ?4, ?5)').bind(created!.id, task, '', '', now)),
+  ]);
   return readProject(db, session, created!.id, 201);
 }
 

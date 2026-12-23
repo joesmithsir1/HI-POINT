@@ -14,7 +14,7 @@ import { SidePanel } from './parts/SidePanel';
 import { Wall } from './parts/Wall';
 import { usePhone } from './phone';
 import { Link } from './router';
-import { AI_SECTION, MAIN_SECTIONS, REFERENCE_GROUPS, sectionTitle, type Section } from './sections';
+import { AI_SECTION, MAIN_SECTIONS, MARKET_GROUP, REFERENCE_GROUPS, sectionTitle, type Section } from './sections';
 import { openWorkspaceWindow } from './workspace-window';
 
 interface ShellProps {
@@ -158,7 +158,16 @@ export function Shell({ current, view, session, version, rail, banner, children 
               <NavIcon id="workspace" />
               <span class="tab-label">Workspace</span>
             </button>
-            <button class="tab tab-grab" type="button" aria-pressed={grabbing} data-hint="Turns on grabbing: then click any row, figure, card or chart to save it to your workspace or a project desk" onClick={() => setGrabbing(!grabbing)}>
+            <div class="market-group" role="group" aria-label={MARKET_GROUP.title}>
+              <p class="reference-group-title">{MARKET_GROUP.title}</p>
+              {MARKET_GROUP.sections.map((section) => (
+                <Link key={section.id} class="tab" href={section.path} current={section.id === current?.id} hint={narrow ? section.label : undefined}>
+                  <NavIcon id={section.id} />
+                  <span class="tab-label">{section.label}</span>
+                </Link>
+              ))}
+            </div>
+            <button class="tab tab-grab" type="button" aria-pressed={grabbing} data-hint="Turns on grabbing: then click anything on the page to save its words or a picture of it to your workspace" onClick={() => setGrabbing(!grabbing)}>
               <span class="grab-mark" aria-hidden="true" />
               <span class="tab-label">Grab</span>
             </button>

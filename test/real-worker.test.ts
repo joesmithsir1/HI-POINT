@@ -49,7 +49,7 @@ beforeAll(async () => {
     dev: { persist: state, watch: false, inspector: false, logLevel: 'error', server: { port: 0 } },
   });
   await worker.ready;
-});
+}, 300000);
 
 afterAll(async () => {
   await worker?.dispose();

@@ -19,7 +19,7 @@ import { SettingsBody } from '../parts/SidePanel';
 import { SiteStatus } from '../parts/SiteStatus';
 import { useDeadlines, useProjects } from '../projects-store';
 import { Link } from '../router';
-import { REFERENCE_SECTIONS } from '../sections';
+import { MARKET_GROUP, REFERENCE_SECTIONS } from '../sections';
 import { gamesByDate, gameTitle } from '../teams';
 import { useTeams } from '../teams-store';
 import { useWorkspace } from '../workspace-store';
@@ -98,7 +98,7 @@ function Front({ today, open, onLogo }: { today: string; open: (id: string) => v
         <Tile title="News" figure="" detail={story === undefined ? '' : story.title} onOpen={() => open('news')} />
       </section>
       <nav class="front-reference" aria-label="Reference">
-        {REFERENCE_SECTIONS.map((section) => (
+        {[...MARKET_GROUP.sections, ...REFERENCE_SECTIONS].map((section) => (
           <Link key={section.id} class="front-app" href={section.path}>
             <NavIcon id={section.id} />
             <span>{section.tile ?? section.label}</span>

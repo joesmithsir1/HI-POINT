@@ -1,15 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { DemographicArea, ZipArea } from '../../../src/shared/api';
 import { useDemographics, type DemographicData } from '../demographics-store';
-import { MAP_CHOICES } from '../demographics/consumers';
+import { bandUse, percent, rounded } from '../demographics/consumers';
+import { AGE_CHOICES, CONSUMERS_PER_DOT, consumersIn, dotPaths, groupHomes, groupWords, homesOn, SEX_CHOICES, USE_CHOICES, type AgeChoice, type DotPaths, type GroupHome, type Point, type SexChoice, type UseChoice } from '../demographics/dots';
 import { classBreaks, classOf, legendSteps, MEASURE_GROUPS, MEASURES, measureText, shadeOf, type Measure } from '../demographics/measures';
 import { eased, viewBoxAt, type MapView } from '../demographics/context';
+import { sexUses } from '../target-groups';
+import { useCustomerGroups } from '../customer-groups-store';
 import { clearOf, mapFrame } from '../demographics/projection';
 import { count } from '../format';
 import { districtName, districtsOfZip, districtsOnMap, districtsText, zipSplit } from '../market/figures';
 import { useMarket } from '../market-store';
 import { withTransition } from '../motion';
 import { usePhone } from '../phone';
+import { Choices } from '../parts/Choices';
 import { DistrictCompare, STATE_STUDIES } from '../parts/DistrictCompare';
 import { Consumers } from '../parts/Consumers';
 import { AreaLocator, MapGround, MapNames, MapRoads } from '../parts/MapReference';
@@ -23,7 +27,9 @@ import { Traffic } from '../parts/Traffic';
 const MAP_WIDE = 760;
 const MAP_PAD = 14;
 const SHADES = 5;
-const STORE_ZIP = '63139';
+const STORE_ZIP = '63117';
+const MAP_GROUPS = MEASURE_GROUPS.filter((group) => !group.startsWith('Consumers by'));
+const FIRST_MEASURE = 'medianHouseholdIncome';
 const LABEL_ROOM = { wide: 27, tall: 17 };
 const LABEL_ROOM_SMALL = { wide: 44, tall: 27 };
 const SURVEY = 'American Community Survey, 2020 to 2024 five-year estimates, by zip code area';
@@ -61,7 +67,14 @@ function mapKey(svg: SVGSVGElement): KeyEntry[] {
   return [...shades, ...places];
 }
 
-function ZipMap({ data, measure, chosen, view, layers, onChoose }: { data: DemographicData; measure: Measure; chosen: string; view: MapView; layers: MapLayers; onChoose: (zip: string) => void }) {
+interface Dots {
+  paths: DotPaths;
+  closest: Point[];
+  words: string;
+  countOf: (zip: string) => string;
+}
+
+function ZipMap({ data, measure, dots, chosen, view, layers, onChoose }: { data: DemographicData; measure: Measure; dots?: Dots; chosen: string; view: MapView; layers: MapLayers; onChoose: (zip: string) => void }) {
   const frame = useMemo(() => mapFrame(data.shapes, MAP_WIDE, MAP_PAD), [data.shapes]);
   const small = usePhone();
   const context = data.context;
@@ -105,6 +118,7 @@ function ZipMap({ data, measure, chosen, view, layers, onChoose }: { data: Demog
   const breaks = classBreaks(values, SHADES);
   const steps = legendSteps(measure, values, breaks);
   const shade = (zip: ZipArea): string => {
+    if (dots !== undefined) return 'zip-plain';
     const value = zip[measure.key];
     return value === null ? 'zip-empty' : `zip-shade-${shadeOf(classOf(value, breaks), breaks.length + 1, SHADES)}`;
   };
@@ -114,11 +128,11 @@ function ZipMap({ data, measure, chosen, view, layers, onChoose }: { data: Demog
   const marks = data.stores.map((store) => frame.point(store.longitude, store.latitude));
   const room = small ? LABEL_ROOM_SMALL : LABEL_ROOM;
 
-  const pictureTitle = `Zip codes around Hi-Pointe Cannabis shaded by ${measure.label}`;
+  const pictureTitle = dots === undefined ? `Zip codes around Hi-Pointe Cannabis shaded by ${measure.label}` : `Where ${dots.words} live around Hi-Pointe Cannabis, one dot for every ${CONSUMERS_PER_DOT}`;
   return (
     <Exportable title={pictureTitle} table={false} picture={() => pictureOfSvg(svg.current!, pictureTitle, measure.basis, mapKey(svg.current!))}>
       <div class="zip-map-frame">
-        <svg class="zip-map" ref={svg} data-view={view} viewBox={`0 0 ${frame.width} ${frame.height.toFixed(0)}`} role="group" aria-label={`Map of ${data.zips.length} zip codes shaded by ${measure.label}`}>
+        <svg class="zip-map" ref={svg} data-view={view} viewBox={`0 0 ${frame.width} ${frame.height.toFixed(0)}`} role="group" aria-label={dots === undefined ? `Map of ${data.zips.length} zip codes shaded by ${measure.label}` : pictureTitle}>
           {ordered.map((zip) => (
             <path
               key={zip.zip}
@@ -127,7 +141,7 @@ function ZipMap({ data, measure, chosen, view, layers, onChoose }: { data: Demog
               tabIndex={0}
               role="button"
               aria-pressed={zip.zip === chosen}
-              aria-label={`Zip code ${zip.zip}: ${measureText(measure, zip[measure.key])}`}
+              aria-label={`Zip code ${zip.zip}: ${dots === undefined ? measureText(measure, zip[measure.key]) : dots.countOf(zip.zip)}`}
               onClick={() => onChoose(zip.zip)}
               onMouseEnter={() => onChoose(zip.zip)}
               onFocus={() => onChoose(zip.zip)}
@@ -141,6 +155,13 @@ function ZipMap({ data, measure, chosen, view, layers, onChoose }: { data: Demog
           ))}
           {context !== null && <MapGround context={context} frame={frame} parks={layers.parks} />}
           {context !== null && <MapRoads context={context} frame={frame} roads={layers.roads} />}
+          {dots !== undefined && (
+            <g class="map-dots">
+              <path class="map-closest" d={`${dots.closest.map(([x, y], index) => `${index === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)}`).join('')}Z`} />
+              <path class="dots-others" d={dots.paths.others} />
+              <path class="dots-closest" d={dots.paths.closest} />
+            </g>
+          )}
           {data.zips.map((zip) => {
             const [x, y] = clearOf(frame.point(zip.labelLongitude, zip.labelLatitude), marks, room.wide, room.tall);
             return (
@@ -189,8 +210,24 @@ function ZipMap({ data, measure, chosen, view, layers, onChoose }: { data: Demog
             })()}
         </svg>
         <div class="zip-map-key">
-          <p class="zip-key-title">{measure.short}</p>
-          <ul class="zip-legend">
+          <p class="zip-key-title">{dots === undefined ? measure.short : `Each dot is ${CONSUMERS_PER_DOT} ${dots.words}`}</p>
+          {dots !== undefined && (
+            <ul class="zip-legend dots-legend">
+              <li>
+                <span class="zip-swatch dot-key dot-key-closest" aria-hidden="true" />
+                <span>Closer to Hi-Pointe than to any other dispensary</span>
+              </li>
+              <li>
+                <span class="zip-swatch dot-key" aria-hidden="true" />
+                <span>Closer to another dispensary</span>
+              </li>
+              <li>
+                <span class="zip-swatch dot-key-area" aria-hidden="true" />
+                <span>The area where Hi-Pointe is the closest, in a straight line</span>
+              </li>
+            </ul>
+          )}
+          <ul class="zip-legend" hidden={dots !== undefined}>
             {steps.map((step) => (
               <li key={step.step}>
                 <span class={`zip-swatch zip-shade-${shadeOf(step.step, breaks.length + 1, SHADES)}`} aria-hidden="true" />
@@ -471,81 +508,221 @@ function DistrictsOnMap() {
   );
 }
 
-function MapAndRanking({ data, path, products }: { data: DemographicData; path: string; products: boolean }) {
-  const [key, setKey] = useState(MEASURES[0]!.key);
+function useMapControls() {
   const [chosen, setChosen] = useState(STORE_ZIP);
   const [view, setView] = useState<MapView>('all');
   const [layers, setLayers] = useState<MapLayers>({ others: true, roads: true, parks: true, names: true });
   const toggle = (layer: keyof MapLayers): void => setLayers((current) => ({ ...current, [layer]: !current[layer] }));
+  return { chosen, setChosen, view, setView, layers, toggle };
+}
+
+function ViewAndLayers({ data, view, layers, onView, onLayer }: { data: DemographicData; view: MapView; layers: MapLayers; onView: (view: MapView) => void; onLayer: (layer: keyof MapLayers) => void }) {
+  return (
+    <>
+      {data.context !== null && (
+        <div class="field">
+          <span class="field-label" id="map-view-label">
+            Area shown
+          </span>
+          <div class="segmented map-views" role="group" aria-labelledby="map-view-label">
+            {MAP_VIEWS.map((id) => (
+              <button key={id} type="button" class="segment" aria-pressed={view === id} onClick={() => onView(id)}>
+                {id === 'all' ? `All ${data.zips.length} zip codes` : 'Around the store'}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      <fieldset class="map-layers">
+        <legend>Show on the map</legend>
+        {MAP_LAYERS.filter(([layer]) => layer === 'others' || data.context !== null).map(([layer, label]) => (
+          <label class="map-toggle" key={layer}>
+            <input type="checkbox" checked={layers[layer]} onChange={() => onLayer(layer)} />
+            {label}
+          </label>
+        ))}
+      </fieldset>
+    </>
+  );
+}
+
+function ConsumerZip({ group, words, path }: { group: GroupHome; words: string; path: string }) {
+  const { zip, consumers, closest } = group;
+  return (
+    <div class="zip-detail">
+      <div class="zip-detail-head">
+        <header class="section-plate-head">
+          <div>
+            <p class="project-kind">Zip code area, {zip.milesFromHiPointe === 0 ? 'the store stands in it' : `${zip.milesFromHiPointe} miles from the store at its nearest point`}</p>
+            <h3 class="zip-detail-title">{zip.zip}</h3>
+          </div>
+          <PinButton item={{ itemKey: `consumers:zip:${zip.zip}:${words}`, title: `Zip code ${zip.zip}: ${rounded(consumers)} ${words}`, detail: `Estimated. ${rounded(closest)} live closer to Hi-Pointe than to any other dispensary.`, path }} />
+        </header>
+        <p class="zip-detail-value">{rounded(consumers)}</p>
+        <p class="basis">Estimated {words}</p>
+      </div>
+      <dl class="zip-facts">
+        <div>
+          <dt>Closer to Hi-Pointe than to any other dispensary</dt>
+          <dd>{rounded(closest)}</dd>
+        </div>
+        <div>
+          <dt>Share of all consumers in this zip code</dt>
+          <dd>{percent(consumers, zip.estimatedConsumers)}</dd>
+        </div>
+        <div>
+          <dt>All consumers in this zip code</dt>
+          <dd>{rounded(zip.estimatedConsumers)}</dd>
+        </div>
+        <div>
+          <dt>Adults 21 and older</dt>
+          <dd>{count(zip.adults21Plus)}</dd>
+        </div>
+      </dl>
+    </div>
+  );
+}
+
+function ConsumerMap({ data, path }: { data: DemographicData; path: string }) {
+  const [age, setAge] = useState<AgeChoice>('all');
+  const [use, setUse] = useState<UseChoice>('all');
+  const { chosen, setChosen, view, setView, layers, toggle } = useMapControls();
+  const { groups: customers } = useCustomerGroups();
+  const [sex, setSex] = useState<SexChoice>('all');
+  const uses = useMemo(() => (customers === null ? bandUse(data.useRates) : sexUses(customers, data.useRates, sex)), [customers, data.useRates, sex]);
+  const homes = useMemo(() => {
+    const frame = mapFrame(data.shapes, MAP_WIDE, MAP_PAD);
+    const at = (place: { longitude: number; latitude: number }): Point => frame.point(place.longitude, place.latitude);
+    const home = data.stores.find((store) => store.isHiPointe);
+    const empty = data.context === null ? [] : [...data.context.parks, ...data.context.water].map((area) => area.rings);
+    return home === undefined ? null : homesOn(frame, data.shapes, empty, at(home), [...data.stores.filter((store) => !store.isHiPointe), ...data.dispensaries].map(at));
+  }, [data]);
+  if (homes === null || uses.length === 0) return null;
+  const groups = groupHomes(data.zips, homes, (zip) => consumersIn(zip, uses, age, use));
+  const words = groupWords(age, use, sex);
+  const all = groups.reduce((sum, group) => sum + group.consumers, 0);
+  const closest = groups.reduce((sum, group) => sum + group.closest, 0);
+  const group = groups.find((candidate) => candidate.zip.zip === chosen) ?? groups[0]!;
+  const most = groups[0]!.consumers;
+  const dots: Dots = {
+    paths: dotPaths(groups, homes),
+    closest: homes.closest,
+    words,
+    countOf: (zip) => `an estimated ${rounded(groups.find((candidate) => candidate.zip.zip === zip)!.consumers)} ${words}`,
+  };
+
+  return (
+    <Screens label="Map and zip codes">
+      <Screen id="map" title="The map" detail="Choose an age and a product, and see where they live">
+        <section class="plate plate-marked">
+          <header class="section-plate-head">
+            <div>
+              <h2>Where consumers live</h2>
+              <p class="basis">Choose who you want to reach. The dots and both figures change with every choice.</p>
+            </div>
+          </header>
+          <div class="map-controls">
+            {customers !== null && <Choices label="Who" id="map-sex" choices={SEX_CHOICES} chosen={sex} onChoose={setSex} />}
+            <Choices label="Age" id="map-age" choices={AGE_CHOICES} chosen={age} onChoose={setAge} />
+            <Choices label="What they consume" id="map-use" choices={USE_CHOICES} chosen={use} onChoose={setUse} />
+          </div>
+          <dl class="map-answer" aria-live="polite">
+            <div>
+              <dd>{rounded(all)}</dd>
+              <dt>{words} live in the {data.zips.length} zip codes around the store</dt>
+            </div>
+            <div class="map-answer-closest">
+              <dd>{rounded(closest)}</dd>
+              <dt>of them live closer to Hi-Pointe than to any other dispensary</dt>
+            </div>
+          </dl>
+          <div class="zip-map-layout">
+            <ZipMap data={data} measure={MEASURES[0]!} dots={dots} chosen={group.zip.zip} view={view} layers={layers} onChoose={setChosen} />
+            <ConsumerZip group={group} words={words} path={path} />
+          </div>
+          <div class="map-controls map-controls-under">
+            <ViewAndLayers data={data} view={view} layers={layers} onView={setView} onLayer={toggle} />
+          </div>
+          <p class="basis map-basis">
+            Every figure is an estimate. Consumers are the adults each age in a zip code × the share of adults that age who use cannabis. What they consume, and the split between women and men, come from a 2022 survey of 22
+            states. A consumer can count under more than one product. Dots are spread evenly over each zip code, outside parks and water; they are not addresses. Dispensaries are the
+            state’s list of licensed dispensaries with a street address, and distance is a straight line, not a drive.
+          </p>
+        </section>
+      </Screen>
+      <Screen id="zip-codes" title="Zip codes, most first" figure={String(groups.length)} detail={`Ranked by ${words}`}>
+        <section class="plate">
+          <header class="section-plate-head">
+            <div>
+              <h2>Zip codes with the most {words}</h2>
+              <p class="basis">The blue part of each bar lives closer to Hi-Pointe than to any other dispensary. Choose a zip code to show it on the map.</p>
+            </div>
+          </header>
+          <Exportable
+            title={`Zip codes with the most ${words}, around Hi-Pointe Cannabis`}
+            note="Estimates. Distance to the closest dispensary is a straight line."
+            rows={async () => ({
+              headers: ['Zip code', `Estimated ${words}`, 'Closer to Hi-Pointe than to any other dispensary', 'Share of all consumers in the zip code', 'Miles from the store at its nearest point'],
+              rows: groups.map((row) => [`Zip ${row.zip.zip}`, rounded(row.consumers), rounded(row.closest), percent(row.consumers, row.zip.estimatedConsumers), row.zip.milesFromHiPointe.toFixed(2)]),
+            })}
+          >
+            <ol class="zip-bars">
+              {groups.map((row) => (
+                <li key={row.zip.zip} class={row.zip.zip === group.zip.zip ? 'is-chosen' : ''}>
+                  <button type="button" class="zip-bar" aria-pressed={row.zip.zip === group.zip.zip} onClick={() => setChosen(row.zip.zip)}>
+                    <span class="zip-bar-name">{row.zip.zip}</span>
+                    <span class="zip-bar-track">
+                      <span class="zip-bar-fill" style={{ width: `${(row.consumers / most) * 100}%` }}>
+                        <span class="zip-bar-closest" style={{ width: percent(row.closest, row.consumers) }} />
+                      </span>
+                    </span>
+                    <span class="zip-bar-value">{rounded(row.consumers)}</span>
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </Exportable>
+        </section>
+      </Screen>
+    </Screens>
+  );
+}
+
+function PeopleMap({ data, path }: { data: DemographicData; path: string }) {
+  const [key, setKey] = useState<Measure['key']>(FIRST_MEASURE);
+  const { chosen, setChosen, view, setView, layers, toggle } = useMapControls();
   const measure = MEASURES.find((candidate) => candidate.key === key)!;
   const zip = data.zips.find((candidate) => candidate.zip === chosen) ?? data.zips[0]!;
 
   return (
     <Screens label="Map and zip codes">
-      <Screen id="map" title="The map" detail={products ? 'Shade it by flower, vape, edible or other consumers' : 'Shade it by any measure'}>
+      <Screen id="map" title="The map" detail="Shade it by income, age, renting and more">
         <section class="plate plate-marked">
           <header class="section-plate-head">
             <div>
-              <h2>{products ? 'Where consumers of each product live' : 'Map by zip code'}</h2>
+              <h2>Map by zip code</h2>
               <p class="basis">
-                The {data.zips.length} zip codes with any part within 5 miles of the store. {SURVEY}. Zip code areas follow postal zip codes closely but not exactly. The store’s mailing address is 63117; it
-                stands on the line between 63117 and 63139.
+                The {data.zips.length} zip codes with any part within 5 miles of the store. {SURVEY}. Zip code areas follow postal zip codes closely but not exactly. The store
+                stands in 63117, beside 63110 and 63139.
               </p>
             </div>
           </header>
           <div class="map-controls">
-            {products ? (
-              <div class="field map-products">
-                <span class="field-label" id="map-product-label">
-                  Shade the map by consumers of
-                </span>
-                <div class="segmented" role="group" aria-labelledby="map-product-label">
-                  {MAP_CHOICES.map((choice) => (
-                    <button key={choice.key} type="button" class="segment" aria-pressed={key === choice.key} onClick={() => setKey(choice.key)}>
-                      {choice.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ) : (
-              <div class="field">
-                <label for="map-measure">Shade the map by</label>
-                <select id="map-measure" value={key} onChange={(event) => setKey(event.currentTarget.value as typeof key)}>
-                  {MEASURE_GROUPS.map((group) => (
-                    <optgroup key={group} label={group}>
-                      {MEASURES.filter((candidate) => candidate.group === group).map((candidate) => (
-                        <option key={candidate.key} value={candidate.key}>
-                          {candidate.label}
-                        </option>
-                      ))}
-                    </optgroup>
-                  ))}
-                </select>
-              </div>
-            )}
-            {data.context !== null && (
-              <div class="field">
-                <span class="field-label" id="map-view-label">
-                  Area shown
-                </span>
-                <div class="segmented map-views" role="group" aria-labelledby="map-view-label">
-                  {MAP_VIEWS.map((id) => (
-                    <button key={id} type="button" class="segment" aria-pressed={view === id} onClick={() => setView(id)}>
-                      {id === 'all' ? `All ${data.zips.length} zip codes` : 'Around the store'}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-            <fieldset class="map-layers">
-              <legend>Show on the map</legend>
-              {MAP_LAYERS.filter(([layer]) => layer === 'others' || data.context !== null).map(([layer, label]) => (
-                <label class="map-toggle" key={layer}>
-                  <input type="checkbox" checked={layers[layer]} onChange={() => toggle(layer)} />
-                  {label}
-                </label>
-              ))}
-            </fieldset>
+            <div class="field">
+              <label for="map-measure">Shade the map by</label>
+              <select id="map-measure" value={key} onChange={(event) => setKey(event.currentTarget.value as typeof key)}>
+                {MAP_GROUPS.map((group) => (
+                  <optgroup key={group} label={group}>
+                    {MEASURES.filter((candidate) => candidate.group === group).map((candidate) => (
+                      <option key={candidate.key} value={candidate.key}>
+                        {candidate.label}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
+            </div>
+            <ViewAndLayers data={data} view={view} layers={layers} onView={setView} onLayer={toggle} />
           </div>
           <div class="zip-map-layout">
             <ZipMap data={data} measure={measure} chosen={zip.zip} view={view} layers={layers} onChoose={setChosen} />
@@ -568,12 +745,12 @@ function Loaded({ path, part }: { path: string; part: 'consumers' | 'people' }) 
   const { data, failed } = useDemographics();
   if (failed) return <p class="notice">The demographics did not load. Reload this page.</p>;
   if (data === null) return <p class="empty">Loading the demographics.</p>;
-  if (part === 'consumers') return <Consumers data={data} path={path} map={<MapAndRanking data={data} path={path} products />} />;
+  if (part === 'consumers') return <Consumers data={data} path={path} map={<ConsumerMap data={data} path={path} />} />;
   return (
     <div class="demographics">
       <Screens label="People who live here">
         <Screen id="zip-codes" title="Map and zip codes" figure={String(data.zips.length)} detail="Income, age, renting, students and more">
-          <MapAndRanking data={data} path={path} products={false} />
+          <PeopleMap data={data} path={path} />
         </Screen>
         <Screen id="areas" title="The seven areas around the store" figure={String(data.areas.length)} detail="Hi-Pointe, Dogtown, Clayton and the rest">
           <SevenAreas areas={data.areas} />

@@ -34,9 +34,9 @@ describe('stores', () => {
     expect(stores.map((candidate) => [candidate.name, candidate.productsListed, candidate.productsOnPromotion])).toEqual([
       ['Hi-Pointe Cannabis', 977, 97],
       ['CODES (Hampton Avenue)', 1401, 104],
-      ['Key Missouri (Richmond Heights)', 817, 369],
       ['Kind Goods (Hampton Avenue)', 1092, 262],
       ['Good Day Farm (Clayton)', 1295, 53],
+      ['Key Missouri (Richmond Heights)', 817, 369],
       ['Good Day Farm (Central West End)', 1311, 24],
     ]);
     expect(stores.reduce((total, candidate) => total + candidate.productsListed, 0)).toBe(6893);

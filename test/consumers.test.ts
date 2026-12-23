@@ -4,7 +4,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ROOT } from '../scripts/tools';
 import type { Demographics, UseRate, ZipArea } from '../src/shared/api';
 import { AGE_BANDS, bandRate, consumerFields, NO_CONSUMER_FIELDS, ROUTES } from '../src/shared/consumers';
-import { bandUse, consumerShare, findings, MAP_CHOICES, percent, REACHES, ROUTE_FACTS, rounded, topByShare, topZips, totals, within } from '../web/app/demographics/consumers';
+import { bandUse, consumerShare, findings, percent, REACHES, ROUTE_FACTS, rounded, topByShare, topZips, totals, within } from '../web/app/demographics/consumers';
+import { USE_CHOICES } from '../web/app/demographics/dots';
 import { MEASURES } from '../web/app/demographics/measures';
 import { clearTables, openLocalDatabase, type LocalDatabase } from './support/local-database';
 import { addAccount, createSite, sessionToken, type TestSite } from './support/site';
@@ -114,11 +115,11 @@ describe('consumers by age and by product in an area', () => {
 describe('the consumer view', () => {
   it('counts zip codes by distance from the store, nearest first', () => {
     expect(REACHES.map((reach) => [reach.label, within(data.zips, reach.miles).length])).toEqual([
-      ['Within 1 mile', 6],
-      ['Within 2.5 miles', 15],
+      ['Within 1 mile', 7],
+      ['Within 2.5 miles', 14],
       ['Within 5 miles', 28],
     ]);
-    expect(within(data.zips, 1).map((zip) => zip.zip).sort()).toEqual(['63105', '63110', '63112', '63117', '63139', '63143']);
+    expect(within(data.zips, 1).map((zip) => zip.zip).sort()).toEqual(['63105', '63110', '63112', '63117', '63130', '63139', '63143']);
   });
 
   it('adds the zip codes up', () => {
@@ -134,8 +135,7 @@ describe('the consumer view', () => {
 
   it('orders products the way the site orders them and offers each on the map', () => {
     expect(ROUTES.map((route) => ROUTE_FACTS[route].products)).toEqual(['Flower and Pre-Rolls', 'Vape', 'Concentrates', 'Edibles']);
-    expect(MAP_CHOICES.map((choice) => choice.label)).toEqual(['All consumers', 'Flower and Pre-Rolls', 'Vape', 'Concentrates', 'Edibles', 'Daily or near-daily']);
-    for (const choice of MAP_CHOICES) expect(MEASURES.some((measure) => measure.key === choice.key), choice.key).toBe(true);
+    expect(USE_CHOICES.map((choice) => choice.label)).toEqual(['Anything', 'Flower and Pre-Rolls', 'Vape', 'Concentrates', 'Edibles', 'Daily or near-daily']);
     for (const measure of MEASURES.filter((candidate) => candidate.group.startsWith('Consumers by'))) {
       expect(measure.kind).toBe('estimated-count');
       expect(measure.basis).toContain('Missouri not among them');
@@ -176,7 +176,7 @@ describe('the consumer view', () => {
     expect(found[4]!.text).toContain('47% eat it, against 35% of those aged 55 to 64');
     expect(found[5]!.text).toContain(`Vape: ${topZips(zips, 'consumersVape', 1)[0]!.zip} (`);
     expect(found[6]!.text).toContain(`in ${topByShare(zips, ['consumers2134'], 1)[0]!.zip} (`);
-    expect(findings(within(data.zips, 1), data.useRates, REACHES[0]!)[0]!.text).toContain('the 6 zip codes within 1 mile of the store');
+    expect(findings(within(data.zips, 1), data.useRates, REACHES[0]!)[0]!.text).toContain('the 7 zip codes within 1 mile of the store');
     expect(findings(zips, [], reach)).toEqual([]);
     expect(findings([], data.useRates, reach)).toEqual([]);
   });
@@ -196,7 +196,6 @@ describe('the consumer view', () => {
     expect(part).toContain('Only age is applied.');
     expect(part).toContain('longDate(source.publishedOn)');
     expect(part).toContain('href="/customer-groups"');
-    expect(read('web/app/parts/PatientSpending.tsx')).toContain('Statewide, not local.');
     expect(read('web/app/styles/index.css')).toContain("@import './consumers.css';");
   });
 });

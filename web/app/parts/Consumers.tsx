@@ -193,11 +193,11 @@ export function Consumers({ data, path, map }: { data: DemographicData; path: st
             </ul>
           </section>
         </Screen>
-        <Screen id="customer-groups" title="Customer groups" detail="What each age group buys and spends, and where it lives" href="/customer-groups">
+        <Screen id="customer-groups" title="Customer groups" detail="Women, men, each age and people new to cannabis" href="/customer-groups">
           <section class="plate groups-link">
             <div>
               <h2>Customer groups</h2>
-              <p class="basis">What each age group buys, spends and values, where it lives, and what Hi-Pointe has for it.</p>
+              <p class="basis">Choose women, men, an age or people new to cannabis. See what they buy, what they spend, why they choose and where they live, with promotions built for them.</p>
             </div>
             <Link class="button" href="/customer-groups">
               Open customer groups

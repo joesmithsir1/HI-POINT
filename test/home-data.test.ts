@@ -33,11 +33,11 @@ describe("today's competitor promotions", () => {
   it('lists the five competitors nearest first, without Hi-Pointe, with the date the menus were captured', () => {
     expect(report.capturedOn).toBe('2026-12-19');
     expect(report.stores.map((store) => [store.store, store.milesFromHiPointe])).toEqual([
-      ['CODES (Hampton Avenue)', 0.85],
-      ['Key Missouri (Richmond Heights)', 0.9],
-      ['Kind Goods (Hampton Avenue)', 1.59],
-      ['Good Day Farm (Clayton)', 2.07],
-      ['Good Day Farm (Central West End)', 2.31],
+      ['CODES (Hampton Avenue)', 0.97],
+      ['Kind Goods (Hampton Avenue)', 1.77],
+      ['Good Day Farm (Clayton)', 1.91],
+      ['Key Missouri (Richmond Heights)', 2.2],
+      ['Good Day Farm (Central West End)', 2.37],
     ]);
   });
 
@@ -92,9 +92,9 @@ describe("today's competitor promotions", () => {
     expect(report.hiPointe).toEqual({ productsListed: 977, productsOnPromotion: 97, productsOnOtherSale: null, menuAsOf: '2026-12-19' });
     expect(report.stores.map((store) => [store.productsOnPromotion, store.productsListed, store.deepestPercentOff, store.alsoAtHiPointe])).toEqual([
       [104, 1401, 50, 26],
-      [369, 817, 33, 14],
       [262, 1092, 50, 54],
       [53, 1295, 50, 5],
+      [369, 817, 33, 14],
       [24, 1311, 30, 6],
     ]);
     for (const store of report.stores) {

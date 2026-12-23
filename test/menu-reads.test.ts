@@ -18,7 +18,7 @@ import { FEED, menuFrom, serving, type FeedMenu } from './support/menus';
 const at = (time: string): number => Date.parse(time) / 1000;
 const TWO_TEN = at('2026-12-22T20:10:00Z');
 const TODAY = '2026-12-22';
-const KEYS = ['hi-pointe', 'codes-hampton', 'key-richmond-heights', 'kind-goods-hampton', 'good-day-farm-clayton', 'good-day-farm-cwe'];
+const KEYS = ['hi-pointe', 'codes-hampton', 'kind-goods-hampton', 'good-day-farm-clayton', 'key-richmond-heights', 'good-day-farm-cwe'];
 
 let database: LocalDatabase;
 let db: D1Database;

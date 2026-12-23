@@ -33,9 +33,9 @@ describe('head to head', () => {
   it('covers the five competitors, nearest first, with the counts on identical products', () => {
     expect(report.map((row) => [row.name, row.sharedProducts, row.hiPointeLower, row.samePrice, row.competitorLower])).toEqual([
       ['CODES (Hampton Avenue)', 33, 7, 21, 5],
-      ['Key Missouri (Richmond Heights)', 27, 4, 19, 4],
       ['Kind Goods (Hampton Avenue)', 73, 11, 22, 40],
       ['Good Day Farm (Clayton)', 29, 6, 16, 7],
+      ['Key Missouri (Richmond Heights)', 27, 4, 19, 4],
       ['Good Day Farm (Central West End)', 32, 7, 18, 7],
     ]);
     for (const row of report) {
@@ -90,9 +90,9 @@ describe('head to head', () => {
   it('compares the flower strains: every strain is in exactly one of shared, only Hi-Pointe or only the competitor', () => {
     expect(report.map((row) => [row.strains.hiPointe, row.strains.competitor])).toEqual([
       [81, 187],
-      [81, 102],
       [81, 62],
       [81, 127],
+      [81, 102],
       [81, 157],
     ]);
     for (const row of report) {
@@ -116,9 +116,9 @@ describe('reviews', () => {
     expect(reviews.map((store) => [store.name, store.googleRating, store.googleReviewCount, store.months.length])).toEqual([
       ['Hi-Pointe Cannabis', 4.8, 527, 14],
       ['CODES (Hampton Avenue)', 4.8, 2107, 61],
-      ['Key Missouri (Richmond Heights)', 4.7, 774, 15],
       ['Kind Goods (Hampton Avenue)', 4.8, 388, 14],
       ['Good Day Farm (Clayton)', 4.9, 180, 20],
+      ['Key Missouri (Richmond Heights)', 4.7, 774, 15],
       ['Good Day Farm (Central West End)', 4.6, 1585, 24],
     ]);
     const home = reviews[0]!;

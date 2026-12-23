@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ROOT } from '../scripts/tools';
 import { LIMITS, type Pin, type Project } from '../src/shared/api';
-import { clean, clip, GRAB_PROJECT_KEY, GRAB_SELECTOR, GRAB_SKIP, grabbed, grabText, hash, isFigure, TITLE_WITHIN, titleLine, type GrabLine } from '../web/app/grab';
+import { clean, clip, GRAB_AREA, GRAB_DRAWING, GRAB_PROJECT_KEY, GRAB_SELECTOR, GRAB_SKIP, grabbed, grabText, hash, isFigure, isItem, TITLE_WITHIN, titleLine, type GrabLine } from '../web/app/grab';
 import { clearTables, openLocalDatabase, type LocalDatabase } from './support/local-database';
 import { addAccount, createSite, sessionToken, write, type TestSite } from './support/site';
 
@@ -163,11 +163,29 @@ describe('the grab tool on the page', () => {
     const dom = read('web/app/grab-dom.ts');
     expect(dom).toContain("if (display === 'none') return;");
     expect(dom).toContain('const closed = node instanceof HTMLDetailsElement && !node.open;');
-    expect(dom).toContain("return target === null || target.closest('main') === null ? null : target;");
+    expect(dom).toContain('const inPage = (element: Element | null): Element | null => (element === null || element.closest(GRAB_AREA) === null ? null : element);');
+    expect(dom).toContain('if (element.matches(GRAB_SELECTOR) || oneOfMany(element)) return inPage(element);');
+    expect(GRAB_AREA.split(', ')).toEqual(['main', '.stage']);
     const css = read('web/app/styles/grab.css');
     expect(css).toMatch(/\[data-grab-over\] \{\s*outline: 2px solid var\(--magenta\);/);
     expect(css).toMatch(/@media \(max-width: 699px\) \{\s*\.grab-bar \{\s*bottom: calc\(76px \+ env\(safe-area-inset-bottom\)\);/);
     expect(read('web/app/styles/index.css')).toContain("@import './grab.css';");
+  });
+
+  it('counts one of a set of tiles or cards as a thing of its own, and never a lone label or a whole page', () => {
+    expect([isItem(['Consumers', '94,940']), isItem(['Consumers']), isItem([]), isItem(['word '.repeat(200), 'more'])]).toEqual([true, false, false, false]);
+  });
+
+  it('saves charts, maps, tables and cards as pictures, drawn on this device and kept as a small file', () => {
+    expect(GRAB_DRAWING.split(', ')).toEqual(expect.arrayContaining(['.exportable', 'table', 'svg']));
+    const tool = read('web/app/parts/GrabTool.tsx');
+    expect(tool).toContain("const targetOf = way === 'picture' ? pictureTarget : grabTarget;");
+    expect(tool).toContain('const small = blob === null ? null : await shrinkPicture(blob);');
+    expect(tool).toContain("if (way === 'picture') void saveDrawing(target);");
+    const drawing = read('web/app/grab-picture.ts');
+    expect(drawing).toContain("if (ground !== 'none' && !ground.includes('url('))");
+    expect(drawing).not.toMatch(/https?:\/\/(?!www\.w3\.org)/);
+    expect(read('web/app/pictures-store.ts')).toContain("return result.status === 409 ? 'full' : null;");
   });
 
   it('puts a pin on a project desk in one press and remembers the project for the next one', () => {

@@ -10,6 +10,8 @@ interface Step {
 }
 
 const RESULTS = join(ROOT, '.tmp', 'test-results.json');
+const SITE_TEST = 'test/real-worker.test.ts';
+const runTests = (...files: string[]): ToolResult => runTool('vitest', ['run', ...files, '--reporter=dot', '--reporter=json', '--silent=passed-only', `--outputFile.json=${RESULTS}`]);
 
 function all(runs: Array<() => ToolResult>): ToolResult {
   for (const run of runs) {
@@ -29,7 +31,7 @@ function kilobytes(directory: string, extension: string): string {
 
 function testSummary(): string {
   const results = JSON.parse(readFileSync(RESULTS, 'utf8')) as { numPassedTests: number; numTotalTests: number; numTotalTestSuites: number; testResults: unknown[] };
-  return `${results.numPassedTests} of ${results.numTotalTests} tests in ${results.testResults.length} files`;
+  return `${results.numPassedTests} of ${results.numTotalTests} tests in ${results.testResults.length} ${results.testResults.length === 1 ? 'file' : 'files'}`;
 }
 
 const steps: Step[] = [
@@ -46,7 +48,12 @@ const steps: Step[] = [
   },
   {
     name: 'Tests',
-    run: () => runTool('vitest', ['run', '--reporter=default', '--reporter=json', `--outputFile.json=${RESULTS}`]),
+    run: () => runTests('--exclude', SITE_TEST),
+    summary: testSummary,
+  },
+  {
+    name: 'Site',
+    run: () => runTests(SITE_TEST),
     summary: testSummary,
   },
 ];

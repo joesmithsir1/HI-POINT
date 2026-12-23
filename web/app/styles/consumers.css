@@ -175,6 +175,18 @@
   .map-products .segmented {
     grid-template-columns: repeat(3, 1fr);
   }
+
+  .map-products .segmented[data-count='4'] {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .open-hours .segmented[data-count='7'] {
+    grid-template-columns: repeat(7, 1fr);
+  }
+
+  .group-picker .segmented[data-count='5'] {
+    grid-template-columns: repeat(5, 1fr);
+  }
 }
 
 @container (min-width: 720px) {

@@ -22,19 +22,20 @@ export const MAIN_SECTIONS: Section[] = [
   { id: 'competitors', path: '/competitors', label: 'Competitors' },
 ];
 
+export const MARKET_GROUP: SectionGroup = {
+  title: 'Customers and market',
+  sections: [
+    { id: 'customer-groups', path: '/customer-groups', label: 'Customer groups', tile: 'Customers' },
+    { id: 'local-demographics', path: '/local-demographics', label: 'Local demographics', tile: 'Demographics' },
+    { id: 'missouri-market-data', path: '/missouri-market-data', label: 'Missouri market data', tile: 'Market data' },
+  ],
+};
+
 export const REFERENCE_GROUPS: SectionGroup[] = [
   {
-    title: 'St. Louis area',
+    title: 'St. Louis',
     sections: [
-      { id: 'local-demographics', path: '/local-demographics', label: 'Local demographics', tile: 'Demographics' },
-      { id: 'customer-groups', path: '/customer-groups', label: 'Customer groups', tile: 'Customers' },
       { id: 'st-louis-events', path: '/st-louis-events', label: 'St. Louis events', tile: 'Events' },
-    ],
-  },
-  {
-    title: 'Cannabis market',
-    sections: [
-      { id: 'missouri-market-data', path: '/missouri-market-data', label: 'Missouri market data', tile: 'Market data' },
       { id: 'st-louis-cannabis-companies', path: '/st-louis-cannabis-companies', label: 'Cannabis companies', title: 'St. Louis cannabis companies', tile: 'Companies' },
     ],
   },
@@ -55,7 +56,7 @@ export const REFERENCE_SECTIONS: Section[] = REFERENCE_GROUPS.flatMap((group) =>
 
 export const AI_SECTION: Section = { id: 'ai-chat', path: '/ai-chat', label: 'AI chat', tile: 'Ask AI' };
 
-export const SECTIONS: Section[] = [...MAIN_SECTIONS, ...REFERENCE_SECTIONS, AI_SECTION];
+export const SECTIONS: Section[] = [...MAIN_SECTIONS, ...MARKET_GROUP.sections, ...REFERENCE_SECTIONS, AI_SECTION];
 
 export function sectionTitle(section: Section): string {
   return section.title ?? section.label;
@@ -65,9 +66,9 @@ export const COMPETITOR_VIEWS: View[] = [
   { id: 'overview', label: 'Overview' },
   { id: 'head-to-head', label: 'Head to head' },
   { id: 'codes-hampton-avenue', label: 'CODES (Hampton Avenue)' },
-  { id: 'key-missouri-richmond-heights', label: 'Key Missouri (Richmond Heights)' },
   { id: 'kind-goods-hampton-avenue', label: 'Kind Goods (Hampton Avenue)' },
   { id: 'good-day-farm-clayton', label: 'Good Day Farm (Clayton)' },
+  { id: 'key-missouri-richmond-heights', label: 'Key Missouri (Richmond Heights)' },
   { id: 'good-day-farm-central-west-end', label: 'Good Day Farm (Central West End)' },
   { id: 'reviews', label: 'Reviews' },
   { id: 'st-louis-market', label: 'St. Louis market' },

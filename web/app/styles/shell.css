@@ -516,7 +516,28 @@ button.tab {
   text-align: center;
 }
 
-.reference[data-fold='narrow'] .reference-group-title {
+.market-group {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 6px;
+  padding-top: 12px;
+  border-top: 1px solid var(--rule);
+}
+
+.market-group .tab {
+  min-height: 38px;
+  padding-block: 5px;
+  font-size: 0.75rem;
+}
+
+.market-group .nav-icon {
+  width: 20px;
+  height: 20px;
+}
+
+.tabs[data-fold='narrow'] .reference-group-title {
   position: absolute;
   width: 1px;
   height: 1px;

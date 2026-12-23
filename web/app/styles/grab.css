@@ -37,8 +37,10 @@
   box-shadow: 3px 3px 0 -1px var(--surface-high), 3px 3px 0 0 var(--magenta);
 }
 
-[data-grabbing] .content,
-[data-grabbing] .content * {
+[data-grabbing] .stage,
+[data-grabbing] .stage *,
+[data-grabbing] main,
+[data-grabbing] main * {
   cursor: copy !important;
 }
 
@@ -47,12 +49,28 @@
   outline-offset: 3px;
 }
 
+.grab-ways {
+  flex: none;
+  grid-template-columns: repeat(2, 76px);
+}
+
+.grab-picture .picture-list {
+  display: block;
+  margin: 0 0 18px;
+  padding: 0;
+  list-style: none;
+}
+
 @media (max-width: 699px) {
   .grab-bar {
     bottom: calc(76px + env(safe-area-inset-bottom));
+    flex-wrap: wrap;
+    width: calc(100vw - 28px);
   }
 
   .grab-text {
+    flex: 1 1 100%;
+    order: 3;
     white-space: normal;
   }
 }

@@ -816,6 +816,11 @@
     min-width: 0;
   }
 
+  .screen .group-plans .map-controls .map-products {
+    order: 0;
+  }
+
+  .phone-content .group-picker .segmented,
   .screen .map-products .segmented {
     width: calc(100% + 28px);
     display: flex;
@@ -828,6 +833,7 @@
     scrollbar-width: none;
   }
 
+  .phone-content .group-picker .segment,
   .screen .map-products .segment {
     flex: none;
     padding-inline: 14px;
