@@ -1071,6 +1071,47 @@ export interface GroupOffer {
   who: string;
 }
 
+export interface TargetFinding {
+  topic: 'choose' | 'avoid' | 'when' | 'reach';
+  sex: 'any' | 'women' | 'men';
+  ageFrom: number;
+  ageTo: number;
+  finding: string;
+  sourceId: string;
+}
+
+export interface PriceLine {
+  category: string;
+  brand: string;
+  formWeight: string;
+  listPrice: number;
+  lowestPrice: number;
+  lowestAt: string;
+  products: number;
+}
+
+export interface RivalHours {
+  latitude: number;
+  longitude: number;
+  hours: string[];
+}
+
+export interface ScheduledOffer {
+  name: string;
+  gives: string;
+  days: string;
+  startsAt: string;
+  endsAt: string;
+}
+
+export interface BestTargetsData {
+  findings: TargetFinding[];
+  lines: PriceLine[];
+  ownProducts: Record<string, number>;
+  rivalHours: RivalHours[];
+  offers: ScheduledOffer[];
+}
+
 export interface MenuForm {
   category: string;
   form: string;

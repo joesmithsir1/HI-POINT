@@ -38,6 +38,20 @@ const ICONS: Record<string, ComponentChildren> = {
       <circle class="nav-icon-accent" cx="16" cy="16" r="3.4" />
     </>
   ),
+  'best-targets': (
+    <>
+      <circle cx="16" cy="16" r="12.500" />
+      <circle cx="16" cy="16" r="7" />
+      <circle class="nav-icon-accent" cx="16" cy="16" r="2.500" />
+    </>
+  ),
+  map: (
+    <>
+      <path d="M3 8l8-3.500 10 3.500 8-3.500v19.500l-8 3.500-10-3.500-8 3.500z" />
+      <path d="M11 4.500v19.500M21 8v19.500" />
+      <path class="nav-icon-accent" d="M16 9.500l3 3-3 5.500-3-5.500z" />
+    </>
+  ),
   'customer-groups': (
     <>
       <circle cx="10" cy="10.5" r="4" />

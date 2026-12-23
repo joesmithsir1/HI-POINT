@@ -7,6 +7,7 @@ import { useTraffic } from '../traffic-store';
 import { slugOf } from '../trail';
 import { Exportable } from './Exportable';
 import { PinButton } from './PinButton';
+import { Link } from '../router';
 import { Screen, Screens } from './Screens';
 import { TrafficHours } from './TrafficHours';
 
@@ -117,6 +118,9 @@ export function Traffic({ path }: { path: string }) {
                 />
               )}
             </header>
+            <Link class="button traffic-map-link" href="/map">
+              See the roads and their traffic on the map
+            </Link>
             <dl class="fact-tiles traffic-tiles">
               {highway !== undefined && (
                 <div class="traffic-lead">

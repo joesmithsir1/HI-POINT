@@ -1,5 +1,6 @@
 import type { PricePoint, PricePointCategory } from '../shared/api';
 import { readAreaEvents } from './area-events';
+import { readBestTargets } from './best-targets';
 import { readCityEvents } from './city-events';
 import { centralDay } from './daily-reads';
 import { readCompany } from './company';
@@ -206,6 +207,7 @@ export const DATASETS: Dataset[] = [
   { name: 'missouri-market', label: 'Missouri market data', about: 'Missouri cannabis sales by year and month, adult use and medical, districts, jobs and taxes, consumer spending and purchase factors', read: ({ db }) => text(readMarket(db)) },
   { name: 'demographics', label: 'Local demographics', about: 'Hi-Pointe area demographics by area and ZIP code: population, adults 21 and over, income, rent, estimated consumers, cannabis use rates', read: ({ db }) => text(readDemographics(db)) },
   { name: 'customer-groups', label: 'Customer groups', about: 'What women, men and each generation of cannabis consumers buy and spend, why they use it, what makes them choose, how many adults are new to cannabis or would try it, how many first-time customers return, competitor promotions by category, and which Hi-Pointe offers and products suit each group', read: ({ db }) => text(readCustomerGroups(db)) },
+  { name: 'best-targets', label: 'Best targets', about: 'What each age and sex of consumer likes, what puts them off, when they shop and what brings them in, and the products a nearby competitor lists for less than Hi-Pointe', read: ({ db }) => text(readBestTargets(db)) },
   { name: 'regulations', label: 'Missouri regulations', about: 'Missouri cannabis regulations by area and topic: what licensees may and may not do, with citations', read: ({ db }) => text(readRegulations(db)) },
   { name: 'regulation-text', label: 'Regulation text', about: 'Paragraphs of Missouri Constitution Article XIV and 19 CSR 100-1 that match words in the question', read: ruleParagraphs },
   { name: 'st-louis-events', label: 'St. Louis events', about: 'Large St. Louis events: dates, place, attendance, audience', read: ({ db }) => text(readAreaEvents(db)) },

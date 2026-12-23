@@ -819,6 +819,9 @@ export function DemographicsPage({ path }: { path: string }) {
             {value === 'traffic' ? <Traffic path={path} /> : <Loaded path={path} part={value} />}
           </Screen>
         ))}
+        <Screen id="map" title="St. Louis map" detail="In three dimensions, with traffic and every dispensary" href="/map">
+          {null}
+        </Screen>
       </Screens>
     );
   }

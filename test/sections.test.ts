@@ -10,12 +10,12 @@ describe('sections', () => {
       ['Rules', ['Missouri regulations']],
       ['Groups and offices', ['Organizations', 'Government offices']],
     ]);
-    expect([MARKET_GROUP.title, MARKET_GROUP.sections.map((section) => section.label)]).toEqual(['Customers and market', ['Customer groups', 'Local demographics', 'Missouri market data']]);
+    expect([MARKET_GROUP.title, MARKET_GROUP.sections.map((section) => section.label)]).toEqual(['Customers and market', ['Best targets', 'St. Louis map', 'Customer groups', 'Local demographics', 'Missouri market data']]);
     expect(SECTIONS).toEqual([...MAIN_SECTIONS, ...MARKET_GROUP.sections, ...REFERENCE_SECTIONS, AI_SECTION]);
     expect(AI_SECTION).toEqual({ id: 'ai-chat', path: '/ai-chat', label: 'AI chat', tile: 'Ask AI' });
     expect(matchRoute('/ai-chat')).toMatchObject({ kind: 'section', section: AI_SECTION });
-    expect(new Set(SECTIONS.map((section) => section.id)).size).toBe(12);
-    expect(new Set(SECTIONS.map((section) => section.path)).size).toBe(12);
+    expect(new Set(SECTIONS.map((section) => section.id)).size).toBe(14);
+    expect(new Set(SECTIONS.map((section) => section.path)).size).toBe(14);
   });
 
   it('gives a reference page its full name as the page title where the button name is shorter', () => {

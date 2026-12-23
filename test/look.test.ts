@@ -303,7 +303,7 @@ describe('the top of every page', () => {
   it('draws an icon for every tab, for Workspace, Settings and Reference, as lines with one accent part', () => {
     const icons = read('web/app/parts/NavIcon.tsx');
     const ids = [...read('web/app/sections.ts').matchAll(/\{ id: '([a-z-]+)', path: '/g)].map((match) => match[1]!);
-    expect(ids).toHaveLength(12);
+    expect(ids).toHaveLength(14);
     for (const id of [...ids, 'workspace', 'settings', 'reference']) {
       const drawn = new RegExp(`\\n  '?${id}'?: \\(\\s*<>([\\s\\S]*?)<\\/>\\s*\\),`).exec(icons);
       expect([id, drawn !== null]).toEqual([id, true]);

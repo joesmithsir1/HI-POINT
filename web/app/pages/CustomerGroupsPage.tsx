@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'preact/hooks';
 import type { CustomerGroups, Market, ZipArea } from '../../../src/shared/api';
 import { AGE_BANDS, ROUTES } from '../../../src/shared/consumers';
-import { deciders, dollars, everyone, GROUP_CATEGORIES, leansOf, localGroups, menuFor, reachouts, reasonsApply, totalOf, visitOf, whole, type ByCategory, type LocalGroup } from '../customer-groups';
+import { deciders, dollars, everyone, GROUP_CATEGORIES, leansOf, localGroups, menuFor, reachouts, reasonsApply, TARGET_SOURCES, totalOf, visitOf, whole, type ByCategory, type LocalGroup } from '../customer-groups';
 import { useCustomerGroups } from '../customer-groups-store';
 import { longDate } from '../dates';
 import { useDemographics, type DemographicData } from '../demographics-store';
@@ -486,7 +486,7 @@ function Basis({ groups }: { groups: CustomerGroups }) {
         </div>
       </details>
       <ul class="measure-notes">
-        {groups.sources.map((source) => (
+        {groups.sources.filter((source) => !TARGET_SOURCES.includes(source.id)).map((source) => (
           <li key={source.id}>
             <strong>{source.name}.</strong> {source.covers}{' '}
             <a href={source.url} target="_blank" rel="noreferrer">

@@ -226,6 +226,8 @@ export function dollars(value: number): string {
   return value >= 999_500 ? `$${(value / 1_000_000).toFixed(1)} million` : value >= 9_950 ? `$${count(Math.round(value / 1000) * 1000)}` : `$${count(Math.round(value))}`;
 }
 
+export const TARGET_SOURCES = ['shopper-2025', 'loyalty-2026', 'price-response', 'store-choice', 'evening-hour', 'hours-by-age', 'days-of-week', 'potency', 'women-2023', 'alcohol', 'comfort'];
+export const roughly = (value: number): string => dollars(value === 0 ? 0 : Number(value.toPrecision(2)));
 export const whole = (share: number): string => `${Math.round(share * 100)}%`;
 export const timesText = (times: number): string => `${times.toFixed(1)} times`;
 

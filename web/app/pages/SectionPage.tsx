@@ -5,6 +5,7 @@ import { AiChatPage } from './AiChatPage';
 import { CompetitorsOverview } from './CompetitorsOverview';
 import { EdibleValuePage } from './EdibleValuePage';
 import { HeadToHeadPage } from './HeadToHeadPage';
+import { BestTargetsPage } from './BestTargetsPage';
 import { CustomerGroupsPage } from './CustomerGroupsPage';
 import { DemographicsPage } from './DemographicsPage';
 import { MarketPage } from './MarketPage';
@@ -73,6 +74,7 @@ export function SectionPage({ section, view, trail }: { section: Section; view: 
       {view?.id === 'reviews' && <ReviewsPage path={path} />}
       {view?.id === 'st-louis-market' && <StLouisMarketPage path={path} />}
       {section.id === 'local-demographics' && <DemographicsPage path={path} />}
+      {section.id === 'best-targets' && <BestTargetsPage path={path} />}
       {section.id === 'customer-groups' && <CustomerGroupsPage path={path} />}
       {section.id === 'missouri-market-data' && <MarketPage path={path} />}
       {section.id === 'missouri-regulations' && <RegulationsPage trail={trail} />}

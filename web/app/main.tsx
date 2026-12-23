@@ -16,6 +16,7 @@ import { SiteStatus } from './parts/SiteStatus';
 import { Wordmark } from './parts/Wordmark';
 import { SectionPage } from './pages/SectionPage';
 import { DeskPage } from './pages/DeskPage';
+import { MapPage } from './pages/MapPage';
 import { usePhone } from './phone';
 import { Link, startRouter, usePath } from './router';
 import { matchRoute, sectionTitle } from './sections';
@@ -57,6 +58,7 @@ function App() {
     );
   }
   if (route.kind === 'board') return <DeskPage key={route.id} name={name} projectId={route.id} />;
+  if (route.kind === 'section' && route.section.id === 'map') return <MapPage />;
   if (route.kind === 'endless-wall') return <CrosswordEndlessWall />;
   if (route.kind === 'wall') return <CrosswordWall key={route.id} id={route.id} />;
 

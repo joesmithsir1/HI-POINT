@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ROOT } from '../scripts/tools';
 import type { CustomerGroups, Demographics, Market, ZipArea } from '../src/shared/api';
 import { AGE_BANDS } from '../src/shared/consumers';
-import { adultsIn, deciders, dollars, everyone, GROUP_CATEGORIES, homesOf, leans, localGroups, localMix, menuFor, nationalGroups, reachouts, reasonsApply, totalOf, visitOf } from '../web/app/customer-groups';
+import { adultsIn, deciders, dollars, everyone, GROUP_CATEGORIES, homesOf, leans, localGroups, localMix, menuFor, nationalGroups, reachouts, reasonsApply, TARGET_SOURCES, totalOf, visitOf } from '../web/app/customer-groups';
 import { within } from '../web/app/demographics/consumers';
 import { clearTables, openLocalDatabase, type LocalDatabase } from './support/local-database';
 import { addAccount, createSite, sessionToken, type TestSite } from './support/site';
@@ -42,7 +42,7 @@ describe('the published figures behind the groups', () => {
       ['Generation X', 23.3, 40.6, 20, 17.5, 3.5, 15.2, 40.8],
       ['Baby boomers', 12.4, 44.1, 12.9, 16.4, 2.6, 20.1, 42.7],
     ]);
-    expect(groups.sources).toHaveLength(14);
+    expect(groups.sources).toHaveLength(14 + TARGET_SOURCES.length);
     for (const source of groups.sources) expect(source.url).toMatch(/^https:/);
   });
 

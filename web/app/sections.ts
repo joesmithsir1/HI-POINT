@@ -25,6 +25,8 @@ export const MAIN_SECTIONS: Section[] = [
 export const MARKET_GROUP: SectionGroup = {
   title: 'Customers and market',
   sections: [
+    { id: 'best-targets', path: '/best-targets', label: 'Best targets', tile: 'Targets' },
+    { id: 'map', path: '/map', label: 'St. Louis map', tile: 'Map' },
     { id: 'customer-groups', path: '/customer-groups', label: 'Customer groups', tile: 'Customers' },
     { id: 'local-demographics', path: '/local-demographics', label: 'Local demographics', tile: 'Demographics' },
     { id: 'missouri-market-data', path: '/missouri-market-data', label: 'Missouri market data', tile: 'Market data' },
