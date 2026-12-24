@@ -70,6 +70,7 @@ export const COMPETITOR_VIEWS: View[] = [
   { id: 'overview', label: 'Overview' },
   { id: 'head-to-head', label: 'Head to head' },
   { id: 'edibles-by-thc', label: 'Edibles by THC' },
+  { id: 'price-history', label: 'Price history' },
   { id: 'reviews', label: 'Reviews' },
   { id: 'st-louis-market', label: 'St. Louis market' },
 ];
@@ -95,6 +96,7 @@ export type Route =
   | { kind: 'section'; section: Section; view: View | null; trail: string[] }
   | { kind: 'workspace' }
   | { kind: 'library' }
+  | { kind: 'count' }
   | { kind: 'project'; id: number }
   | { kind: 'board'; id: number }
   | { kind: 'wall'; id: number }
@@ -104,6 +106,7 @@ export type Route =
 export function matchRoute(path: string): Route {
   const clean = path.length > 1 && path.endsWith('/') ? path.slice(0, -1) : path;
   if (clean === '/workspace') return { kind: 'workspace' };
+  if (clean === '/count') return { kind: 'count' };
   if (clean === '/workspace/library') return { kind: 'library' };
   const project = /^\/workspace\/projects\/([1-9][0-9]{0,9})$/.exec(clean);
   if (project !== null) return { kind: 'project', id: Number(project[1]) };

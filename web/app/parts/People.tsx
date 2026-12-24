@@ -15,6 +15,7 @@ export function People({ username }: { username: string }) {
   const [own, setOwn] = useState('');
   const [newUsername, setNewUsername] = useState('');
   const [name, setName] = useState('');
+  const [countsOnly, setCountsOnly] = useState(false);
   const [made, setMade] = useState<{ username: string; password: string } | null>(null);
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
@@ -56,11 +57,12 @@ export function People({ username }: { username: string }) {
   async function add(event: Event): Promise<void> {
     event.preventDefault();
     if (newUsername.trim() === '' || name.trim() === '') return setStatus('Enter a username and the name to show.');
-    const answer = await act<NewPassword>('POST', '/api/people', { username: newUsername, name });
+    const answer = await act<NewPassword>('POST', '/api/people', { username: newUsername, name, countsOnly });
     if (answer === null) return;
     show(answer);
     setNewUsername('');
     setName('');
+    setCountsOnly(false);
   }
 
   async function reset(person: Person): Promise<void> {
@@ -86,7 +88,7 @@ export function People({ username }: { username: string }) {
   return (
     <section class="panel-section people">
       <h4>People</h4>
-      <p class="basis">Everyone here can open the whole site. Only an account that manages people sees this list.</p>
+      <p class="basis">Each person opens the whole site, or only the customer count form for the counter. Only an account that manages people sees this list.</p>
       <form class="panel-form" onSubmit={(event) => void add(event)}>
         <input class="visually-hidden" type="text" autocomplete="username" value={username} readOnly tabIndex={-1} aria-hidden="true" />
         <div class="field">
@@ -98,7 +100,8 @@ export function People({ username }: { username: string }) {
             <li key={person.id}>
               <span class="people-name">{person.name}</span>
               <span class="people-detail">
-                {person.username}. {person.lastSignIn === null ? 'Not signed in now' : `Signed in since ${centralDate(person.lastSignIn)}`}
+                {person.username}. {person.countsOnly ? 'Customer count form only. ' : ''}
+                {person.lastSignIn === null ? 'Not signed in now' : `Signed in since ${centralDate(person.lastSignIn)}`}
               </span>
               {!person.manages && (
                 <span class="people-actions">
@@ -130,6 +133,10 @@ export function People({ username }: { username: string }) {
           <label for="people-name">Name to show</label>
           <input id="people-name" type="text" autocomplete="off" maxLength={LIMITS.displayName} value={name} onInput={(event) => setName(event.currentTarget.value)} />
         </div>
+        <label class="item-check">
+          <input type="checkbox" checked={countsOnly} onChange={(event) => setCountsOnly(event.currentTarget.checked)} />
+          This account opens only the customer count form
+        </label>
         <p class="form-status" role="status">
           {status}
         </p>

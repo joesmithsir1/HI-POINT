@@ -5,6 +5,7 @@ import { api } from './api';
 import { startHints } from './hints';
 import { CrosswordEndlessWall, CrosswordWall } from './pages/CrosswordWall';
 import { Home } from './pages/Home';
+import { CountPage } from './pages/CountPage';
 import { LibraryPage } from './pages/LibraryPage';
 import { ProjectPage } from './pages/ProjectPage';
 import { Crossword } from './parts/Crossword';
@@ -37,13 +38,13 @@ function App() {
   useEffect(() => {
     void api<SessionInfo>('GET', '/api/session').then((result) => setSession(result.data));
     void api<VersionInfo>('GET', '/api/version').then((result) => setVersion(result.data));
-    void loadWorkspace();
+    if (route.kind !== 'count') void loadWorkspace();
   }, []);
 
   useEffect(() => {
     if (route.kind !== 'workspace' && route.kind !== 'project' && route.kind !== 'library' && route.kind !== 'board' && route.kind !== 'wall') window.name = MAIN_WINDOW;
     const title =
-      route.kind === 'workspace' ? 'Workspace' : route.kind === 'library' ? 'Library' : route.kind === 'project' ? 'Project' : route.kind === 'board' ? 'Project desk' : route.kind === 'wall' ? 'Crossword wall' : route.kind === 'section' ? sectionTitle(route.section) : 'Page not found';
+      route.kind === 'workspace' ? 'Workspace' : route.kind === 'count' ? 'Customer count' : route.kind === 'library' ? 'Library' : route.kind === 'project' ? 'Project' : route.kind === 'board' ? 'Project desk' : route.kind === 'wall' ? 'Crossword wall' : route.kind === 'section' ? sectionTitle(route.section) : 'Page not found';
     document.title = `${title} | Hi-Pointe Cannabis`;
   }, [route.kind, route.kind === 'section' ? route.section.id : '']);
 
@@ -51,6 +52,7 @@ function App() {
   const storeName = storeViews(useStores(storeView !== null)).find((candidate) => candidate.id === storeView?.id)?.label;
 
   const name = session?.displayName ?? '';
+  if (route.kind === 'count') return <CountPage session={session} />;
   if (route.kind === 'workspace') return <DeskPage name={name} />;
   if (route.kind === 'library' || route.kind === 'project') {
     const page = route.kind === 'library' ? <LibraryPage /> : <ProjectPage key={route.id} id={route.id} />;

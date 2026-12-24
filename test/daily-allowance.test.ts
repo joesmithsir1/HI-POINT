@@ -10,7 +10,8 @@ const ROWS_READ_A_DAY = 5_000_000;
 const ROWS_WRITTEN_A_DAY = 100_000;
 const STORES_WITH_MENUS = 8;
 const VISITS_A_DAY = 150;
-const SAVED = ['/api/deals', '/api/edible-value', '/api/best-targets', '/api/customer-groups', '/api/stores', '/api/cultivation-strains', '/api/head-to-head', '/api/menu-changes', '/api/menu-changes?days=all'];
+const PRICE_LOOKUPS_A_DAY = 60;
+const SAVED = ['/api/deals', '/api/edible-value', '/api/best-targets', '/api/customer-groups', '/api/stores', '/api/cultivation-strains', '/api/head-to-head', '/api/menu-changes', '/api/menu-changes?days=all', '/api/price-history?store=1'];
 const LOADED = ['hi-pointe', 'codes-hampton', 'kind-goods-hampton', 'good-day-farm-clayton', 'key-richmond-heights', 'good-day-farm-cwe'];
 
 const liveScript = readFileSync(new URL('../scripts/live.ts', import.meta.url), 'utf8');
@@ -128,8 +129,11 @@ describe('a full day on the free database plan', () => {
       again += await costOf(path);
     }
     expect(ADDRESSES).toEqual(expect.arrayContaining(SAVED.filter((path) => !path.includes('?'))));
+    const shown = await database.db.prepare('SELECT store_id AS store, listing_key AS product FROM tracked_products ORDER BY changes DESC, store_id LIMIT 1').first<{ store: number; product: string }>();
+    const opened = await costOf(`/api/price-history/product?store=${shown!.store}&product=${encodeURIComponent(shown!.product)}`);
+    const searched = await costOf('/api/price-history?store=1&search=gummies');
     const reloads = STORES_WITH_MENUS + 3;
-    const day = STORES_WITH_MENUS * mostRead + reloads * first + VISITS_A_DAY * again;
+    const day = STORES_WITH_MENUS * mostRead + reloads * first + VISITS_A_DAY * again + PRICE_LOOKUPS_A_DAY * (opened + searched);
     expect(mostRead).toBeLessThan(100_000);
     expect(day).toBeLessThan(ROWS_READ_A_DAY * 0.9);
     expect(STORES_WITH_MENUS * mostWritten).toBeLessThan(ROWS_WRITTEN_A_DAY * 0.9);

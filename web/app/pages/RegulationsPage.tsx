@@ -8,6 +8,7 @@ import { PinButton } from '../parts/PinButton';
 import { Marked, RuleTable } from '../parts/RuleTable';
 import { ScenarioPanel } from '../parts/Scenario';
 import { Screen, Screens, WhenClosed } from '../parts/Screens';
+import { StateRulesNow } from '../parts/StateChanges';
 import { SCENARIO, SCENARIO_PATH } from '../regulations/scenario';
 import { focusRuleBlock, takeRuleBlockFocus, useRegulations, useRuleText } from '../regulations-store';
 import {
@@ -167,6 +168,9 @@ function Landing({ regulations }: { regulations: Regulations }) {
           <p class="rule-overview">{regulations.overview}</p>
           <p class="basis">Rules current as of {longDate(regulations.asOf)}.</p>
         </section>
+      </Screen>
+      <Screen id="state-now" title="What the state has now" detail="The rules in effect, draft and proposed rules, read every day">
+        <StateRulesNow />
       </Screen>
       <Screen id="scenario" href={SCENARIO_PATH} title="Scenario mode" detail="Describe a situation and get every rule it touches">
         <section class="plate scenario-invite" aria-labelledby="scenario-invite-title">

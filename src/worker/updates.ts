@@ -60,6 +60,7 @@ export async function readUpdates(db: D1Database, now: number): Promise<Response
         menuOf('market', 'St. Louis market', null),
       ],
     },
+    { title: 'State of Missouri', schedule: 'Every day, starting at 4 AM Central', parts: [part('Dispensary licenses', [byJob.get('state-licenses')], now), part('Cannabis rules page', [byJob.get('state-rules')], now)] },
     { title: 'St. Louis events', schedule: 'Every day, starting at 4 AM Central', parts: EVENT_PARTS.map(([kind, name]) => part(name, EVENT_PAGES.filter((page) => page.kind === kind).map((page) => byJob.get(page.job)), now)) },
     { title: 'St. Louis teams', schedule: 'Every day, starting at 4 AM Central', parts: TEAM_PARTS.map(([job, name]) => part(name, [byJob.get(job)], now)) },
     {

@@ -1,4 +1,5 @@
 import { LIMITS, SERVICE_ANSWERS, type AreaBrand, type AreaDispensary, type Company, type CompanyDetail, type CompanyDirectory, type CultivationLicense, type DispensaryDetailsInput, type MarketCategory, type MarketDispensary, type MarketFlowerPrice, type MarketReviewCount, type ServiceAnswer, type StLouisMarket } from '../shared/api';
+import { centralDay } from '../shared/dates';
 import { WEEK, spanOf } from '../shared/store-hours';
 import { json, readJsonObject } from './http';
 import { badRequest, notFound, text } from './input';
@@ -61,7 +62,6 @@ const HI_POINTE_LICENSE = 'DIS000210';
 const DETAILS_PATH = /^\/api\/companies\/dispensaries\/([1-9][0-9]{0,9})$/;
 const MAX_BODY_CHARACTERS = 4096;
 const HOURS_TEXT = 40;
-const CENTRAL_DATE = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit' });
 
 interface AreaDispensaryRow extends Omit<AreaDispensary, 'milesFromHiPointe' | 'details'> {
   latitude: number | null;
@@ -126,6 +126,7 @@ export async function readCompanyDirectory(db: D1Database, status = 200): Promis
          dispensary_details.hours AS hours, hours_confirmed AS hoursConfirmed, drive_through AS driveThrough, delivery, delivery_area AS deliveryArea,
          online_pickup AS onlinePickup, as_of AS asOf, updated_at AS updatedAt, updated_by AS updatedBy
        FROM area_dispensaries LEFT JOIN dispensary_details ON dispensary_details.dispensary_id = area_dispensaries.id
+       WHERE off_state_map_on IS NULL
        ORDER BY trades_as COLLATE NOCASE, city COLLATE NOCASE, id`,
     ),
     db.prepare('SELECT id, original_licensee AS originalLicensee, address, operator_today AS operatorToday, brand_grown AS brandGrown FROM cultivation_licenses ORDER BY id'),
@@ -192,7 +193,7 @@ export async function writeDispensaryDetails(request: Request, db: D1Database, s
            delivery_area = excluded.delivery_area, online_pickup = excluded.online_pickup, as_of = excluded.as_of, record_source = excluded.record_source,
            updated_at = excluded.updated_at, updated_by = excluded.updated_by`,
       )
-      .bind(id, input.hours === null ? '' : JSON.stringify(input.hours), input.driveThrough, input.delivery, input.deliveryArea, input.onlinePickup, CENTRAL_DATE.format(new Date(now * 1000)), now, session.displayName),
+      .bind(id, input.hours === null ? '' : JSON.stringify(input.hours), input.driveThrough, input.delivery, input.deliveryArea, input.onlinePickup, centralDay(now), now, session.displayName),
     answersChanged(db),
   ]);
   return readCompanyDirectory(db);

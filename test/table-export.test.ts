@@ -111,7 +111,7 @@ describe('rows built for an export', () => {
   });
 
   it('give a menu product one value per column', () => {
-    const product: MenuProduct = { id: 1, category: 'Pre-Rolls', brand: 'Brand', productName: 'Test pre-roll', form: 'Pre-roll', weightOrSize: '1 g', extractTier: '', flowerGrade: '', strainType: 'Hybrid', thc: 24.5, thcUnit: '%', isSingle: false, packCount: 5, listPrice: 35, promoPrice: null, listOutTheDoorAdultUse: 39.89, listOutTheDoorMedical: 37.88 };
+    const product: MenuProduct = { id: 1, listingKey: '', category: 'Pre-Rolls', brand: 'Brand', productName: 'Test pre-roll', form: 'Pre-roll', weightOrSize: '1 g', extractTier: '', flowerGrade: '', strainType: 'Hybrid', thc: 24.5, thcUnit: '%', isSingle: false, packCount: 5, listPrice: 35, promoPrice: null, listOutTheDoorAdultUse: 39.89, listOutTheDoorMedical: 37.88 };
     expect(MENU_HEADERS).toHaveLength(menuRow(product).length);
     expect(menuRow(product)).toEqual(['Pre-Rolls', 'Brand', 'Test pre-roll', 'Pre-roll', '1 g', '', 'Hybrid', 'Pack of 5', '24.5%', '$35.00', '$39.89', '$37.88', '$2.01', 'None']);
     expect(menuRow({ ...product, isSingle: true, thc: 100, thcUnit: 'mg', promoPrice: 28 }).slice(7, 9).concat(menuRow({ ...product, promoPrice: 28 }).at(-1)!)).toEqual(['Single item', '100 mg', '$28.00']);

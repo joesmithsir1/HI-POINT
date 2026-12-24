@@ -1,0 +1,114 @@
+.state-now {
+  margin-bottom: 22px;
+  padding: 22px 26px 24px;
+}
+
+.state-now h2 {
+  margin-bottom: 10px;
+  font-family: var(--font-display);
+  font-size: var(--size-5);
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.state-now h3 {
+  margin-top: 22px;
+}
+
+.state-now > .basis {
+  margin-top: 14px;
+}
+
+.license-changes {
+  margin: 26px 0;
+}
+
+.license-changes h6 {
+  margin: 18px 0 2px;
+  color: var(--text-secondary);
+  font-size: var(--size-2);
+  font-weight: 600;
+}
+
+.state-current {
+  max-width: 68ch;
+}
+
+.state-pending {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 12px;
+  margin: 16px 0 0;
+}
+
+.state-pending > div {
+  padding: 12px 14px;
+  border: 1px solid var(--rule);
+}
+
+.state-pending > .is-open {
+  border-color: var(--magenta);
+}
+
+.state-pending dt {
+  font-weight: 700;
+}
+
+.state-pending dd {
+  margin: 4px 0 0;
+  color: var(--text-secondary);
+}
+
+.state-documents,
+.state-changes {
+  display: grid;
+  gap: 0;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.state-documents li,
+.state-changes li {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.state-new {
+  margin-left: 10px;
+  color: var(--magenta);
+  font-weight: 700;
+}
+
+.state-changes li {
+  display: grid;
+  grid-template-columns: minmax(130px, 170px) minmax(0, 1fr);
+  gap: 2px 16px;
+}
+
+.state-kind {
+  grid-row: span 3;
+  font-weight: 700;
+}
+
+.state-place,
+.state-when {
+  grid-column: 2;
+}
+
+.state-when {
+  color: var(--text-secondary);
+}
+
+@media (max-width: 640px) {
+  .state-changes li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .state-kind,
+  .state-place,
+  .state-when {
+    grid-row: auto;
+    grid-column: 1;
+  }
+}

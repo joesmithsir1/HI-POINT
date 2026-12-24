@@ -2,7 +2,7 @@
 
 Everything asked for that is not finished, in the order it will be built. Each numbered heading is one patch. An item is removed from this file by the patch that finishes it.
 
-Last updated December 23, 2026, after patch 80.
+Last updated December 23, 2026, after patch 81.
 
 ## Waiting on Tim. More ready-made projects
 
@@ -52,6 +52,10 @@ Last updated December 23, 2026, after patch 80.
 ## Decided
 
 - People are added, given a new password or removed in Settings, by an account that manages people. Tim's account does. Each change asks for the manager's own password, and a new password is shown once. An account that manages people cannot be removed there.
+- Price history is a view on the Competitors page, and each menu row links to it. It starts from the first day the daily menus were loaded; nothing earlier was kept. It compares other stores only on the same brand, category, form and weight, and keeps list and promotional prices apart.
+- The customer count is a form at `/count`: how long the person has used cannabis, first visit or not, what they bought first, and how they heard of the store. It keeps only a number of people for each set of answers on each day, with nothing that identifies anyone. An account limited to the count sees that form and nothing else on the site.
+- The state's dispensary license list and its rules page are read every day from 4 AM Central. A new, moved, renamed or closed license updates the companies page and the map on its own and is listed for 90 days. A list that is cut short, or that changes more than 60 licenses at once, is refused and the last good one stays.
+- When the state puts newer rules in effect, the regulations page says so at once. The rule text and the entries built from it still change by a patch, because each entry is written from reading the rules.
 - Cannabis events have their own list on the St. Louis events page and share the 12-month calendar.
 - The arrows logo sits faintly behind the desk and does not scroll. Pieces cover it. The desk has the neon sign at the top, which opens the main site.
 - The workspace saves each change as it is made. The top of the desk says when the last change was saved, or that it was not.

@@ -9,7 +9,7 @@ import { standingFindings } from '../web/app/standing';
 import type { CustomerGroups, DealsReport, EdibleValue, HeadToHead, PromotionPage, SiteStatus, StLouisMarket, StoreSummary } from '../src/shared/api';
 import { readHeadToHead } from '../src/worker/competitors';
 import { readCustomerGroups } from '../src/worker/customer-groups';
-import { dueJob, EVENT_JOBS, JOBS, RETRY_SECONDS, runJob } from '../src/worker/daily-reads';
+import { dueJob, EVENT_JOBS, JOBS, RETRY_SECONDS, runJob, STATE_JOBS } from '../src/worker/daily-reads';
 import { listDeals } from '../src/worker/deals';
 import { readEdibleValue } from '../src/worker/edible-value';
 import { EDIBLE_DOUBTS, EDIBLE_MATCHES, EDIBLE_THC } from '../src/worker/edible-match';
@@ -135,7 +135,7 @@ describe('a menu that is not right', () => {
 
 describe('the day the menus are turned on', () => {
   it('asks for nothing without the setting, and nothing before 2 PM Central', async () => {
-    for (const job of [...JOBS, ...EVENT_JOBS]) await db.prepare('INSERT INTO scheduled_reads (job, last_ok_on, last_ok_at, last_tried_at) VALUES (?1, ?2, ?3, ?3)').bind(job.name, TODAY, TWO_TEN - 9 * 3600).run();
+    for (const job of [...JOBS, ...EVENT_JOBS, ...STATE_JOBS]) await db.prepare('INSERT INTO scheduled_reads (job, last_ok_on, last_ok_at, last_tried_at) VALUES (?1, ?2, ?3, ?3)').bind(job.name, TODAY, TWO_TEN - 9 * 3600).run();
     expect(await dueJob(db, TWO_TEN)).toBeNull();
     expect(await dueJob(db, at('2026-12-22T19:50:00Z'), FEED)).toBeNull();
     expect((await dueJob(db, TWO_TEN, FEED))?.name).toBe('menu-hi-pointe');
@@ -320,7 +320,7 @@ describe('the order of the daily reads', () => {
     await db.prepare('DELETE FROM scheduled_reads').run();
     const down = async (): Promise<Response> => new Response('', { status: 503 });
     const names: string[] = [];
-    const every = JOBS.length + KEYS.length + 2 + EVENT_JOBS.length;
+    const every = JOBS.length + KEYS.length + 2 + EVENT_JOBS.length + STATE_JOBS.length;
     for (let run = 0; run < every; run += 1) {
       const job = (await dueJob(db, TWO_TEN + run, FEED))!;
       names.push(job.name);

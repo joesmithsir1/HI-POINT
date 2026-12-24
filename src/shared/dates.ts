@@ -15,6 +15,10 @@ export function isClockTime(value: string): boolean {
 
 const LONG = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'long', day: 'numeric', year: 'numeric' });
 
+const CENTRAL_DATE = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit' });
+
+export const centralDay = (seconds: number): string => CENTRAL_DATE.format(new Date(seconds * 1000));
+
 export const longDate = (iso: string): string => LONG.format(new Date(`${iso}T12:00:00Z`));
 
 export function clockTime(value: string): string {

@@ -30,6 +30,9 @@
 @import './area-events.css';
 @import './organizations.css';
 @import './people.css';
+@import './price-history.css';
+@import './count.css';
+@import './state-changes.css';
 @import './reference.css';
 @import './board.css';
 @import './desk.css';

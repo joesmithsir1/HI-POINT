@@ -22,6 +22,7 @@ const HIGHEST_TAX = 0.35;
 const CATEGORIES = ['Flower', 'Vape', 'Pre-Rolls', 'Concentrates', 'Edibles'];
 const OTHER_CATEGORIES = ['CBD', 'Tinctures', 'Topicals'];
 const OTHER_ORDER = 9;
+export const categoryOrder = (category: string): number => (CATEGORIES.includes(category) ? CATEGORIES.indexOf(category) : OTHER_ORDER);
 const EXTRACTS = ['Distillate', 'Live resin', 'Cured resin', 'Live rosin', 'Hash', 'RSO'];
 const OILS = [...EXTRACTS, 'Liquid diamond'];
 const GRADES = ['Whole flower', 'Small buds', 'Ground / shake', 'Infused flower'];
@@ -236,7 +237,8 @@ function menuStatements(db: D1Database, storeId: number, date: string, strains: 
       `INSERT INTO tracked_products (store_id, listing_key, category, brand, product_name, form_weight, list_cents, promo_cents, first_seen_on)
        SELECT store_id, listing_key, category, brand, product_name, form_weight, list_cents, promo_cents, ?2 FROM products WHERE store_id = ?1
        ON CONFLICT (store_id, listing_key) DO UPDATE SET category = excluded.category, brand = excluded.brand, product_name = excluded.product_name,
-         form_weight = excluded.form_weight, list_cents = excluded.list_cents, promo_cents = excluded.promo_cents, gone_on = NULL
+         form_weight = excluded.form_weight, list_cents = excluded.list_cents, promo_cents = excluded.promo_cents, gone_on = NULL,
+         changes = (SELECT COUNT(*) FROM price_changes WHERE price_changes.store_id = tracked_products.store_id AND price_changes.listing_key = tracked_products.listing_key) - 1
        WHERE gone_on IS NOT NULL OR list_cents <> excluded.list_cents OR promo_cents IS NOT excluded.promo_cents OR product_name <> excluded.product_name
          OR brand <> excluded.brand OR category <> excluded.category OR form_weight <> excluded.form_weight`,
     ),

@@ -35,9 +35,11 @@ import { changePassword, confirmPassword } from './password-change';
 import { savedAnswer } from './saved-answers';
 import { markWelcomePlayed, type Session } from './sessions';
 import { peopleRoute } from './people';
+import { priceHistoryRoute } from './price-history';
 import { listAccountNames, projectsRoute, readDeadlines } from './projects';
 import { copyWorkspace, findRecipient, readExtras } from './sharing';
 import { readCompanyDirectory, readStLouisMarket, writeDispensaryDetails } from './st-louis';
+import { readStateChanges } from './state-checks';
 import { readStatus } from './status';
 import { listStores, storeRoute } from './stores';
 import { readTraffic } from './traffic';
@@ -65,6 +67,7 @@ export async function apiRoute(request: Request, env: Env, session: Session, now
     if (path === '/api/updates') return readUpdates(db, now);
     if (path === '/api/best-targets') return savedAnswer(db, version, path, readBestTargets);
     if (path === '/api/city-events') return readCityEvents(db, centralDay(now).date);
+    if (path === '/api/state-changes') return readStateChanges(db, centralDay(now).date);
     if (path === '/api/news') return json(await readNews(db, now));
     if (path === '/api/company') return readCompany(db);
     if (path === '/api/head-to-head') return savedAnswer(db, version, path, readHeadToHead);
@@ -87,6 +90,7 @@ export async function apiRoute(request: Request, env: Env, session: Session, now
     if (path === '/api/regulations') return readRegulations(db);
     if (RULE_TEXT_PATH.test(path)) return readRuleText(db, Number(path.at(-1)));
     if (path === '/api/cultivation-strains') return savedAnswer(db, version, path, readCultivationStrains);
+    if (path.startsWith('/api/price-history')) return priceHistoryRoute(db, path, new URL(request.url).searchParams, version);
     if (path === '/api/people') return peopleRoute(request, db, session, now, path);
     if (path === '/api/accounts') return listAccountNames(db, session);
     if (path === '/api/lists') return listsRoute(request, db, session, now, path);

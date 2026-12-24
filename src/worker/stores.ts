@@ -146,7 +146,7 @@ async function menu(db: D1Database, store: StoreRow, query: URLSearchParams): Pr
     db.prepare(`SELECT COUNT(*) AS total FROM products WHERE ${where}`).bind(store.id, category, pattern),
     db
       .prepare(
-        `SELECT id, category, brand, product_name AS productName, form, weight_or_size AS weightOrSize, extract_tier AS extractTier,
+        `SELECT id, listing_key AS listingKey, category, brand, product_name AS productName, form, weight_or_size AS weightOrSize, extract_tier AS extractTier,
                 flower_grade AS flowerGrade, strain_type AS strainType, thc, thc_unit AS thcUnit, is_single AS isSingle, pack_count AS packCount,
                 list_cents AS listCents, promo_cents AS promoCents, list_out_the_door_adult_use_cents AS adultUseCents,
                 list_out_the_door_medical_cents AS medicalCents

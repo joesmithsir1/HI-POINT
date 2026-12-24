@@ -4,7 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { ROOT } from '../scripts/tools';
 import type { Team } from '../src/shared/api';
 import { longDate } from '../src/shared/dates';
-import { centralDay, dueJob, EVENT_JOBS, JOBS, READ_HOUR, RETRY_SECONDS, runJob } from '../src/worker/daily-reads';
+import { centralDay, dueJob, EVENT_JOBS, JOBS, READ_HOUR, RETRY_SECONDS, runJob, STATE_JOBS } from '../src/worker/daily-reads';
 import { central, mlbSchedule, mlbSeason, mlbStandings, mlsGames, mlsSeasonName, mlsSeasons, mlsStandings, nhlSchedule, nhlSeason, nhlStandings, played, westernClubs } from '../src/worker/league-reads';
 import { runScheduled } from '../src/worker/scheduled';
 import { openLocalDatabase, type LocalDatabase } from './support/local-database';
@@ -138,7 +138,7 @@ describe('the daily reads', () => {
     await database.db.prepare('DELETE FROM scheduled_reads').run();
   });
 
-  const eventsRead = (day: string): Promise<unknown> => database.db.batch(EVENT_JOBS.map((job) => database.db.prepare('INSERT INTO scheduled_reads (job, last_ok_on, last_ok_at, last_tried_at) VALUES (?1, ?2, ?3, ?3)').bind(job.name, day, DEC_22_6AM - 600)));
+  const eventsRead = (day: string): Promise<unknown> => database.db.batch([...EVENT_JOBS, ...STATE_JOBS].map((job) => database.db.prepare('INSERT INTO scheduled_reads (job, last_ok_on, last_ok_at, last_tried_at) VALUES (?1, ?2, ?3, ?3)').bind(job.name, day, DEC_22_6AM - 600)));
 
   const teams = async (): Promise<Team[]> => (await readTeams(database.db)).json();
 
@@ -154,7 +154,7 @@ describe('the daily reads', () => {
     expect(await runScheduled(database.db, DEC_22_6AM, fake.fetch)).toBe('news');
     expect(await dueJob(database.db, DEC_22_6AM + 6 * 3600)).toBeNull();
     expect((await dueJob(database.db, DEC_22_6AM + 24 * 3600))?.name).toBe('blues-schedule');
-    const { results } = await database.db.prepare("SELECT job, last_ok_on AS day, last_error AS error FROM scheduled_reads WHERE job NOT LIKE 'events-%' ORDER BY job").all();
+    const { results } = await database.db.prepare("SELECT job, last_ok_on AS day, last_error AS error FROM scheduled_reads WHERE job NOT LIKE 'events-%' AND job NOT LIKE 'state-%' ORDER BY job").all();
     expect(results).toEqual(JOBS.map((job) => ({ job: job.name, day: '2026-12-22', error: '' })).sort((a, b) => a.job.localeCompare(b.job)));
   });
 

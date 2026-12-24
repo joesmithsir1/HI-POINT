@@ -3,7 +3,7 @@ import { NEWS_SOURCES } from '../src/worker/news';
 import type { AreaEvent, CityEvent, CityEvents, SiteStatus, Updates } from '../src/shared/api';
 import { heldText } from '../src/shared/event-dates';
 import { DAILY_UPDATE, EVENT_PAGES, EVENT_RETRY_SECONDS, matches, nearStore, readEventPage } from '../src/worker/city-events';
-import { dueJob, EVENT_JOBS, JOBS, runJob } from '../src/worker/daily-reads';
+import { dueJob, EVENT_JOBS, JOBS, runJob, STATE_JOBS } from '../src/worker/daily-reads';
 import { cityEvents, listedDates, parkEvents } from '../src/worker/event-pages';
 import { cityCalendarInput, cityPinInput, dayGroups, dayStrip, eventFinding, eventGroups, ofKind, whenText } from '../web/app/city-events';
 import { handText, lateText, partText } from '../web/app/update-list';
@@ -172,7 +172,7 @@ describe('what the site keeps', () => {
     expect((await dueJob(database.db, NOW))?.name).toBe('events-forest-park');
     const afternoon = NOW + 5 * 3600;
     expect((await dueJob(database.db, afternoon, { address: 'https://menus.example', key: 'k' }))?.name).toMatch(/^menu-/);
-    await database.db.batch(EVENT_JOBS.slice(1).map((job) => done.bind(job.name, TODAY, NOW - 600)));
+    await database.db.batch([...EVENT_JOBS.slice(1), ...STATE_JOBS].map((job) => done.bind(job.name, TODAY, NOW - 600)));
     expect(await runJob(database.db, EVENT_JOBS[0]!, NOW, reply('no', 403))).toBe(false);
     expect(await dueJob(database.db, NOW + EVENT_RETRY_SECONDS - 60)).toBeNull();
     expect((await dueJob(database.db, NOW + EVENT_RETRY_SECONDS))?.name).toBe('events-forest-park');
@@ -191,7 +191,8 @@ describe('what the site keeps', () => {
     const body = await response.text();
     expect(body).not.toMatch(/secret-host|menuiq|answered/i);
     const updates = JSON.parse(body) as Updates;
-    expect(updates.groups.map((group) => [group.title, group.parts.length])).toEqual([['Store menus', 10], ['St. Louis events', 4], ['St. Louis teams', 6], ['Industry news', 3]]);
+    expect(updates.groups.map((group) => [group.title, group.parts.length])).toEqual([['Store menus', 10],
+      ['State of Missouri', 2], ['St. Louis events', 4], ['St. Louis teams', 6], ['Industry news', 3]]);
     const part = (title: string, name: string): Updates['groups'][number]['parts'][number] => updates.groups.find((group) => group.title === title)!.parts.find((each) => each.name === name)!;
     expect(part('Store menus', 'Hi-Pointe Cannabis')).toMatchObject({ lastAt: NOW - 100, late: false });
     expect(part('St. Louis teams', 'Blues schedule and scores')).toMatchObject({ lastAt: NOW - 4 * DAY, late: true });
@@ -202,7 +203,7 @@ describe('what the site keeps', () => {
     expect(partText(part('St. Louis events', 'Forest Park events'))).toBe('Waiting for the first update');
     expect(partText(part('Store menus', 'Hi-Pointe Cannabis'))).toBe('December 23, 2026 at 10:08 AM Central');
     expect(partText(part('Industry news', NEWS_SOURCES[0]!.name))).toContain('The last try did not work: December 23, 2026');
-    expect(lateText(updates)).toMatch(/^\d+ of 23 parts that update themselves are more than two days behind/);
+    expect(lateText(updates)).toMatch(/^\d+ of 25 parts that update themselves are more than two days behind/);
     expect(updates.byHand).toContainEqual({ name: 'Missouri cannabis sales', basis: 'Through', on: '2026-11' });
     expect(updates.byHand).toHaveLength(9);
     expect([handText('Through', '2026-11'), handText('Read', '2026-12-18')]).toEqual(['Through November 2026', 'Read December 18, 2026']);

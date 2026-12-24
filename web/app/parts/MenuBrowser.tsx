@@ -3,6 +3,7 @@ import { LIMITS, type MenuPage, type MenuProduct, type StoreSummary } from '../.
 import { api } from '../api';
 import { money } from '../format';
 import { usePhone } from '../phone';
+import { openHistory } from '../price-history-store';
 import { longDate } from '../dates';
 import { everyPage, MENU_HEADERS, menuRow } from '../export/rows';
 import { CategoryChips } from './CategoryChips';
@@ -112,6 +113,11 @@ export function MenuBrowser({ store }: { store: StoreSummary }) {
                         <span class="deal-category">{product.category}</span>
                         <span class="deal-product">{product.productName}</span>
                         <span class="deal-form">{details(product)}</span>
+                        {product.listingKey !== '' && (
+                          <button data-hint="Shows every price this product has had here, and the same brand, form and weight at the other stores" class="history-link" type="button" aria-label={`Price history: ${product.productName}`} onClick={() => openHistory({ storeId: store.id, listingKey: product.listingKey })}>
+                            Price history
+                          </button>
+                        )}
                       </th>
                       <td data-label="Brand">{product.brand === '' ? 'Not stated' : product.brand}</td>
                       <td data-label="THC">{product.thc === null ? 'Not stated' : `${product.thc}${product.thcUnit === '%' ? '%' : ' mg'}`}</td>

@@ -2,6 +2,7 @@ import type { Fetcher } from './ai-providers';
 import { longDate } from '../shared/dates';
 import { EVENT_PAGES, EVENT_RETRY_SECONDS, readEventPage } from './city-events';
 import { MENU_HOUR, readMarket, readMenu, readStores, type MenuFeed } from './menu-reads';
+import { readLicenses, readRulesPage } from './state-checks';
 import {
   MLB_TEAM,
   MLS_BASE,
@@ -223,6 +224,11 @@ export const EVENT_JOBS: Job[] = EVENT_PAGES.map((page) => ({
   run: ({ db, fetcher, today, now }) => readEventPage(db, fetcher, page, today, now),
 }));
 
+export const STATE_JOBS: Job[] = [
+  { name: 'state-licenses', retrySeconds: EVENT_RETRY_SECONDS, run: ({ db, fetcher, today }) => readLicenses(db, fetcher, today) },
+  { name: 'state-rules', retrySeconds: EVENT_RETRY_SECONDS, run: ({ db, fetcher, today }) => readRulesPage(db, fetcher, today) },
+];
+
 interface ReadRow {
   job: string;
   lastOkOn: string | null;
@@ -250,7 +256,7 @@ export async function dueJob(db: D1Database, now: number, feed: MenuFeed | null 
     const at = reads.get(job.name)?.lastTriedAt ?? null;
     return at !== null && centralDay(at).date === date ? at : 0;
   };
-  const due = [...JOBS, ...menus, ...EVENT_JOBS].filter((job) => reads.get(job.name)?.lastOkOn !== date && now - triedToday(job) >= (job.retrySeconds ?? RETRY_SECONDS));
+  const due = [...JOBS, ...menus, ...EVENT_JOBS, ...STATE_JOBS].filter((job) => reads.get(job.name)?.lastOkOn !== date && now - triedToday(job) >= (job.retrySeconds ?? RETRY_SECONDS));
   return due.sort((a, b) => triedToday(a) - triedToday(b))[0] ?? null;
 }
 

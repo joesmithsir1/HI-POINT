@@ -26,6 +26,7 @@ interface AccountRow {
   displayName: string;
   welcomeDue: number;
   managesAccounts: number;
+  countsOnly: number;
   hash: string;
   salt: string;
   iterations: number;
@@ -58,7 +59,7 @@ async function signIn(request: Request, env: Env, now: number): Promise<Response
     steps.push(
       env.DB.prepare(
         `SELECT id, username, display_name AS displayName, password_hash AS hash, password_salt AS salt, password_iterations AS iterations,
-                welcome_song = 1 AND welcome_played_at IS NULL AS welcomeDue, manages_accounts AS managesAccounts
+                welcome_song = 1 AND welcome_played_at IS NULL AS welcomeDue, manages_accounts AS managesAccounts, counts_only AS countsOnly
          FROM accounts WHERE username = ?1`,
       ).bind(credentials.username),
     );
@@ -90,7 +91,7 @@ async function signIn(request: Request, env: Env, now: number): Promise<Response
   }
   await env.DB.batch(saves);
 
-  const info: SessionInfo = { username: row.username, displayName: row.displayName, expiresAt: session.expiresAt, welcomeDue: row.welcomeDue === 1, managesAccounts: row.managesAccounts === 1 };
+  const info: SessionInfo = { username: row.username, displayName: row.displayName, expiresAt: session.expiresAt, welcomeDue: row.welcomeDue === 1, managesAccounts: row.managesAccounts === 1, countsOnly: row.countsOnly === 1 };
   return json(info, 200, { 'Set-Cookie': sessionCookie(session.token) });
 }
 
@@ -99,7 +100,7 @@ export async function sessionRoute(request: Request, env: Env, clock: Clock): Pr
   if (request.method === 'GET') {
     const session = await findSession(env.DB, request, now);
     if (session === null) return json({ error: 'signed_out' }, 401);
-    const info: SessionInfo = { username: session.username, displayName: session.displayName, expiresAt: session.expiresAt, welcomeDue: session.welcomeDue, managesAccounts: session.managesAccounts };
+    const info: SessionInfo = { username: session.username, displayName: session.displayName, expiresAt: session.expiresAt, welcomeDue: session.welcomeDue, managesAccounts: session.managesAccounts, countsOnly: session.countsOnly };
     return json(info);
   }
   if (!isSameOrigin(request)) return json({ error: 'forbidden' }, 403);

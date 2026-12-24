@@ -18,11 +18,11 @@ const LENGTHS = ['This is my first time', 'Less than a year', '1 to 5 years', 'M
 
 export function waysToCount(neverReturn: number): Array<{ title: string; text: string }> {
   return [
-    { title: 'Ask one question when someone joins the rewards program', text: `“How long have you used cannabis?” ${LENGTHS.join('. ')}.` },
-    { title: 'Count first-visit discounts every week', text: 'This counts people who are new to the store. The question above shows how many of them are also new to cannabis.' },
-    { title: 'Keep the first purchase', text: 'Record the category each new consumer buys first, and compare edibles and single pre-rolls with everyone else.' },
+    { title: 'Ask how long each customer has used cannabis', text: `The counter form asks it and keeps the answers: “How long have you used cannabis?” ${LENGTHS.join('. ')}.` },
+    { title: 'Count first-visit discounts every week', text: 'The counter form also asks if this is a first visit. The discounts given are a second way to check that number.' },
+    { title: 'Keep the first purchase', text: 'The counter form records the category each new consumer buys first.' },
     { title: 'Count who comes back within 30, 90 and 180 days', text: `Across 1,060 dispensaries, ${(100 - neverReturn).toFixed(1)}% come back within 180 days.` },
-    { title: 'Ask how they heard about the store', text: 'This shows which ads and events bring new consumers in.' },
+    { title: 'Ask how they heard about the store', text: 'The counter form records it. This shows which ads and events bring new consumers in.' },
   ];
 }
 

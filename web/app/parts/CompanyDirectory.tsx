@@ -20,6 +20,7 @@ import { longDate } from '../dates';
 import { barShare } from '../market/st-louis';
 import { usePhone } from '../phone';
 import { PinButton } from './PinButton';
+import { LicenseChanges } from './StateChanges';
 import { Screen, Screens } from './Screens';
 import { centralTime, centralWeekday } from '../../shared/central-time';
 import { minutesOf } from '../../../src/shared/store-hours';
@@ -245,6 +246,11 @@ function Loaded({ directory }: { directory: Directory }) {
               <HoursChart dispensaries={directory.dispensaries} today={weekday} minute={minute} />
             </section>
           </Screen>
+          <Screen id="license-changes" title="License changes" detail="New, moved, renamed and closed, last 90 days">
+            <section class="plate reference-directory">
+              <LicenseChanges />
+            </section>
+          </Screen>
           {DIRECTORY_VIEWS.map(([id, label]) => (
             <Screen key={id} id={id} title={label} figure={String(found[id])} detail={group === null ? undefined : `Only ${group}`}>
               <section class="plate reference-directory">
@@ -267,6 +273,7 @@ function Loaded({ directory }: { directory: Directory }) {
   return (
     <>
       {owners}
+      <LicenseChanges />
       <div class="segmented directory-views" role="group" aria-label="List to show">
         {DIRECTORY_VIEWS.map(([id, label]) => (
           <button key={id} type="button" class="segment" aria-pressed={view === id} onClick={() => setView(id)}>

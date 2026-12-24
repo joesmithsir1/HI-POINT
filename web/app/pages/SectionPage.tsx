@@ -4,6 +4,7 @@ import { PhoneCompetitors } from './PhoneCompetitors';
 import { AiChatPage } from './AiChatPage';
 import { CompetitorsOverview } from './CompetitorsOverview';
 import { EdibleValuePage } from './EdibleValuePage';
+import { PriceHistoryPage } from './PriceHistoryPage';
 import { HeadToHeadPage } from './HeadToHeadPage';
 import { BestTargetsPage } from './BestTargetsPage';
 import { CustomerGroupsPage } from './CustomerGroupsPage';
@@ -72,6 +73,7 @@ export function SectionPage({ section, view, trail }: { section: Section; view: 
       {view?.id === 'overview' && phone && <PhoneCompetitors path={path} />}
       {view?.id === 'head-to-head' && <HeadToHeadPage path={path} />}
       {view?.id === 'edibles-by-thc' && <EdibleValuePage path={path} />}
+      {view?.id === 'price-history' && <PriceHistoryPage path={path} />}
       {view?.id === 'reviews' && <ReviewsPage path={path} />}
       {view?.id === 'st-louis-market' && <StLouisMarketPage path={path} />}
       {section.id === 'local-demographics' && <DemographicsPage path={path} />}

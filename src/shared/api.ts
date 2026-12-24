@@ -6,6 +6,7 @@ export interface SessionInfo {
   expiresAt: number;
   welcomeDue: boolean;
   managesAccounts: boolean;
+  countsOnly: boolean;
 }
 
 export interface Person {
@@ -13,6 +14,7 @@ export interface Person {
   username: string;
   name: string;
   manages: boolean;
+  countsOnly: boolean;
   isSelf: boolean;
   createdAt: number;
   lastSignIn: number | null;
@@ -188,6 +190,7 @@ export interface PricePointCategory {
 
 export interface MenuProduct {
   id: number;
+  listingKey: string;
   category: string;
   brand: string;
   productName: string;
@@ -892,6 +895,8 @@ export const LIMITS = {
   housePromotions: 100,
   accounts: 20,
   displayName: 80,
+  historyResults: 60,
+  historyBeside: 24,
   areaEvents: 200,
   organizations: 300,
   projectTitle: 160,
@@ -1797,3 +1802,112 @@ export interface AiChat {
 }
 
 export type AiFailure = 'project_gone' | 'already_added' | 'not_added' | 'ai_off' | 'scenario_ended' | 'server_not_ready' | 'key_unreadable' | 'key_refused' | 'model_missing' | 'provider_busy' | 'provider_failed' | 'provider_unreachable';
+
+export interface TrackedListing {
+  storeId: number;
+  listingKey: string;
+  category: string;
+  brand: string;
+  productName: string;
+  formWeight: string;
+  listPrice: number;
+  promoPrice: number | null;
+  firstSeenOn: string;
+  goneOn: string | null;
+  changes: number;
+}
+
+export interface PriceHistorySearch {
+  total: number;
+  listings: TrackedListing[];
+}
+
+export interface HistoryPrice {
+  price: number;
+  outTheDoorAdultUse: number;
+  outTheDoorMedical: number;
+}
+
+export interface HistoryPoint {
+  onDate: string;
+  list: HistoryPrice;
+  promo: HistoryPrice | null;
+}
+
+export interface HistoryLine extends TrackedListing {
+  store: string;
+  isHiPointe: boolean;
+  seenThrough: string;
+  points: HistoryPoint[];
+}
+
+export interface PriceHistory {
+  chosen: HistoryLine;
+  beside: HistoryLine[];
+}
+
+export const COUNT_USED = [
+  { id: 'first', label: 'This is my first time' },
+  { id: 'under-1', label: 'Less than a year' },
+  { id: '1-to-5', label: '1 to 5 years' },
+  { id: 'over-5', label: 'More than 5 years' },
+] as const;
+export type CountUsed = (typeof COUNT_USED)[number]['id'];
+export const COUNT_BOUGHT = ['Flower', 'Vape', 'Pre-Rolls', 'Concentrates', 'Edibles', 'Something else', 'Nothing today'] as const;
+export const COUNT_HEARD = ['Friend or family', 'Walked or drove by', 'Google or a map', 'Weedmaps or Leafly', 'Social media', 'An event', 'A sign or billboard', 'Somewhere else'] as const;
+
+export interface CountAnswer {
+  used: CountUsed;
+  firstVisit: boolean;
+  bought: string;
+  heard: string;
+}
+
+export interface CustomerCount extends CountAnswer {
+  onDate: string;
+  people: number;
+}
+
+export interface CustomerCounts {
+  today: string;
+  counts: CustomerCount[];
+}
+
+export interface CountToday {
+  onDate: string;
+  people: number;
+}
+
+export interface LicenseChange {
+  onDate: string;
+  license: string;
+  kind: 'new' | 'moved' | 'renamed' | 'gone' | 'back';
+  name: string;
+  place: string;
+  inArea: boolean;
+  before: string;
+  now: string;
+}
+
+export interface StateDocument {
+  title: string;
+  link: string;
+  firstSeenOn: string;
+  isNew: boolean;
+}
+
+export interface StateRules {
+  effectiveOn: string;
+  link: string;
+  draft: string;
+  proposed: string;
+  readOn: string;
+  siteEffectiveOn: string;
+}
+
+export interface StateChanges {
+  today: string;
+  rules: StateRules | null;
+  documents: StateDocument[];
+  licenses: LicenseChange[];
+}

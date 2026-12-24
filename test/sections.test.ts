@@ -40,7 +40,7 @@ describe('sections', () => {
   });
 
   it('list the views about all the stores in the agreed order', () => {
-    expect(COMPETITOR_VIEWS.map((view) => view.label)).toEqual(['Overview', 'Head to head', 'Edibles by THC', 'Reviews', 'St. Louis market']);
+    expect(COMPETITOR_VIEWS.map((view) => view.label)).toEqual(['Overview', 'Head to head', 'Edibles by THC', 'Price history', 'Reviews', 'St. Louis market']);
   });
 
   it('list the stores that were loaded, in the order they came, without Hi-Pointe', () => {

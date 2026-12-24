@@ -23,7 +23,7 @@ export async function readBestTargets(db: D1Database): Promise<Response> {
         `SELECT area_dispensaries.latitude AS latitude, area_dispensaries.longitude AS longitude, dispensary_details.hours AS hours
          FROM area_dispensaries JOIN dispensary_details ON dispensary_details.dispensary_id = area_dispensaries.id
          LEFT JOIN dispensaries ON dispensaries.license = area_dispensaries.license LEFT JOIN stores ON stores.id = dispensaries.store_id
-         WHERE COALESCE(stores.is_hi_pointe, 0) = 0 AND dispensary_details.hours <> '' AND area_dispensaries.latitude IS NOT NULL
+         WHERE COALESCE(stores.is_hi_pointe, 0) = 0 AND area_dispensaries.off_state_map_on IS NULL AND dispensary_details.hours <> '' AND area_dispensaries.latitude IS NOT NULL
            AND ABS(area_dispensaries.latitude - (SELECT latitude FROM stores WHERE is_hi_pointe = 1)) < ?1 AND ABS(area_dispensaries.longitude - (SELECT longitude FROM stores WHERE is_hi_pointe = 1)) < ?2`,
       )
       .bind(NEARBY_DEGREES_NORTH, NEARBY_DEGREES_EAST),
