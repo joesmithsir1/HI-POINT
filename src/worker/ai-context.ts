@@ -8,6 +8,7 @@ import { readCompany } from './company';
 import { readCultivationStrains, readCustomerReviews, readHeadToHead, readReviews } from './competitors';
 import { readEdibleValue } from './edible-value';
 import { readMenuChanges } from './menu-changes';
+import { readMenuFit } from './menu-fit';
 import { projectContents, projectsWithin, readJournal, readMyDesk } from './ai-workspace';
 import { contactsRoute } from './contacts';
 import { crosswordRoute } from './crossword';
@@ -184,6 +185,7 @@ export const DATASETS: Dataset[] = [
   },
   { name: 'competitor-deals', label: 'Competitor promotions', about: 'Promotions at each of the closest competitors, deepest discounts, and which promoted products Hi-Pointe also carries', read: ({ db, version = '' }) => text(savedAnswer(db, version, '/api/deals', listDeals)) },
   { name: 'head-to-head', label: 'Head to head', about: 'Products sold at both Hi-Pointe and a competitor, by category, with where each is priced lower', read: ({ db, version = '' }) => text(savedAnswer(db, version, '/api/head-to-head', readHeadToHead)) },
+  { name: 'menu-fit', label: 'What to change on the menu', about: 'How the Hi-Pointe menu compares with what people buy and with each nearby menu: too many or too few products by category against district sales, low-price options, ounces, small doses, drinks, CBN, hash, flower by the gram, hours, brands nearby stores carry that Hi-Pointe does not, and prices that are lower nearby', read: ({ db, version = '' }) => text(savedAnswer(db, version, '/api/menu-fit', readMenuFit)) },
   { name: 'menu-changes', label: 'Menu changes', about: 'What changed on the newest menu of Hi-Pointe and each competitor: list prices, sale prices, products added and taken off', read: ({ db, version = '' }) => text(savedAnswer(db, version, '/api/menu-changes?days=newest', (reader) => readMenuChanges(reader, 'newest'))) },
   { name: 'state-changes', label: 'State of Missouri changes', about: 'New, moved, renamed and closed dispensary licenses in the last 90 days, when the state cannabis rules took effect, and draft and proposed rules', read: ({ db, now }) => text(readStateChanges(db, centralDay(now).date)) },
   { name: 'price-history', label: 'Price history', about: 'Every list and promotional price a product has had, by date, at Hi-Pointe and each competitor. Say the brand or product to look for', read: ({ db, words }) => historyForWords(db, words) },

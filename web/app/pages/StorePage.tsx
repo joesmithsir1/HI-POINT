@@ -1,108 +1,37 @@
 import type { ComponentChildren } from 'preact';
-import { ratingText } from '../google-rating';
 import { useEffect, useState } from 'preact/hooks';
 import type { StoreSummary } from '../../../src/shared/api';
-import { longDate } from '../dates';
-import { count, percentOf, rate } from '../format';
+import { count, percentOf } from '../format';
 import { DEALS_HASH, DEALS_SCREEN } from '../house-promotions';
 import { useHousePromotions } from '../house-promotions-store';
-import { useCultivationStrains } from '../competitors-store';
+import { useCultivationStrains, useMenuFit } from '../competitors-store';
+import { joined, verdicts, worstFirst, edges } from '../menu-fit';
 import { withTransition } from '../motion';
 import { usePhone } from '../phone';
+import { BeatThem } from '../parts/BeatThem';
 import { CompanyProfile } from '../parts/CompanyProfile';
 import { Crossword } from '../parts/Crossword';
 import { CultivationStrains } from '../parts/CultivationStrains';
+import { MenuAnswer } from '../parts/MenuAnswer';
 import { MenuBrowser } from '../parts/MenuBrowser';
-import { Exportable } from '../parts/Exportable';
 import { HousePromotions } from '../parts/HousePromotions';
-import { PinButton } from '../parts/PinButton';
 import { PricePoints } from '../parts/PricePoints';
 import { PromotionList } from '../parts/PromotionList';
 import { Screen, Screens, WhenClosed } from '../parts/Screens';
 import { Wordmark } from '../parts/Wordmark';
 import { useHash } from '../router';
 
-export const NOT_READ = 'Its menu, prices and promotions show here after its first menu is read.';
-
 type Tab = 'company' | 'deals' | 'summary' | 'price-points' | 'menu' | 'promotions';
 
 const TABS: Array<[Tab, string]> = [
-  ['summary', 'Summary'],
+  ['summary', 'How to beat them'],
   ['price-points', 'Price points'],
   ['menu', 'Menu'],
   ['promotions', 'Promotions'],
 ];
 
-function yesNo(value: boolean): string {
-  return value ? 'Yes' : 'No';
-}
-
 function Summary({ store, path }: { store: StoreSummary; path: string }) {
-  const most = Math.max(1, ...store.categories.map((row) => row.products));
-  const read = store.menuCapturedOn !== null;
-  const facts: Array<[string, string]> = [
-    ...(!read ? [] : [['Products listed', count(store.productsListed)], ['On promotion today', `${count(store.productsOnPromotion)} (${percentOf(store.productsOnPromotion, store.productsListed)} of the menu)`]] as Array<[string, string]>),
-    ...(!read || store.productsOnOtherSale === null ? [] : [['Other products with a sale price', `${count(store.productsOnOtherSale)} (${percentOf(store.productsOnOtherSale, store.productsListed)} of the menu)`] as [string, string]]),
-    ['Google rating', ratingText(store)],
-    ['Pickup', yesNo(store.hasPickup)],
-    ...(!read ? [] : [['Delivery', yesNo(store.hasDelivery)] as [string, string]]),
-    ['Serves medical patients', yesNo(store.servesMedical)],
-    ['Tax on adult-use sales', `${rate(store.adultUseTaxRate)} in ${store.taxArea}`],
-    ['Tax on medical sales', `${rate(store.medicalTaxRate)} in ${store.taxArea}`],
-  ];
-  if (!store.isHiPointe) facts.unshift(['Distance from Hi-Pointe', `${store.milesFromHiPointe} miles, straight line`]);
-
-  const asOf = store.menuCapturedOn === null ? '' : `, menu as of ${longDate(store.menuCapturedOn)}`;
-  return (
-    <div class="store-summary">
-      <section class="plate store-facts">
-        <header class="section-plate-head">
-          <div>
-            <h2>{store.name}</h2>
-            <p class="store-address">{store.address}</p>
-          </div>
-          <PinButton item={{ itemKey: `store:${store.id}`, title: store.name, detail: store.address, path }} />
-        </header>
-        <Exportable title={`${store.name}: store facts${asOf}`}>
-          <dl class="fact-tiles">
-            {facts.map(([label, value]) => (
-              <div key={label}>
-                <dt>{label}</dt>
-                <dd>{value}</dd>
-              </div>
-            ))}
-          </dl>
-        </Exportable>
-        <p class="basis">{store.menuCapturedOn === null ? NOT_READ : `Menu as of ${longDate(store.menuCapturedOn)}.`}</p>
-      </section>
-      {read && <section class="plate store-categories">
-        <h2>Products by category</h2>
-        <Exportable title={`${store.name}: products listed by category${asOf}`}>
-          <table class="bar-table">
-            <thead class="visually-hidden">
-              <tr>
-                <th scope="col">Category</th>
-                <th scope="col">Products listed</th>
-              </tr>
-            </thead>
-            <tbody>
-              {store.categories.map((row) => (
-                <tr key={row.category}>
-                  <th scope="row">{row.category}</th>
-                  <td>
-                    <span class="bar" aria-hidden="true">
-                      <span style={{ width: `${Math.max(1, Math.round((row.products / most) * 100))}%` }} />
-                    </span>
-                    <span class="bar-value">{count(row.products)}</span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </Exportable>
-      </section>}
-    </div>
-  );
+  return store.isHiPointe ? <MenuAnswer store={store} path={path} /> : <BeatThem store={store} path={path} />;
 }
 
 function Panel({ store, title, children }: { store: StoreSummary; title: string; children: ComponentChildren }) {
@@ -119,9 +48,11 @@ function Panel({ store, title, children }: { store: StoreSummary; title: string;
 function PhoneStore({ store, path }: { store: StoreSummary; path: string }) {
   const strains = useCultivationStrains();
   const house = useHousePromotions().report;
-  const rating = store.googleRating === null ? '' : store.googleRating.toFixed(1);
+  const fit = useMenuFit();
+  const found = fit === null ? [] : store.isHiPointe ? worstFirst(verdicts(fit)).map((verdict) => verdict.category) : edges(fit, store.id).ours.map((edge) => edge.need.short);
+  const answer = joined(found.slice(0, 3)).replace(/^./, (letter) => letter.toUpperCase());
   const shared = [
-    <Screen key="summary" id="summary" title="Store facts" figure={rating} detail="Google rating, tax and services">
+    <Screen key="summary" id="summary" title={store.isHiPointe ? 'What to change' : 'How to beat them'} detail={answer}>
       <Summary store={store} path={path} />
     </Screen>,
     ...(store.menuCapturedOn === null ? [] : [<Screen key="menu" id="menu" title="Menu" figure={count(store.productsListed)} detail="Products listed">
@@ -160,6 +91,7 @@ function PhoneStore({ store, path }: { store: StoreSummary; path: string }) {
         )}
       </WhenClosed>
       <Screens look="tiles" label={store.name}>
+        {shared[0]}
         {store.isHiPointe && (
           <Screen id="company" title="Company" detail="History, people, brands">
             <CompanyProfile path={path} />
@@ -170,7 +102,7 @@ function PhoneStore({ store, path }: { store: StoreSummary; path: string }) {
             <HousePromotions />
           </Screen>
         )}
-        {shared}
+        {shared.slice(1)}
         {store.isHiPointe && (
           <Screen id="strains" title="Strains" figure={strains === null ? '' : count(strains.strains.length)} detail="Grown in-house">
             <CultivationStrains />
@@ -188,7 +120,7 @@ function PhoneStore({ store, path }: { store: StoreSummary; path: string }) {
 }
 
 export function StorePage({ store, path }: { store: StoreSummary; path: string }) {
-  const tabs: Array<[Tab, string]> = store.isHiPointe ? [['company', 'Company'], ['deals', 'Deals and rewards'], ...TABS] : store.menuCapturedOn === null ? TABS.slice(0, 1) : TABS;
+  const tabs: Array<[Tab, string]> = store.isHiPointe ? [['summary', 'What to change'], ['company', 'Company'], ['deals', 'Deals and rewards'], ...TABS.slice(1)] : store.menuCapturedOn === null ? TABS.slice(0, 1) : TABS;
   const hash = useHash();
   const phone = usePhone();
   const [tab, setTab] = useState<Tab>(store.isHiPointe && hash === DEALS_HASH ? 'deals' : tabs[0]![0]);

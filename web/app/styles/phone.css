@@ -705,7 +705,7 @@
 
   .phone-rival-number {
     display: grid;
-    grid-row: 1 / span 2;
+    grid-row: 1 / span 3;
     place-items: center;
     width: 28px;
     height: 28px;
@@ -725,16 +725,10 @@
     padding-block: 7px;
   }
 
-  .phone-rival .screen-link-figure {
-    display: grid;
-    justify-items: end;
-    gap: 2px;
-  }
-
-  .phone-rival .screen-link-figure span {
-    color: var(--text-muted);
-    font-family: var(--font-text);
-    font-size: 0.6875rem;
+  .phone-rival .phone-rival-strong {
+    grid-row: 3;
+    grid-column: 2 / span 2;
+    color: var(--text);
   }
 
   .screen-menu.is-short .screen-link {

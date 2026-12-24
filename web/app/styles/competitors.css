@@ -12,13 +12,11 @@
   margin: -8px 0 -4px;
 }
 
-.overview-plate,
 .match-plate,
 .review-plate {
   padding: 24px 24px 26px;
 }
 
-.overview-plate h2,
 .match-plate h2,
 .review-plate h2 {
   font-family: var(--font-display);
@@ -35,27 +33,12 @@
   margin-bottom: 18px;
 }
 
-.overview-plate h3,
 .review-plate h3 {
   margin-bottom: 12px;
   color: var(--text-secondary);
   font-size: var(--size-2);
   font-weight: 600;
   line-height: 1.4;
-}
-
-.overview-columns {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 28px;
-}
-
-.overview-gaps-title {
-  margin-top: 22px;
-}
-
-.overview-open {
-  margin-top: 22px;
 }
 
 .compare-table {
@@ -146,41 +129,6 @@
   font-size: var(--size-4);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-}
-
-.gap-list {
-  margin: 0;
-  padding: 0;
-  border-top: 1px solid var(--rule-faint);
-  list-style: none;
-}
-
-.gap-list li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 2px 14px;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--rule-faint);
-  font-size: var(--size-2);
-}
-
-.gap-product {
-  font-weight: 600;
-}
-
-.gap-prices {
-  grid-column: 1;
-  color: var(--text-muted);
-  font-size: var(--size-1);
-}
-
-.gap-amount {
-  grid-row: 1 / span 2;
-  grid-column: 2;
-  align-self: center;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
 }
 
 .match-categories {
@@ -437,13 +385,6 @@
   }
 }
 
-@media (min-width: 900px) {
-  .overview-columns {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 34px;
-  }
-}
-
 @media (min-width: 1500px) {
   .review-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -457,7 +398,6 @@
     gap: 26px;
   }
 
-  .overview-plate,
   .match-plate,
   .review-plate {
     padding: 20px 14px 22px;

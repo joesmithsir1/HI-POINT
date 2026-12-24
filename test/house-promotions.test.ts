@@ -262,7 +262,7 @@ describe('reading a promotion', () => {
 describe('where the promotions show', () => {
   it('adds Deals and rewards to the Hi-Pointe tab only, opened by its address, and the list to the workspace', () => {
     const store = read('web/app/pages/StorePage.tsx');
-    expect(store).toContain("store.isHiPointe ? [['company', 'Company'], ['deals', 'Deals and rewards'], ...TABS] : store.menuCapturedOn === null ? TABS.slice(0, 1) : TABS;");
+    expect(store).toContain("store.isHiPointe ? [['summary', 'What to change'], ['company', 'Company'], ['deals', 'Deals and rewards'], ...TABS.slice(1)]");
     expect(store).toContain("useState<Tab>(store.isHiPointe && hash === DEALS_HASH ? 'deals' : tabs[0]![0])");
     expect(store).toContain("{tab === 'deals' && <HousePromotions />}");
     expect(read('web/app/pages/DeskPage.tsx')).toContain("case 'promotions':\n      return <HousePromotions compact />;");

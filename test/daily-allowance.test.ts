@@ -11,7 +11,7 @@ const ROWS_WRITTEN_A_DAY = 100_000;
 const STORES_WITH_MENUS = 8;
 const VISITS_A_DAY = 150;
 const PRICE_LOOKUPS_A_DAY = 60;
-const SAVED = ['/api/deals', '/api/edible-value', '/api/best-targets', '/api/customer-groups', '/api/stores', '/api/cultivation-strains', '/api/head-to-head', '/api/menu-changes', '/api/menu-changes?days=all', '/api/price-history?store=1'];
+const SAVED = ['/api/deals', '/api/edible-value', '/api/best-targets', '/api/customer-groups', '/api/stores', '/api/cultivation-strains', '/api/head-to-head', '/api/menu-fit', '/api/menu-changes', '/api/menu-changes?days=all', '/api/price-history?store=1'];
 const LOADED = ['hi-pointe', 'codes-hampton', 'kind-goods-hampton', 'good-day-farm-clayton', 'key-richmond-heights', 'good-day-farm-cwe'];
 
 const liveScript = readFileSync(new URL('../scripts/live.ts', import.meta.url), 'utf8');

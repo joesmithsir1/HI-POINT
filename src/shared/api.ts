@@ -587,6 +587,31 @@ export interface HeadToHead {
   strains: StrainComparison;
 }
 
+export type NeedId = 'ounce' | 'vape' | 'preRolls' | 'strong' | 'gram' | 'hash' | 'drinks' | 'cbn' | 'small' | 'late';
+
+export interface MenuFitStore {
+  id: number;
+  name: string;
+  isHiPointe: boolean;
+  milesFromHiPointe: number;
+  hasMenu: boolean;
+  hours: string[] | null;
+  needs: Record<Exclude<NeedId, 'late'>, number>;
+  shelf: Record<string, { products: number; lowest: number }>;
+}
+
+export interface MenuFit {
+  capturedOn: string | null;
+  stores: MenuFitStore[];
+  sales: { district: number; year: number; fromYear: number | null; categories: Array<{ category: string; share: number; change: number | null }> } | null;
+  gaps: Array<{ category: string; brand: string; formWeight: string; price: number; lowest: number; lowestAt: string[] }>;
+  crowded: Array<{ category: string; formWeight: string; price: number; products: number }>;
+  missing: Array<{ category: string; brand: string; stores: number; products: number; lowest: number; carried: boolean }>;
+  pricedOver: Array<{ category: string; share: number }>;
+  ounceDiscount: number;
+  onlyHere: number;
+}
+
 export interface ReviewMonth {
   month: string;
   reviewsToDate: number;

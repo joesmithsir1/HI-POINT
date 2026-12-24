@@ -25,14 +25,6 @@
   line-height: 1.2;
 }
 
-.store-summary {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 30px;
-}
-
-.store-facts,
-.store-categories,
 .store-panel {
   padding: 24px 22px 26px;
 }
@@ -44,8 +36,7 @@
   line-height: 1.2;
 }
 
-.store-panel > h2,
-.store-categories > h2 {
+.store-panel > h2 {
   margin-bottom: 14px;
 }
 
@@ -275,20 +266,11 @@
   gap: 8px;
 }
 
-@media (min-width: 900px) {
-  .store-summary {
-    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-    align-items: start;
-  }
-}
-
 @media (max-width: 699px) {
   .store-page {
     gap: 24px;
   }
 
-  .store-facts,
-  .store-categories,
   .store-panel {
     padding: 20px 14px 22px;
   }

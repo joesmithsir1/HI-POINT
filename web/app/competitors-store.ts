@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import type { CompanyDirectory, CultivationStrains, CustomerReviews, EdibleValue, HeadToHead, MenuChanges, ReviewHistory, StLouisMarket } from '../../src/shared/api';
+import type { CompanyDirectory, CultivationStrains, CustomerReviews, EdibleValue, HeadToHead, MenuChanges, MenuFit, ReviewHistory, StLouisMarket } from '../../src/shared/api';
 import { api } from './api';
 
 function cachedResource<T>(path: string): (() => T | null) & { replace: (value: T) => void } {
@@ -31,6 +31,7 @@ function cachedResource<T>(path: string): (() => T | null) & { replace: (value: 
 }
 
 export const useHeadToHead = cachedResource<HeadToHead[]>('/api/head-to-head');
+export const useMenuFit = cachedResource<MenuFit>('/api/menu-fit');
 export const useEdibleValue = cachedResource<EdibleValue>('/api/edible-value');
 export const useMenuChanges = cachedResource<MenuChanges>('/api/menu-changes');
 export const useAllMenuChanges = cachedResource<MenuChanges>('/api/menu-changes?days=all');

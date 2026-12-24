@@ -144,8 +144,8 @@ export async function readCultivationStrains(db: D1Database): Promise<Response> 
     db.prepare(
       `SELECT products.brand AS brand, product_name AS productName, strain_type AS strainType, flower_grade AS flowerGrade, thc, weight_or_size AS weight,
               list_cents AS listCents, products.captured_on AS capturedOn
-       FROM products JOIN stores ON stores.id = products.store_id
-       WHERE stores.is_hi_pointe = 1 AND products.category = 'Flower' AND products.brand IN (SELECT brand FROM cultivation_brands)
+       FROM products
+       WHERE products.store_id = (SELECT id FROM stores WHERE is_hi_pointe = 1) AND products.category = 'Flower' AND products.brand IN (SELECT brand FROM cultivation_brands)
        ORDER BY product_name COLLATE NOCASE, products.id`,
     ),
   ]);

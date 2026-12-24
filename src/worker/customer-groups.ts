@@ -1,7 +1,7 @@
 import type { AdultsByAge, CustomerGroups, GenerationSpending, GroupAnswer, GroupOffer, GroupSource, MenuForm, RivalCategory, StoreStanding } from '../shared/api';
 import { json } from './http';
 
-const MAIN_CATEGORIES = 5;
+export const MAIN_CATEGORIES = 5;
 
 export async function readCustomerGroups(db: D1Database): Promise<Response> {
   const [sources, generations, adults, reasons, offers, menu, captured, answers, figures, rivals, firstVisit, standing, flowers, tickets] = await db.batch([
