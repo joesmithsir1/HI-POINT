@@ -15,11 +15,6 @@
   padding: 22px;
 }
 
-.history-store-field {
-  max-width: 420px;
-  margin: 14px 0;
-}
-
 .history-finding {
   margin: 10px 0 16px;
   font-size: var(--size-4);

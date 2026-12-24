@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ROOT } from '../scripts/tools';
 import type { StoreSummary } from '../src/shared/api';
-import { ratingRange, ratingText } from '../web/app/google-rating';
+import { ratingText } from '../web/app/google-rating';
 import { listStores } from '../src/worker/stores';
 import { openLocalDatabase, type LocalDatabase } from './support/local-database';
 
@@ -57,8 +57,6 @@ describe('what comes from the store records', () => {
 describe('a Google rating', () => {
   it('always carries its date', () => {
     expect(ratingText(stores.find((store) => store.isHiPointe)!)).toBe('4.8 stars from 590 reviews, as of December 23, 2026');
-    expect(ratingRange(stores)).toEqual({ stores: 8, text: '4.6 to 4.9 stars', asOf: '2026-12-23' });
-    expect(ratingRange([])).toBeNull();
   });
 });
 

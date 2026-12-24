@@ -2,8 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { MenuChanges } from '../src/shared/api';
 import { CHANGE_DAYS, readMenuChanges } from '../src/worker/menu-changes';
 import { readMenu } from '../src/worker/menu-reads';
-import { ALL_STORES, changeCount, changeFinding, changesShown, firstGroup, totalChanges } from '../web/app/menu-changes';
-import { money } from '../web/app/format';
+import { ALL_STORES, changeAnswer, changeCount, changesShown, firstGroup, totalChanges } from '../web/app/menu-changes';
 import { openLocalDatabase, type LocalDatabase } from './support/local-database';
 import { FEED, serving, type FeedProduct } from './support/menus';
 
@@ -154,9 +153,12 @@ describe('the changes on Competitors', () => {
     expect([firstGroup(report, 'CODES', false), firstGroup({ ...report, stores: [] }, ALL_STORES, false)]).toEqual(['lower', 'lower']);
   });
 
-  it('lead with the largest cut on a product Hi-Pointe also carries', () => {
-    expect(changeFinding(report, money)).toBe(
-      'Competitors lowered 3 list prices, raised 0 and put 0 products on sale. The largest cut on a product Hi-Pointe also carries: CODES, Large cut (28 g), from $200.00 to $150.00. Hi-Pointe’s lowest list price is $180.00.',
-    );
+  it('open on the cuts that go below Hi-Pointe’s price, the widest first', () => {
+    const answer = changeAnswer(report);
+    expect(answer.text).toBe('2 new price cuts nearby are below Hi-Pointe’s price.');
+    expect(answer.cuts.map((row) => row.productName)).toEqual(['Large cut']);
+    const higher = report.changes.map((row) => ({ ...row, hiPointeListPrice: row.hiPointeListPrice === null ? null : 20 }));
+    expect(changeAnswer({ ...report, changes: higher })).toEqual({ text: 'No new price cut nearby is below Hi-Pointe’s price.', cuts: [] });
+    expect(changeAnswer({ ...report, changes: report.changes.slice(0, 1) }).text).toBe('1 new price cut nearby is below Hi-Pointe’s price.');
   });
 });

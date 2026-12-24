@@ -230,6 +230,7 @@ describe('the days after', () => {
     expect(page.promotions.filter((row) => !row.onPromotion)).toHaveLength(12);
     const report = await deals();
     expect([report.hiPointe!.productsOnPromotion, report.hiPointe!.productsOnOtherSale, report.carriedTotal]).toEqual([before.productsOnPromotion, 12, carried]);
+    for (const store of report.stores) expect(store.noSaleAtHiPointe + store.lowerThanHiPointeSale, store.store).toBeLessThanOrEqual(store.alsoAtHiPointe);
   });
 
   it("leaves a competitor's unmarked sale price out of the promotions", async () => {

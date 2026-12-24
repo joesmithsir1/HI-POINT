@@ -3,8 +3,9 @@ import type { MenuChange, MenuChanges as Report } from '../../../src/shared/api'
 import { useAllMenuChanges, useMenuChanges } from '../competitors-store';
 import { longDate } from '../dates';
 import { count, money, productTitle } from '../format';
-import { ALL_STORES, CHANGE_GROUPS, changeCount, changeFinding, changesShown, firstGroup, totalChanges, type ChangeGroup } from '../menu-changes';
+import { ALL_STORES, CHANGE_GROUPS, changeAnswer, changeCount, changesShown, firstGroup, totalChanges, type ChangeGroup } from '../menu-changes';
 import { storePath } from '../sections';
+import { AnswerTitle } from './AnswerTitle';
 import { Choices } from './Choices';
 import { Exportable } from './Exportable';
 import { PinButton } from './PinButton';
@@ -112,7 +113,6 @@ function Board({ report, days, onDays }: { report: Report; days: Days; onDays: (
 
   return (
     <>
-      <p class="edible-finding">{changeFinding(report, money)}</p>
       <div class="edible-choices change-choices">
         <Choices
           label="Products"
@@ -184,25 +184,62 @@ function Board({ report, days, onDays }: { report: Report; days: Days; onDays: (
 export function MenuChanges() {
   const [days, setDays] = useState<Days>('newest');
   const newest = useMenuChanges();
+  if (newest === null) return <p class="empty">Loading the changes.</p>;
+  const started = newest.stores.some((each) => each.since !== null);
+  const answer = changeAnswer(newest);
+  const found = answer.cuts.length > 0;
   return (
-    <section class="plate deals menu-changes" aria-labelledby="changes-title">
-      <header class="deals-head">
-        <h2 id="changes-title">What changed on the menus</h2>
-        <p class="basis">{newest === null ? '' : changedSince(newest)}</p>
+    <section class="plate deals menu-changes answer-plate" aria-labelledby="changes-title">
+      <header class="section-plate-head">
+        <AnswerTitle id="changes-title" text={started ? answer.text : 'What changed on the menus'} />
+        {found && (
+          <PinButton
+            item={{
+              itemKey: `menu-changes:answer:${newest.stores[0]!.menuAsOf}`,
+              title: answer.text,
+              detail: answer.cuts.map((row) => `${row.brand}, ${row.formWeight}: ${money(row.now!)} at ${row.store}, from ${money(row.hiPointeListPrice!)} at Hi-Pointe`).join('. '),
+              path: '/competitors/menu-changes',
+            }}
+          />
+        )}
       </header>
-      {newest === null ? <p class="empty">Loading the changes.</p> : days === 'newest' ? <Shown report={newest} days={days} onDays={setDays} /> : <AllDays onDays={setDays} />}
+      {found && (
+        <>
+          <h3 class="voices-where">Match these, or say why Hi-Pointe’s is worth more</h3>
+          <ul class="fit-lines">
+            {answer.cuts.map((row) => (
+              <li key={row.id}>
+                <span class="fit-what">
+                  {row.brand}
+                  <span class="deal-form">{row.formWeight}</span>
+                </span>
+                <span class="fit-here">From {money(row.hiPointeListPrice!)} at Hi-Pointe</span>
+                <span class="fit-there">
+                  {money(row.now!)} at {row.store}, was {money(row.before!)}
+                  <span class="deal-form">{productTitle(row.brand, row.productName)}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {started && (
+        <details class="company-more voice-more" open={!found}>
+          <summary>
+            <span class="company-more-mark" aria-hidden="true" />
+            Every change, by store
+          </summary>
+          {days === 'newest' ? <Board report={newest} days={days} onDays={setDays} /> : <AllDays onDays={setDays} />}
+        </details>
+      )}
+      <p class="basis">{started ? `${changedSince(newest)} List prices before tax, on the same brand, form and weight.` : 'Changes show here after each store’s second daily menu.'}</p>
     </section>
   );
 }
 
 function AllDays({ onDays }: { onDays: (days: Days) => void }) {
   const report = useAllMenuChanges();
-  return report === null ? <p class="empty">Loading the changes.</p> : <Shown report={report} days="all" onDays={onDays} />;
-}
-
-function Shown({ report, days, onDays }: { report: Report; days: Days; onDays: (days: Days) => void }) {
-  if (report.stores.every((each) => each.since === null)) return <p class="empty">Changes show here after each store’s second daily menu.</p>;
-  return <Board report={report} days={days} onDays={onDays} />;
+  return report === null ? <p class="empty">Loading the changes.</p> : <Board report={report} days="all" onDays={onDays} />;
 }
 
 function changedSince(report: Report): string {

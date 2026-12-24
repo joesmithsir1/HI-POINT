@@ -87,10 +87,10 @@ export async function apiRoute(request: Request, env: Env, session: Session, now
     if (path === '/api/search') return searchWorkspace(db, session, new URL(request.url).searchParams);
     if (path === '/api/traffic') return readTraffic(db);
     if (path === '/api/market') return readMarket(db);
-    if (path === '/api/st-louis-market') return readStLouisMarket(db);
+    if (path === '/api/st-louis-market') return savedAnswer(db, version, path, readStLouisMarket);
     if (path === '/api/companies') return readCompanyDirectory(db);
     if (path === '/api/regulations') return readRegulations(db);
-    if (RULE_TEXT_PATH.test(path)) return readRuleText(db, Number(path.at(-1)));
+    if (RULE_TEXT_PATH.test(path)) return savedAnswer(db, version, path, (reader) => readRuleText(reader, Number(path.at(-1))));
     if (path === '/api/cultivation-strains') return savedAnswer(db, version, path, readCultivationStrains);
     if (path.startsWith('/api/price-history')) return priceHistoryRoute(db, path, new URL(request.url).searchParams, version);
     if (path === '/api/people') return peopleRoute(request, db, session, now, path);

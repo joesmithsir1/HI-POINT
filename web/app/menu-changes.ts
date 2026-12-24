@@ -35,12 +35,21 @@ export function firstGroup(report: MenuChanges, store: string, alsoHere: boolean
   return CHANGE_GROUPS.find((group) => changeCount(report, group.id, store, alsoHere) > 0)?.id ?? 'lower';
 }
 
-const some = (count: number, one: string, many: string): string => `${count.toLocaleString('en-US')} ${count === 1 ? one : many}`;
+const LINES = 3;
 
-export function changeFinding(report: MenuChanges, money: (amount: number) => string): string {
-  const count = (group: ChangeGroup): number => changeCount(report, group, ALL_STORES, false);
-  const counted = `Competitors lowered ${some(count('lower'), 'list price', 'list prices')}, raised ${count('higher').toLocaleString('en-US')} and put ${some(count('sale-started'), 'product', 'products')} on sale.`;
-  const cut = changesShown(report, 'lower', ALL_STORES, true).sort((a, b) => b.before! - b.now! - (a.before! - a.now!))[0];
-  if (cut === undefined) return counted;
-  return `${counted} The largest cut on a product Hi-Pointe also carries: ${cut.store}, ${cut.productName}${cut.formWeight === '' ? '' : ` (${cut.formWeight})`}, from ${money(cut.before!)} to ${money(cut.now!)}. Hi-Pointe’s lowest list price is ${money(cut.hiPointeListPrice!)}.`;
+export interface ChangeAnswer {
+  text: string;
+  cuts: MenuChange[];
+}
+
+export function changeAnswer(report: MenuChanges): ChangeAnswer {
+  const cuts = changesShown(report, 'lower', ALL_STORES, true)
+    .filter((row) => row.now! < row.hiPointeListPrice!)
+    .sort((a, b) => b.hiPointeListPrice! - b.now! - (a.hiPointeListPrice! - a.now!) || a.id - b.id);
+  const seen = new Set<string>();
+  const key = (row: MenuChange): string => [row.store, row.brand, row.category].join('|');
+  return {
+    text: cuts.length === 0 ? 'No new price cut nearby is below Hi-Pointe’s price.' : `${cuts.length} new price ${cuts.length === 1 ? 'cut' : 'cuts'} nearby ${cuts.length === 1 ? 'is' : 'are'} below Hi-Pointe’s price.`,
+    cuts: cuts.filter((row) => !seen.has(key(row)) && seen.add(key(row))).slice(0, LINES),
+  };
 }

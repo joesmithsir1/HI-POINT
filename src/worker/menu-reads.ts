@@ -486,6 +486,7 @@ export async function readMarket(db: D1Database, fetcher: Fetcher, feed: MenuFee
           db.prepare('DELETE FROM stl_review_counts'),
           db.prepare("INSERT INTO stl_review_counts (position, name, reviews, rounded) SELECT key + 1, value ->> 'name', value ->> 'reviews', 0 FROM json_each(?1)").bind(asList(reviewed)),
         ]),
+    answersChanged(db),
   ]);
   if (date < today) throw new ReadFailure(`the newest market figures are dated ${date}`);
   if (unknown.size > 0) throw new ReadFailure(`saved, without ${[...unknown].join(', ')}, not yet on the site`);

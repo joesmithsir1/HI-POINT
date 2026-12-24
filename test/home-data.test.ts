@@ -112,6 +112,27 @@ describe("today's competitor promotions", () => {
     expect(report.carriedTotal).toBe(127);
   });
 
+  it('counts the promotions with no sale price at Hi-Pointe, and the ones priced under its sale price, worked out here a second way', async () => {
+    interface Row { store: string; home: number; category: string; brand: string; form: string; weight: string; tier: string; grade: string; infused: number | null; thc: string; list: number; promo: number | null; single: number; agrees: number }
+    const { results } = await database.db
+      .prepare(
+        `SELECT stores.name AS store, is_hi_pointe AS home, category, LOWER(brand) AS brand, form, weight_or_size AS weight, extract_tier AS tier, flower_grade AS grade, infused, edible_match AS thc, list_cents AS list, promo_cents AS promo, is_single AS single, weight_agrees AS agrees
+         FROM products JOIN stores ON stores.id = products.store_id WHERE category_order < 5 AND weight_agrees = 1 AND TRIM(brand) <> ''`,
+      )
+      .all<Row>();
+    const usable = results.filter((row) => (row.category === 'Edibles' ? row.thc !== '' : row.single === 1));
+    const key = (row: Row): string => JSON.stringify([row.category, row.brand, row.category === 'Edibles' ? row.thc : [row.form, row.weight], row.tier, row.grade, row.infused]);
+    const ours = new Map<string, number[]>();
+    for (const row of usable.filter((each) => each.home === 1)) ours.set(key(row), [...(ours.get(key(row)) ?? []), ...(row.promo === null ? [] : [row.promo])]);
+    for (const store of report.stores) {
+      const shared = usable.filter((row) => row.store === store.store && row.promo !== null && row.list > row.promo && ours.has(key(row)));
+      const none = shared.filter((row) => ours.get(key(row))!.length === 0).length;
+      const lower = shared.filter((row) => ours.get(key(row))!.length > 0 && Math.min(...ours.get(key(row))!) > row.promo!).length;
+      expect([store.store, store.alsoAtHiPointe, store.noSaleAtHiPointe, store.lowerThanHiPointeSale]).toEqual([store.store, shared.length, none, lower]);
+    }
+    expect(report.stores.reduce((sum, store) => sum + store.noSaleAtHiPointe, 0)).toBeGreaterThan(0);
+  });
+
   it('lists the largest discounts across all five competitors, largest first, single items in the five main categories only', async () => {
     expect(report.largest).toHaveLength(LIMITS.largestDeals);
     const percents = report.largest.map((deal) => deal.percentOff);

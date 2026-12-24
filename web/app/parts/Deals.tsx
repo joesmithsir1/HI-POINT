@@ -1,29 +1,20 @@
+import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import type { CarriedDeal, Deal, DealsReport, StoreDeal, StoreDeals } from '../../../src/shared/api';
-import { leaders, leads, menuShare, priceList } from '../deals';
+import { priceList, promotionAnswer, saleShares } from '../deals';
 import { useDeals } from '../deals-store';
 import { longDate } from '../dates';
 import { money, productTitle } from '../format';
-import { usePhone } from '../phone';
 import { Link } from '../router';
 import { storePath } from '../sections';
 import { DEAL_HEADERS, dealRow } from '../export/rows';
+import { AnswerTitle } from './AnswerTitle';
 import { Exportable } from './Exportable';
 import { PinButton } from './PinButton';
-import { Screen, Screens } from './Screens';
-import { slugOf } from '../trail';
 
 function productLine(deal: Deal): string {
   return productTitle(deal.brand, deal.productName);
 }
-
-type DealView = 'carried' | 'largest' | 'stores';
-
-const VIEWS: Array<[DealView, string]> = [
-  ['carried', 'Products Hi-Pointe also carries'],
-  ['largest', 'Largest discounts'],
-  ['stores', 'By competitor'],
-];
 
 function pinOf(deal: StoreDeal, capturedOn: string | null) {
   return {
@@ -46,102 +37,66 @@ function ProductCell({ deal }: { deal: StoreDeal }) {
   );
 }
 
-function Standing({ report }: { report: DealsReport }) {
-  const rows: Array<[StoreDeals, boolean]> = report.stores.map((store) => [store, false]);
-  const top = leaders(report);
-  const mark = (store: StoreDeals, value: (store: StoreDeals) => number): string | undefined => (leads(report, store, value) ? 'deal-lead' : undefined);
-  const others = [report.hiPointe, ...report.stores].some((store) => store !== null && store.productsOnOtherSale !== null);
-  const other = (store: { productsOnOtherSale: number | null }): string => (store.productsOnOtherSale === null ? 'Not recorded' : String(store.productsOnOtherSale));
-  const dates = new Set([report.hiPointe, ...report.stores].map((store) => store?.menuAsOf ?? null));
-  const asOf = (date: string | null): string => (date === null ? '' : `Menu as of ${longDate(date)}`);
+function Shares({ report }: { report: DealsReport }) {
+  const [open, setOpen] = useState<string | null>(null);
+  const rows = saleShares(report);
+  const most = rows[0]?.share || 1;
+  const storeOf = (name: string): StoreDeals | undefined => report.stores.find((store) => store.store === name);
   return (
-    <div class="deals-standing">
-      <h3>Who leads today</h3>
-      <dl class="fact-tiles deals-leaders">
-        {top.map((leader) => (
-          <div key={leader.measure}>
-            <dt>{leader.measure}</dt>
-            <dd>
-              {leader.store}
-              <span>{leader.figure}</span>
-            </dd>
-          </div>
-        ))}
-      </dl>
-      <Exportable
-        title={`Promotions today, store by store${report.capturedOn === null ? '' : `, ${longDate(report.capturedOn)}`}`}
-        note="Promoted items Hi-Pointe also carries are single items of the same brand, category, form and weight. An edible package counts as one item, compared by its THC."
-        rows={async () => ({
-          headers: ['Store', 'Miles from Hi-Pointe', 'Products on promotion', 'Share of its menu on promotion', ...(others ? ['Other products with a sale price'] : []), 'Menu as of', 'Largest discount on a single item', 'Promoted single items Hi-Pointe also carries'],
-          rows: [
-            ...(report.hiPointe === null
-              ? []
-              : [['Hi-Pointe Cannabis', '0', String(report.hiPointe.productsOnPromotion), `${menuShare(report.hiPointe.productsOnPromotion, report.hiPointe.productsListed)}%`, ...(others ? [other(report.hiPointe)] : []), report.hiPointe.menuAsOf === null ? '' : longDate(report.hiPointe.menuAsOf), '', '']]),
-            ...rows.map(([store]) => [
-              store.store,
-              String(store.milesFromHiPointe),
-              String(store.productsOnPromotion),
-              `${menuShare(store.productsOnPromotion, store.productsListed)}%`,
-              ...(others ? [other(store)] : []),
-              store.menuAsOf === null ? '' : longDate(store.menuAsOf),
-              `${store.deepestPercentOff}%`,
-              String(store.alsoAtHiPointe),
-            ]),
-          ],
+    <Exportable
+      title={`Promotions today, store by store${report.capturedOn === null ? '' : `, ${longDate(report.capturedOn)}`}`}
+      note="Promoted items Hi-Pointe also carries are single items of the same brand, category, form and weight. An edible package counts as one item, compared by its THC."
+      rows={async () => ({
+        headers: ['Store', 'Miles from Hi-Pointe', 'Products with a sale price', 'Share of its menu with a sale price', 'Menu as of', 'Largest discount on a single item', 'Promoted single items Hi-Pointe also carries', 'Of those, no sale price at Hi-Pointe'],
+        rows: rows.map((row) => {
+          const store = storeOf(row.store);
+          const menuAsOf = store === undefined ? (report.hiPointe?.menuAsOf ?? null) : store.menuAsOf;
+          return [
+            row.store,
+            store === undefined ? '0' : String(store.milesFromHiPointe),
+            String(row.onSale),
+            `${row.share}%`,
+            menuAsOf === null ? '' : longDate(menuAsOf),
+            store === undefined ? '' : `${store.deepestPercentOff}%`,
+            store === undefined ? '' : String(store.alsoAtHiPointe),
+            store === undefined ? '' : String(store.noSaleAtHiPointe),
+          ];
+        }),
+      })}
+    >
+      <ul class="voices-rows share-rows">
+        {rows.map((row) => {
+          const store = storeOf(row.store);
+          const cells = (
+            <>
+              <span class="voices-store">{row.store}</span>
+              <span class="share-bar" aria-hidden="true">
+                <span style={{ width: `${(row.share / most) * 100}%` }} />
+              </span>
+              <span class="voices-share">{row.share}% of its menu</span>
+            </>
+          );
+          if (store === undefined)
+            return (
+              <li key={row.store} class="is-us">
+                <div class="voices-row">{cells}</div>
+              </li>
+            );
+          return (
+            <li key={row.store}>
+              <button type="button" class="voices-row" aria-expanded={open === row.store} onClick={() => setOpen(open === row.store ? null : row.store)}>
+                {cells}
+              </button>
+              {open === row.store && (
+                <div class="voices-open">
+                  <StoreDealsTable store={store} capturedOn={report.capturedOn} />
+                </div>
+              )}
+            </li>
+          );
         })}
-      >
-        <table class="data-table deals-table">
-          <thead>
-            <tr>
-              <th scope="col">Store</th>
-              <th scope="col">Products on promotion</th>
-              <th scope="col">Share of its menu on promotion</th>
-              {others && <th scope="col">Other products with a sale price</th>}
-              <th scope="col">Largest discount on a single item</th>
-              <th scope="col">Promoted single items Hi-Pointe also carries</th>
-            </tr>
-          </thead>
-          <tbody>
-            {report.hiPointe !== null && (
-              <tr class="deals-home-row">
-                <th scope="row">
-                  Hi-Pointe Cannabis
-                  {dates.size > 1 && <span class="deal-form">{asOf(report.hiPointe.menuAsOf)}</span>}
-                </th>
-                <td data-label="Products on promotion">{report.hiPointe.productsOnPromotion}</td>
-                <td data-label="Share of its menu on promotion">{menuShare(report.hiPointe.productsOnPromotion, report.hiPointe.productsListed)}%</td>
-                {others && <td data-label="Other products with a sale price">{other(report.hiPointe)}</td>}
-                <td data-label="Largest discount on a single item" />
-                <td data-label="Promoted single items Hi-Pointe also carries" />
-              </tr>
-            )}
-            {rows.map(([store]) => (
-              <tr key={store.store}>
-                <th scope="row">
-                  <Link href={storePath(store.store)}>{store.store}</Link>
-                  <span class="deal-form">{store.milesFromHiPointe} miles from Hi-Pointe</span>
-                  {dates.size > 1 && <span class="deal-form">{asOf(store.menuAsOf)}</span>}
-                </th>
-                <td data-label="Products on promotion" class={mark(store, (each) => each.productsOnPromotion)}>
-                  {store.productsOnPromotion}
-                </td>
-                <td data-label="Share of its menu on promotion" class={mark(store, (each) => (each.productsListed === 0 ? 0 : each.productsOnPromotion / each.productsListed))}>
-                  {menuShare(store.productsOnPromotion, store.productsListed)}%
-                </td>
-                {others && <td data-label="Other products with a sale price">{other(store)}</td>}
-                <td data-label="Largest discount on a single item" class={mark(store, (each) => each.deepestPercentOff)}>
-                  {store.deepestPercentOff}%
-                </td>
-                <td data-label="Promoted single items Hi-Pointe also carries" class={mark(store, (each) => each.alsoAtHiPointe)}>
-                  {store.alsoAtHiPointe}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </Exportable>
-      {others && <p class="basis">Other products with a sale price are listed below their list price without being marked as a promotion.</p>}
-    </div>
+      </ul>
+    </Exportable>
   );
 }
 
@@ -156,20 +111,19 @@ function Carried({ report }: { report: DealsReport }) {
     money(deal.promoPrice),
     `${deal.percentOff}%`,
     priceList(deal.hiPointeListPrices, money, 'Not listed'),
-    priceList(deal.hiPointePromoPrices, money, 'Not on promotion'),
+    priceList(deal.hiPointePromoPrices, money, 'No sale price'),
     String(deal.hiPointeProducts),
   ];
   return (
     <>
       <p class="basis">
-        {report.carriedTotal} competitor promotions today are on a product Hi-Pointe also carries: the same brand, category, form and weight, single items. An edible package counts as one item, compared by its THC. The{' '}
-        {report.carried.length} largest discounts are shown. List price sits beside list price and promotional price beside promotional price.
+        The {report.carried.length} largest discounts of {report.carriedTotal}. Same brand, category, form and weight, single items. An edible package counts as one item, compared by its THC.
       </p>
       <Exportable
         title={`Competitor promotions on products Hi-Pointe also carries${report.capturedOn === null ? '' : `, ${longDate(report.capturedOn)}`}`}
         note="Same brand, category, form and weight, single items. Largest discounts first."
         rows={async () => ({
-          headers: ['Store', 'Category', 'Product', 'Form and weight', 'Competitor list price', 'Competitor promotional price', 'Percent off', 'Hi-Pointe list price', 'Hi-Pointe promotional price', 'Hi-Pointe products of this brand, form and weight'],
+          headers: ['Store', 'Category', 'Product', 'Form and weight', 'Competitor list price', 'Competitor promotional price', 'Percent off', 'Hi-Pointe list price', 'Hi-Pointe sale price', 'Hi-Pointe products of this brand, form and weight'],
           rows: report.carried.map(cells),
         })}
       >
@@ -180,7 +134,7 @@ function Carried({ report }: { report: DealsReport }) {
               <th scope="col">Competitor list price</th>
               <th scope="col">Competitor promotional price</th>
               <th scope="col">Hi-Pointe list price, same brand, form and weight</th>
-              <th scope="col">Hi-Pointe promotional price</th>
+              <th scope="col">Hi-Pointe sale price</th>
               <th scope="col">
                 <span class="visually-hidden">Pin</span>
               </th>
@@ -205,7 +159,7 @@ function Carried({ report }: { report: DealsReport }) {
                     </span>
                   </span>
                 </td>
-                <td data-label="Hi-Pointe promotional price">{priceList(deal.hiPointePromoPrices, money, 'Not on promotion')}</td>
+                <td data-label="Hi-Pointe sale price">{priceList(deal.hiPointePromoPrices, money, 'No sale price')}</td>
                 <td class="deal-pin">
                   <PinButton item={pinOf(deal, report.capturedOn)} />
                 </td>
@@ -269,7 +223,7 @@ function StoreDealsTable({ store, capturedOn }: { store: StoreDeals; capturedOn:
   return (
     <>
       <p class="deals-summary">
-        {store.milesFromHiPointe} miles from Hi-Pointe. {store.singleItemsOnPromotion} single items on promotion.{' '}
+        {store.alsoAtHiPointe} of its promotions are on products Hi-Pointe sells, {store.noSaleAtHiPointe} with no sale price at Hi-Pointe.{' '}
         <Link href={storePath(store.store)}>Open {store.store}</Link>
       </p>
       <Exportable
@@ -328,79 +282,61 @@ function StoreDealsTable({ store, capturedOn }: { store: StoreDeals; capturedOn:
   );
 }
 
+function More({ title, children }: { title: string; children: ComponentChildren }) {
+  return (
+    <details class="company-more voice-more">
+      <summary>
+        <span class="company-more-mark" aria-hidden="true" />
+        {title}
+      </summary>
+      {children}
+    </details>
+  );
+}
+
 export function Deals() {
   const report = useDeals();
-  const phone = usePhone();
-  const [selected, setSelected] = useState(0);
-  const [view, setView] = useState<DealView>('carried');
-
-  const store = report?.stores[selected];
-
-  if (phone && report !== null && report.stores.length > 0) {
-    return (
-      <Screens label="Competitor promotions today">
-        <Screen id="who-leads" title="Who leads today" detail="Store by store: how many, how much of the menu, how deep">
-          <section class="plate deals">
-            <Standing report={report} />
-          </section>
-        </Screen>
-        <Screen id="also-at-hi-pointe" title="Products Hi-Pointe also carries" figure={String(report.carriedTotal)} detail="On promotion at a competitor today">
-          <section class="plate deals">
-            <Carried report={report} />
-          </section>
-        </Screen>
-        <Screen id="largest" title="Largest discounts" figure={report.largest[0] === undefined ? '' : `${report.largest[0].percentOff}%`} detail="The deepest single-item discounts today">
-          <section class="plate deals">
-            <Largest report={report} />
-          </section>
-        </Screen>
-        {report.stores.map((each) => (
-          <Screen key={each.store} id={slugOf(each.store)} title={each.store} figure={String(each.productsOnPromotion)} detail={`On promotion, ${menuShare(each.productsOnPromotion, each.productsListed)}% of its menu`}>
-            <section class="plate deals">
-              <StoreDealsTable store={each} capturedOn={report.capturedOn} />
-            </section>
-          </Screen>
-        ))}
-      </Screens>
-    );
-  }
-
+  if (report === null) return <p class="empty">Loading the promotions.</p>;
+  if (report.stores.length === 0) return <p class="empty">No promotions have been loaded.</p>;
+  const answer = promotionAnswer(report);
   return (
-    <section class="plate deals" aria-labelledby="deals-title">
-      <header class="deals-head">
-        <h2 id="deals-title">Competitor promotions today</h2>
-        <p class="basis">
-          Which competitor is discounting the most, the largest discounts, and the promotions on products Hi-Pointe also carries.
-          {report?.capturedOn != null && ` As of ${longDate(report.capturedOn)}.`}
-        </p>
+    <section class="plate deals answer-plate" aria-labelledby="deals-title">
+      <header class="section-plate-head">
+        <AnswerTitle id="deals-title" text={answer.text} />
+        <PinButton item={{ itemKey: 'promotions:answer', title: answer.text, detail: answer.first.map((deal) => `${productLine(deal)}, ${deal.formWeight}: ${money(deal.promoPrice)} at ${deal.store}`).join('. '), path: '/competitors/promotions' }} />
       </header>
-      {report !== null && report.stores.length === 0 && <p class="empty">No promotions have been loaded.</p>}
-      {report !== null && store !== undefined && (
+      {answer.proof !== '' && <p class="voices-proof">{answer.proof}</p>}
+      {answer.first.length > 0 && (
         <>
-          <Standing report={report} />
-          <div class="segmented deals-views" role="group" aria-label="Promotions to show">
-            {VIEWS.map(([value, label]) => (
-              <button key={value} type="button" class="segment" aria-pressed={view === value} onClick={() => setView(value)}>
-                {label}
-              </button>
+          <h3 class="voices-where">Put a sale price on these first</h3>
+          <ul class="fit-lines">
+            {answer.first.map((deal) => (
+              <li key={deal.id}>
+                <span class="fit-what">
+                  {deal.brand}
+                  <span class="deal-form">{deal.formWeight}</span>
+                </span>
+                <span class="fit-here">No sale price at Hi-Pointe</span>
+                <span class="fit-there">
+                  {money(deal.promoPrice)} at {deal.store}, {deal.percentOff}% off
+                  <span class="deal-form">{productLine(deal)}</span>
+                </span>
+              </li>
             ))}
-          </div>
-          {view === 'carried' && <Carried report={report} />}
-          {view === 'largest' && <Largest report={report} />}
-          {view === 'stores' && (
-            <>
-              <div class="views" role="group" aria-label="Competitor">
-                {report.stores.map((candidate, index) => (
-                  <button key={candidate.store} type="button" class="view-link" aria-pressed={index === selected} onClick={() => setSelected(index)}>
-                    {candidate.store}
-                  </button>
-                ))}
-              </div>
-              <StoreDealsTable store={store} capturedOn={report.capturedOn} />
-            </>
-          )}
+          </ul>
         </>
       )}
+      <h3 class="voices-where">How much of each menu has a sale price</h3>
+      <Shares report={report} />
+      <More title="Every large discount on a product Hi-Pointe also carries">
+        <Carried report={report} />
+      </More>
+      <More title="The largest discounts on any product">
+        <Largest report={report} />
+      </More>
+      <p class="basis">
+        Hi-Pointe’s daily deals and store-wide discounts are not on the menu, so they are not counted here. Same brand, category, form and weight.{report.capturedOn !== null && ` Menus as of ${longDate(report.capturedOn)}.`}
+      </p>
     </section>
   );
 }

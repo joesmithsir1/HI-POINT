@@ -124,6 +124,8 @@ export interface StoreDeals {
   menuAsOf: string | null;
   deepestPercentOff: number;
   alsoAtHiPointe: number;
+  noSaleAtHiPointe: number;
+  lowerThanHiPointeSale: number;
   deals: Deal[];
 }
 
@@ -533,6 +535,12 @@ export interface MenuChanges {
   days: number;
   stores: MenuChangeStore[];
   changes: MenuChange[];
+}
+
+export interface SaleMoves {
+  storeId: number;
+  days: number;
+  moved: number;
 }
 
 export interface EdiblePrice {
@@ -1419,6 +1427,12 @@ export interface MarketFlowerPrice {
   standing: 'lowest' | 'between' | 'highest';
 }
 
+export interface FlowerSpan {
+  weight: string;
+  lowest: number;
+  highest: number;
+}
+
 export interface MarketReviewCount {
   name: string;
   reviews: number;
@@ -1432,10 +1446,12 @@ export interface StLouisMarket {
   commonBrandCount: number;
   commonBrandDispensaries: number;
   commonBrands: string[];
+  commonBrandsNotHere: string[];
   dispensariesRead: number;
   dispensaries: MarketDispensary[];
   categories: MarketCategory[];
   flowerPrices: MarketFlowerPrice[];
+  hiPointeFlower: FlowerSpan[];
   reviewCounts: MarketReviewCount[];
 }
 

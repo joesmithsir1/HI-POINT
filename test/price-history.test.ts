@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { HistoryLine, PriceHistory, PriceHistorySearch } from '../src/shared/api';
+import type { HistoryLine, PriceHistory, PriceHistorySearch, SaleMoves, StoreSummary } from '../src/shared/api';
 import { readMenu } from '../src/worker/menu-reads';
-import { historyForWords } from '../src/worker/price-history';
-import { changesOf, finding, listMoves, listPath, plotFor, priceOn, promoSpans } from '../web/app/price-history';
+import { historyForWords, HOLD_DAYS, readSaleMoves } from '../src/worker/price-history';
+import { changesOf, finding, holdAnswer, listMoves, listPath, plotFor, priceOn, promoSpans, saleHolds, type SaleHold } from '../web/app/price-history';
 import { clearTables, openLocalDatabase, type LocalDatabase } from './support/local-database';
 import { FEED, serving, type FeedProduct } from './support/menus';
 import { addAccount, createSite, sessionToken, type TestSite } from './support/site';
@@ -137,5 +137,32 @@ describe('the price chart', () => {
     const plot = plotFor([line], 'price', 300, 100, { top: 5, right: 5, bottom: 15, left: 40 });
     expect(listPath(line, 'price', plot)).not.toMatch(/NaN|Infinity/);
     expect(new Set(plot.dates.map((mark) => mark.iso)).size).toBe(plot.dates.length);
+  });
+});
+
+describe('sale prices that hold', () => {
+  const holds = async (store: string): Promise<SaleHold | undefined> => saleHolds(await get<StoreSummary[]>('/api/stores'), await (await readSaleMoves(db)).json()).find((row) => row.storeId === ids.get(store));
+  const menu = (raised = false, newest = 15): FeedProduct[] => [flower('s1', 'Held', 40, 30), flower('s2', 'Cut again', 40, newest), flower('s3', 'List moved', raised ? 44 : 40, 30), flower('s4', 'No sale', 40)];
+
+  it('counts a sale price as held only when neither price has moved since the first day compared', async () => {
+    await load('good-day-farm-cwe', '2027-01-01', menu(false, 20));
+    expect(await holds('good-day-farm-cwe')).toBeUndefined();
+    await load('good-day-farm-cwe', '2027-01-04', menu(true));
+    expect(await holds('good-day-farm-cwe')).toMatchObject({ days: 3, onSale: 3, held: 1 });
+    await load('good-day-farm-cwe', '2027-01-05', [...menu(true), flower('s5', 'Started', 40, 10)]);
+    expect(await holds('good-day-farm-cwe')).toMatchObject({ days: 4, onSale: 4, held: 1 });
+  });
+
+  it('looks back no more than a week, so an older change no longer counts', async () => {
+    await load('good-day-farm-cwe', '2027-01-13', [...menu(true), flower('s5', 'Started', 40, 10)]);
+    expect(await holds('good-day-farm-cwe')).toMatchObject({ days: HOLD_DAYS, onSale: 4, held: 4 });
+    expect(await get<SaleMoves[]>('/api/price-history/sales')).toEqual(await (await readSaleMoves(db)).json());
+  });
+
+  it('is said for the competitors with the same number of days, never Hi-Pointe', () => {
+    const row = (storeId: number, days: number, onSale: number, held: number): SaleHold => ({ storeId, isHiPointe: storeId === 1, days, onSale, held });
+    expect(holdAnswer([row(1, 7, 90, 90), row(2, 7, 1000, 800), row(3, 7, 200, 100), row(4, 2, 50, 50)])).toEqual({ text: '900 of 1,200 competitor sale prices have not changed in 7 days.', proof: 'Plan against a sale price that holds as that store’s regular price. The other 300 started or changed in that time.' });
+    expect(holdAnswer([row(2, 1, 5, 5)])).toEqual({ text: '5 of 5 competitor sale prices have not changed in 1 day.', proof: 'Plan against a sale price that holds as that store’s regular price.' });
+    expect(holdAnswer([row(1, 7, 90, 90)]).text).toBe('Find what a product has cost');
   });
 });

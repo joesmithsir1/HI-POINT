@@ -11,7 +11,7 @@ const ROWS_WRITTEN_A_DAY = 100_000;
 const STORES_WITH_MENUS = 8;
 const VISITS_A_DAY = 150;
 const PRICE_LOOKUPS_A_DAY = 60;
-const SAVED = ['/api/deals', '/api/edible-value', '/api/best-targets', '/api/customer-groups', '/api/stores', '/api/cultivation-strains', '/api/head-to-head', '/api/menu-fit', '/api/menu-changes', '/api/menu-changes?days=all', '/api/price-history?store=1'];
+const SAVED = ['/api/deals', '/api/edible-value', '/api/best-targets', '/api/customer-groups', '/api/stores', '/api/cultivation-strains', '/api/head-to-head', '/api/menu-fit', '/api/menu-changes', '/api/menu-changes?days=all', '/api/price-history?store=1', '/api/price-history/sales', '/api/st-louis-market', '/api/regulations/rules/1', '/api/regulations/rules/2', '/api/regulations/rules/3'];
 const LOADED = ['hi-pointe', 'codes-hampton', 'kind-goods-hampton', 'good-day-farm-clayton', 'key-richmond-heights', 'good-day-farm-cwe'];
 
 const liveScript = readFileSync(new URL('../scripts/live.ts', import.meta.url), 'utf8');
@@ -56,6 +56,10 @@ describe('answers that are saved', () => {
       expect(await costOf(path), path).toBeLessThan(20);
       expect(await body(path), path).toBe(worked);
     }
+  });
+
+  it('never turn a page that does not exist into one that does', async () => {
+    for (let turn = 0; turn < 2; turn += 1) expect((await site.signedIn(token, '/api/regulations/rules/9')).status).toBe(404);
   });
 
   it('are worked out again for a new version of the site', async () => {
@@ -135,7 +139,7 @@ describe('a full day on the free database plan', () => {
     const reloads = STORES_WITH_MENUS + 3;
     const day = STORES_WITH_MENUS * mostRead + reloads * first + VISITS_A_DAY * again + PRICE_LOOKUPS_A_DAY * (opened + searched);
     expect(mostRead).toBeLessThan(100_000);
-    expect(day).toBeLessThan(ROWS_READ_A_DAY * 0.9);
+    expect(day).toBeLessThan(ROWS_READ_A_DAY * 0.8);
     expect(STORES_WITH_MENUS * mostWritten).toBeLessThan(ROWS_WRITTEN_A_DAY * 0.9);
   }, 120_000);
 });

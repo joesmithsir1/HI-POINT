@@ -24,7 +24,7 @@ const listOf = (text: string): string[] =>
     .filter((part) => part !== '');
 
 export async function readStLouisMarket(db: D1Database): Promise<Response> {
-  const [snapshot, dispensaries, categories, brands, prices, reviews] = await db.batch([
+  const [snapshot, dispensaries, categories, brands, prices, ours, reviews] = await db.batch([
     db.prepare(
       `SELECT captured_on AS capturedOn, listings, brands, common_brands AS commonBrandCount, common_brand_dispensaries AS commonBrandDispensaries,
          dispensaries_read AS dispensariesRead
@@ -39,13 +39,19 @@ export async function readStLouisMarket(db: D1Database): Promise<Response> {
     db.prepare('SELECT category, percent, listings FROM stl_categories ORDER BY category_order'),
     db.prepare('SELECT brand FROM stl_common_brands ORDER BY position'),
     db.prepare('SELECT weight, cents, product, sold_at AS soldAt, standing FROM stl_flower_prices ORDER BY position'),
+    db.prepare(
+      `SELECT LOWER(brand) AS brand, CASE WHEN category = 'Flower' AND flower_grade IN ('Whole flower', 'Small buds') AND is_single = 1 AND weight_agrees = 1 THEN weight_or_size END AS weight, MIN(list_cents) AS low, MAX(list_cents) AS high
+       FROM products WHERE store_id = (SELECT id FROM stores WHERE is_hi_pointe = 1) GROUP BY 1, 2`,
+    ),
     db.prepare('SELECT name, reviews, rounded FROM stl_review_counts ORDER BY position'),
   ]);
   const row = (snapshot?.results ?? [])[0] as SnapshotRow | undefined;
   if (row === undefined) return json(null);
+  const ownRows = (ours?.results ?? []) as Array<{ brand: string; weight: string | null; low: number; high: number }>;
   const market: StLouisMarket = {
     ...row,
     commonBrands: ((brands?.results ?? []) as Array<{ brand: string }>).map((brand) => brand.brand),
+    commonBrandsNotHere: ((brands?.results ?? []) as Array<{ brand: string }>).map((brand) => brand.brand).filter((brand) => !ownRows.some((own) => own.brand === brand.toLowerCase())),
     dispensaries: ((dispensaries?.results ?? []) as unknown as DispensaryRow[]).map(({ isHiPointe, ...rest }) => ({
       ...rest,
       isHiPointe: isHiPointe === 1,
@@ -53,6 +59,10 @@ export async function readStLouisMarket(db: D1Database): Promise<Response> {
     })),
     categories: (categories?.results ?? []) as unknown as MarketCategory[],
     flowerPrices: ((prices?.results ?? []) as Array<Omit<MarketFlowerPrice, 'price'> & { cents: number }>).map(({ cents, ...rest }) => ({ ...rest, price: cents / 100 })),
+    hiPointeFlower: [...new Set(ownRows.flatMap((own) => own.weight ?? []))].map((weight) => {
+      const same = ownRows.filter((own) => own.weight === weight);
+      return { weight, lowest: Math.min(...same.map((own) => own.low)) / 100, highest: Math.max(...same.map((own) => own.high)) / 100 };
+    }),
     reviewCounts: ((reviews?.results ?? []) as Array<Omit<MarketReviewCount, 'rounded'> & { rounded: number }>).map((review) => ({ ...review, rounded: review.rounded === 1 })),
   };
   return json(market);

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { ROOT } from '../scripts/tools';
-import type { AreaDispensary, Company, CompanyDirectory, MarketDispensary, StLouisMarket } from '../src/shared/api';
+import type { AreaDispensary, Company, CompanyDirectory, MarketDispensary, MenuFit, StLouisMarket } from '../src/shared/api';
 import {
   companyDispensaries,
   companyTitle,
@@ -14,17 +14,18 @@ import {
   searchLicenses,
 } from '../web/app/company-directory';
 import {
-  NO_OWNERSHIP_RECORD,
   barShare,
+  brandAnswer,
   discountRange,
+  flowerAnswer,
+  flowerRanges,
   hiPointeStanding,
   measureText,
+  missingLines,
   ordinal,
-  ownershipGroups,
   placeOf,
   ranked,
   standingOf,
-  storeNames,
 } from '../web/app/market/st-louis';
 import { COMPETITOR_VIEWS, matchRoute, storePath } from '../web/app/sections';
 import { clearTables, openLocalDatabase, type LocalDatabase } from './support/local-database';
@@ -76,7 +77,7 @@ describe('the St. Louis market figures', () => {
     expect(market.capturedOn).toBe('2026-12-19');
     expect(market.dispensaries).toHaveLength(24);
     expect(new Set(market.dispensaries.map((dispensary) => dispensary.name)).size).toBe(24);
-    expect(storeNames(market.dispensaries)).toHaveLength(14);
+    expect(new Set(market.dispensaries.map((dispensary) => dispensary.storeName)).size).toBe(14);
     expect(market.dispensaries.reduce((sum, dispensary) => sum + dispensary.listings, 0)).toBe(market.listings);
     expect(market.listings).toBe(24120);
     expect([market.brands, market.commonBrandCount, market.commonBrandDispensaries, market.commonBrands.length]).toEqual([246, 10, 22, 9]);
@@ -148,12 +149,12 @@ describe('the St. Louis market figures', () => {
 
   it('give each store name the ownership group of the company that trades under it', () => {
     const unmatched: string[] = [];
-    for (const name of storeNames(market.dispensaries)) {
+    for (const name of [...new Map(market.dispensaries.map((dispensary) => [dispensary.storeName, dispensary])).values()]) {
       const company = directory.companies.find((candidate) => candidate.tradesAs.includes(name.storeName));
       if (company === undefined) unmatched.push(name.storeName);
       else expect([name.storeName, name.ownershipGroup]).toEqual([name.storeName, company.ownershipGroup]);
     }
-    expect(unmatched).toEqual(['3Fifteen Primo', 'Bloc', 'Key Missouri']);
+    expect(unmatched.sort()).toEqual(['3Fifteen Primo', 'Bloc', 'Key Missouri']);
     expect(market.dispensaries.filter((dispensary) => dispensary.ownershipGroup === null).map((dispensary) => dispensary.storeName).sort()).toEqual(['3Fifteen Primo', 'Bloc']);
     expect(directory.companies.find((company) => company.tradesAs.includes('Key Cannabis'))!.ownershipGroup).toBe(
       market.dispensaries.find((dispensary) => dispensary.storeName === 'Key Missouri')!.ownershipGroup,
@@ -201,25 +202,38 @@ describe('ranking the dispensaries', () => {
     );
     expect(hiPointeStanding(doors.filter((each) => !each.isHiPointe))).toBe('');
   });
+});
 
-  it('counts dispensaries under each store name and each ownership group, with those not in the records last', () => {
-    const names = storeNames(market.dispensaries);
-    expect(names.slice(0, 5).map((name) => [name.storeName, name.dispensaries])).toEqual([
-      ['Good Day Farm', 4],
-      ['Kind Goods', 4],
-      ['Proper Cannabis', 3],
-      ['CODES', 2],
-      ['Flora Farms', 2],
-    ]);
-    expect(names.slice(5).every((name) => name.dispensaries === 1)).toBe(true);
-    expect(ownershipGroups(market.dispensaries)).toEqual([
-      { group: 'St. Louis-area owned', dispensaries: 7 },
-      { group: 'Good Day Farm network', dispensaries: 6 },
-      { group: 'Owned outside Missouri', dispensaries: 5 },
-      { group: 'Missouri owned, based elsewhere', dispensaries: 3 },
-      { group: 'Multi-state, Missouri roots', dispensaries: 1 },
-      { group: NO_OWNERSHIP_RECORD, dispensaries: 2 },
-    ]);
+describe('what the St. Louis market opens with', () => {
+  it('names the brands nearly every dispensary sells that are not on the Hi-Pointe menu, checked against the menu itself', async () => {
+    const { results } = await database.db.prepare('SELECT DISTINCT LOWER(brand) AS brand FROM products WHERE store_id = 1').all<{ brand: string }>();
+    const ours = new Set(results.map((row) => row.brand));
+    expect(market.commonBrandsNotHere).toEqual(market.commonBrands.filter((brand) => !ours.has(brand.toLowerCase())));
+    expect(brandAnswer(market)).toBe('Nearly every St. Louis dispensary sells Curio Wellness and Jeeter. Hi-Pointe does not.');
+    expect(brandAnswer({ ...market, commonBrandsNotHere: [] })).toBe('Hi-Pointe sells every brand that 22 or more of 24 St. Louis dispensaries sell.');
+    expect(brandAnswer({ ...market, commonBrandsNotHere: market.commonBrands.slice(0, 5) })).toBe('Hi-Pointe does not sell 5 of the 9 brands nearly every St. Louis dispensary sells.');
+  });
+
+  it('shows where those brands are sold nearby, and no other brand', () => {
+    const row = { category: 'Vape', stores: 4, products: 9, lowest: 45, carried: false };
+    const fit = { missing: [{ ...row, brand: 'Jeeter' }, { ...row, brand: 'Elsewhere' }] } as unknown as MenuFit;
+    expect(missingLines(market, fit).map((line) => line.brand)).toEqual(['Jeeter']);
+    expect(missingLines(market, null)).toEqual([]);
+  });
+
+  it('sets the Hi-Pointe flower prices inside the range of the area at each weight', () => {
+    const ranges = flowerRanges(market);
+    expect(ranges.map((row) => row.weight)).toEqual(['1 g', '3.5 g', '7 g', '14 g', '28 g']);
+    const ounce = ranges.at(-1)!;
+    expect([ounce.low.price, ounce.here!.from, ounce.here!.to, ounce.high.price]).toEqual([93.75, 120, 370, 370]);
+    expect(ounce.here!.left).toBeCloseTo(9.5, 1);
+    expect(ounce.here!.left + ounce.here!.width).toBeCloseTo(100, 5);
+    const { text, widest } = flowerAnswer(ranges);
+    expect(text).toBe('Hi-Pointe’s flower starts above the lowest price in the area at every weight.');
+    expect([widest!.weight, widest!.here!.from, widest!.low.price]).toEqual(['14 g', 80, 55]);
+    expect(flowerAnswer(ranges.map((row, index) => (index === 0 ? row : { ...row, here: { ...row.here!, from: row.low.price } }))).text).toContain('at 1 of 5 weights');
+    expect(flowerAnswer(ranges.map((row) => ({ ...row, here: { ...row.here!, from: row.low.price } }))).text).toBe('Hi-Pointe has the lowest flower price in the area at every weight.');
+    expect(flowerAnswer(flowerRanges({ ...market, hiPointeFlower: [] })).widest).toBeNull();
   });
 });
 
@@ -292,7 +306,6 @@ describe('where the two are shown', () => {
     const page = read('web/app/pages/StLouisMarketPage.tsx');
     expect(page).toMatch(/Menus as of \{longDate\(market\.capturedOn\)\}\./);
     expect(page).toMatch(/siteDate !== null && siteDate !== market\.capturedOn &&/);
-    expect(page).toMatch(/market\.commonBrands\.length < market\.commonBrandCount \? `\$\{market\.commonBrands\.length\} of them` : 'They are'/);
   });
 
   it('shows the ranking as bars first, with every figure in a table one press away and in the export', () => {

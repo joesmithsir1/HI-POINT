@@ -14,7 +14,9 @@ export async function savedAnswer(db: D1Database, version: string, path: string,
     .bind(path, version)
     .first<{ madeFor: string; body: string | null }>();
   if (saved !== null && saved.body !== null) return jsonText(saved.body);
-  const body = await (await make(db)).text();
+  const made = await make(db);
+  if (!made.ok) return made;
+  const body = await made.text();
   if (saved !== null && body.length <= LONGEST_SAVED) {
     await db
       .prepare('INSERT INTO saved_answers (path, made_for, body) VALUES (?1, ?2, ?3) ON CONFLICT (path) DO UPDATE SET made_for = excluded.made_for, body = excluded.body')

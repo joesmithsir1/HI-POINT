@@ -1,4 +1,4 @@
-import type { HistoryLine, HistoryPoint } from '../../src/shared/api';
+import type { HistoryLine, HistoryPoint, SaleMoves, StoreSummary } from '../../src/shared/api';
 import { addDays, longDate } from './dates';
 import { money } from './format';
 
@@ -113,4 +113,38 @@ export function promoSpans(line: HistoryLine, basis: HistoryBasis, plot: History
     const from = plot.x(point.onDate);
     return [{ from, to: Math.max(from + 3, plot.x(until)), y: plot.y(point.promo[basis]) }];
   });
+}
+
+export interface SaleHold {
+  storeId: number;
+  isHiPointe: boolean;
+  days: number;
+  onSale: number;
+  held: number;
+}
+
+export function saleHolds(stores: StoreSummary[], moves: SaleMoves[]): SaleHold[] {
+  return stores.flatMap((store) => {
+    const row = moves.find((each) => each.storeId === store.id);
+    const onSale = store.productsOnPromotion + (store.productsOnOtherSale ?? 0);
+    return row === undefined || row.days < 1 || onSale === 0 ? [] : [{ storeId: store.id, isHiPointe: store.isHiPointe, days: row.days, onSale, held: Math.max(0, onSale - row.moved) }];
+  });
+}
+
+export interface HoldAnswer {
+  text: string;
+  proof: string;
+}
+
+export function holdAnswer(holds: SaleHold[]): HoldAnswer {
+  const rivals = holds.filter((row) => !row.isHiPointe);
+  const days = Math.max(0, ...rivals.map((row) => row.days));
+  const compared = rivals.filter((row) => row.days === days);
+  const [onSale, held] = [compared.reduce((sum, row) => sum + row.onSale, 0), compared.reduce((sum, row) => sum + row.held, 0)];
+  if (onSale === 0) return { text: 'Find what a product has cost', proof: 'How long each store’s sale prices last shows here after its second daily menu.' };
+  const moved = onSale - held;
+  return {
+    text: `${held.toLocaleString('en-US')} of ${onSale.toLocaleString('en-US')} competitor sale prices have not changed in ${days} ${days === 1 ? 'day' : 'days'}.`,
+    proof: `Plan against a sale price that holds as that store’s regular price.${moved === 0 ? '' : ` The other ${moved.toLocaleString('en-US')} started or changed in that time.`}`,
+  };
 }

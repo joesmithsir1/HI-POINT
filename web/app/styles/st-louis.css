@@ -3,10 +3,6 @@
   gap: 26px;
 }
 
-.st-louis-market > .fact-tiles {
-  margin: 0;
-}
-
 .st-louis-market .plate {
   padding: 26px 24px 22px;
 }
@@ -16,16 +12,6 @@
   color: var(--text-secondary);
   font-size: var(--size-2);
   font-weight: 600;
-}
-
-.market-rank-home {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  margin-top: 6px;
-  font-size: var(--size-3);
-  font-weight: 600;
-  line-height: 1.4;
 }
 
 .market-rank .market-rank-measures {
@@ -125,42 +111,10 @@ th .rank-tag {
   text-align: right;
 }
 
-.rank-note {
-  grid-column: 2 / -1;
-  color: var(--text-muted);
-  font-size: var(--size-1);
-}
-
 .market-rank-table tr.is-home th,
 .market-rank-table tr.is-home td {
   box-shadow: inset 0 -2px 0 var(--cerulean);
   font-weight: 700;
-}
-
-.market-owner-columns {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
-  gap: 22px 34px;
-}
-
-.market-owner-columns > div {
-  min-width: 0;
-}
-
-.market-price-table thead th,
-.market-price-table tbody th,
-.market-price-table td {
-  text-align: left;
-  white-space: normal;
-}
-
-.market-bars th {
-  white-space: normal;
-  width: 46%;
-}
-
-.market-bars .bar span {
-  border-radius: 0 4px 4px 0;
 }
 
 .market-brands {

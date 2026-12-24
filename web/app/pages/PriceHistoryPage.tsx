@@ -3,9 +3,11 @@ import { LIMITS, type HistoryLine, type PriceHistory, type PriceHistorySearch, t
 import { api } from '../api';
 import { addDays, longDate } from '../dates';
 import { count, money, productTitle } from '../format';
-import { changesOf, finding, listPath, plotFor, priceOn, promoSpans, type HistoryBasis, type HistoryPlot } from '../price-history';
+import { changesOf, finding, holdAnswer, listPath, plotFor, priceOn, promoSpans, saleHolds, type HistoryBasis, type HistoryPlot } from '../price-history';
 import { chooseListing, HISTORY_PATH, useChosenListing } from '../price-history-store';
 import { useStores } from '../stores-store';
+import { useSaleMoves } from '../competitors-store';
+import { AnswerTitle } from '../parts/AnswerTitle';
 import { CategoryChips } from '../parts/CategoryChips';
 import { Choices } from '../parts/Choices';
 import { Exportable } from '../parts/Exportable';
@@ -16,6 +18,7 @@ const BASES: Array<{ id: HistoryBasis; label: string }> = [
   { id: 'outTheDoorAdultUse', label: 'Out the door, adult-use' },
   { id: 'outTheDoorMedical', label: 'Out the door, medical' },
 ];
+const STEP = 8;
 const LARGE = { height: 260, pad: { top: 18, right: 18, bottom: 34, left: 62 } };
 const SMALL = { height: 130, pad: { top: 12, right: 10, bottom: 26, left: 52 } };
 
@@ -241,13 +244,19 @@ function Finder({ stores }: { stores: StoreSummary[] }) {
   const [search, setSearch] = useState('');
   const [found, setFound] = useState<PriceHistorySearch | null>(null);
   const [failed, setFailed] = useState(false);
+  const [most, setMost] = useState(STEP);
+  const moves = useSaleMoves();
+  const holds = saleHolds(stores, moves ?? []);
+  const compared = holds.length > 0;
   const chosen = stores.find((each) => each.id === store)!;
+  const answer = holdAnswer(holds);
 
   useEffect(() => {
     let current = true;
     void api<PriceHistorySearch>('GET', `/api/price-history?${new URLSearchParams({ store: String(store), category, search })}`).then((result) => {
       if (!current) return;
       setFailed(!result.ok);
+      setMost(STEP);
       setFound(result.data);
     });
     return () => {
@@ -256,19 +265,38 @@ function Finder({ stores }: { stores: StoreSummary[] }) {
   }, [store, category, search]);
 
   return (
-    <section class="plate history-plate">
-      <h2>Find a product</h2>
-      <p class="basis">Each day’s menu is compared with the day before, and every change in price is kept. Products whose price changed the most come first.</p>
-      <div class="field history-store-field">
-        <label for="history-store">Store</label>
-        <select id="history-store" value={String(store)} onChange={(event) => setStore(Number(event.currentTarget.value))}>
-          {stores.map((each) => (
-            <option key={each.id} value={String(each.id)}>
-              {each.name}
-            </option>
-          ))}
-        </select>
-      </div>
+    <section class="plate history-plate answer-plate">
+      {moves === null ? (
+        <p class="empty">Loading the prices.</p>
+      ) : (
+        <>
+          <header class="section-plate-head">
+            <AnswerTitle text={answer.text} />
+            {compared && <PinButton item={{ itemKey: 'price-history:holds', title: answer.text, detail: answer.proof, path: HISTORY_PATH }} />}
+          </header>
+          <p class="voices-proof">{answer.proof}</p>
+        </>
+      )}
+      <h3 class="voices-where">{compared ? 'Sale prices that have not changed. Choose a store to see its products' : 'Choose a store to see its products'}</h3>
+      <ul class="voices-rows share-rows hold-rows">
+        {stores.map((each) => {
+          const row = holds.find((hold) => hold.storeId === each.id);
+          return (
+            <li key={each.id} class={each.isHiPointe ? 'is-us' : undefined}>
+              <button type="button" class="voices-row" aria-pressed={store === each.id} onClick={() => setStore(each.id)}>
+                <span class="voices-store">{each.name}</span>
+                {compared && (
+                  <span class="share-bar" aria-hidden="true">
+                    <span style={{ width: `${row !== undefined ? (row.held / row.onSale) * 100 : 0}%` }} />
+                  </span>
+                )}
+                <span class="voices-share">{row !== undefined ? `${count(row.held)} of ${count(row.onSale)}` : each.menuCapturedOn === null ? 'No menu yet' : compared ? 'None to compare' : ''}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <h3 class="voices-where">Prices at {chosen.name}</h3>
       <CategoryChips label="Category" categories={chosen.categories.map((row) => row.category)} selected={category} includeAll onSelect={setCategory} />
       <form
         class="search-row"
@@ -294,10 +322,10 @@ function Finder({ stores }: { stores: StoreSummary[] }) {
         <>
           <p class="basis">
             {found.total === 1 ? '1 product' : `${count(found.total)} products`}
-            {found.total > found.listings.length ? `, the first ${found.listings.length} shown. Search to narrow them.` : '.'}
+            , the most changed first.
           </p>
           <ul class="history-list">
-            {found.listings.map((row) => (
+            {found.listings.slice(0, most).map((row) => (
               <li key={row.listingKey}>
                 <button data-hint="Opens the price history of this product" class="history-row" type="button" onClick={() => chooseListing({ storeId: row.storeId, listingKey: row.listingKey })}>
                   <span class="history-name">{nameOf(row)}</span>
@@ -313,6 +341,12 @@ function Finder({ stores }: { stores: StoreSummary[] }) {
               </li>
             ))}
           </ul>
+          {found.listings.length > most && (
+            <button data-hint="Lists more of these products" type="button" class="button change-more" onClick={() => setMost(most + STEP)}>
+              Show more
+            </button>
+          )}
+          {found.total > found.listings.length && most >= found.listings.length && <p class="basis">Search to find any of the others.</p>}
         </>
       )}
     </section>

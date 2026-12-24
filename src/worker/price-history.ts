@@ -1,4 +1,4 @@
-import { LIMITS, type HistoryPoint, type PriceHistory, type PriceHistorySearch, type TrackedListing } from '../shared/api';
+import { LIMITS, type HistoryPoint, type PriceHistory, type PriceHistorySearch, type SaleMoves, type TrackedListing } from '../shared/api';
 import { json } from './http';
 import { badRequest, notFound } from './input';
 import { categoryOrder } from './menu-reads';
@@ -8,6 +8,7 @@ import { dollars, withTax } from './stores';
 const MAX_KEY = 400;
 const ROWS_JOINED = 200;
 const WORD_LISTINGS = 40;
+export const HOLD_DAYS = 7;
 const LISTED = `tracked.store_id AS storeId, tracked.listing_key AS listingKey, tracked.category AS category, tracked.brand AS brand, tracked.product_name AS productName,
   tracked.form_weight AS formWeight, tracked.list_cents AS listCents, tracked.promo_cents AS promoCents, tracked.first_seen_on AS firstSeenOn, tracked.gone_on AS goneOn`;
 
@@ -141,6 +142,22 @@ async function one(db: D1Database, query: URLSearchParams): Promise<Response> {
   return json(answer);
 }
 
+export async function readSaleMoves(db: D1Database): Promise<Response> {
+  const { results } = await db
+    .prepare(
+      `WITH began AS MATERIALIZED (
+         SELECT id, menu_captured_on AS until, MAX(DATE(menu_captured_on, ?1), (SELECT MIN(on_date) FROM price_changes INDEXED BY price_changes_store_date WHERE store_id = stores.id)) AS since FROM stores WHERE menu_captured_on IS NOT NULL
+       )
+       SELECT id AS storeId, CAST(JULIANDAY(until) - JULIANDAY(since) AS INTEGER) AS days,
+         (SELECT COUNT(DISTINCT changed.listing_key) FROM price_changes AS changed INDEXED BY price_changes_store_date CROSS JOIN tracked_products AS tracked ON tracked.store_id = changed.store_id AND tracked.listing_key = changed.listing_key
+          WHERE changed.store_id = began.id AND changed.on_date > began.since AND tracked.gone_on IS NULL AND tracked.promo_cents IS NOT NULL) AS moved
+       FROM began WHERE since IS NOT NULL ORDER BY id`,
+    )
+    .bind(`-${HOLD_DAYS} days`)
+    .all<SaleMoves>();
+  return json(results);
+}
+
 export async function historyForWords(db: D1Database, words: string[]): Promise<string> {
   if (words.length === 0) return '[]';
   const score = words.map((_, index) => `(tracked.brand || ' ' || tracked.product_name LIKE ?${index + 1} ESCAPE '\\')`).join(' + ');
@@ -160,5 +177,6 @@ export async function historyForWords(db: D1Database, words: string[]): Promise<
 export async function priceHistoryRoute(db: D1Database, path: string, query: URLSearchParams, version: string): Promise<Response> {
   if (path === '/api/price-history') return search(db, query, version);
   if (path === '/api/price-history/product') return one(db, query);
+  if (path === '/api/price-history/sales') return savedAnswer(db, version, path, readSaleMoves);
   return notFound();
 }

@@ -48,6 +48,8 @@ interface StandingRow {
   storeId: number;
   deepest: number;
   alsoHere: number;
+  noSaleHere: number;
+  lowerSale: number;
 }
 
 const SAME_PRODUCT = ['category', 'brand_key', 'compared_as', 'extract_tier', 'flower_grade', 'infused'].map((column) => `ours.${column} IS offers.${column}`).join(' AND ') + ' AND offers.weight_agrees = 1';
@@ -65,7 +67,7 @@ const OFFERS = `offers AS MATERIALIZED (
 
 const OURS = `ours AS MATERIALIZED (
     SELECT category, LOWER(brand) AS brand_key, ${COMPARED_AS} AS compared_as, extract_tier, flower_grade, infused, COUNT(*) AS products, JSON_GROUP_ARRAY(list_cents) AS listed,
-      JSON_GROUP_ARRAY(CASE WHEN on_promotion = 1 THEN promo_cents END) AS promoted
+      JSON_GROUP_ARRAY(promo_cents) AS promoted, MIN(promo_cents) AS lowest_sale
     FROM products
     WHERE store_id IN (SELECT id FROM stores WHERE is_hi_pointe = 1) AND ${ONE_PACKAGE} AND category_order < ?1 AND TRIM(brand) <> '' AND weight_agrees = 1 AND ${COMPARED_AS} <> ''
     GROUP BY category, LOWER(brand), ${COMPARED_AS}, extract_tier, flower_grade, infused
@@ -104,7 +106,8 @@ export async function listDeals(db: D1Database): Promise<Response> {
     db
       .prepare(
         `WITH ${OFFERS}, ${OURS}
-         SELECT offers.store_id AS storeId, MAX(offers.percent_off) AS deepest, COUNT(ours.products) AS alsoHere
+         SELECT offers.store_id AS storeId, MAX(offers.percent_off) AS deepest, COUNT(ours.products) AS alsoHere,
+           SUM(ours.products IS NOT NULL AND ours.lowest_sale IS NULL) AS noSaleHere, COALESCE(SUM(ours.lowest_sale > offers.promo_cents), 0) AS lowerSale
          FROM offers LEFT JOIN ours ON ${SAME_PRODUCT}
          GROUP BY offers.store_id`,
       )
@@ -140,6 +143,8 @@ export async function listDeals(db: D1Database): Promise<Response> {
         menuAsOf,
         deepestPercentOff: standingOf.get(id)?.deepest ?? 0,
         alsoAtHiPointe: standingOf.get(id)?.alsoHere ?? 0,
+        noSaleAtHiPointe: standingOf.get(id)?.noSaleHere ?? 0,
+        lowerThanHiPointeSale: standingOf.get(id)?.lowerSale ?? 0,
         deals: [],
       };
       stores.push(store);

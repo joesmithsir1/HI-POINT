@@ -1,4 +1,5 @@
-import type { MarketDispensary } from '../../../src/shared/api';
+import type { MarketDispensary, MenuFit, StLouisMarket } from '../../../src/shared/api';
+import { joined } from '../menu-fit';
 
 export type MarketMeasure = 'promotion' | 'strains' | 'listings';
 
@@ -46,35 +47,6 @@ export function discountRange(dispensary: MarketDispensary): string {
   return `${dispensary.discountLowPercent}% to ${dispensary.discountHighPercent}% off`;
 }
 
-export interface StoreName {
-  storeName: string;
-  ownershipGroup: string | null;
-  dispensaries: number;
-}
-
-export function storeNames(dispensaries: MarketDispensary[]): StoreName[] {
-  const found = new Map<string, StoreName>();
-  for (const dispensary of dispensaries) {
-    const entry = found.get(dispensary.storeName) ?? { storeName: dispensary.storeName, ownershipGroup: dispensary.ownershipGroup, dispensaries: 0 };
-    entry.dispensaries += 1;
-    found.set(dispensary.storeName, entry);
-  }
-  return [...found.values()].sort((a, b) => b.dispensaries - a.dispensaries || a.storeName.localeCompare(b.storeName));
-}
-
-export const NO_OWNERSHIP_RECORD = 'Not in the ownership records';
-
-export function ownershipGroups(dispensaries: MarketDispensary[]): Array<{ group: string; dispensaries: number }> {
-  const found = new Map<string, number>();
-  for (const dispensary of dispensaries) {
-    const group = dispensary.ownershipGroup ?? NO_OWNERSHIP_RECORD;
-    found.set(group, (found.get(group) ?? 0) + 1);
-  }
-  return [...found.entries()]
-    .map(([group, count]) => ({ group, dispensaries: count }))
-    .sort((a, b) => Number(a.group === NO_OWNERSHIP_RECORD) - Number(b.group === NO_OWNERSHIP_RECORD) || b.dispensaries - a.dispensaries || a.group.localeCompare(b.group));
-}
-
 export function standingOf(dispensaries: MarketDispensary[], dispensary: MarketDispensary, measure: MarketMeasure): string {
   const place = `${ordinal(placeOf(dispensaries, dispensary, measure))} of ${dispensaries.length}`;
   if (measure === 'promotion') return `${dispensary.promotionPercent}% of its menu with a sale price, ${place.replace(' of ', ' highest of ')}`;
@@ -85,4 +57,47 @@ export function hiPointeStanding(dispensaries: MarketDispensary[]): string {
   const home = dispensaries.find((dispensary) => dispensary.isHiPointe);
   if (home === undefined) return '';
   return MEASURES.map((measure) => standingOf(dispensaries, home, measure.id)).join('. ');
+}
+
+const NAMED = 4;
+
+export function brandAnswer(market: StLouisMarket): string {
+  const missing = market.commonBrandsNotHere;
+  const total = market.dispensariesRead;
+  if (missing.length === 0) return `Hi-Pointe sells every brand that ${market.commonBrandDispensaries} or more of ${total} St. Louis dispensaries sell.`;
+  if (missing.length > NAMED) return `Hi-Pointe does not sell ${missing.length} of the ${market.commonBrands.length} brands nearly every St. Louis dispensary sells.`;
+  return `Nearly every St. Louis dispensary sells ${joined(missing)}. Hi-Pointe does not.`;
+}
+
+export function missingLines(market: StLouisMarket, fit: MenuFit | null): MenuFit['missing'] {
+  const names = new Set(market.commonBrandsNotHere.map((brand) => brand.toLowerCase()));
+  return (fit?.missing ?? []).filter((row) => names.has(row.brand.toLowerCase())).sort((a, b) => b.stores - a.stores).slice(0, NAMED);
+}
+
+export interface FlowerRange {
+  weight: string;
+  low: { price: number; product: string; soldAt: string };
+  high: { price: number; product: string; soldAt: string };
+  here: { from: number; to: number; left: number; width: number } | null;
+}
+
+export function flowerRanges(market: StLouisMarket): FlowerRange[] {
+  return [...new Set(market.flowerPrices.map((price) => price.weight))].flatMap((weight): FlowerRange[] => {
+    const prices = market.flowerPrices.filter((price) => price.weight === weight);
+    const low = prices.find((price) => price.standing === 'lowest');
+    const high = prices.find((price) => price.standing === 'highest');
+    if (low === undefined || high === undefined || high.price <= low.price) return [];
+    const ours = market.hiPointeFlower.find((row) => row.weight === weight);
+    const at = (price: number): number => Math.min(100, Math.max(0, ((price - low.price) / (high.price - low.price)) * 100));
+    return [{ weight, low, high, here: ours === undefined ? null : { from: ours.lowest, to: ours.highest, left: at(ours.lowest), width: Math.max(1.5, at(ours.highest) - at(ours.lowest)) } }];
+  });
+}
+
+export function flowerAnswer(ranges: FlowerRange[]): { text: string; widest: FlowerRange | null } {
+  const compared = ranges.filter((row) => row.here !== null);
+  const above = compared.filter((row) => row.here!.from > row.low.price);
+  const widest = [...above].sort((a, b) => b.here!.from / b.low.price - a.here!.from / a.low.price)[0] ?? null;
+  if (compared.length === 0) return { text: 'What flower costs across St. Louis', widest };
+  if (above.length === 0) return { text: 'Hi-Pointe has the lowest flower price in the area at every weight.', widest };
+  return { text: `Hi-Pointe’s flower starts above the lowest price in the area at ${above.length === compared.length ? 'every weight' : `${above.length} of ${compared.length} weights`}.`, widest };
 }

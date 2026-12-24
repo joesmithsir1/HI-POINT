@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ROOT } from '../scripts/tools';
 import type { DealsReport, StoreDeals } from '../src/shared/api';
-import { leaders, leads, menuShare, priceList } from '../web/app/deals';
+import { menuShare, priceList, promotionAnswer, saleShares } from '../web/app/deals';
 
 const read = (path: string): string => readFileSync(join(ROOT, path), 'utf8');
 
@@ -18,6 +18,8 @@ function store(name: string, onPromotion: number, listed: number, deepest: numbe
     menuAsOf: null,
     deepestPercentOff: deepest,
     alsoAtHiPointe: carried,
+    noSaleAtHiPointe: 0,
+    lowerThanHiPointeSale: 0,
     deals: [],
   };
 }
@@ -26,32 +28,35 @@ function reportOf(stores: StoreDeals[]): DealsReport {
   return { capturedOn: '2026-12-19', stores, hiPointe: null, largest: [], carried: [], carriedTotal: 0 };
 }
 
-describe('who leads today', () => {
-  const report = reportOf([store('First', 100, 1000, 50, 2), store('Second', 60, 100, 30, 9), store('Third', 20, 400, 50, 0)]);
+describe('what the promotions page opens with', () => {
+  const carried = (id: number, brand: string, sale: number[], category = 'Vape'): DealsReport['carried'][number] => ({
+    id, store: 'First', category, brand, productName: `${brand} ${id}`, formWeight: '1 g', listPrice: 40, promoPrice: 20, percentOff: 50, outTheDoorAdultUse: 25, outTheDoorMedical: 22, hiPointeProducts: 1, hiPointeListPrices: [40], hiPointePromoPrices: sale,
+  });
+  const report: DealsReport = {
+    ...reportOf([{ ...store('First', 100, 1000, 50, 9), noSaleAtHiPointe: 5, lowerThanHiPointeSale: 2 }, { ...store('Second', 60, 100, 30, 3), noSaleAtHiPointe: 1, lowerThanHiPointeSale: 1, productsOnOtherSale: 10 }]),
+    hiPointe: { productsListed: 200, productsOnPromotion: 20, productsOnOtherSale: 40, menuAsOf: '2026-12-19' },
+    carried: [carried(1, 'A', [30]), carried(2, 'B', []), carried(3, 'B', []), carried(4, 'B', [], 'Flower'), carried(5, 'C', []), carried(6, 'D', [])],
+    carriedTotal: 12,
+  };
 
-  it('names the store with the most products on promotion, the largest share of its menu, and the most items Hi-Pointe also carries', () => {
-    expect(leaders(report)).toEqual([
-      { measure: 'Most products on promotion', store: 'First', figure: '100 products' },
-      { measure: 'Largest share of its menu on promotion', store: 'Second', figure: '60% of its menu' },
-      { measure: 'Most promoted items Hi-Pointe also carries', store: 'Second', figure: '9 single items' },
-    ]);
+  it('counts the promotions with no sale price here and the lower sale prices, and names three to answer first', () => {
+    const answer = promotionAnswer(report);
+    expect(answer.text).toBe('6 competitor promotions are on products Hi-Pointe sells with no sale price.');
+    expect(answer.proof).toBe('That is out of 12 on products Hi-Pointe sells. On 3 others, both stores have a sale price and the competitor’s is lower.');
+    expect(answer.first.map((deal) => deal.id)).toEqual([2, 4, 5]);
   });
 
-  it('names no leader for a measure where every store is at zero', () => {
-    expect(leaders(reportOf([store('First', 0, 100, 0, 0), store('Second', 0, 50, 0, 0)]))).toEqual([]);
-    expect(leaders(reportOf([store('First', 4, 100, 25, 0)])).map((leader) => leader.measure)).toEqual([
-      'Most products on promotion',
-      'Largest share of its menu on promotion',
-    ]);
+  it('says so when every one is answered, and when none is shared', () => {
+    expect(promotionAnswer({ ...report, stores: [{ ...store('First', 9, 10, 50, 9), lowerThanHiPointeSale: 2 }], carried: [] })).toEqual({ text: 'Hi-Pointe has a sale price on every product it shares with a competitor promotion.', proof: 'On 2 of them the competitor’s sale price is lower.', first: [] });
+    expect(promotionAnswer(reportOf([store('First', 9, 10, 50, 0)])).text).toBe('No competitor promotion is on a product Hi-Pointe sells.');
   });
 
-  it('marks every store tied for the lead, and none at zero', () => {
-    const deepest = (each: StoreDeals): number => each.deepestPercentOff;
-    expect(report.stores.map((each) => leads(report, each, deepest))).toEqual([true, false, true]);
-    const carried = (each: StoreDeals): number => each.alsoAtHiPointe;
-    expect(report.stores.map((each) => leads(report, each, carried))).toEqual([false, true, false]);
-    const none = reportOf([store('First', 0, 10, 0, 0)]);
-    expect(leads(none, none.stores[0]!, carried)).toBe(false);
+  it('ranks every store by the share of its menu with a sale price, marked as a promotion or not', () => {
+    expect(saleShares(report).map((row) => [row.store, row.onSale, row.share, row.isHiPointe])).toEqual([
+      ['Second', 70, 70, false],
+      ['Hi-Pointe Cannabis', 60, 30, true],
+      ['First', 100, 10, false],
+    ]);
   });
 
   it('gives a share of the menu as a whole percent, and zero for an empty menu', () => {
@@ -62,7 +67,7 @@ describe('who leads today', () => {
 
   it('shows every Hi-Pointe price point, or the lowest and highest with the count, never one figure standing for several', () => {
     const money = (amount: number): string => `$${amount.toFixed(2)}`;
-    expect(priceList([], money, 'Not on promotion')).toBe('Not on promotion');
+    expect(priceList([], money, 'No sale price')).toBe('No sale price');
     expect(priceList([25], money, '')).toBe('$25.00');
     expect(priceList([20, 25, 30], money, '')).toBe('$20.00, $25.00, $30.00');
     expect(priceList([20, 25, 30, 45], money, '')).toBe('$20.00 to $45.00, 4 prices');
@@ -119,16 +124,18 @@ describe('the promotions section and slideshow', () => {
     expect(deals).not.toMatch(/api</);
   });
 
-  it('opens on the products Hi-Pointe also carries, with the largest discounts and each competitor one press away', () => {
-    expect(deals).toMatch(/useState<DealView>\('carried'\)/);
-    expect(deals).toMatch(/\['carried', 'Products Hi-Pointe also carries'\],\s*\['largest', 'Largest discounts'\],\s*\['stores', 'By competitor'\]/);
-    expect(deals).toMatch(/<Standing report=\{report\} \/>\s*<div class="segmented deals-views"/);
+  it('opens on the answer, with each competitor and the longer lists one press away', () => {
+    const page = deals.slice(deals.indexOf('export function Deals()'));
+    expect(page.indexOf('answer.text')).toBeLessThan(page.indexOf('answer.first.map'));
+    expect(page.indexOf('answer.first.map')).toBeLessThan(page.indexOf('<Shares report={report} />'));
+    expect(page).toMatch(/<More title="[^"]+">\s*<Carried report=\{report\} \/>\s*<\/More>\s*<More title="[^"]+">\s*<Largest report=\{report\} \/>/);
+    expect(deals).toMatch(/open === row\.store && \(\s*<div class="voices-open">\s*<StoreDealsTable/);
   });
 
   it('keeps list price beside list price and promotional price beside promotional price', () => {
-    expect(deals).toMatch(/<th scope="col">Competitor list price<\/th>\s*<th scope="col">Competitor promotional price<\/th>\s*<th scope="col">Hi-Pointe list price, same brand, form and weight<\/th>\s*<th scope="col">Hi-Pointe promotional price<\/th>/);
+    expect(deals).toMatch(/<th scope="col">Competitor list price<\/th>\s*<th scope="col">Competitor promotional price<\/th>\s*<th scope="col">Hi-Pointe list price, same brand, form and weight<\/th>\s*<th scope="col">Hi-Pointe sale price<\/th>/);
     expect(deals).toMatch(/priceList\(deal\.hiPointeListPrices, money, 'Not listed'\)/);
-    expect(deals).toMatch(/priceList\(deal\.hiPointePromoPrices, money, 'Not on promotion'\)/);
+    expect(deals).toMatch(/priceList\(deal\.hiPointePromoPrices, money, 'No sale price'\)/);
     expect(deals).not.toMatch(/median|average|Math\.min|Math\.max/i);
   });
 
