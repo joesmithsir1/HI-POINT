@@ -8,7 +8,8 @@ import { CompetitorsOverview } from './CompetitorsOverview';
 
 const COMPARE: Array<[string, string, string]> = [
   ['/competitors/head-to-head', 'Head to head', 'Beside one competitor'],
-  ['/competitors/edibles-by-thc', 'Edibles by THC', 'Most THC for the money'],
+  ['/competitors/promotions', 'Promotions', 'What is on sale today'],
+  ['/competitors/menu-changes', 'Menu changes', 'Since the menu before'],
   ['/competitors/price-history', 'Price history', 'One product over time'],
   ['/competitors/reviews', 'Reviews', 'What customers say'],
   ['/competitors/st-louis-market', 'St. Louis market', 'Every store, ranked'],

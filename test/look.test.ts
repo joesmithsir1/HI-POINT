@@ -419,7 +419,7 @@ describe('the end of every tab page', () => {
   it('is the hi. in the text color with the hand pointing up beside it, centered between two rules', () => {
     const css = read('web/app/styles/art.css');
     expect(read('web/app/Shell.tsx')).toMatch(
-      /<div class="stage-foot">\s*\{rail === undefined && <Relief name="heart" \/>\}\s*<Relief name="crest" \/>\s*<div class="tailpiece" aria-hidden="true">\s*<span class="tailpiece-pair">\s*<span class="tailpiece-mark" \/>\s*<span class="tailpiece-hand" \/>\s*<\/span>\s*<\/div>\s*<\/div>\s*<\/div>\s*<nav class="tabs reference"/,
+      /<div class="stage-foot">\s*<Relief name="crest" \/>\s*<div class="tailpiece" aria-hidden="true">\s*<span class="tailpiece-pair">\s*<span class="tailpiece-mark" \/>\s*<span class="tailpiece-hand" \/>\s*<\/span>\s*<\/div>\s*<\/div>\s*<\/div>\s*<nav class="tabs reference"/,
     );
     expect(css).toMatch(/\.tailpiece-mark \{[^}]*background: var\(--text\);\s*mask: url\('\.\.\/\.\.\/shared\/art\/hi-letters\.webp'\) center \/ contain no-repeat;/);
     expect(css).toMatch(/\.tailpiece-hand \{[^}]*aspect-ratio: 264 \/ 520;\s*background: url\('\.\.\/\.\.\/shared\/art\/hand-up\.webp'\) center \/ contain no-repeat;/);

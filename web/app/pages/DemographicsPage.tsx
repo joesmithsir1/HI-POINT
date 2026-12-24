@@ -687,7 +687,7 @@ function ConsumerMap({ data, path }: { data: DemographicData; path: string }) {
           </p>
         </section>
       </Screen>
-      <Screen id="zip-codes" title="Zip codes, most first" figure={String(groups.length)} detail={`Ranked by ${words}`}>
+      <Screen id="zip-codes" title="Zip codes, most first" detail={`Ranked by ${words}`}>
         <section class="plate">
           <header class="section-plate-head">
             <div>
@@ -771,7 +771,7 @@ function PeopleMap({ data, path }: { data: DemographicData; path: string }) {
           </p>
         </section>
       </Screen>
-      <Screen id="zip-codes" title="Zip codes, highest first" figure={String(data.zips.length)} detail={measure.short}>
+      <Screen id="zip-codes" title="Zip codes, highest first" detail={measure.short}>
         <RankedZips data={data} measure={measure} chosen={zip.zip} onChoose={setChosen} />
       </Screen>
     </Screens>
@@ -786,10 +786,10 @@ function Loaded({ path, part }: { path: string; part: 'consumers' | 'people' }) 
   return (
     <div class="demographics">
       <Screens label="People who live here">
-        <Screen id="zip-codes" title="Map and zip codes" figure={String(data.zips.length)} detail="Income, age, renting, students and more">
+        <Screen id="zip-codes" title="Map and zip codes" detail="Income, age, renting, students and more">
           <PeopleMap data={data} path={path} />
         </Screen>
-        <Screen id="areas" title="The seven areas around the store" figure={String(data.areas.length)} detail="Hi-Pointe, Dogtown, Clayton and the rest">
+        <Screen id="areas" title="The seven areas around the store" detail="Hi-Pointe, Dogtown, Clayton and the rest">
           <SevenAreas areas={data.areas} />
         </Screen>
         <Screen id="districts" title="State report figures nearby" detail="The market study districts on this map">

@@ -238,7 +238,7 @@ function Loaded({ directory }: { directory: Directory }) {
     return (
       <>
         <Screens label="St. Louis cannabis companies">
-          <Screen id="owners" title="Who owns the dispensaries" figure={String(counts.length)} detail={most === 0 ? 'Ownership groups' : `${counts[0]!.group} holds the most, ${most}`}>
+          <Screen id="owners" title="Who owns the dispensaries" detail={most === 0 ? 'Ownership groups' : `${counts[0]!.group} holds the most, ${most}`}>
             <section class="plate reference-directory">{owners}</section>
           </Screen>
           <Screen id="hours" title="Who is open today" detail="Hours of every dispensary near the store">
@@ -252,7 +252,7 @@ function Loaded({ directory }: { directory: Directory }) {
             </section>
           </Screen>
           {DIRECTORY_VIEWS.map(([id, label]) => (
-            <Screen key={id} id={id} title={label} figure={String(found[id])} detail={group === null ? undefined : `Only ${group}`}>
+            <Screen key={id} id={id} title={label} detail={group === null ? undefined : `Only ${group}`}>
               <section class="plate reference-directory">
                 {search}
                 {group !== null && (

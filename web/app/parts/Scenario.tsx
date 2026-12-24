@@ -6,7 +6,6 @@ import { useAccounts } from '../projects-store';
 import { changeScenarios, useScenarios } from '../scenarios-store';
 import { fileRegulationRow, focusRuleBlock } from '../regulations-store';
 import {
-  areaCounts,
   BLANK_SCENARIO,
   CATEGORIES,
   factorLabels,
@@ -14,7 +13,6 @@ import {
   itemsIn,
   LIST_TITLES,
   listProgress,
-  ruleCount,
   SAVED_PATH,
   sameScenario,
   savedInput,
@@ -75,46 +73,9 @@ function RowList({ regulations, entries, columns }: { regulations: Regulations; 
 
 function SheetView({ regulations, rules, scenario }: { regulations: Regulations; rules: Rule[] | null; scenario: Scenario }) {
   const sheet = scenarioSheet(regulations, rules, scenario);
-  const counts = areaCounts(sheet);
-  const most = counts[0]?.count ?? 0;
-  const total = ruleCount(sheet);
   return (
     <section class="scenario-sheet" aria-labelledby="scenario-sheet-title">
       <h2 id="scenario-sheet-title">{scenarioTitle(scenario) === '' ? 'The sheet' : `The sheet: ${scenarioTitle(scenario)}`}</h2>
-      <dl class="fact-tiles scenario-tiles">
-        <div>
-          <dt>Rules that apply</dt>
-          <dd>{total}</dd>
-        </div>
-        <div>
-          <dt>Areas of the business</dt>
-          <dd>{counts.length}</dd>
-        </div>
-        <div>
-          <dt>Deadlines</dt>
-          <dd>{sheet.deadlines.length}</dd>
-        </div>
-        <div>
-          <dt>Questions the rules do not answer</dt>
-          <dd>{sheet.questions.length}</dd>
-        </div>
-      </dl>
-      {counts.length > 0 && (
-        <section class="plate scenario-areas" aria-labelledby="scenario-areas-title">
-          <h3 id="scenario-areas-title">Where the rules come from</h3>
-          <ul class="scenario-bars">
-            {counts.map(({ area, count }) => (
-              <li key={area.slug}>
-                <span class="scenario-bar-name">{area.title}</span>
-                <span class="scenario-bar-track" aria-hidden="true">
-                  <span class="scenario-bar" style={{ width: `${(count / most) * 100}%` }} />
-                </span>
-                <span class="scenario-bar-count">{count}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
       <Exportable title={`Scenario sheet${scenarioTitle(scenario) === '' ? '' : `: ${scenarioTitle(scenario)}`}`} note={`Filed under: ${factorLabels(regulations.factors, scenario.factors).join('; ')}`} rows={() => Promise.resolve(sheetGrid(sheet, regulations.factors))}>
         {sheet.rules.length > 0 && (
           <section class="scenario-part" aria-labelledby="scenario-rules-title">
@@ -125,9 +86,6 @@ function SheetView({ regulations, rules, scenario }: { regulations: Regulations;
                   <h4>
                     <Link href={topicPath(area, topic)}>{topicTitle(area, topic)}</Link>
                   </h4>
-                  <span class="chapter-count">
-                    {rows.length} of {topic.rows.length}
-                  </span>
                 </header>
                 <RuleTable area={area} topic={topic} rows={rows.map((entry) => entry.row)} words={[]} />
               </section>

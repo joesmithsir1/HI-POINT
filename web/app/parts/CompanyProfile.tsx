@@ -15,11 +15,6 @@ import { Screen, Screens } from './Screens';
 
 const ANCHOR = 'is-anchor';
 
-function entryCount(chapter: CompanyChapter): string {
-  const noun = chapter.kind === 'timeline' ? 'dated event' : 'fact';
-  return `${chapter.items.length} ${noun}${chapter.items.length === 1 ? '' : 's'}`;
-}
-
 interface ItemsProps {
   chapter: CompanyChapter;
   path: string;
@@ -206,7 +201,6 @@ export function CompanyProfile({ path }: { path: string }) {
       )}
       <header class="chapter-head">
         {chapter.slug === 'brands' && <span class="chapter-art-glass" aria-hidden="true" />}
-        <p class="chapter-count">{entryCount(chapter)}</p>
         <h2 id="chapter-title">{chapter.title}</h2>
         <p class="company-statement">{chapter.point}</p>
         <Changed by={chapter.updatedBy} at={chapter.updatedAt} />
@@ -272,11 +266,11 @@ export function CompanyProfile({ path }: { path: string }) {
     return (
       <div class="company" ref={root}>
         <Screens label="Hi-Pointe Cannabis">
-          <Screen id="at-a-glance" title="At a glance" figure={String(headlines.length)} detail="Brands, hours, stores and the headline facts">
+          <Screen id="at-a-glance" title="At a glance" detail="Brands, hours, stores and the headline facts">
             {lead}
           </Screen>
           {chapters.map((candidate) => (
-            <Screen key={candidate.slug} id={slugOf(candidate.slug)} title={candidate.title} figure={String(candidate.items.length)} detail={candidate.point}>
+            <Screen key={candidate.slug} id={slugOf(candidate.slug)} title={candidate.title} detail={candidate.point}>
               {panel(candidate)}
             </Screen>
           ))}
@@ -298,7 +292,6 @@ export function CompanyProfile({ path }: { path: string }) {
               {chapters.map((candidate) => (
                 <li key={candidate.slug}>
                   <button class="plate chapter-card" type="button" data-chapter={candidate.slug} onClick={(event) => openChapter(candidate.slug, event.currentTarget)}>
-                    <span class="chapter-count">{entryCount(candidate)}</span>
                     <span class="chapter-title">{candidate.title}</span>
                     <span class="chapter-point">{candidate.point}</span>
                     <span class="chapter-open">

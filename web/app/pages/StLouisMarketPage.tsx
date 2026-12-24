@@ -407,34 +407,12 @@ export function StLouisMarketPage({ path }: { path: string }) {
           {older > 0 && ` The totals cover the ${count(market.dispensariesRead)} dispensaries with a menu that day. The other ${older} show their last figures, with the date.`}
           {siteDate !== null && siteDate !== market.capturedOn && ` Home, Hi-Pointe and the competitor pages use the menus of ${longDate(siteDate)}, so a figure for the same store can differ between the two.`}
         </p>
-        <dl class="fact-tiles">
-          <div>
-            <dt>Dispensaries</dt>
-            <dd>{market.dispensaries.length}</dd>
-          </div>
-          <div>
-            <dt>Store names</dt>
-            <dd>{names.length}</dd>
-          </div>
-          <div>
-            <dt>Products listed</dt>
-            <dd>{count(market.listings)}</dd>
-          </div>
-          <div>
-            <dt>Brands</dt>
-            <dd>{count(market.brands)}</dd>
-          </div>
-          <div>
-            <dt>Menus as of</dt>
-            <dd>{longDate(market.capturedOn)}</dd>
-          </div>
-        </dl>
       </WhenClosed>
       <Screens label="St. Louis market">
-        <Screen id="ranking" title="The dispensaries, ranked" figure={String(market.dispensaries.length)} detail="By sale prices, strains or menu size">
+        <Screen id="ranking" title="The dispensaries, ranked" detail="By sale prices, strains or menu size">
           <Ranking market={market} path={path} />
         </Screen>
-        <Screen id="owners" title="Store names and who owns them" figure={String(names.length)} detail="Store names">
+        <Screen id="owners" title="Store names and who owns them" detail="Store names">
           <Owners market={market} path={path} />
         </Screen>
         <Screen id="shelves" title="What is on the shelves" figure={count(market.brands)} detail="Brands">

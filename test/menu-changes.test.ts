@@ -131,7 +131,7 @@ describe('what changed on the menus', () => {
   });
 });
 
-describe('the changes on Home', () => {
+describe('the changes on Competitors', () => {
   const report: MenuChanges = {
     days: 14,
     stores: [

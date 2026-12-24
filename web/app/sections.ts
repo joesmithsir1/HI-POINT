@@ -69,13 +69,15 @@ export function sectionTitle(section: Section): string {
 export const COMPETITOR_VIEWS: View[] = [
   { id: 'overview', label: 'Overview' },
   { id: 'head-to-head', label: 'Head to head' },
-  { id: 'edibles-by-thc', label: 'Edibles by THC' },
+  { id: 'promotions', label: 'Promotions' },
+  { id: 'menu-changes', label: 'Menu changes' },
   { id: 'price-history', label: 'Price history' },
   { id: 'reviews', label: 'Reviews' },
   { id: 'st-louis-market', label: 'St. Louis market' },
 ];
 
 export const HOME_STORE = 'Hi-Pointe Cannabis';
+const MOVED_VIEWS: Record<string, string> = { 'edibles-by-thc': 'head-to-head' };
 const STORE_VIEW = /^[a-z0-9-]{1,80}$/;
 
 export function storeViews(stores: Array<{ name: string; isHiPointe: boolean }> | null): View[] {
@@ -96,7 +98,6 @@ export type Route =
   | { kind: 'section'; section: Section; view: View | null; trail: string[] }
   | { kind: 'workspace' }
   | { kind: 'library' }
-  | { kind: 'count' }
   | { kind: 'project'; id: number }
   | { kind: 'board'; id: number }
   | { kind: 'wall'; id: number }
@@ -106,7 +107,6 @@ export type Route =
 export function matchRoute(path: string): Route {
   const clean = path.length > 1 && path.endsWith('/') ? path.slice(0, -1) : path;
   if (clean === '/workspace') return { kind: 'workspace' };
-  if (clean === '/count') return { kind: 'count' };
   if (clean === '/workspace/library') return { kind: 'library' };
   const project = /^\/workspace\/projects\/([1-9][0-9]{0,9})$/.exec(clean);
   if (project !== null) return { kind: 'project', id: Number(project[1]) };
@@ -117,7 +117,8 @@ export function matchRoute(path: string): Route {
   if (wall !== null) return { kind: 'wall', id: Number(wall[1]) };
   if (clean === '/competitors' || clean.startsWith('/competitors/')) {
     const section = SECTIONS.find((candidate) => candidate.id === 'competitors')!;
-    const viewId = clean === '/competitors' ? 'overview' : clean.slice('/competitors/'.length);
+    const asked = clean === '/competitors' ? 'overview' : clean.slice('/competitors/'.length);
+    const viewId = MOVED_VIEWS[asked] ?? asked;
     const view = COMPETITOR_VIEWS.find((candidate) => candidate.id === viewId) ?? (STORE_VIEW.test(viewId) ? { id: viewId, label: '' } : undefined);
     return view === undefined ? { kind: 'not-found' } : { kind: 'section', section, view, trail: [] };
   }

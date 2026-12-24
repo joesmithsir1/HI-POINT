@@ -155,7 +155,7 @@ export function Traffic({ path }: { path: string }) {
           const largest = group.counts[0]!.vehiclesPerDay;
           const title = `${group.title}: vehicles a day, ${traffic.countYear}`;
           return (
-            <Screen key={group.kind} id={slugOf(group.kind)} title={group.title} figure={String(group.counts.length)} detail={`Up to ${count(largest)} vehicles a day`}>
+            <Screen key={group.kind} id={slugOf(group.kind)} title={group.title} detail={`Up to ${count(largest)} vehicles a day`}>
               <section class="plate traffic-plate" aria-labelledby={`traffic-${group.kind}`}>
                 <h2 id={`traffic-${group.kind}`}>{group.title}</h2>
                 <Exportable title={title} note={basis}>

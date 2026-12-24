@@ -6,9 +6,7 @@ import { openPlayer } from '../music/music-store';
 import { quickClicks } from '../music/playlist';
 import { Alerts } from '../parts/Alerts';
 import { Calendar } from '../parts/Calendar';
-import { Deals } from '../parts/Deals';
 import { HomeWorkspace } from '../parts/HomeWorkspace';
-import { MenuChanges } from '../parts/MenuChanges';
 import { News } from '../parts/News';
 import { usePhone } from '../phone';
 import { useNow } from '../use-now';
@@ -43,10 +41,8 @@ export function Home({ session, version }: { session: SessionInfo | null; versio
       </div>
       <Alerts />
       <HomeWorkspace today={today} />
-      <MenuChanges />
       <Calendar key={today} today={today} />
       <News />
-      <Deals />
     </div>
   );
 }

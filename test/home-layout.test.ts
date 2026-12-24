@@ -75,8 +75,10 @@ describe('the Home page layout', () => {
   const shell = read('web/app/styles/shell.css');
   const css = read('web/app/styles/home.css');
 
-  it('puts the wide workspace panel first, then the menu changes, the calendar, the news and the promotions', () => {
-    expect(home).toMatch(/<Alerts \/>\s*<HomeWorkspace today=\{today\} \/>\s*<MenuChanges \/>\s*<Calendar key=\{today\} today=\{today\} \/>\s*<News \/>\s*<Deals \/>/);
+  it('puts the wide workspace panel first, then the calendar and the news, and leaves the promotions and menu changes to Competitors', () => {
+    expect(home).toMatch(/<Alerts \/>\s*<HomeWorkspace today=\{today\} \/>\s*<Calendar key=\{today\} today=\{today\} \/>\s*<News \/>\s*<\/div>/);
+    for (const page of ['Home', 'PhoneHome']) expect(read(`web/app/pages/${page}.tsx`)).not.toMatch(/<Deals|<MenuChanges/);
+    expect(read('web/app/pages/SectionPage.tsx')).toMatch(/view\?\.id === 'promotions' && <Deals \/>\}\s*\{view\?\.id === 'menu-changes' && <MenuChanges \/>\}/);
     expect(home).not.toMatch(/home-top|SiteStatus|LINK_GROUPS/);
     expect(css).not.toMatch(/\.home-top/);
   });
@@ -92,12 +94,15 @@ describe('the Home page layout', () => {
     expect(shell).toMatch(/\.rail:has\(\.strain-panel\),\s*\.rail:has\(\.home-status\) \{\s*position: static;\s*max-height: none;/);
   });
 
-  it('shows six workspace counts and opens a project in the workspace window', () => {
+  it('shows the projects in use and the open to-dos, with no row of counts, and opens a project in the workspace window', () => {
     const panel = read('web/app/parts/HomeWorkspace.tsx');
-    for (const label of ['Projects and events in use', 'To-dos open', 'Reminders due', 'Pinned items open', 'Lists', 'Saved in the library']) expect(panel).toContain(`['${label}'`);
+    expect(panel).not.toContain('<dl');
+    for (const title of ['Projects and events in use', 'To-dos open']) expect(panel).toContain(`<h3>${title}</h3>`);
+    expect(panel).not.toContain('<h3>Reminders due</h3>');
+    expect(read('web/app/parts/News.tsx')).toContain('const SHOWN_AT_FIRST = 3;');
+    expect(read('web/app/parts/Alerts.tsx')).toContain('const ALERTS_SHOWN = 4;');
     expect(panel).toMatch(/openWorkspaceWindow\(`\/workspace\/projects\/\$\{project\.id\}`\)/);
     expect(read('web/app/workspace-window.ts')).toMatch(/openWorkspaceWindow\(path = '\/workspace'\): void \{\s*if \(isPhone\(\)\) return navigate\(path\);\s*const opened = open\(path, WORKSPACE_WINDOW/);
-    expect(css).toMatch(/@container \(min-width: 760px\) \{\s*\.home-workspace \.tally \{\s*grid-template-columns: repeat\(6,/);
   });
 });
 
@@ -132,7 +137,7 @@ describe('the promotions section and slideshow', () => {
     expect(slides).toMatch(/onMouseEnter=\{\(\) => setHeld\(true\)\}/);
     expect(slides).toMatch(/onFocusIn=\{\(\) => setHeld\(true\)\}/);
     expect(slides).toMatch(/if \(deal === undefined\) return null;/);
-    expect(slides).toMatch(/href="#deals-title"/);
+    expect(slides).toMatch(/href="\/competitors\/promotions"/);
     expect(read('web/app/styles/home.css')).toMatch(/\.promo-slides \{\s*display: none;[^}]*\}\s*@media \(min-width: 1100px\) \{\s*\.promo-slides \{\s*display: block;/);
   });
 });

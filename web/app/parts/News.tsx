@@ -4,7 +4,7 @@ import { centralDate, centralTime } from '../../shared/central-time';
 import { api } from '../api';
 import { PinButton } from './PinButton';
 
-const SHOWN_AT_FIRST = 6;
+const SHOWN_AT_FIRST = 3;
 
 function NewsList({ title, items }: { title: string; items: NewsItem[] }) {
   const [all, setAll] = useState(false);

@@ -130,9 +130,15 @@ describe('the 3D pieces on the page', () => {
     expect(viewer).toMatch(/spun \+= \(\(now - last\) \/ 1000\) \* SPIN_RATE;/);
   });
 
-  it('puts the heart at the top of the margin where there is one, and beside the silver sign at the end of the page where there is not', () => {
-    expect(shell).toMatch(/\{rail !== undefined && \(\s*<div class="rail">\s*<Relief name="heart" \/>\s*\{rail\}\s*<\/div>\s*\)\}/);
-    expect(shell).toMatch(/<div class="stage-foot">\s*\{rail === undefined && <Relief name="heart" \/>\}\s*<Relief name="crest" \/>\s*<div class="tailpiece" aria-hidden="true">/);
+  it('puts the heart at the top right of a page, in the margin where there is one, never beside the skyline and crossword on the Hi-Pointe page, and only the silver sign at the end', () => {
+    expect(shell).toMatch(/\{rail !== undefined && \(\s*<div class="rail">\s*\{banner === undefined && <Relief name="heart" \/>\}\s*\{rail\}\s*<\/div>\s*\)\}/);
+    expect(shell).toMatch(/<div class="stage-foot">\s*<Relief name="crest" \/>\s*<div class="tailpiece" aria-hidden="true">/);
+  });
+
+  it('stands the heart above the page title on a page with no margin', () => {
+    expect(shell).toMatch(/\{rail === undefined && \(\s*<div class="stage-heart">\s*<Relief name="heart" \/>/);
+    expect(css).toMatch(/\.stage-heart \{\s*position: absolute;\s*top: 10px;\s*right: 0;/);
+    expect(shell.match(/<Relief name="heart" \/>/g)).toHaveLength(2);
   });
 
   it('turns the heart all the way round, matte, and rocks the sign, as metal', () => {
@@ -165,7 +171,7 @@ describe('the 3D pieces on the page', () => {
     expect(css).toMatch(/\.relief\.is-live canvas \{\s*opacity: 1;/);
   });
 
-  it('shows the heart only where the margin is a side column', () => {
+  it('shows the heart only on a laptop-width page', () => {
     expect(css).toMatch(/\.relief-heart \{\s*display: none;/);
     expect(css).toMatch(/@media \(min-width: 1100px\) \{\s*\.relief-heart \{\s*display: block;/);
   });

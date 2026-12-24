@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ROOT } from '../scripts/tools';
@@ -49,13 +49,32 @@ describe('pictures first', () => {
     expect(priceSplitSvg(long, 'n', [{ label: 'a', value: 1, color: '#000' }]).match(/font-size="30"/g)).toHaveLength(wrapLines(long, 64).length);
   });
 
-  it('leads the regulations, events and statewide sales with a picture', () => {
-    expect(read('web/app/pages/RegulationsPage.tsx').indexOf('<ul class="rule-bars">')).toBeLessThan(read('web/app/pages/RegulationsPage.tsx').indexOf('<p class="rule-overview">'));
+  it('leads the events and statewide sales with a picture', () => {
     const events = read('web/app/parts/AreaEvents.tsx');
     expect(events.indexOf('events-ahead')).toBeLessThan(events.indexOf('<div class="reference-grid">'));
     const market = read('web/app/pages/MarketPage.tsx');
     expect(market.indexOf('<SalesByYear market={market} />')).toBeLessThan(market.indexOf('<dl class="fact-tiles">'));
     expect(read('web/app/pages/DemographicsPage.tsx')).toContain('picture={() => pictureOfSvg(svg.current!, pictureTitle, dots === undefined ? measure.basis : DOTS_NOTE, mapKey(svg.current!))}');
+  });
+});
+
+describe('figures that say something about the business', () => {
+  const pages = ['web/app/pages', 'web/app/parts'].flatMap((folder) => readdirSync(join(ROOT, folder)).filter((name) => name.endsWith('.tsx')).map((name) => `${folder}/${name}`));
+
+  it('never counts the site’s own entries, facts, cards or sections in a figure', () => {
+    const counted = pages.flatMap((page) => [...read(page).matchAll(/figure=\{(?:String|count)\([^{}]*\.length[^{}]*\)\}/g)].map((found) => `${page}: ${found[0]}`));
+    expect(counted).toEqual([
+      'web/app/pages/HeadToHeadPage.tsx: figure={String(match.lowerPriced.length)}',
+      'web/app/pages/HeadToHeadPage.tsx: figure={String(match.strains.shared.length)}',
+    ]);
+  });
+
+  it('draws no chart of how many rules sit under each topic, on the regulations page or in scenario mode', () => {
+    for (const page of ['web/app/pages/RegulationsPage.tsx', 'web/app/parts/Scenario.tsx']) expect(read(page)).not.toMatch(/style=\{\{ width|fact-tiles|entries fall|Where the rules come from/);
+  });
+
+  it('opens the regulations on the areas, each with what its rules mean', () => {
+    expect(read('web/app/pages/RegulationsPage.tsx')).toMatch(/<Screen id="areas"[\s\S]*?<ul class="chapter-grid">[\s\S]*?<span class="chapter-point">\{area\.point\}<\/span>[\s\S]*?<Screen id="state-now"/);
   });
 });
 

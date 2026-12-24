@@ -161,15 +161,14 @@ export function HousePromotions({ compact }: { compact?: boolean }) {
   );
 
   if (phone && !compact) {
-    const always = everyDay(report.promotions).length;
     return (
       <div class="offers">
         <Screens label="Deals and rewards">
-          <Screen id="week" title="The next seven days" figure={String(report.promotions.length - always)} detail="Promotions tied to a day">
+          <Screen id="week" title="The next seven days" detail="Promotions tied to a day">
             <Week promotions={report.promotions} today={today} />
           </Screen>
           {groups.map((group) => (
-            <Screen key={group.kind} id={slugOf(group.kind)} title={group.title} figure={String(group.promotions.length)} detail={group.promotions.map((promotion) => promotion.name).join(', ')}>
+            <Screen key={group.kind} id={slugOf(group.kind)} title={group.title} detail={group.promotions.map((promotion) => promotion.name).join(', ')}>
               <section class="plate offer-groups">
                 <ul class="offer-list">
                   {group.promotions.map((promotion) => (
@@ -180,7 +179,7 @@ export function HousePromotions({ compact }: { compact?: boolean }) {
             </Screen>
           ))}
           {report.rules.length > 0 && (
-            <Screen id="rules" title="Rules that apply to every promotion" figure={String(report.rules.length)}>
+            <Screen id="rules" title="Rules that apply to every promotion">
               {rules}
             </Screen>
           )}
@@ -203,7 +202,7 @@ export function HousePromotions({ compact }: { compact?: boolean }) {
           <div>
             <h2 id="offer-groups-title">{compact ? 'Hi-Pointe promotions' : 'Every standing promotion'}</h2>
             <p class="basis">
-              {report.promotions.length} promotions in {groups.length} groups. Pin one to use it in a project, or put it on the calendar.
+              Pin one to use it in a project, or put it on the calendar.
             </p>
           </div>
           {compact ? (

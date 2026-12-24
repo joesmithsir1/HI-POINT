@@ -11,7 +11,6 @@ import { count } from '../format';
 import { useMarket } from '../market-store';
 import { usePhone } from '../phone';
 import { Choices } from '../parts/Choices';
-import { CountedHere } from '../parts/CountedHere';
 import { Exportable } from '../parts/Exportable';
 import { AnswerBars, Kind, Part, Tile } from '../parts/GroupParts';
 import { GroupPlans } from '../parts/GroupPlans';
@@ -550,12 +549,7 @@ function Loaded({ data, groups, market, path }: { data: DemographicData; groups:
             <Profile target={target} all={all} groups={groups} data={data} zips={zips} homes={homes} reach={reach} path={path} />
           </Screen>
         )}
-        {isNew && (
-          <Screen id="counted" title="Counted at Hi-Pointe" detail="What customers answered at the counter">
-            <CountedHere path={path} />
-          </Screen>
-        )}
-        <Screen id="promotions" title={isNew ? 'Promotions for new consumers' : `Promotions for ${target.words}`} figure={String(plans.length)} detail="Built from everything on this page">
+        <Screen id="promotions" title={isNew ? 'Promotions for new consumers' : `Promotions for ${target.words}`} detail="Built from everything on this page">
           {plansPlate}
         </Screen>
         <Screen id="when" title="When to run it" detail="Traffic by hour, store hours and Hi-Pointe’s offers">

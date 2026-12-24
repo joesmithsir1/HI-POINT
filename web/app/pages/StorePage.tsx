@@ -129,7 +129,7 @@ function PhoneStore({ store, path }: { store: StoreSummary; path: string }) {
         <MenuBrowser store={store} />
       </Panel>
     </Screen>,
-    <Screen key="price-points" id="price-points" title="Price points" figure={count(store.categories.length)} detail="Categories">
+    <Screen key="price-points" id="price-points" title="Price points" detail="Every price, by category">
       <Panel store={store} title="price points">
         <PricePoints store={store} path={path} />
       </Panel>
@@ -166,7 +166,7 @@ function PhoneStore({ store, path }: { store: StoreSummary; path: string }) {
           </Screen>
         )}
         {store.isHiPointe && (
-          <Screen id={DEALS_SCREEN} title="Deals and rewards" figure={house === null ? '' : count(house.promotions.length)} detail="Standing promotions">
+          <Screen id={DEALS_SCREEN} title="Deals and rewards" detail="Standing promotions">
             <HousePromotions />
           </Screen>
         )}

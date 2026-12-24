@@ -6,7 +6,6 @@ export interface SessionInfo {
   expiresAt: number;
   welcomeDue: boolean;
   managesAccounts: boolean;
-  countsOnly: boolean;
 }
 
 export interface Person {
@@ -14,7 +13,6 @@ export interface Person {
   username: string;
   name: string;
   manages: boolean;
-  countsOnly: boolean;
   isSelf: boolean;
   createdAt: number;
   lastSignIn: number | null;
@@ -1844,38 +1842,6 @@ export interface HistoryLine extends TrackedListing {
 export interface PriceHistory {
   chosen: HistoryLine;
   beside: HistoryLine[];
-}
-
-export const COUNT_USED = [
-  { id: 'first', label: 'This is my first time' },
-  { id: 'under-1', label: 'Less than a year' },
-  { id: '1-to-5', label: '1 to 5 years' },
-  { id: 'over-5', label: 'More than 5 years' },
-] as const;
-export type CountUsed = (typeof COUNT_USED)[number]['id'];
-export const COUNT_BOUGHT = ['Flower', 'Vape', 'Pre-Rolls', 'Concentrates', 'Edibles', 'Something else', 'Nothing today'] as const;
-export const COUNT_HEARD = ['Friend or family', 'Walked or drove by', 'Google or a map', 'Weedmaps or Leafly', 'Social media', 'An event', 'A sign or billboard', 'Somewhere else'] as const;
-
-export interface CountAnswer {
-  used: CountUsed;
-  firstVisit: boolean;
-  bought: string;
-  heard: string;
-}
-
-export interface CustomerCount extends CountAnswer {
-  onDate: string;
-  people: number;
-}
-
-export interface CustomerCounts {
-  today: string;
-  counts: CustomerCount[];
-}
-
-export interface CountToday {
-  onDate: string;
-  people: number;
 }
 
 export interface LicenseChange {

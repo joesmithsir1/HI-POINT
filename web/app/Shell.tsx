@@ -184,12 +184,16 @@ export function Shell({ current, view, session, version, rail, banner, children 
           </main>
           {rail !== undefined && (
             <div class="rail">
-              <Relief name="heart" />
+              {banner === undefined && <Relief name="heart" />}
               {rail}
             </div>
           )}
+          {rail === undefined && (
+            <div class="stage-heart">
+              <Relief name="heart" />
+            </div>
+          )}
           <div class="stage-foot">
-            {rail === undefined && <Relief name="heart" />}
             <Relief name="crest" />
             <div class="tailpiece" aria-hidden="true">
               <span class="tailpiece-pair">

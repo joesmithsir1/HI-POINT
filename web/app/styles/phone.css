@@ -195,12 +195,6 @@
     margin: 0;
   }
 
-  .phone-end .relief-heart {
-    display: block;
-    width: 230px;
-    margin: 4px auto 0;
-  }
-
   .phone-end .relief-crest {
     width: min(100%, 340px);
     margin: 0 auto -10px;
@@ -441,9 +435,9 @@
     display: grid;
     flex: 2 1 auto;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: repeat(2, minmax(86px, 1fr)) auto;
+    grid-template-rows: minmax(86px, 1fr) auto;
     gap: 8px;
-    max-height: 300px;
+    max-height: 170px;
   }
 
   .today-tile.is-line {

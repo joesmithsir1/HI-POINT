@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { nextIndex, previousIndex } from '../cycle';
 import { useDeals } from '../deals-store';
 import { money, productTitle } from '../format';
+import { Link } from '../router';
 
 const SECONDS_PER_SLIDE = 8;
 
@@ -48,9 +49,9 @@ export function PromoSlides() {
         <button data-hint="Shows the promotion after" class="button button-small" type="button" onClick={() => setIndex(nextIndex(index, slides.length))}>
           Next
         </button>
-        <a class="promo-slides-all" href="#deals-title">
+        <Link class="promo-slides-all" href="/competitors/promotions">
           All promotions
-        </a>
+        </Link>
       </div>
     </aside>
   );

@@ -1,13 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Regulations, RuleText } from '../src/shared/api';
 import {
-  areaCountText,
   areaPath,
   citedRules,
   isConstitution,
   doneCount,
   entriesText,
-  entryCount,
   foundBlockCount,
   foundCount,
   located,
@@ -86,8 +84,9 @@ describe('the regulations', () => {
 
   it('carry every subcategory and every entry of each area', () => {
     expect(regulations.areas.map((entry) => entry.topics.length)).toEqual([2, 1, 1, 1, 6, 4, 2, 2, 3, 1, 2, 2, 1]);
-    expect(regulations.areas.map(entryCount)).toEqual([19, 9, 7, 9, 26, 34, 14, 11, 31, 8, 33, 10, 11]);
-    expect(regulations.areas.reduce((total, entry) => total + entryCount(entry), 0)).toBe(222);
+    const entries = (entry: (typeof regulations.areas)[number]): number => entry.topics.reduce((total, topic) => total + topic.rows.length, 0);
+    expect(regulations.areas.map(entries)).toEqual([19, 9, 7, 9, 26, 34, 14, 11, 31, 8, 33, 10, 11]);
+    expect(regulations.areas.reduce((total, entry) => total + entries(entry), 0)).toBe(222);
     expect(area('advertising-and-marketing').topics.map((entry) => entry.title)).toEqual([
       'What counts as advertising',
       'Prohibited content — 19 CSR 100-1.100(5)(B)',
@@ -458,7 +457,6 @@ describe('the address of an area and a subcategory', () => {
     expect(topicPath(cultivation, cultivation.topics[0]!)).toBe('/missouri-regulations/cultivation');
     expect(located(regulations, ['cultivation'])).toMatchObject({ area: { slug: 'cultivation' }, topic: { slug: 'cultivation' }, missing: false });
     expect(topicTitle(cultivation, cultivation.topics[0]!)).toBe('Cultivation');
-    expect(areaCountText(cultivation)).toBe('9 entries');
   });
 
   it('opens an area with several subcategories to the list, then to one of them', () => {
@@ -467,7 +465,6 @@ describe('the address of an area and a subcategory', () => {
     expect(topicPath(promotions, promotions.topics[3]!)).toBe('/missouri-regulations/promotions-discounts-and-free-product/customer-data');
     expect(located(regulations, [promotions.slug, 'customer-data'])).toMatchObject({ topic: { title: 'Customer data' }, missing: false });
     expect(topicTitle(promotions, promotions.topics[3]!)).toBe('Promotions, discounts and free product: Customer data');
-    expect(areaCountText(promotions)).toBe('34 entries in 4 subcategories');
     expect(entriesText(1)).toBe('1 entry');
   });
 

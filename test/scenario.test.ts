@@ -203,10 +203,9 @@ describe('where scenario mode shows', () => {
     expect(read('web/shared/base.css')).toMatch(/a\.button-solid \{\s*color: var\(--on-solid\);/);
   });
 
-  it('draws counts and bars before the lists, and keeps the filing editor at the end', () => {
+  it('opens on the rules that apply, and keeps the filing editor at the end', () => {
     const part = read('web/app/parts/Scenario.tsx');
-    expect(part.indexOf('class="fact-tiles scenario-tiles"')).toBeLessThan(part.indexOf('class="scenario-bars"'));
-    expect(part.indexOf('class="scenario-bars"')).toBeLessThan(part.indexOf('Rules that apply</h3>'));
+    expect(part).toMatch(/<h2 id="scenario-sheet-title">[^\n]*\n\s*<Exportable title=/);
     expect(part).toMatch(/<SheetView regulations=\{regulations\} rules=\{rules\} scenario=\{scenario\} \/>\s*\)\}\s*<FilingEditor regulations=\{regulations\} \/>/);
     expect(part).toContain('onChange={(event) => void change(row.id, row.factors, event.currentTarget.checked)}');
     expect(part.match(/\busers?\b/gi)).toBeNull();

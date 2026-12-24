@@ -152,7 +152,7 @@ export function Organizations({ show }: { show: 'groups' | 'offices' }) {
       <WhenClosed>
         <div class="reference-tools">
           <p class="basis">
-            {shown.length} {show === 'offices' ? 'offices' : 'groups'}. Each contact is the one published on its own page or by the named source.
+            Each contact is the one published on its own page or by the named source.
             {show === 'offices' ? ' These are offices to deal with, kept apart from the groups to work with.' : ''}
           </p>
           <div class="search-row directory-search" role="search">
@@ -171,7 +171,7 @@ export function Organizations({ show }: { show: 'groups' | 'offices' }) {
       {drill && (
         <Screens label="Organizations">
           {groups.map((group) => (
-            <Screen key={group.kind} id={slugOf(group.kind)} title={group.title} figure={String(group.organizations.length)} detail={group.organizations.map((organization) => organization.name).join(', ')}>
+            <Screen key={group.kind} id={slugOf(group.kind)} title={group.title} detail={group.organizations.map((organization) => organization.name).join(', ')}>
               {plate(group)}
             </Screen>
           ))}

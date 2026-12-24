@@ -79,15 +79,6 @@ export function entriesText(count: number): string {
   return `${count} ${count === 1 ? 'entry' : 'entries'}`;
 }
 
-export function entryCount(area: RegulationArea): number {
-  return area.topics.reduce((total, topic) => total + topic.rows.length, 0);
-}
-
-export function areaCountText(area: RegulationArea): string {
-  const entries = entriesText(entryCount(area));
-  return area.topics.length === 1 ? entries : `${entries} in ${area.topics.length} subcategories`;
-}
-
 export function topicTitle(area: RegulationArea, topic: RegulationTopic): string {
   return area.topics.length === 1 ? area.title : `${area.title}: ${topic.title}`;
 }

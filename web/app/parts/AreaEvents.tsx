@@ -154,7 +154,7 @@ export function AreaEvents({ after }: { after?: ComponentChildren }) {
       <WhenClosed>
         <div class="reference-tools">
           <p class="basis">
-            {events.length} events, cannabis events included, are kept in full below, and the day-by-day list of what is on updates itself. Add any event to your workspace list or your calendar in one press.
+            Cannabis events are included. The day-by-day list of what is on updates itself. Add any event to your workspace list or your calendar in one press.
           </p>
           <button data-hint="Adds an event to this list" class="button button-small" type="button" onClick={() => setEdit({ kind: 'new' })}>
             Add an event
@@ -177,7 +177,7 @@ export function AreaEvents({ after }: { after?: ComponentChildren }) {
           {groups
             .filter(([, list]) => list.length > 0)
             .map(([title, list]) => (
-              <Screen key={title} id={slugOf(title)} title={title} figure={String(list.length)} detail={list[0]!.name}>
+              <Screen key={title} id={slugOf(title)} title={title} detail={list[0]!.name}>
                 {plate(title, list)}
               </Screen>
             ))}

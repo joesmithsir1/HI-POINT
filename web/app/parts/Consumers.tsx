@@ -169,7 +169,7 @@ export function Consumers({ data, path, map }: { data: DemographicData; path: st
             <Reached sum={sum} reach={reach} path={path} />
           </section>
         </Screen>
-        <Screen id="where-they-live" title="Where they live" figure={String(data.zips.length)} detail="Zip codes on the map, by product">
+        <Screen id="where-they-live" title="Where they live" detail="Zip codes on the map, by product">
           {map}
         </Screen>
         <Screen id="findings" title="What the figures say" detail="The findings, in a few sentences each">

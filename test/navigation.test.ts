@@ -78,11 +78,10 @@ describe('the phone version', () => {
     expect(home).toMatch(/<Screen id="settings" title="Settings">/);
   });
 
-  it('ends every page with the hi., under the 3D heart or the 3D sign, and the four main tabs with both, and never hides them for want of room', () => {
-    expect(phone).toMatch(/<div class="phone-end" aria-hidden="true">\s*\{\(front \|\| tab !== 'hi-pointe'\) && <Relief name="heart" \/>\}\s*\{\(front \|\| tab === 'hi-pointe'\) && <Relief name="crest" \/>\}\s*<div class="tailpiece phone-tail">/);
-    const styles = read('web/app/styles/phone.css');
-    expect(styles).toMatch(/\.phone-end \.relief-heart \{\s*display: block;/);
-    expect(styles).not.toContain('@container');
+  it('ends every page with the hi., under the 3D sign alone, and never hides it for want of room', () => {
+    expect(phone).toMatch(/<div class="phone-end" aria-hidden="true">\s*<Relief name="crest" \/>\s*<div class="tailpiece phone-tail">/);
+    expect(phone).not.toContain('name="heart"');
+    expect(read('web/app/styles/phone.css')).not.toContain('@container');
   });
 
   it('keeps the opened screens in the address, and reads nothing else from it', () => {

@@ -113,7 +113,7 @@ export function ReviewsPage({ path }: { path: string }) {
       <div class="reviews">
         <Screens label="Customer reviews">
           {voices !== null && (
-            <Screen id="every-store" title="Every store together" figure={count(voices.reviewsRead)} detail="Reviews read, and what they say">
+            <Screen id="every-store" title="Every store together" detail="What customers praise and complain about">
               <CustomerVoices report={voices} path={path} />
             </Screen>
           )}

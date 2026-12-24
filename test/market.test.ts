@@ -186,7 +186,7 @@ describe('the index of the market page', () => {
       { id: 'categories', title: 'What sells in each district', figure: '41.5%', label: 'Flower, share of Missouri sales, 2025' },
       { id: 'consumers', title: 'What consumers say affects what they buy', figure: '66.0%', label: 'Price: say it affects what they buy' },
       { id: 'supply', title: 'Growers, makers and delivery', figure: '61', label: 'Cultivation licenses, 2025' },
-      { id: 'groups', title: 'What dispensary groups told the state', figure: '9', label: 'Questions the groups answered' },
+      { id: 'groups', title: 'What dispensary groups told the state', figure: '10 of 18', label: 'Ownership groups that cut prices in the past 12 months' },
       { id: 'economy', title: 'Jobs and tax by district', figure: '5,379', label: 'Jobs supported, District 1' },
     ]);
   });
@@ -199,13 +199,13 @@ describe('the index of the market page', () => {
     expect(index[1]!.figure).toBe(largeMoney(home.years.find((entry) => entry.year === yearsOf(market).at(-1))!.sales));
     expect(index[2]!.figure).toBe(percent(stateShare(market, yearsOf(market).at(-1)!, 'Flower')));
     expect(index[3]!.figure).toBe(percent(Math.max(...market.factors.map((factor) => factor.share))));
-    expect(index[5]!.figure).toBe(String(market.survey.length));
+    expect(market.survey[0]!.answers).toMatch(/^10 cut prices, 6 kept them about the same, 2 raised them\.$/);
     expect(index[6]!.figure).toBe(home.allJobs.toLocaleString('en-US'));
   });
 
   it('says so plainly when there is nothing loaded, without failing', () => {
     const empty = sectionIndex({ ...market, years: [], districts: [], factors: [], survey: [] });
-    expect(empty.map((entry) => entry.figure)).toEqual(['Not loaded', 'Not loaded', 'Not loaded', 'Not loaded', 'Not loaded', '0', 'Not loaded']);
+    expect(empty.map((entry) => entry.figure)).toEqual(['Not loaded', 'Not loaded', 'Not loaded', 'Not loaded', 'Not loaded', 'Not loaded', 'Not loaded']);
     expect(empty).toHaveLength(7);
   });
 });

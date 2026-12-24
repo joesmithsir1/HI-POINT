@@ -5,7 +5,7 @@ import { useDeadlines, useProjects } from '../projects-store';
 import { useWorkspace } from '../workspace-store';
 import { openWorkspaceWindow } from '../workspace-window';
 
-const ALERTS_SHOWN = 6;
+const ALERTS_SHOWN = 4;
 
 function AlertRow({ alert }: { alert: EventAlert }) {
   return (

@@ -168,6 +168,7 @@ export function sectionIndex(market: Market): SectionEntry[] {
           .map((category) => ({ category, share: stateShare(market, year, category) }))
           .sort((a, b) => b.share - a.share)[0];
   const topFactor = [...market.factors].sort((a, b) => b.share - a.share)[0];
+  const cuts = /^(\d+) cut prices, (\d+) kept them about the same, (\d+) raised them\.$/.exec(market.survey[0]?.answers ?? '');
   const none = 'Not loaded';
   return [
     {
@@ -203,8 +204,8 @@ export function sectionIndex(market: Market): SectionEntry[] {
     {
       id: 'groups',
       title: 'What dispensary groups told the state',
-      figure: String(market.survey.length),
-      label: 'Questions the groups answered',
+      figure: cuts === null ? none : `${cuts[1]} of ${Number(cuts[1]) + Number(cuts[2]) + Number(cuts[3])}`,
+      label: 'Ownership groups that cut prices in the past 12 months',
     },
     {
       id: 'economy',

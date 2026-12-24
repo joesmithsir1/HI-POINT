@@ -18,19 +18,18 @@ const forbidden = (): Response => json({ error: 'forbidden' }, 403);
 async function listPeople(db: D1Database, session: Session): Promise<Person[]> {
   const { results } = await db
     .prepare(
-      `SELECT id, username, display_name AS name, manages_accounts AS manages, counts_only AS countsOnly, created_at AS createdAt,
+      `SELECT id, username, display_name AS name, manages_accounts AS manages, created_at AS createdAt,
               (SELECT MAX(sessions.created_at) FROM sessions WHERE sessions.account_id = accounts.id) AS lastSignIn
        FROM accounts ORDER BY display_name COLLATE NOCASE, id`,
     )
-    .all<Omit<Person, 'manages' | 'isSelf' | 'countsOnly'> & { manages: number; countsOnly: number }>();
-  return results.map((person) => ({ ...person, manages: person.manages === 1, countsOnly: person.countsOnly === 1, isSelf: person.id === session.accountId }));
+    .all<Omit<Person, 'manages' | 'isSelf'> & { manages: number }>();
+  return results.map((person) => ({ ...person, manages: person.manages === 1, isSelf: person.id === session.accountId }));
 }
 
 async function addPerson(db: D1Database, session: Session, body: Record<string, unknown>, now: number): Promise<Response> {
   const username = typeof body.username === 'string' ? normalizeUsername(body.username) : null;
   const name = text(body.name, LIMITS.displayName);
-  const countsOnly = body.countsOnly ?? false;
-  if (username === null || name === null || typeof countsOnly !== 'boolean') return badRequest();
+  if (username === null || name === null) return badRequest();
   const people = await listPeople(db, session);
   if (people.length >= LIMITS.accounts) return limitReached();
   if (people.some((person) => person.username === username)) return json({ error: 'taken' }, 409);
@@ -39,10 +38,10 @@ async function addPerson(db: D1Database, session: Session, body: Record<string, 
   const record = await hashPassword(password);
   const added = await db
     .prepare(
-      `INSERT INTO accounts (username, display_name, password_hash, password_salt, password_iterations, created_at, counts_only)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7) ON CONFLICT (username) DO NOTHING`,
+      `INSERT INTO accounts (username, display_name, password_hash, password_salt, password_iterations, created_at)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6) ON CONFLICT (username) DO NOTHING`,
     )
-    .bind(username, name, record.hash, record.salt, record.iterations, now, countsOnly ? 1 : 0)
+    .bind(username, name, record.hash, record.salt, record.iterations, now)
     .run();
   if (added.meta.changes !== 1) return json({ error: 'taken' }, 409);
   const answer: NewPassword = { username, password, people: await listPeople(db, session) };

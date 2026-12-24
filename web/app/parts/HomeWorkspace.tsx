@@ -1,12 +1,11 @@
 import { CopyNotices } from './CopyNotices';
-import { centralIsoDate } from '../../shared/central-time';
 import { longDate } from '../dates';
 import { useLists } from '../lists-store';
 import { useProjects } from '../projects-store';
 import { remindersDue, useWorkspace } from '../workspace-store';
 import { openWorkspaceWindow } from '../workspace-window';
 
-const SHOWN = 4;
+const SHOWN = 3;
 
 export function HomeWorkspace({ today }: { today: string }) {
   const { loaded, pins, todos, calendar } = useWorkspace();
@@ -15,14 +14,6 @@ export function HomeWorkspace({ today }: { today: string }) {
   const inUse = (projects ?? []).filter((project) => !project.archived);
   const openTodos = todos.filter((todo) => todo.doneAt === null);
   const due = remindersDue(calendar, today);
-  const tally: Array<[string, number | null]> = [
-    ['Projects and events in use', projects === null ? null : inUse.length],
-    ['To-dos open', loaded ? openTodos.length : null],
-    ['Reminders due', loaded ? due.length : null],
-    ['Pinned items open', loaded ? pins.filter((pin) => pin.doneAt === null).length : null],
-    ['Lists', lists === null ? null : lists.length],
-    ['Saved in the library', projects === null ? null : projects.length - inUse.length],
-  ];
 
   return (
     <section class="plate plate-marked home-workspace" aria-labelledby="home-workspace-title">
@@ -33,14 +24,6 @@ export function HomeWorkspace({ today }: { today: string }) {
         </button>
       </div>
       <CopyNotices onOpen={openWorkspaceWindow} />
-      <dl class="tally">
-        {tally.map(([label, count]) => (
-          <div key={label}>
-            <dt>{label}</dt>
-            <dd>{count ?? ''}</dd>
-          </div>
-        ))}
-      </dl>
       <div class="home-workspace-lists">
         <div>
           <h3>Projects and events in use</h3>
@@ -71,19 +54,6 @@ export function HomeWorkspace({ today }: { today: string }) {
             ))}
           </ul>
           {openTodos.length > SHOWN && <p class="home-workspace-more">And {openTodos.length - SHOWN} more in the workspace.</p>}
-        </div>
-        <div>
-          <h3>Reminders due</h3>
-          {loaded && due.length === 0 && <p class="empty">None due.</p>}
-          <ul>
-            {due.slice(0, SHOWN).map((item) => (
-              <li key={item.id} class="home-workspace-line">
-                {item.title}
-                <span class="home-workspace-meta">{item.onDate === centralIsoDate(Math.floor(Date.now() / 1000)) ? 'Today' : longDate(item.onDate)}</span>
-              </li>
-            ))}
-          </ul>
-          {due.length > SHOWN && <p class="home-workspace-more">And {due.length - SHOWN} more in the workspace.</p>}
         </div>
       </div>
     </section>

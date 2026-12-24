@@ -7,6 +7,7 @@ import { piecesNote } from '../edible-value';
 import { count, money, rate } from '../format';
 import { withTransition } from '../motion';
 import { CompareTable } from '../parts/CompareTable';
+import { EdiblesBeside } from '../parts/EdiblesBeside';
 import { Exportable } from '../parts/Exportable';
 import { PinButton } from '../parts/PinButton';
 import { PriceSplit } from '../parts/PriceSplit';
@@ -51,6 +52,16 @@ function Match({ home, store, match, path }: { home: StoreSummary; store: StoreS
       : basis === 'outTheDoorAdultUse'
         ? `Adult-use tax: Hi-Pointe ${rate(home.adultUseTaxRate)} in ${home.taxArea}, ${store.name} ${rate(store.adultUseTaxRate)} in ${store.taxArea}.`
         : `Medical tax: Hi-Pointe ${rate(home.medicalTaxRate)} in ${home.taxArea}, ${store.name} ${rate(store.medicalTaxRate)} in ${store.taxArea}.`;
+
+  const basisSwitch = (
+    <div class="segmented basis-switch" role="group" aria-label="Price shown">
+      {BASES.map(([value, label]) => (
+        <button key={value} type="button" class="segment" aria-pressed={basis === value} onClick={() => setBasis(value)}>
+          {label}
+        </button>
+      ))}
+    </div>
+  );
 
   return (
     <div class="match">
@@ -134,13 +145,7 @@ function Match({ home, store, match, path }: { home: StoreSummary; store: StoreS
               The {match.lowerPriced.length} products {store.name} lists for less
             </h2>
             <p class="basis">Largest list-price gap first within each category. Choose the price to compare. {taxNote}</p>
-            <div class="segmented basis-switch" role="group" aria-label="Price shown">
-              {BASES.map(([value, label]) => (
-                <button key={value} type="button" class="segment" aria-pressed={basis === value} onClick={() => setBasis(value)}>
-                  {label}
-                </button>
-              ))}
-            </div>
+            {basisSwitch}
             {match.lowerPriced.length === 0 ? (
               <p class="empty">None.</p>
             ) : (
@@ -179,6 +184,15 @@ function Match({ home, store, match, path }: { home: StoreSummary; store: StoreS
                 </table>
               </Exportable>
             )}
+          </section>
+        </Screen>
+
+        <Screen id="edibles" title="Edibles with the same THC" detail="Any brand, each store’s lowest price">
+          <section class="plate match-plate">
+            <h2>Edibles with the same THC</h2>
+            <p class="basis">The lowest list price each store has at each amount of THC, any brand, whatever the number of pieces. Prices within $1 count as the same. {taxNote}</p>
+            {basisSwitch}
+            <EdiblesBeside competitor={store.name} basis={basis === 'list' ? 'price' : basis} basisLabel={basisLabel} capturedOn={match.capturedOn} />
           </section>
         </Screen>
 

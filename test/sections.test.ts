@@ -40,7 +40,7 @@ describe('sections', () => {
   });
 
   it('list the views about all the stores in the agreed order', () => {
-    expect(COMPETITOR_VIEWS.map((view) => view.label)).toEqual(['Overview', 'Head to head', 'Edibles by THC', 'Price history', 'Reviews', 'St. Louis market']);
+    expect(COMPETITOR_VIEWS.map((view) => view.label)).toEqual(['Overview', 'Head to head', 'Promotions', 'Menu changes', 'Price history', 'Reviews', 'St. Louis market']);
   });
 
   it('list the stores that were loaded, in the order they came, without Hi-Pointe', () => {
@@ -76,6 +76,7 @@ describe('sections', () => {
   });
 
   it('report an unknown address as not found', () => {
+    expect(matchRoute('/competitors/edibles-by-thc')).toEqual(matchRoute('/competitors/head-to-head'));
     expect(matchRoute('/competitors/any-new-store')).toMatchObject({ kind: 'section', view: { id: 'any-new-store' } });
     expect(matchRoute('/competitors/Not a store')).toEqual({ kind: 'not-found' });
     expect(matchRoute('/competitors/one/two')).toEqual({ kind: 'not-found' });

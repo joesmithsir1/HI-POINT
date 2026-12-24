@@ -12,13 +12,11 @@ import { StateRulesNow } from '../parts/StateChanges';
 import { SCENARIO, SCENARIO_PATH } from '../regulations/scenario';
 import { focusRuleBlock, takeRuleBlockFocus, useRegulations, useRuleText } from '../regulations-store';
 import {
-  areaCountText,
   areaPath,
   citedRules,
   doneCount,
   entriesText,
   blockForCite,
-  entryCount,
   isConstitution,
   foundBlockCount,
   foundCount,
@@ -108,9 +106,6 @@ function Results({ regulations, ruleText, typed, onOpen }: { regulations: Regula
                 {topicTitle(area, topic)}
               </Link>
             </h3>
-            <span class="chapter-count">
-              {rows.length} of {entriesText(topic.rows.length)}
-            </span>
           </header>
           <RuleTable area={area} topic={topic} rows={rows} words={words} />
         </section>
@@ -147,26 +142,24 @@ function RuleLinks({ rules }: { rules: RuleSummary[] }) {
 function Landing({ regulations }: { regulations: Regulations }) {
   return (
     <Screens label="Missouri regulations">
-      <Screen id="areas" title="By area of the business" figure={String(regulations.areas.length)} detail="Promotions, deadlines, packaging and the rest, with every rule in each">
-        <section class="plate plate-marked rule-lead">
-          <h2 class="rule-lead-title">Where the {regulations.areas.reduce((total, area) => total + entryCount(area), 0)} entries fall</h2>
-          <ul class="rule-bars">
-            {[...regulations.areas]
-              .sort((a, b) => entryCount(b) - entryCount(a))
-              .map((area, index, sorted) => (
-                <li key={area.slug}>
-                  <Link class="rule-bar" href={areaPath(area)} hint={`Opens ${area.title}`}>
-                    <span class="rule-bar-name">{area.title}</span>
-                    <span class="rule-bar-count">{entryCount(area)}</span>
-                    <span class="rule-bar-track" aria-hidden="true">
-                      <span style={{ width: `${Math.max(2, Math.round((entryCount(area) / entryCount(sorted[0]!)) * 100))}%` }} />
-                    </span>
-                  </Link>
-                </li>
-              ))}
+      <Screen id="areas" title="Areas of the business" detail="Promotions, deadlines, packaging and the rest, with every rule in each">
+        <section class="rule-areas" aria-labelledby="rule-areas-title">
+          <h2 id="rule-areas-title">Areas of the business</h2>
+          <p class="basis">Rules current as of {longDate(regulations.asOf)}. Each area opens to its rules and their sources.</p>
+          <ul class="chapter-grid">
+            {regulations.areas.map((area) => (
+              <li key={area.slug}>
+                <Link class="plate chapter-card rule-card" href={areaPath(area)}>
+                  <span class="chapter-title">{area.title}</span>
+                  <span class="chapter-point">{area.point}</span>
+                  <span class="chapter-open">
+                    <span class="chapter-open-mark" aria-hidden="true" />
+                    Open
+                  </span>
+                </Link>
+              </li>
+            ))}
           </ul>
-          <p class="rule-overview">{regulations.overview}</p>
-          <p class="basis">Rules current as of {longDate(regulations.asOf)}.</p>
         </section>
       </Screen>
       <Screen id="state-now" title="What the state has now" detail="The rules in effect, draft and proposed rules, read every day">
@@ -181,53 +174,35 @@ function Landing({ regulations }: { regulations: Regulations }) {
           </Link>
         </section>
       </Screen>
-      <section class="rule-areas" aria-labelledby="rule-areas-title">
-        <h2 id="rule-areas-title">Areas of the business</h2>
-        <p class="basis">Each area opens to its subcategories. Each subcategory opens to its rules and their sources.</p>
-        <ul class="chapter-grid">
-          {regulations.areas.map((area) => (
-            <li key={area.slug}>
-              <Link class="plate chapter-card rule-card" href={areaPath(area)}>
-                <span class="chapter-count">{areaCountText(area)}</span>
-                <span class="chapter-title">{area.title}</span>
-                <span class="chapter-point">{area.point}</span>
-                <span class="chapter-open">
-                  <span class="chapter-open-mark" aria-hidden="true" />
-                  Open
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
       {regulations.rules.some((rule) => isConstitution(rule.number)) && (
         <Screen id="constitution" title="The constitution" detail="Article XIV, both sections, in full">
           <section class="plate rule-texts" aria-labelledby="rule-constitution-title">
             <h2 id="rule-constitution-title">The constitution</h2>
+            <p class="rule-overview">{regulations.overview}</p>
             <p class="basis">Article XIV of the Missouri Constitution, both sections, to read in full. Every Art. XIV citation on these pages opens its paragraph here.</p>
             <RuleLinks rules={regulations.rules.filter((rule) => isConstitution(rule.number))} />
           </section>
         </Screen>
       )}
       {regulations.rules.some((rule) => !isConstitution(rule.number)) && (
-        <Screen id="rule-text" title="The rule text" figure={String(regulations.rules.filter((rule) => !isConstitution(rule.number)).length)} detail="Every rule of 19 CSR 100-1, in full">
+        <Screen id="rule-text" title="The rule text" detail="Every rule of 19 CSR 100-1, in full">
           <section class="plate rule-texts" aria-labelledby="rule-texts-title">
             <h2 id="rule-texts-title">The rule text</h2>
             <p class="basis">
-              All {regulations.rules.filter((rule) => !isConstitution(rule.number)).length} rules of 19 CSR 100-1, to read in full. {sourceLine(regulations)}
+              Every rule of 19 CSR 100-1, to read in full. {sourceLine(regulations)}
             </p>
             <RuleLinks rules={regulations.rules.filter((rule) => !isConstitution(rule.number))} />
           </section>
         </Screen>
       )}
-      <Screen id="citing" title="How rules are cited" figure={String(regulations.terms.length)} detail="Terms and what they mean">
+      <Screen id="citing" title="How rules are cited" detail="Terms and what they mean">
         <section class="plate rule-terms" aria-labelledby="rule-terms-title">
           <h2 id="rule-terms-title">How rules are cited</h2>
           <p class="basis">{regulations.citing}</p>
           <details class="company-more">
             <summary>
               <span class="company-more-mark" aria-hidden="true" />
-              Show the {regulations.terms.length} terms
+              Show the terms
             </summary>
             <Exportable title="Missouri regulations: how rules are cited" note={`Rules current as of ${longDate(regulations.asOf)}.`}>
               <table class="rule-table">
@@ -394,7 +369,6 @@ function AreaPanel({ regulations, area, topic }: { regulations: Regulations; are
         </div>
       </nav>
       <header class="chapter-head">
-        <p class="chapter-count">{areaCountText(area)}</p>
         <h2 id="rule-area-title">{area.title}</h2>
         {!inTopic && <p class="company-statement">{area.point}</p>}
         {!inTopic && area.basis !== '' && <p class="basis">{area.basis}</p>}
@@ -406,7 +380,6 @@ function AreaPanel({ regulations, area, topic }: { regulations: Regulations; are
               <Link class="rule-topic-link" href={topicPath(area, candidate)}>
                 <span class="chapter-open-mark" aria-hidden="true" />
                 <span class="rule-topic-name">{candidate.title}</span>
-                <span class="chapter-count">{entriesText(candidate.rows.length)}</span>
               </Link>
             </li>
           ))}
@@ -448,14 +421,13 @@ function Regulated({ regulations, trail, typed, setTyped }: { regulations: Regul
   useBarTitle(scenario ? 'Scenario mode' : null, 0);
   const searching = wordsOf(typed).length > 0;
   const ruleText = useRuleText(searching || place.rule !== null || scenario);
-  const total = regulations.areas.reduce((sum, area) => sum + entryCount(area), 0);
 
   return (
     <div class="regulations">
       <WhenClosed>
         <form class="search-row rule-search" role="search" onSubmit={(event) => event.preventDefault()}>
           <label class="visually-hidden" for="rule-search">
-            Search all {total} entries and the rule text by keyword, topic or citation
+            Search the rules and the rule text by keyword, topic or citation
           </label>
           <input
             id="rule-search"

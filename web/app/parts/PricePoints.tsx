@@ -95,7 +95,7 @@ export function PricePoints({ store, path }: { store: StoreSummary; path: string
           {category.groups.map((group) => {
             const prices = (group.list.length > 0 ? group.list : group.promotional).map((point) => point.price);
             return (
-              <Screen key={group.formWeight} id={slugOf(group.formWeight)} title={group.formWeight} figure={String(prices.length)} detail={priceSpan(prices, group.list.length > 0)}>
+              <Screen key={group.formWeight} id={slugOf(group.formWeight)} title={group.formWeight} detail={priceSpan(prices, group.list.length > 0)}>
                 {card(group)}
               </Screen>
             );

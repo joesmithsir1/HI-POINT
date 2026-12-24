@@ -99,8 +99,7 @@ export function PhonePage({ tab, title, root, session, holdsMain, children }: Ph
         </main>
       )}
       <div class="phone-end" aria-hidden="true">
-        {(front || tab !== 'hi-pointe') && <Relief name="heart" />}
-        {(front || tab === 'hi-pointe') && <Relief name="crest" />}
+        <Relief name="crest" />
         <div class="tailpiece phone-tail">
           <span class="tailpiece-pair">
             <span class="tailpiece-mark" />

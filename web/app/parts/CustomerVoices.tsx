@@ -121,7 +121,7 @@ export function CustomerVoices({ report, path }: { report: CustomerReviews; path
           </Exportable>
         </section>
       </Screen>
-      <Screen id="at-every-store" title="At every store" figure={String(report.atEveryStore.length)} detail="Findings true of all of them">
+      <Screen id="at-every-store" title="At every store" detail="Findings true of all of them">
         <section class="plate review-plate" aria-labelledby="voices-every-title">
           <h2 id="voices-every-title">At every store</h2>
           <ul class="voice-findings">
@@ -134,7 +134,7 @@ export function CustomerVoices({ report, path }: { report: CustomerReviews; path
           </ul>
         </section>
       </Screen>
-      <Screen id="where-they-differ" title="Where the stores differ" figure={String(report.storeToStore.length)} detail="Findings that set stores apart">
+      <Screen id="where-they-differ" title="Where the stores differ" detail="Findings that set stores apart">
         <section class="plate review-plate" aria-labelledby="voices-differ-title">
           <h2 id="voices-differ-title">Where the stores differ</h2>
           <dl class="voice-differs">

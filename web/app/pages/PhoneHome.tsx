@@ -3,18 +3,12 @@ import logo from '../../shared/hi-pointe-logo.webp';
 import type { SessionInfo, VersionInfo } from '../../../src/shared/api';
 import { awayText, stageLabel, upcomingAlerts } from '../alerts';
 import { weekdayName } from '../dates';
-import { leaders } from '../deals';
-import { useMenuChanges } from '../competitors-store';
-import { useDeals } from '../deals-store';
-import { count } from '../format';
 import { Alerts } from '../parts/Alerts';
 import { Calendar } from '../parts/Calendar';
 import { CopyNotices } from '../parts/CopyNotices';
-import { Deals } from '../parts/Deals';
 import { DeskIcon, type DeskTool } from '../parts/DeskIcon';
 import { HomeLinks } from '../parts/HomeLinks';
 import { NavIcon } from '../parts/NavIcon';
-import { MenuChanges } from '../parts/MenuChanges';
 import { News, useNews } from '../parts/News';
 import { Screen, Screens } from '../parts/Screens';
 import { SettingsBody } from '../parts/SidePanel';
@@ -22,7 +16,6 @@ import { SiteStatus } from '../parts/SiteStatus';
 import { useDeadlines, useProjects } from '../projects-store';
 import { Link } from '../router';
 import { MARKET_GROUP, REFERENCE_SECTIONS } from '../sections';
-import { ALL_STORES, changeCount, totalChanges } from '../menu-changes';
 import { gamesByDate, gameTitle } from '../teams';
 import { useTeams } from '../teams-store';
 import { useWorkspace } from '../workspace-store';
@@ -56,8 +49,6 @@ function Front({ today, open, onLogo }: { today: string; open: (id: string) => v
   const { loaded, calendar } = useWorkspace();
   const projects = useProjects();
   const deadlines = useDeadlines();
-  const deals = useDeals();
-  const changes = useMenuChanges();
   const { teams } = useTeams();
   const { report } = useNews();
 
@@ -67,8 +58,6 @@ function Front({ today, open, onLogo }: { today: string; open: (id: string) => v
   const late = alerts.filter((alert) => alert.days < 0).length;
   const items = calendar.filter((item) => item.onDate === today && item.doneAt === null);
   const game = teams === null ? undefined : gamesByDate(teams).get(today)?.[0];
-  const promoted = deals === null ? 0 : deals.stores.reduce((sum, store) => sum + store.productsOnPromotion, 0);
-  const lead = deals === null ? undefined : leaders(deals)[0];
   const story = report === null ? undefined : [...report.missouri, ...report.national].sort((a, b) => b.publishedAt - a.publishedAt)[0];
   const scheduled = [...items.map((item) => item.title), ...(game === undefined ? [] : [gameTitle(game.team, game.game)])];
 
@@ -99,13 +88,6 @@ function Front({ today, open, onLogo }: { today: string; open: (id: string) => v
           detail={scheduled.length === 0 ? `${weekdayName(today)}. Nothing scheduled` : scheduled.length === 1 ? scheduled[0]! : `${scheduled[0]} and ${scheduled.length - 1} more`}
           onOpen={() => open('calendar')}
         />
-        <Tile tool="promotions" title="Promotions" figure={deals === null ? '' : count(promoted)} detail={lead === undefined ? '' : `Most: ${lead.store}, ${lead.figure}`} onOpen={() => open('promotions')} />
-        <Tile
-          title="Menu changes"
-          figure={changes === null || changes.stores.every((store) => store.since === null) ? '' : count(totalChanges(changes, false))}
-          detail={changes === null ? '' : changes.stores.every((store) => store.since === null) ? 'After the second daily menu' : `${count(changeCount(changes, 'lower', ALL_STORES, false))} lower list prices at competitors`}
-          onOpen={() => open('menu-changes')}
-        />
         <Tile line title="News" figure="" detail={story === undefined ? '' : story.title} onOpen={() => open('news')} />
       </section>
       <nav class="front-reference" aria-label="Reference">
@@ -134,12 +116,6 @@ export function PhoneHome({ today, session, version, onLogo }: { today: string; 
         </Screen>
         <Screen id="calendar" title="Calendar">
           <Calendar key={today} today={today} />
-        </Screen>
-        <Screen id="promotions" title="Promotions today">
-          <Deals />
-        </Screen>
-        <Screen id="menu-changes" title="What changed on the menus">
-          <MenuChanges />
         </Screen>
         <Screen id="news" title="Industry news">
           <News />

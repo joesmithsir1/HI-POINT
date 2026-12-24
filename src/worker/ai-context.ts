@@ -27,7 +27,6 @@ import { projectsRoute } from './projects';
 import { readyProjectsRoute } from './ready-projects';
 import { readRegulations } from './regulations';
 import { scenariosRoute } from './scenarios';
-import { readCustomerCounts } from './customer-counts';
 import { historyForWords } from './price-history';
 import { savedAnswer } from './saved-answers';
 import type { Session } from './sessions';
@@ -187,7 +186,6 @@ export const DATASETS: Dataset[] = [
   { name: 'head-to-head', label: 'Head to head', about: 'Products sold at both Hi-Pointe and a competitor, by category, with where each is priced lower', read: ({ db, version = '' }) => text(savedAnswer(db, version, '/api/head-to-head', readHeadToHead)) },
   { name: 'menu-changes', label: 'Menu changes', about: 'What changed on the newest menu of Hi-Pointe and each competitor: list prices, sale prices, products added and taken off', read: ({ db, version = '' }) => text(savedAnswer(db, version, '/api/menu-changes?days=newest', (reader) => readMenuChanges(reader, 'newest'))) },
   { name: 'state-changes', label: 'State of Missouri changes', about: 'New, moved, renamed and closed dispensary licenses in the last 90 days, when the state cannabis rules took effect, and draft and proposed rules', read: ({ db, now }) => text(readStateChanges(db, centralDay(now).date)) },
-  { name: 'customer-count', label: 'Customer count', about: 'Customers counted at Hi-Pointe’s counter by day: how long they have used cannabis, first visit or not, what they bought first, how they heard of the store', read: ({ db, now }) => text(readCustomerCounts(db, now)) },
   { name: 'price-history', label: 'Price history', about: 'Every list and promotional price a product has had, by date, at Hi-Pointe and each competitor. Say the brand or product to look for', read: ({ db, words }) => historyForWords(db, words) },
   { name: 'edible-value', label: 'Edibles by THC value', about: 'The lowest price for each amount of THC in an edible package at Hi-Pointe and each competitor, shelf and promotional prices apart, with pieces', read: ({ db, version = '' }) => text(savedAnswer(db, version, '/api/edible-value', readEdibleValue)) },
   { name: 'price-points', label: 'Price points', about: 'Every distinct price at each category, form and weight at Hi-Pointe and each competitor, with product counts; shelf and promotional prices kept apart', read: storePricePoints },
