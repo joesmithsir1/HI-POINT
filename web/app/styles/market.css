@@ -125,11 +125,6 @@
   font-weight: 600;
 }
 
-.market-pin {
-  display: flex;
-  justify-content: flex-end;
-}
-
 .segmented.market-years {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

@@ -1,10 +1,12 @@
-import type { CustomerReviews, ReviewExample, ReviewPoint, ReviewTone, StoreVoice } from '../../../src/shared/api';
-import { barWidth, largestShare, mentionsText, negativeShare, negativeText } from '../customer-reviews';
+import { useState } from 'preact/hooks';
+import type { CustomerReviews, ReviewExample, ReviewFinding, ReviewPoint, ReviewTone, StoreVoice } from '../../../src/shared/api';
+import { useMenuFit } from '../competitors-store';
+import { barWidth, largestShare, mentionsText, negativeShare, negativeText, shareText } from '../customer-reviews';
 import { longDate } from '../dates';
 import { count } from '../format';
+import { answerTo, reviewAnswer, weakSpot } from '../review-answer';
 import { Exportable } from './Exportable';
 import { PinButton } from './PinButton';
-import { Screen, Screens } from './Screens';
 
 function Points({ title, tone, points, examples }: { title: string; tone: ReviewTone; points: ReviewPoint[]; examples: ReviewExample[] }) {
   return (
@@ -45,108 +47,92 @@ export function StoreVoicePanel({ voice }: { voice: StoreVoice }) {
   return (
     <div class="voice">
       <p class="voice-lead">{voice.lead}</p>
-      <dl class="fact-tiles review-tiles">
-        <div>
-          <dt>Reviews with written text</dt>
-          <dd>{count(voice.reviewsRead)}</dd>
-        </div>
-        <div>
-          <dt>Positive, 4 or 5 stars</dt>
-          <dd>{count(voice.positive)}</dd>
-        </div>
-        <div>
-          <dt>Negative, 1 to 3 stars</dt>
-          <dd>{negativeText(voice)}</dd>
-        </div>
-        <div>
-          <dt>Reviews that name a staff member</dt>
-          <dd>{count(voice.namingStaff)}</dd>
-        </div>
-      </dl>
       <div class="voice-sides">
-        <Points title="Praised for" tone="praise" points={voice.praise} examples={voice.praiseExamples} />
         <Points title="Complained about" tone="complaint" points={voice.complaints} examples={voice.complaintExamples} />
+        <Points title="Praised for" tone="praise" points={voice.praise} examples={voice.praiseExamples} />
       </div>
+      <p class="basis">
+        {negativeText(voice)} of the reviews with written text are negative. {count(voice.namingStaff)} name a staff member.
+      </p>
     </div>
   );
 }
 
+function Findings({ title, findings }: { title: string; findings: ReviewFinding[] }) {
+  return (
+    <details class="company-more voice-more">
+      <summary>
+        <span class="company-more-mark" aria-hidden="true" />
+        {title}
+      </summary>
+      <dl class="voice-differs">
+        {findings.map((finding) => (
+          <div key={finding.title}>
+            <dt>{finding.title}</dt>
+            <dd>{finding.detail}</dd>
+          </div>
+        ))}
+      </dl>
+    </details>
+  );
+}
+
 export function CustomerVoices({ report, path }: { report: CustomerReviews; path: string }) {
+  const fit = useMenuFit();
+  const [open, setOpen] = useState<number | null>(null);
   if (report.stores.length === 0 || report.throughOn === null) return null;
   const largest = largestShare(report.stores);
   const through = longDate(report.throughOn);
-  const title = `What customers say in reviews, by store, through ${through}`;
+  const answer = reviewAnswer(report, fit);
+  const rivals = report.stores.filter((store) => !store.isHiPointe);
   return (
-    <Screens label="Every store together">
-      <Screen id="store-by-store" title="What customers say, store by store" detail="Negative share, praise and complaints">
-        <section class="plate plate-marked review-plate voices" aria-labelledby="voices-title">
-          <header class="section-plate-head">
-            <div>
-              <h2 id="voices-title">What customers say, store by store</h2>
-              <p class="basis">
-                {count(report.reviewsRead)} reviews with written text across the {report.stores.length} stores, through {through}. Positive is 4 or 5 stars. Negative is
-                1 to 3 stars. The stores have very different numbers of reviews, so read the smaller ones as a direction, not a precise figure.
-              </p>
-            </div>
-            <PinButton item={{ itemKey: 'reviews:voices', title, detail: `${count(report.reviewsRead)} reviews with written text`, path }} />
-          </header>
-          <Exportable title={title} note="Positive is 4 or 5 stars. Negative is 1 to 3 stars.">
-            <table class="data-table voices-table">
-              <thead>
-                <tr>
-                  <th scope="col">Store</th>
-                  <th scope="col">Reviews with written text</th>
-                  <th scope="col">Negative reviews, and their share of the reviews with text</th>
-                  <th scope="col">Praised most for</th>
-                  <th scope="col">Complained about most</th>
-                </tr>
-              </thead>
-              <tbody>
-                {report.stores.map((store) => (
-                  <tr key={store.storeId} class={store.isHiPointe ? 'is-home' : undefined}>
-                    <th scope="row">{store.name}</th>
-                    <td data-label="Reviews with written text">{count(store.reviewsRead)}</td>
-                    <td data-label="Negative reviews">
-                      <span class="voices-bar" aria-hidden="true">
-                        <span style={{ width: `${barWidth(negativeShare(store), largest)}%` }} />
-                      </span>
-                      <span class="voices-share">{negativeText(store)}</span>
-                    </td>
-                    <td data-label="Praised most for">{store.praisedMost}</td>
-                    <td data-label="Complained about most">{store.complainedMost}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </Exportable>
-        </section>
-      </Screen>
-      <Screen id="at-every-store" title="At every store" detail="Findings true of all of them">
-        <section class="plate review-plate" aria-labelledby="voices-every-title">
-          <h2 id="voices-every-title">At every store</h2>
-          <ul class="voice-findings">
-            {report.atEveryStore.map((finding) => (
-              <li key={finding.title}>
-                <h3>{finding.title}</h3>
-                <p>{finding.detail}</p>
-              </li>
-            ))}
-          </ul>
-        </section>
-      </Screen>
-      <Screen id="where-they-differ" title="Where the stores differ" detail="Findings that set stores apart">
-        <section class="plate review-plate" aria-labelledby="voices-differ-title">
-          <h2 id="voices-differ-title">Where the stores differ</h2>
-          <dl class="voice-differs">
-            {report.storeToStore.map((finding) => (
-              <div key={finding.title}>
-                <dt>{finding.title}</dt>
-                <dd>{finding.detail}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-      </Screen>
-    </Screens>
+    <section class="plate plate-marked review-plate voices" aria-labelledby="voices-title">
+      <header class="section-plate-head">
+        <h2 id="voices-title">{answer?.text ?? 'What customers say'}</h2>
+        <PinButton item={{ itemKey: 'reviews:voices', title: answer?.text ?? 'What customers say', detail: answer?.proof ?? '', path }} />
+      </header>
+      {answer !== null && <p class="voices-proof">{answer.proof}</p>}
+      <h3 class="voices-where">Where each competitor is open to losing people</h3>
+      <Exportable
+        title={`What customers complain about, by store, through ${through}`}
+        note="Positive is 4 or 5 stars. Negative is 1 to 3 stars."
+        rows={() =>
+          Promise.resolve({
+            headers: ['Store', 'Complained about first', 'Negative reviews, and their share of the reviews with text', 'What Hi-Pointe can do'],
+            rows: report.stores.map((store) => [store.name, weakSpot(store), negativeText(store), store.isHiPointe ? '' : answerTo(weakSpot(store))]),
+          })
+        }
+      >
+        <ul class="voices-rows">
+          {rivals.map((store) => (
+            <li key={store.storeId}>
+              <button type="button" class="voices-row" aria-expanded={open === store.storeId} onClick={() => setOpen(open === store.storeId ? null : store.storeId)}>
+                <span class="voices-store">{store.name}</span>
+                <strong class="voices-weak">{weakSpot(store)}</strong>
+                <span class="voices-bar" aria-hidden="true">
+                  <span style={{ width: `${barWidth(negativeShare(store), largest)}%` }} />
+                </span>
+                <span class="voices-share">{shareText(negativeShare(store))} negative</span>
+              </button>
+              {open === store.storeId && (
+                <div class="voices-open">
+                  <p>{store.complaints[0]?.detail}</p>
+                  {answerTo(weakSpot(store)) !== '' && (
+                    <p>
+                      <b>{answerTo(weakSpot(store))}</b>
+                    </p>
+                  )}
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      </Exportable>
+      <Findings title="True at every store" findings={report.atEveryStore} />
+      <Findings title="Where the stores differ" findings={report.storeToStore} />
+      <p class="basis">
+        {count(report.reviewsRead)} reviews with written text, through {through}. Positive is 4 or 5 stars. Negative is 1 to 3 stars. Some stores have few reviews, so read those as a direction.
+      </p>
+    </section>
   );
 }

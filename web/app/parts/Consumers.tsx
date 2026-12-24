@@ -1,10 +1,13 @@
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
-import type { UseRate } from '../../../src/shared/api';
-import { ROUTES } from '../../../src/shared/consumers';
+import type { MenuFit, UseRate } from '../../../src/shared/api';
+import { ROUTES, type Route } from '../../../src/shared/consumers';
+import { useMenuFit } from '../competitors-store';
 import { longDate } from '../dates';
 import type { DemographicData } from '../demographics-store';
 import { findings, percent, REACHES, ROUTE_FACTS, rounded, totals, within, type Reach, type Totals } from '../demographics/consumers';
+import { closestText, homesOf } from '../demographics/closest';
+import { showOff, verdicts } from '../menu-fit';
 import { Link } from '../router';
 import { Exportable } from './Exportable';
 import { PinButton } from './PinButton';
@@ -26,7 +29,12 @@ export function Bar({ label, share, value, detail }: { label: string; share: num
   );
 }
 
-function Reached({ sum, reach, path }: { sum: Totals; reach: Reach; path: string }) {
+function Reached({ sum, reach, path, fit }: { sum: Totals; reach: Reach; path: string; fit: MenuFit | null }) {
+  const found = fit === null ? [] : verdicts(fit);
+  const onMenu = (route: Route): string => {
+    const said = found.filter((verdict) => ROUTE_FACTS[route].products.includes(verdict.category));
+    return said.length === 0 ? '' : `On Hi-Pointe’s menu: ${said.map((verdict) => `${said.length === 1 ? '' : `${verdict.category} `}${verdict.word.toLowerCase()}`).join(', ')}.`;
+  };
   const of100 = (part: number): string => `${Math.round((part / sum.estimatedConsumers) * 100)} of every 100 consumers`;
   return (
     <div class="reach">
@@ -53,11 +61,9 @@ function Reached({ sum, reach, path }: { sum: Totals; reach: Reach; path: string
             label={ROUTE_FACTS[route].products}
             share={(sum[ROUTE_FACTS[route].key] / sum.estimatedConsumers) * 100}
             value={rounded(sum[ROUTE_FACTS[route].key])}
-            detail={`${of100(sum[ROUTE_FACTS[route].key])} ${ROUTE_FACTS[route].verb}`}
+            detail={`${of100(sum[ROUTE_FACTS[route].key])} ${ROUTE_FACTS[route].verb}. ${onMenu(route)}`.trim()}
           />
         ))}
-        <h3 class="use-bars-title">How often</h3>
-        <Bar label="Daily or near-daily" share={(sum.consumersDaily / sum.estimatedConsumers) * 100} value={rounded(sum.consumersDaily)} detail={`${of100(sum.consumersDaily)} use on 20 or more days a month`} />
       </div>
     </div>
   );
@@ -142,6 +148,11 @@ export function Consumers({ data, path, map }: { data: DemographicData; path: st
   const reach = REACHES.find((candidate) => candidate.id === reachId)!;
   const zips = within(data.zips, reach.miles);
   const sum = totals(zips);
+  const fit = useMenuFit();
+  const reasons = fit === null ? [] : showOff(fit);
+  const homes = homesOf(data);
+  const closest = homes === null ? 0 : zips.reduce((total, zip) => total + zip.estimatedConsumers * (homes.closestShare[zip.zip] ?? 0), 0);
+  const answer = homes === null ? '' : closestText(closest, sum.estimatedConsumers, reach.label.toLowerCase());
   if (data.useRates.length === 0 || sum.estimatedConsumers <= 0) return <p class="empty">No figures on how consumers use cannabis are loaded.</p>;
   return (
     <div class="demographics consumers">
@@ -150,8 +161,7 @@ export function Consumers({ data, path, map }: { data: DemographicData; path: st
           <section class="plate plate-marked">
             <header class="section-plate-head">
               <div>
-                <h2>Consumers around the store</h2>
-                <p class="basis">Estimates. Survey shares of who consumes cannabis and how, applied to the adults living in each zip code. A consumer can count under more than one product.</p>
+                <h2>{answer === '' ? 'Consumers around the store' : answer}</h2>
               </div>
             </header>
             <div class="field reach-switch">
@@ -166,7 +176,21 @@ export function Consumers({ data, path, map }: { data: DemographicData; path: st
                 ))}
               </div>
             </div>
-            <Reached sum={sum} reach={reach} path={path} />
+            <Reached sum={sum} reach={reach} path={path} fit={fit} />
+            {reasons.length > 0 && (
+              <>
+                <h3 class="use-bars-title">Reasons to come to Hi-Pointe</h3>
+                <ul class="fit-best">
+                  {reasons.map((item) => (
+                    <li key={item.text}>
+                      <strong>{item.figure}</strong>
+                      <span>{item.text}</span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+            <p class="basis">Estimates. Survey shares of who consumes cannabis and how, applied to the adults living in each zip code. A consumer can count under more than one product. Distance is a straight line.</p>
           </section>
         </Screen>
         <Screen id="where-they-live" title="Where they live" detail="Zip codes on the map, by product">
@@ -183,10 +207,13 @@ export function Consumers({ data, path, map }: { data: DemographicData; path: st
             <ul class="finding-list">
               {findings(zips, data.useRates, reach).map((finding) => (
                 <li class="finding" key={finding.id}>
-                  <div>
-                    <h3 class="finding-title">{finding.title}</h3>
+                  <details class="company-more">
+                    <summary>
+                      <span class="company-more-mark" aria-hidden="true" />
+                      {finding.title}
+                    </summary>
                     <p class="finding-text">{finding.text}</p>
-                  </div>
+                  </details>
                   <PinButton item={{ itemKey: `consumers:finding:${finding.id}:${reach.id}`, title: finding.title, detail: finding.text, path }} />
                 </li>
               ))}

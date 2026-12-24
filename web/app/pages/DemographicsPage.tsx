@@ -2,11 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { DemographicArea, ZipArea } from '../../../src/shared/api';
 import { useDemographics, type DemographicData } from '../demographics-store';
 import { bandUse, percent, rounded, roundedCount } from '../demographics/consumers';
-import { AGE_CHOICES, consumersIn, dotPaths, groupHomes, groupWords, homesOn, leaders, peoplePerDot, SEX_CHOICES, USE_CHOICES, type AgeChoice, type DotPaths, type GroupHome, type Point, type SexChoice, type UseChoice } from '../demographics/dots';
-import { classBreaks, classOf, legendSteps, MEASURE_GROUPS, MEASURES, measureText, shadeOf, type Measure } from '../demographics/measures';
+import { AGE_CHOICES, consumersIn, dotPaths, groupHomes, groupWords, leaders, peoplePerDot, SEX_CHOICES, USE_CHOICES, type AgeChoice, type DotPaths, type GroupHome, type Point, type SexChoice, type UseChoice } from '../demographics/dots';
+import { classBreaks, classOf, legendSteps, MEASURE_GROUPS, MEASURES, measureAnswer, measureText, shadeOf, type Measure } from '../demographics/measures';
 import { eased, shownLabels, viewBoxAt, type MapLabel, type MapView } from '../demographics/context';
 import { sexUses } from '../target-groups';
 import { useCustomerGroups } from '../customer-groups-store';
+import { homesOf, MAP_PAD, MAP_WIDE } from '../demographics/closest';
 import { clearOf, mapFrame } from '../demographics/projection';
 import { count } from '../format';
 import { districtName, districtsOfZip, districtsOnMap, districtsText, zipSplit } from '../market/figures';
@@ -27,8 +28,6 @@ import { PinButton } from '../parts/PinButton';
 import { Screen, Screens } from '../parts/Screens';
 import { Traffic } from '../parts/Traffic';
 
-const MAP_WIDE = 760;
-const MAP_PAD = 14;
 const SHADES = 5;
 const STORE_ZIP = '63117';
 const MAP_GROUPS = MEASURE_GROUPS.filter((group) => !group.startsWith('Consumers by'));
@@ -618,13 +617,7 @@ function ConsumerMap({ data, path }: { data: DemographicData; path: string }) {
   const { groups: customers } = useCustomerGroups();
   const [sex, setSex] = useState<SexChoice>('all');
   const uses = useMemo(() => (customers === null ? bandUse(data.useRates) : sexUses(customers, data.useRates, sex)), [customers, data.useRates, sex]);
-  const homes = useMemo(() => {
-    const frame = mapFrame(data.shapes, MAP_WIDE, MAP_PAD);
-    const at = (place: { longitude: number; latitude: number }): Point => frame.point(place.longitude, place.latitude);
-    const home = data.stores.find((store) => store.isHiPointe);
-    const empty = data.context === null ? [] : [...data.context.parks, ...data.context.water].map((area) => area.rings);
-    return home === undefined ? null : homesOn(frame, data.shapes, empty, at(home), [...data.stores.filter((store) => !store.isHiPointe), ...data.dispensaries].map(at));
-  }, [data]);
+  const homes = homesOf(data);
   if (homes === null || uses.length === 0) return null;
   const groups = groupHomes(data.zips, homes, (zip) => consumersIn(zip, uses, age, use));
   const words = groupWords(age, use, sex);
@@ -737,7 +730,7 @@ function PeopleMap({ data, path }: { data: DemographicData; path: string }) {
         <section class="plate plate-marked">
           <header class="section-plate-head">
             <div>
-              <h2>Map by zip code</h2>
+              <h2>{measureAnswer(data.zips, measure)}</h2>
               <p class="basis">
                 The {data.zips.length} zip codes with any part within 5 miles of the store. {SURVEY}. Zip code areas follow postal zip codes closely but not exactly. The store
                 stands in 63117, beside 63110 and 63139.

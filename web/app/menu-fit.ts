@@ -16,7 +16,7 @@ const LINES = 3;
 const SCARCE = 5;
 const SHOWN = 4;
 
-const NOUN: Record<FitCategory, string> = { Flower: 'flower', Vape: 'vapes', 'Pre-Rolls': 'pre-rolls', Concentrates: 'concentrates', Edibles: 'edibles' };
+export const NOUN: Record<FitCategory, string> = { Flower: 'flower', Vape: 'vapes', 'Pre-Rolls': 'pre-rolls', Concentrates: 'concentrates', Edibles: 'edibles' };
 
 export interface Need {
   id: NeedId;

@@ -21,7 +21,7 @@ describe('pictures first', () => {
     expect(sectionOfHash('#market-nothing')).toBeNull();
     expect(sectionOfHash('#districts')).toBeNull();
     expect(sectionOfHash('')).toBeNull();
-    expect(read('web/app/pages/MarketPage.tsx')).toContain("path: `${path}${sectionHash('sales')}`");
+    expect(read('web/app/pages/MarketPage.tsx')).toContain("path={`${path}${sectionHash('sales')}`}");
     expect(read('web/app/parts/GrabTool.tsx')).toContain('grabbed(grabSource(from), location.pathname + location.hash)');
   });
 
@@ -49,11 +49,11 @@ describe('pictures first', () => {
     expect(priceSplitSvg(long, 'n', [{ label: 'a', value: 1, color: '#000' }]).match(/font-size="30"/g)).toHaveLength(wrapLines(long, 64).length);
   });
 
-  it('leads the events and statewide sales with a picture', () => {
+  it('leads the events and the market data with a picture', () => {
     const events = read('web/app/parts/AreaEvents.tsx');
     expect(events.indexOf('events-ahead')).toBeLessThan(events.indexOf('<div class="reference-grid">'));
     const market = read('web/app/pages/MarketPage.tsx');
-    expect(market.indexOf('<SalesByYear market={market} />')).toBeLessThan(market.indexOf('<dl class="fact-tiles">'));
+    expect(market.indexOf('<MarketGrowth market={market}')).toBeLessThan(market.indexOf('<SalesByYear market={market} />'));
     expect(read('web/app/pages/DemographicsPage.tsx')).toContain('picture={() => pictureOfSvg(svg.current!, pictureTitle, dots === undefined ? measure.basis : DOTS_NOTE, mapKey(svg.current!))}');
   });
 });

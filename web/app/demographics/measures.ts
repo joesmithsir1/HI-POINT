@@ -1,4 +1,4 @@
-import type { AreaMeasures, MeasureKey } from '../../../src/shared/api';
+import type { AreaMeasures, MeasureKey, ZipArea } from '../../../src/shared/api';
 import { AGE_BANDS, ROUTES } from '../../../src/shared/consumers';
 import { count } from '../format';
 import { ROUTE_FACTS } from './consumers';
@@ -148,4 +148,11 @@ export function shadeOf(step: number, steps: number, shades: number): number {
 
 export function measureValue(area: AreaMeasures, measure: Measure): number | null {
   return area[measure.key];
+}
+
+export function measureAnswer(zips: ZipArea[], measure: Measure): string {
+  const known = zips.filter((zip) => zip[measure.key] !== null).sort((a, b) => (b[measure.key] as number) - (a[measure.key] as number));
+  const [first, last] = [known[0], known.at(-1)];
+  if (first === undefined || last === undefined || first === last) return measure.label;
+  return `${measure.label}: ${measureText(measure, first[measure.key])} in ${first.zip}, ${measureText(measure, last[measure.key])} in ${last.zip}`;
 }

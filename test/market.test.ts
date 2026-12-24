@@ -5,6 +5,7 @@ import {
   categoryTable,
   changeText,
   compareTable,
+  districtShare,
   districtTable,
   districtsOfZip,
   districtsOnMap,
@@ -181,11 +182,11 @@ describe('market figures as they are written', () => {
 describe('the index of the market page', () => {
   it('lists the seven sections in page order, each with one figure taken from the data and what that figure is', () => {
     expect(sectionIndex(market)).toEqual([
-      { id: 'sales', title: 'Statewide sales', figure: '$1.51 billion', label: 'Dispensary sales, 2025' },
-      { id: 'districts', title: 'The eight districts', figure: '$131.9 million', label: 'District 1 sales, 2025' },
-      { id: 'categories', title: 'What sells in each district', figure: '41.5%', label: 'Flower, share of Missouri sales, 2025' },
+      { id: 'sales', title: 'What is growing', figure: '+55%', label: 'Pre-Rolls sales in District 1, 2023 to 2025' },
+      { id: 'districts', title: 'The eight districts', figure: '-4.8%', label: 'District 1 sales, 2025 against 2024' },
+      { id: 'categories', title: 'What sells in each district', figure: '49.9%', label: 'Flower, share of District 1 sales, 2025' },
       { id: 'consumers', title: 'What consumers say affects what they buy', figure: '66.0%', label: 'Price: say it affects what they buy' },
-      { id: 'supply', title: 'Growers, makers and delivery', figure: '61', label: 'Cultivation licenses, 2025' },
+      { id: 'supply', title: 'Growers, makers and delivery', figure: '$7.6 million', label: 'Delivery sales, 2025' },
       { id: 'groups', title: 'What dispensary groups told the state', figure: '10 of 18', label: 'Ownership groups that cut prices in the past 12 months' },
       { id: 'economy', title: 'Jobs and tax by district', figure: '5,379', label: 'Jobs supported, District 1' },
     ]);
@@ -195,9 +196,13 @@ describe('the index of the market page', () => {
     const index = sectionIndex(market);
     const latest = market.years.at(-1)!;
     const home = market.districts.find((district) => district.holdsHiPointe)!;
-    expect(index[0]!.figure).toBe(largeMoney(latest.dispensarySales!));
-    expect(index[1]!.figure).toBe(largeMoney(home.years.find((entry) => entry.year === yearsOf(market).at(-1))!.sales));
-    expect(index[2]!.figure).toBe(percent(stateShare(market, yearsOf(market).at(-1)!, 'Flower')));
+    const last = yearsOf(market).at(-1)!;
+    const sold = (year: number): number => home.years.find((entry) => entry.year === year)!.sales;
+    const rolls = (year: number): number => home.categories.find((entry) => entry.year === year && entry.category === 'Pre-Rolls')!.salesMillions;
+    expect(index[0]!.figure).toBe(`+${Math.round((rolls(last) / rolls(yearsOf(market)[0]!) - 1) * 100)}%`);
+    expect(index[1]!.figure).toBe(changeText(sold(last), sold(last - 1)));
+    expect(index[2]!.figure).toBe(percent(districtShare(home, last, 'Flower')!));
+    expect(index[4]!.figure).toBe(largeMoney(latest.deliverySales!));
     expect(index[3]!.figure).toBe(percent(Math.max(...market.factors.map((factor) => factor.share))));
     expect(market.survey[0]!.answers).toMatch(/^10 cut prices, 6 kept them about the same, 2 raised them\.$/);
     expect(index[6]!.figure).toBe(home.allJobs.toLocaleString('en-US'));

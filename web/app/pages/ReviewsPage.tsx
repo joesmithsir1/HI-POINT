@@ -1,5 +1,6 @@
+import { useState } from 'preact/hooks';
 import type { ReviewHistory, StoreVoice } from '../../../src/shared/api';
-import { useCustomerReviews, useReviews } from '../competitors-store';
+import { useCustomerReviews, useMenuFit, useReviews } from '../competitors-store';
 import { voiceOf } from '../customer-reviews';
 import { monthYear } from '../dates';
 import { CHART_TALL, CHART_WIDE, reviewChartSvg } from '../export/review-chart-svg';
@@ -11,6 +12,7 @@ import { ReviewChart } from '../parts/ReviewChart';
 import { Screen, Screens } from '../parts/Screens';
 import { asOf, ratingText, starsText } from '../google-rating';
 import { usePhone } from '../phone';
+import { reviewAnswer } from '../review-answer';
 import { slugOf } from '../trail';
 
 function StoreReviews({ store, voice, path }: { store: ReviewHistory; voice: StoreVoice | undefined; path: string }) {
@@ -30,26 +32,10 @@ function StoreReviews({ store, voice, path }: { store: ReviewHistory; voice: Sto
           }}
         />
       </header>
-      {voice === undefined ? store.months.length === 0 && <p class="basis">The reviews of this store have not been read. Its Google rating and number of reviews are below.</p> : <StoreVoicePanel voice={voice} />}
-      <h3 class="review-over-time">Rating and number of reviews</h3>
-      <dl class="fact-tiles review-tiles">
-        <div>
-          <dt>Google rating{asOf(store)}</dt>
-          <dd>{current}</dd>
-        </div>
-        <div>
-          <dt>Google reviews{asOf(store)}</dt>
-          <dd>{count(store.googleReviewCount ?? 0)}</dd>
-        </div>
-        {last !== undefined && (
-          <div>
-            <dt>Reviews read, with their dates</dt>
-            <dd>
-              {count(last.reviewsToDate)}, averaging {last.ratingToDate.toFixed(2)} stars
-            </dd>
-          </div>
-        )}
-      </dl>
+      {voice === undefined ? store.months.length === 0 && <p class="basis">The reviews of this store have not been read. Its Google rating is below.</p> : <StoreVoicePanel voice={voice} />}
+            <p class="review-now">
+        {current} from {count(store.googleReviewCount ?? 0)} Google reviews{asOf(store)}.
+      </p>
       {first !== undefined && last !== undefined && (
         <details class="company-more review-history">
           <summary>
@@ -105,6 +91,8 @@ function StoreReviews({ store, voice, path }: { store: ReviewHistory; voice: Sto
 export function ReviewsPage({ path }: { path: string }) {
   const reviews = useReviews();
   const voices = useCustomerReviews();
+  const fit = useMenuFit();
+  const [chosen, setChosen] = useState(0);
   const phone = usePhone();
   if (reviews === null) return <p class="empty">Loading the reviews.</p>;
   if (reviews.length === 0) return <p class="empty">No review data has been loaded yet.</p>;
@@ -113,7 +101,7 @@ export function ReviewsPage({ path }: { path: string }) {
       <div class="reviews">
         <Screens label="Customer reviews">
           {voices !== null && (
-            <Screen id="every-store" title="Every store together" detail="What customers praise and complain about">
+            <Screen id="every-store" title="What to fix, and where to win" detail={reviewAnswer(voices, fit)?.text ?? ''}>
               <CustomerVoices report={voices} path={path} />
             </Screen>
           )}
@@ -129,19 +117,18 @@ export function ReviewsPage({ path }: { path: string }) {
       </div>
     );
   }
+  const shown = reviews.find((store) => store.storeId === chosen) ?? reviews[0]!;
   return (
     <div class="reviews">
       {voices !== null && <CustomerVoices report={voices} path={path} />}
-      <p class="basis">
-        Each store below, Hi-Pointe first, then nearest first: what its reviewers praise and complain about, then its Google rating and number of
-        reviews. The rating and count today are Google's own totals. The charts count the reviews that were read with their dates, so a chart can end
-        above or below today's total. Each chart is drawn to its own scale.
-      </p>
-      <div class="review-grid">
+      <div class="segmented review-stores" role="group" aria-label="Store">
         {reviews.map((store) => (
-          <StoreReviews key={store.storeId} store={store} voice={voices === null ? undefined : voiceOf(voices.stores, store.storeId)} path={path} />
+          <button key={store.storeId} type="button" class="segment" aria-pressed={store.storeId === shown.storeId} onClick={() => setChosen(store.storeId)}>
+            {store.name}
+          </button>
         ))}
       </div>
+      <StoreReviews key={shown.storeId} store={shown} voice={voices === null ? undefined : voiceOf(voices.stores, shown.storeId)} path={path} />
     </div>
   );
 }

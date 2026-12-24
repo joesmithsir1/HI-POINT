@@ -25,7 +25,7 @@ import { useMarket } from '../market-store';
 import { DistrictCompare, STATE_STUDIES } from '../parts/DistrictCompare';
 import { Exportable } from '../parts/Exportable';
 import { FigureTable } from '../parts/FigureTable';
-import { PinButton } from '../parts/PinButton';
+import { MarketGrowth } from '../parts/MarketGrowth';
 import { openScreen } from '../parts/Screens';
 import { usePhone } from '../phone';
 import { useHash, useTrail } from '../router';
@@ -33,16 +33,18 @@ import { useHash, useTrail } from '../router';
 const PHASE_1 = 'Missouri Division of Cannabis Regulation, Phase 1 Cannabis Market Study, October 2026';
 const PHASE_2 = 'Missouri Division of Cannabis Regulation, Phase 2 Economic Impact Study, December 2026';
 
-function Plate({ id, open, title, basis, children }: { id: MarketSection; open: MarketSection | 'all' | null; title: string; basis: string; children: preact.ComponentChildren }) {
+function Plate({ id, open, title, basis, children }: { id: MarketSection; open: MarketSection | 'all' | null; title?: string; basis?: string; children: preact.ComponentChildren }) {
   if (open !== 'all' && open !== id) return null;
   return (
     <section class="plate market-plate" id={`market-${id}`}>
-      <header class="section-plate-head">
-        <div>
-          <h2>{title}</h2>
-          <p class="basis">{basis}</p>
-        </div>
-      </header>
+      {title !== undefined && (
+        <header class="section-plate-head">
+          <div>
+            <h2>{title}</h2>
+            <p class="basis">{basis}</p>
+          </div>
+        </header>
+      )}
       {children}
     </section>
   );
@@ -191,11 +193,8 @@ export function MarketPage({ path }: { path: string }) {
   const shown = years.includes(year) ? year : years.at(-1)!;
   const home = market.districts.find((district) => district.holdsHiPointe) ?? market.districts[0]!;
   const district = market.districts.find((candidate) => candidate.district === chosen) ?? home;
-  const latest = market.years.at(-1)!;
-  const before = market.years.at(-2);
   const month = market.months.at(-1)!;
   const nearby = market.districts.filter((candidate) => candidate.zipsOnMap.length > 0);
-  const homeYear = inYear(home, latest.year);
 
   return (
     <div class={`market${step === null ? '' : ' screen'}`}>
@@ -219,43 +218,14 @@ export function MarketPage({ path }: { path: string }) {
           )}
         </nav>
       )}
-      <Plate id="sales" open={open} title="Statewide sales" basis={`Yearly figures: ${PHASE_1}, from the state's track-and-trace records. Monthly figures: the state's monthly sales totals, which are counted separately from the study.`}>
-        <SalesByYear market={market} />
-        <dl class="fact-tiles">
-          <div>
-            <dt>Dispensary sales, {latest.year}</dt>
-            <dd>{largeMoney(latest.dispensarySales!)}</dd>
-          </div>
-          <div>
-            <dt>Change from {latest.year - 1}</dt>
-            <dd>{changeText(latest.dispensarySales!, before?.dispensarySales ?? undefined)}</dd>
-          </div>
-          <div>
-            <dt>Dispensaries with sales, {latest.year}</dt>
-            <dd>{latest.dispensaries}</dd>
-          </div>
-          <div>
-            <dt>Sales per dispensary, {latest.year}</dt>
-            <dd>{largeMoney(latest.salesPerDispensary!)}</dd>
-          </div>
-          <div>
-            <dt>All sales, {monthYear(month.month)}</dt>
-            <dd>${asGiven(month.totalMillions)} million</dd>
-          </div>
-          {homeYear !== undefined && (
-            <div>
-              <dt>
-                {districtName(home)} sales, {latest.year}
-              </dt>
-              <dd>{largeMoney(homeYear.sales)}</dd>
-            </div>
-          )}
-        </dl>
-        <div class="market-pin">
-          <PinButton
-            item={{ itemKey: `market:sales:${latest.year}`, title: `Missouri dispensary sales, ${latest.year}: ${largeMoney(latest.dispensarySales!)}`, detail: `${latest.dispensaries} dispensaries with sales. ${PHASE_1}.`, path: `${path}${sectionHash('sales')}` }}
-          />
-        </div>
+      <Plate id="sales" open={open}>
+        <MarketGrowth market={market} path={`${path}${sectionHash('sales')}`} />
+        <details class="company-more market-more">
+          <summary>
+            <span class="company-more-mark" aria-hidden="true" />
+            All of Missouri, by year and by month
+          </summary>
+          <SalesByYear market={market} />
         <h3 class="market-subhead">By year</h3>
         <Exportable title="Missouri dispensary sales by year" note={PHASE_1}>
           <FigureTable figures={statewideFigures(market)} />
@@ -264,6 +234,10 @@ export function MarketPage({ path }: { path: string }) {
         <Exportable title="Missouri cannabis sales by month" note={month.basis}>
           <FigureTable figures={monthFigures(market)} />
         </Exportable>
+        </details>
+        <p class="basis">
+          Yearly figures: {PHASE_1}, from the state's track-and-trace records. Monthly figures: the state's monthly sales totals, counted separately from the study.
+        </p>
       </Plate>
 
       <Plate

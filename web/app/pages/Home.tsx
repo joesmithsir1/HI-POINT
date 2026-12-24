@@ -8,6 +8,7 @@ import { Alerts } from '../parts/Alerts';
 import { Calendar } from '../parts/Calendar';
 import { HomeWorkspace } from '../parts/HomeWorkspace';
 import { News } from '../parts/News';
+import { NextMoves } from '../parts/NextMoves';
 import { usePhone } from '../phone';
 import { useNow } from '../use-now';
 import { PhoneHome } from './PhoneHome';
@@ -39,6 +40,7 @@ export function Home({ session, version }: { session: SessionInfo | null; versio
           <span class="arrows-mark letterhead-arrows" aria-hidden="true" />
         </section>
       </div>
+      <NextMoves />
       <Alerts />
       <HomeWorkspace today={today} />
       <Calendar key={today} today={today} />

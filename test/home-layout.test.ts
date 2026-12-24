@@ -75,8 +75,8 @@ describe('the Home page layout', () => {
   const shell = read('web/app/styles/shell.css');
   const css = read('web/app/styles/home.css');
 
-  it('puts the wide workspace panel first, then the calendar and the news, and leaves the promotions and menu changes to Competitors', () => {
-    expect(home).toMatch(/<Alerts \/>\s*<HomeWorkspace today=\{today\} \/>\s*<Calendar key=\{today\} today=\{today\} \/>\s*<News \/>\s*<\/div>/);
+  it('puts the first moves and the due dates first, then the wide workspace panel, then the calendar and the news, and leaves the promotions and menu changes to Competitors', () => {
+    expect(home).toMatch(/<NextMoves \/>\s*<Alerts \/>\s*<HomeWorkspace today=\{today\} \/>\s*<Calendar key=\{today\} today=\{today\} \/>\s*<News \/>\s*<\/div>/);
     for (const page of ['Home', 'PhoneHome']) expect(read(`web/app/pages/${page}.tsx`)).not.toMatch(/<Deals|<MenuChanges/);
     expect(read('web/app/pages/SectionPage.tsx')).toMatch(/view\?\.id === 'promotions' && <Deals \/>\}\s*\{view\?\.id === 'menu-changes' && <MenuChanges \/>\}/);
     expect(home).not.toMatch(/home-top|SiteStatus|LINK_GROUPS/);
@@ -100,7 +100,7 @@ describe('the Home page layout', () => {
     for (const title of ['Projects and events in use', 'To-dos open']) expect(panel).toContain(`<h3>${title}</h3>`);
     expect(panel).not.toContain('<h3>Reminders due</h3>');
     expect(read('web/app/parts/News.tsx')).toContain('const SHOWN_AT_FIRST = 3;');
-    expect(read('web/app/parts/Alerts.tsx')).toContain('const ALERTS_SHOWN = 4;');
+    expect(read('web/app/parts/Alerts.tsx')).toContain('const ALERTS_SHOWN = 3;');
     expect(panel).toMatch(/openWorkspaceWindow\(`\/workspace\/projects\/\$\{project\.id\}`\)/);
     expect(read('web/app/workspace-window.ts')).toMatch(/openWorkspaceWindow\(path = '\/workspace'\): void \{\s*if \(isPhone\(\)\) return navigate\(path\);\s*const opened = open\(path, WORKSPACE_WINDOW/);
   });

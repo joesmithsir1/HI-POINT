@@ -3,6 +3,8 @@ import type { Traffic as TrafficReport, TrafficCount } from '../../../src/shared
 import { longDate } from '../dates';
 import { count } from '../format';
 import { amount, barShare, besideStore, customersNeeded, grouped, roadLabel } from '../traffic';
+import { busiestText, offerText } from '../traffic-answer';
+import { useHousePromotions } from '../house-promotions-store';
 import { useTraffic } from '../traffic-store';
 import { slugOf } from '../trail';
 import { Exportable } from './Exportable';
@@ -89,6 +91,7 @@ function Calculator({ report }: { report: TrafficReport }) {
 
 export function Traffic({ path }: { path: string }) {
   const { traffic, failed } = useTraffic();
+  const { report } = useHousePromotions();
   if (failed) return <p class="notice">The traffic counts did not load. Reload this page.</p>;
   if (traffic === null) return <p class="empty">Loading the traffic counts.</p>;
   if (traffic.counts.length === 0 || traffic.countYear === null) return <p class="empty">No traffic counts have been loaded yet.</p>;
@@ -102,9 +105,10 @@ export function Traffic({ path }: { path: string }) {
           <section class="plate plate-marked traffic-plate" aria-labelledby="traffic-title">
             <header class="section-plate-head">
               <div>
-                <h2 id="traffic-title">Vehicles a day past the store, {traffic.countYear}</h2>
+                <h2 id="traffic-title">{busiestText(traffic, highway)}</h2>
+                {offerText(traffic, report?.promotions ?? []) !== '' && <p>{offerText(traffic, report?.promotions ?? [])}</p>}
                 <p class="basis">
-                  {basis} Each figure is the count for an average day of the year. These counts are for an average day; the counts by hour below come from a federal counter on I-64.
+                  {basis} Vehicles a day in {traffic.countYear}. These counts are for an average day; the counts by hour below come from a federal counter on I-64.
                 </p>
               </div>
               {highway !== undefined && (

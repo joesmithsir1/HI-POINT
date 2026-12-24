@@ -150,20 +150,20 @@ describe('the Reviews view', () => {
   const page = read('web/app/pages/ReviewsPage.tsx');
   const part = read('web/app/parts/CustomerVoices.tsx');
 
-  it('opens with what customers say, ahead of the ratings and counts', () => {
+  it('opens with the complaint to fix, then one store at a time', () => {
     expect(page.indexOf('<CustomerVoices report={voices} path={path} />')).toBeGreaterThan(-1);
-    expect(page.indexOf('<CustomerVoices report={voices} path={path} />')).toBeLessThan(page.indexOf('<div class="review-grid">'));
+    expect(page.indexOf('<CustomerVoices report={voices} path={path} />')).toBeLessThan(page.indexOf('<StoreReviews key={shown.storeId}'));
     expect(page.indexOf(': <StoreVoicePanel voice={voice} />}')).toBeGreaterThan(-1);
-    expect(page.indexOf('<StoreVoicePanel voice={voice} />')).toBeLessThan(page.indexOf('<dt>Google rating{asOf(store)}</dt>'));
+    expect(page.indexOf('<StoreVoicePanel voice={voice} />')).toBeLessThan(page.indexOf('<p class="review-now">'));
     expect(page).toMatch(/<details class="company-more review-history">/);
   });
 
-  it('shows the comparison as a picture with the figures beside it, then the findings, each under its own title', () => {
-    expect(part.indexOf('voices-title')).toBeLessThan(part.indexOf('voices-every-title'));
-    expect(part.indexOf('voices-every-title')).toBeLessThan(part.indexOf('voices-differ-title'));
+  it('names each competitor’s weak spot beside its share of negative reviews, and folds the findings away', () => {
+    expect(part.indexOf('id="voices-title"')).toBeLessThan(part.indexOf('<ul class="voices-rows">'));
+    expect(part.indexOf('<ul class="voices-rows">')).toBeLessThan(part.indexOf('<Findings title="True at every store"'));
     expect(part).toContain('<span style={{ width: `${barWidth(negativeShare(store), largest)}%` }} />');
-    expect(part).toContain('<span class="voices-share">{negativeText(store)}</span>');
-    expect(part).toContain('<Exportable title={title} note="Positive is 4 or 5 stars. Negative is 1 to 3 stars.">');
+    expect(part).toContain('<strong class="voices-weak">{weakSpot(store)}</strong>');
+    expect(part).toContain('note="Positive is 4 or 5 stars. Negative is 1 to 3 stars."');
     expect(part).toContain('through {through}');
     expect(part).not.toMatch(/MenuIQ/);
   });

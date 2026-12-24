@@ -161,33 +161,35 @@ export function sectionIndex(market: Market): SectionEntry[] {
   const year = yearsOf(market).at(-1);
   const home = market.districts.find((district) => district.holdsHiPointe) ?? market.districts[0];
   const homeYear = home === undefined || year === undefined ? undefined : inYear(home, year);
-  const topCategory =
-    year === undefined
-      ? undefined
-      : categoriesOf(market)
-          .map((category) => ({ category, share: stateShare(market, year, category) }))
-          .sort((a, b) => b.share - a.share)[0];
+  const yearBefore = home === undefined || year === undefined ? undefined : inYear(home, year - 1);
+  const firstYear = yearsOf(market)[0];
+  const sold = (category: string, when: number | undefined): number => home?.categories.find((entry) => entry.year === when && entry.category === category)?.salesMillions ?? 0;
+  const fastest = categoriesOf(market)
+    .filter((category) => category !== 'Other' && sold(category, firstYear) > 0)
+    .map((category) => ({ category, change: sold(category, year) / sold(category, firstYear) - 1 }))
+    .sort((a, b) => b.change - a.change)[0];
+  const largest = home?.categories.filter((entry) => entry.year === year).sort((a, b) => b.share - a.share)[0];
   const topFactor = [...market.factors].sort((a, b) => b.share - a.share)[0];
   const cuts = /^(\d+) cut prices, (\d+) kept them about the same, (\d+) raised them\.$/.exec(market.survey[0]?.answers ?? '');
   const none = 'Not loaded';
   return [
     {
       id: 'sales',
-      title: 'Statewide sales',
-      figure: latest === undefined || latest.dispensarySales === null ? none : largeMoney(latest.dispensarySales),
-      label: latest === undefined ? '' : `Dispensary sales, ${latest.year}`,
+      title: 'What is growing',
+      figure: fastest === undefined || firstYear === year ? none : `${fastest.change > 0 ? '+' : ''}${Math.round(fastest.change * 100)}%`,
+      label: fastest === undefined || home === undefined ? '' : `${fastest.category} sales in ${districtName(home)}, ${firstYear} to ${year}`,
     },
     {
       id: 'districts',
       title: 'The eight districts',
-      figure: homeYear === undefined ? none : largeMoney(homeYear.sales),
-      label: home === undefined || year === undefined ? '' : `${districtName(home)} sales, ${year}`,
+      figure: homeYear === undefined || yearBefore === undefined ? none : changeText(homeYear.sales, yearBefore.sales),
+      label: home === undefined || year === undefined ? '' : `${districtName(home)} sales, ${year} against ${year - 1}`,
     },
     {
       id: 'categories',
       title: 'What sells in each district',
-      figure: topCategory === undefined ? none : percent(topCategory.share),
-      label: topCategory === undefined ? '' : `${topCategory.category}, share of Missouri sales, ${year}`,
+      figure: largest === undefined ? none : percent(largest.share),
+      label: largest === undefined || home === undefined ? '' : `${largest.category}, share of ${districtName(home)} sales, ${year}`,
     },
     {
       id: 'consumers',
@@ -198,8 +200,8 @@ export function sectionIndex(market: Market): SectionEntry[] {
     {
       id: 'supply',
       title: 'Growers, makers and delivery',
-      figure: latest === undefined ? none : String(latest.cultivationLicenses),
-      label: latest === undefined ? '' : `Cultivation licenses, ${latest.year}`,
+      figure: latest?.deliverySales == null ? none : largeMoney(latest.deliverySales),
+      label: latest === undefined ? '' : `Delivery sales, ${latest.year}`,
     },
     {
       id: 'groups',

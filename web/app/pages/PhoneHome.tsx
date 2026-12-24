@@ -9,7 +9,9 @@ import { CopyNotices } from '../parts/CopyNotices';
 import { DeskIcon, type DeskTool } from '../parts/DeskIcon';
 import { HomeLinks } from '../parts/HomeLinks';
 import { NavIcon } from '../parts/NavIcon';
-import { News, useNews } from '../parts/News';
+import { News } from '../parts/News';
+import { NextMoves, useOpenMoves } from '../parts/NextMoves';
+import { movesText } from '../next-moves';
 import { Screen, Screens } from '../parts/Screens';
 import { SettingsBody } from '../parts/SidePanel';
 import { SiteStatus } from '../parts/SiteStatus';
@@ -50,7 +52,7 @@ function Front({ today, open, onLogo }: { today: string; open: (id: string) => v
   const projects = useProjects();
   const deadlines = useDeadlines();
   const { teams } = useTeams();
-  const { report } = useNews();
+  const first = useOpenMoves();
 
   const ready = loaded && projects !== null && deadlines !== null;
   const alerts = upcomingAlerts(calendar, projects ?? [], today, deadlines ?? []);
@@ -58,7 +60,6 @@ function Front({ today, open, onLogo }: { today: string; open: (id: string) => v
   const late = alerts.filter((alert) => alert.days < 0).length;
   const items = calendar.filter((item) => item.onDate === today && item.doneAt === null);
   const game = teams === null ? undefined : gamesByDate(teams).get(today)?.[0];
-  const story = report === null ? undefined : [...report.missouri, ...report.national].sort((a, b) => b.publishedAt - a.publishedAt)[0];
   const scheduled = [...items.map((item) => item.title), ...(game === undefined ? [] : [gameTitle(game.team, game.game)])];
 
   return (
@@ -73,6 +74,7 @@ function Front({ today, open, onLogo }: { today: string; open: (id: string) => v
       </div>
       <p class="front-creed">Independent, St. Louis made</p>
       <section class="front-today" aria-label="Today">
+        {first !== null && first.length > 0 && <Tile line tool="todos" title="Do first" figure="" detail={movesText(first)} onOpen={() => open('first')} />}
         <Tile
           tool="alerts"
           title="Due dates"
@@ -88,7 +90,6 @@ function Front({ today, open, onLogo }: { today: string; open: (id: string) => v
           detail={scheduled.length === 0 ? `${weekdayName(today)}. Nothing scheduled` : scheduled.length === 1 ? scheduled[0]! : `${scheduled[0]} and ${scheduled.length - 1} more`}
           onOpen={() => open('calendar')}
         />
-        <Tile line title="News" figure="" detail={story === undefined ? '' : story.title} onOpen={() => open('news')} />
       </section>
       <nav class="front-reference" aria-label="Reference">
         {[...MARKET_GROUP.sections, ...REFERENCE_SECTIONS].map((section) => (
@@ -97,6 +98,10 @@ function Front({ today, open, onLogo }: { today: string; open: (id: string) => v
             <span>{section.tile ?? section.label}</span>
           </Link>
         ))}
+        <button class="front-app" type="button" onClick={() => open('news')}>
+          <NavIcon id="reference" />
+          <span>News</span>
+        </button>
         <button class="front-app" type="button" onClick={() => open('links')}>
           <NavIcon id="links" />
           <span>Links</span>
@@ -111,6 +116,9 @@ export function PhoneHome({ today, session, version, onLogo }: { today: string; 
     <div class="page home">
       <h1 class="visually-hidden">Home</h1>
       <Screens menu={(open) => <Front today={today} open={open} onLogo={onLogo} />}>
+        <Screen id="first" title="Do these first">
+          <NextMoves />
+        </Screen>
         <Screen id="due-dates" title="Due dates">
           <Alerts />
         </Screen>

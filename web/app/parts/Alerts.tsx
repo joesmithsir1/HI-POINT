@@ -5,7 +5,7 @@ import { useDeadlines, useProjects } from '../projects-store';
 import { useWorkspace } from '../workspace-store';
 import { openWorkspaceWindow } from '../workspace-window';
 
-const ALERTS_SHOWN = 4;
+const ALERTS_SHOWN = 3;
 
 function AlertRow({ alert }: { alert: EventAlert }) {
   return (
@@ -41,7 +41,6 @@ export function Alerts() {
     <section class="plate alerts" aria-labelledby="alerts-title">
       <header class="alerts-head">
         <h2 id="alerts-title">Upcoming events and due dates</h2>
-        <p class="basis">Events on your calendar, your event projects, and the open tasks and milestones in your projects, from today to 3 months out. A late task or milestone stays here until it is done.</p>
       </header>
       {loaded && projects !== null && deadlines !== null && alerts.length === 0 && <p class="empty">No events or due dates in the next 3 months.</p>}
       {alerts.length > 0 && (

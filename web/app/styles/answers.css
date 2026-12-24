@@ -1,0 +1,278 @@
+.next-moves,
+.voices {
+  padding: 22px 24px 24px;
+}
+
+.next-moves ol,
+.voices-rows {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.next-move {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 20px;
+  padding: 14px 0;
+  border-top: 1px solid var(--rule);
+}
+
+.next-move:last-child {
+  padding-bottom: 0;
+}
+
+.next-move h3 {
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.next-move h3 a {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.next-move h3 a:hover {
+  color: var(--cerulean);
+}
+
+.next-move-text > p {
+  max-width: 68ch;
+  margin-top: 4px;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.next-move-done {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--size-2);
+}
+
+.next-move-done progress {
+  width: 120px;
+  height: 8px;
+  accent-color: var(--magenta);
+}
+
+.growth h2,
+.voices h2,
+.consumers .plate-marked h2,
+#traffic-title {
+  max-width: 34ch;
+  font-size: clamp(1.5rem, 1.1rem + 1.3vw, 2.125rem);
+  line-height: 1.15;
+}
+
+.growth-rows {
+  width: 100%;
+  margin-top: 14px;
+  border-collapse: collapse;
+}
+
+.growth-rows th,
+.growth-rows td {
+  padding: 12px 0;
+  border-top: 1px solid var(--rule);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.growth-rows thead th {
+  padding: 0 0 8px;
+  border-top: 0;
+  color: var(--text-secondary);
+  font-size: var(--size-1);
+  font-weight: 600;
+}
+
+.growth-rows tbody th {
+  width: 9rem;
+  font-weight: 600;
+}
+
+.growth-rows td:nth-child(2) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 3.5rem 13rem;
+  align-items: center;
+  gap: 14px;
+}
+
+.growth-rows td:last-child {
+  width: 7.5rem;
+  text-align: right;
+}
+
+.growth-rows thead th:last-child {
+  text-align: right;
+}
+
+.growth-bar {
+  height: 14px;
+  background: var(--well);
+  box-shadow: var(--shadow-well);
+}
+
+.growth-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--cerulean);
+}
+
+.is-down .growth-bar > span {
+  background: var(--text-muted);
+}
+
+.growth-rows strong,
+.growth-sales {
+  font-variant-numeric: tabular-nums;
+}
+
+.growth-sales {
+  color: var(--text-secondary);
+  font-size: var(--size-2);
+}
+
+.market-more,
+.voice-more {
+  margin-top: 20px;
+}
+
+.voice-more + .voice-more {
+  margin-top: 0;
+}
+
+.voices-proof {
+  max-width: 68ch;
+  margin-top: 12px;
+  line-height: 1.5;
+}
+
+.voices-where {
+  margin-top: 26px;
+  font-size: var(--size-3);
+  font-weight: 600;
+}
+
+.voices-rows li {
+  border-top: 1px solid var(--rule);
+}
+
+.voices-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(60px, 0.7fr) 7rem;
+  align-items: center;
+  gap: 6px 16px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 4px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.voices-row:hover {
+  background: var(--surface-high);
+}
+
+.voices-row .voices-share {
+  font-size: var(--size-2);
+  text-align: right;
+}
+
+.voices-open {
+  padding: 0 4px 16px;
+}
+
+.voices-open p {
+  max-width: 64ch;
+  line-height: 1.5;
+}
+
+.voices-open p + p {
+  margin-top: 4px;
+}
+
+.review-stores {
+  flex-wrap: wrap;
+}
+
+.review-now {
+  margin-top: 10px;
+}
+
+.finding .company-more {
+  min-width: 0;
+}
+
+.consumers .use-bars-title + .fit-best {
+  margin-bottom: 18px;
+}
+
+@media (max-width: 699px) {
+  .next-moves,
+  .voices {
+    padding: 18px 14px 20px;
+  }
+
+  .next-move {
+    gap: 6px 12px;
+  }
+
+  .next-move h3 {
+    font-size: 1.1875rem;
+  }
+
+  .growth h2,
+  .voices h2,
+  .consumers .plate-marked h2,
+  #traffic-title {
+    font-size: 1.375rem;
+  }
+
+  .growth-rows tbody th {
+    width: 5.75rem;
+    padding-right: 8px;
+    font-size: var(--size-2);
+  }
+
+  .growth-rows td:nth-child(2) {
+    grid-template-columns: minmax(0, 1fr) 3rem;
+    gap: 4px 10px;
+  }
+
+  .growth-sales {
+    grid-column: 1 / -1;
+    font-size: var(--size-1);
+  }
+
+  .growth-rows td:last-child {
+    width: 5rem;
+    padding-left: 10px;
+    font-size: var(--size-2);
+  }
+
+  .voices-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .voices-row .voices-store {
+    color: var(--text-secondary);
+    font-size: var(--size-2);
+  }
+
+  .voices-row .voices-weak {
+    grid-row: 2;
+  }
+
+  .voices-row .voices-bar {
+    display: none;
+  }
+}
