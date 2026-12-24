@@ -14,7 +14,6 @@ export const MAX_MENU_CHARACTERS = 1_900_000;
 const MAX_LIST_CHARACTERS = 200_000;
 const WAIT_MS = 20_000;
 const SAME_PRICE_CENTS = 100;
-const REVIEW_COUNTS_SHOWN = 4;
 const PRICE_PER_GRAM_LIMIT = 3.5;
 const LOWEST_TAX = 0.04;
 const HIGHEST_TAX = 0.35;
@@ -390,7 +389,6 @@ interface MarketStore {
   low: number | null;
   high: number | null;
   strains: number;
-  reviews: number | null;
 }
 
 export async function readMarket(db: D1Database, fetcher: Fetcher, feed: MenuFeed, today: string): Promise<void> {
@@ -427,7 +425,6 @@ export async function readMarket(db: D1Database, fetcher: Fetcher, feed: MenuFee
       low: pair ? Math.round(low) : null,
       high: pair ? Math.round(high) : null,
       strains: count(row.flower_strains, 0, 10_000, 'a strain count'),
-      reviews: numberIn(row.google_review_count, 0, 1_000_000),
     };
   });
   const stores = received.filter((store) => {
@@ -453,7 +450,6 @@ export async function readMarket(db: D1Database, fetcher: Fetcher, feed: MenuFee
   });
   if (prices.some((price) => Number.isNaN(price.cents)) || brands.some((row) => row.brand === null)) throw new ReadFailure('the market figures were missing a price or a brand');
   prices.sort((a, b) => a.grams - b.grams);
-  const reviewed = stores.filter((store) => store.reviews !== null).sort((a, b) => b.reviews! - a.reviews! || a.name.localeCompare(b.name)).slice(0, REVIEW_COUNTS_SHOWN);
   const listings = count(answer.total_listings, 1, 10_000_000, 'the product total');
   const brandCount = count(answer.total_brands, 1, 100_000, 'the brand total');
   const asList = (rows: unknown[]): string => JSON.stringify(rows);
@@ -480,15 +476,12 @@ export async function readMarket(db: D1Database, fetcher: Fetcher, feed: MenuFee
     db
       .prepare("INSERT INTO stl_flower_prices (position, weight, cents, product, sold_at, standing) SELECT key + 1, (value ->> 'grams') || ' g', value ->> 'cents', value ->> 'product', value ->> 'soldAt', value ->> 'standing' FROM json_each(?1)")
       .bind(asList(prices)),
-    ...(reviewed.length === 0
-      ? []
-      : [
-          db.prepare('DELETE FROM stl_review_counts'),
-          db.prepare("INSERT INTO stl_review_counts (position, name, reviews, rounded) SELECT key + 1, value ->> 'name', value ->> 'reviews', 0 FROM json_each(?1)").bind(asList(reviewed)),
-        ]),
     answersChanged(db),
   ]);
   if (date < today) throw new ReadFailure(`the newest market figures are dated ${date}`);
   if (unknown.size > 0) throw new ReadFailure(`saved, without ${[...unknown].join(', ')}, not yet on the site`);
-  if (stores.length < knownNames.size) throw new ReadFailure(`saved, with ${knownNames.size - stores.length} dispensaries still to come`);
+  const there = new Set(stores.map((store) => store.name));
+  const reasons = new Map((Array.isArray(answer.missing_dispensaries) ? (answer.missing_dispensaries as Row[]) : []).map((row) => [nameOf.get(wordsIn(row?.name) ?? '') ?? wordsIn(row?.name), wordsIn(row?.reason)]));
+  const missing = known.filter((row) => !there.has(row.name)).map((row) => `${row.name}${reasons.get(row.name) == null ? '' : ` (${reasons.get(row.name)})`}`);
+  if (missing.length > 0) throw new ReadFailure(`saved, without today's menu from ${missing.join(', ')}`);
 }

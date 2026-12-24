@@ -200,7 +200,7 @@ export const DATASETS: Dataset[] = [
   },
   { name: 'reviews', label: 'Reviews', about: 'Google ratings over time for Hi-Pointe and its competitors, and what reviewers praise and complain about', read: async ({ db }) => `{"ratings":${await text(readReviews(db))},"readings":${await text(readCustomerReviews(db))}}` },
   { name: 'flower-strains', label: 'Flower strains', about: 'Flower strains on the Hi-Pointe menu from the brands it grows, with potency and 3.5 g list price', read: ({ db, version = '' }) => text(savedAnswer(db, version, '/api/cultivation-strains', readCultivationStrains)) },
-  { name: 'st-louis-market', label: 'St. Louis market', about: 'The St. Louis dispensary market: dispensaries, discounts, flower prices, common brands, review counts', read: ({ db }) => text(readStLouisMarket(db)) },
+  { name: 'st-louis-market', label: 'St. Louis market', about: 'The St. Louis dispensary market: dispensaries, discounts, flower prices, common brands', read: ({ db }) => text(readStLouisMarket(db)) },
   {
     name: 'st-louis-dispensaries',
     label: 'St. Louis dispensaries',

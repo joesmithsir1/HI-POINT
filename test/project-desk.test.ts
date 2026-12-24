@@ -218,7 +218,7 @@ describe('the notice that a copy was sent', () => {
 
   it('is on the desk and on Home, and is cleared by opening the project or laying it on the desk', () => {
     expect(read('web/app/pages/DeskPage.tsx')).toContain('<CopyNotices onOpen={navigate} />');
-    expect(read('web/app/parts/HomeWorkspace.tsx')).toContain('<CopyNotices onOpen={openWorkspaceWindow} />');
+    for (const page of ['Home', 'PhoneHome']) expect(read(`web/app/pages/${page}.tsx`)).toContain('<CopyNotices onOpen={openWorkspaceWindow} />');
     expect(read('web/app/pages/ProjectPage.tsx')).toContain("if (unseen) void changeProject(id, 'POST', '/seen', {});");
     expect(read('web/app/pages/DeskPage.tsx')).toContain("if (unseen) void changeProject(projectId, 'POST', '/seen', {});");
   });

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useState } from 'preact/hooks';
 import type { SiteStatus as Status } from '../../../src/shared/api';
 import { centralTime } from '../../shared/central-time';
 import { api } from '../api';
@@ -42,16 +42,17 @@ export function SiteStatus() {
     setFailed(!result.ok || result.data === null);
   }
 
-  useEffect(() => {
-    void check();
-  }, []);
-
   const list = status === null ? [] : checks(status);
   const passing = list.filter((item) => item.ok).length;
 
   return (
-    <section class="plate home-status rail-late" aria-labelledby="status-title">
-      <h2 id="status-title">Site status</h2>
+    <section class="panel-section home-status">
+      <h4>Site status</h4>
+      <details class="company-more" onToggle={(event) => event.currentTarget.open && void check()}>
+        <summary>
+          <span class="company-more-mark" aria-hidden="true" />
+          Whether each part of the site is working
+        </summary>
       {failed && <p class="status-summary is-failing">The status check did not answer.</p>}
       {status !== null && (
         <>
@@ -76,6 +77,7 @@ export function SiteStatus() {
       <button data-hint="Runs the checks again now" class="button button-small" type="button" onClick={() => void check()}>
         Check again
       </button>
+      </details>
     </section>
   );
 }

@@ -4,13 +4,12 @@ import logo from '../../shared/hi-pointe-logo.webp';
 import { centralIsoDate } from '../../shared/central-time';
 import { openPlayer } from '../music/music-store';
 import { quickClicks } from '../music/playlist';
-import { Alerts } from '../parts/Alerts';
-import { Calendar } from '../parts/Calendar';
-import { HomeWorkspace } from '../parts/HomeWorkspace';
+import { CopyNotices } from '../parts/CopyNotices';
+import { InStLouis } from '../parts/InStLouis';
 import { News } from '../parts/News';
-import { NextMoves } from '../parts/NextMoves';
 import { usePhone } from '../phone';
 import { useNow } from '../use-now';
+import { openWorkspaceWindow } from '../workspace-window';
 import { PhoneHome } from './PhoneHome';
 
 export function Home({ session, version }: { session: SessionInfo | null; version: VersionInfo | null }) {
@@ -27,6 +26,7 @@ export function Home({ session, version }: { session: SessionInfo | null; versio
   return (
     <div class="page home">
       <h1 class="visually-hidden">Home</h1>
+      <CopyNotices onOpen={openWorkspaceWindow} />
       <div class="home-head">
         <p class="letterhead-creed">
           <span class="letterhead-creed-line">Independent, St. Louis made</span>
@@ -40,10 +40,7 @@ export function Home({ session, version }: { session: SessionInfo | null; versio
           <span class="arrows-mark letterhead-arrows" aria-hidden="true" />
         </section>
       </div>
-      <NextMoves />
-      <Alerts />
-      <HomeWorkspace today={today} />
-      <Calendar key={today} today={today} />
+      <InStLouis today={today} />
       <News />
     </div>
   );

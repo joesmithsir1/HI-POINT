@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ROOT } from '../scripts/tools';
+import { CUSTOMER_SECTIONS, mainOf, REFERENCE_SECTIONS } from '../web/app/sections';
 import { parentPath, phonePath, slugOf, trailOf, withTrail } from '../web/app/trail';
 
 const read = (path: string): string => readFileSync(join(ROOT, path), 'utf8');
@@ -10,12 +11,14 @@ const css = read('web/app/styles/shell.css');
 const phone = read('web/app/parts/PhonePage.tsx');
 
 describe('the left panel', () => {
-  it('holds the customers and market pages in a smaller group of their own, under Workspace', () => {
-    expect(shell).toMatch(/<span class="tab-label">Workspace<\/span>\s*<\/button>\s*<div class="market-group" role="group" aria-label=\{MARKET_GROUP\.title\}>\s*<p class="reference-group-title">\{MARKET_GROUP\.title\}<\/p>\s*\{MARKET_GROUP\.sections\.map\(/);
-    expect(css).toMatch(/\.market-group \.tab \{\s*min-height: 38px;/);
+  it('has one button for everything about customers, marked while any of those pages is open', () => {
+    expect(shell).not.toMatch(/market-group|CUSTOMER_SECTIONS/);
+    expect(shell).toContain('const main = current === null ? undefined : mainOf(current);');
+    for (const section of CUSTOMER_SECTIONS) expect(mainOf(section)?.id).toBe('customers');
+    expect(mainOf(REFERENCE_SECTIONS[0]!)).toBeUndefined();
   });
 
-  it('holds Home, Hi-Pointe and Competitors, then a Workspace button, with no AI tab, and that opens the workspace in its own window', () => {
+  it('holds Home, Hi-Pointe, Menus, Competitors and Customers, then a Workspace button, with no AI tab, and that opens the workspace in its own window', () => {
     expect(shell).toMatch(
       /\{MAIN_SECTIONS\.map\([\s\S]*?\)\)\}\s*<button class="tab" type="button" data-hint="Opens your workspace in its own window" onClick=\{\(\) => openWorkspaceWindow\(\)\}>\s*<NavIcon id="workspace" \/>\s*<span class="tab-label">Workspace<\/span>/,
     );
@@ -66,14 +69,18 @@ describe('the AI button', () => {
 });
 
 describe('the phone version', () => {
-  it('has four tabs in its bar: Home, Hi-Pointe, Competitors and Workspace', () => {
-    expect(phone).toMatch(/<nav class="phone-bar" aria-label="Sections">\s*\{MAIN_SECTIONS\.map\([\s\S]*?\)\)\}\s*<Link class="phone-tab" href=\{WORKSPACE_PATH\} current=\{tab === 'workspace'\}>\s*<NavIcon id="workspace" \/>\s*Workspace\s*<\/Link>\s*<\/nav>/);
-    expect(css).toMatch(/\.phone-bar \{[^}]*grid-template-columns: repeat\(4, minmax\(0, 1fr\)\);/);
+  it('has five tabs in its bar: Home, Menus, Competitors, Customers and Workspace, with Hi-Pointe first on Home', () => {
+    expect(phone).toMatch(/<nav class="phone-bar" aria-label="Sections">\s*\{BAR_SECTIONS\.map\([\s\S]*?\)\)\}\s*<Link class="phone-tab" href=\{WORKSPACE_PATH\} current=\{tab === 'workspace'\}>\s*<NavIcon id="workspace" \/>\s*Workspace\s*<\/Link>\s*<\/nav>/);
+    expect(phone).toContain("const BAR_SECTIONS = MAIN_SECTIONS.filter((section) => section.id !== 'hi-pointe');");
+    expect(read('web/app/pages/PhoneHome.tsx')).toMatch(/<section class="front-today" aria-label="Today">\s*<Link class="today-tile is-line" href="\/hi-pointe">/);
+    expect(css).toMatch(/\.phone-bar \{[^}]*grid-template-columns: repeat\(5, minmax\(0, 1fr\)\);/);
   });
 
-  it('puts every reference page on Home, and Settings on the name', () => {
+  it('puts every reference page on Home and every customer page under Customers, and Settings on the name', () => {
     const home = read('web/app/pages/PhoneHome.tsx');
-    expect(home).toMatch(/\{\[\.\.\.MARKET_GROUP\.sections, \.\.\.REFERENCE_SECTIONS\]\.map\(\(section\) => \(\s*<Link key=\{section\.id\} class="front-app" href=\{section\.path\}>/);
+    expect(home).toMatch(/\{REFERENCE_SECTIONS\.filter\(\(section\) => section\.id !== 'st-louis-events'\)\.map\(\(section\) => \(\s*<Link key=\{section\.id\} class="front-app" href=\{section\.path\}>/);
+    expect(home).toContain('href="/st-louis-events"');
+    expect(read('web/app/pages/CustomersPage.tsx')).toMatch(/\{CUSTOMER_SECTIONS\.map\([\s\S]*?href=\{section\.path\}/);
     expect(phone).toContain("href={withTrail('/', ['settings'])}");
     expect(home).toMatch(/<Screen id="settings" title="Settings">/);
   });
@@ -100,6 +107,9 @@ describe('the phone version', () => {
     expect(parentPath('/missouri-regulations/deadlines/topic', [])).toBe('/missouri-regulations/deadlines');
     expect(parentPath('/workspace/projects/7', [])).toBe('/workspace');
     expect(parentPath('/st-louis-events', [])).toBe('/');
+    expect(parentPath('/menus/price-history', [])).toBe('/menus');
+    for (const section of CUSTOMER_SECTIONS) expect(parentPath(section.path, [])).toBe('/customers');
+    expect(parentPath('/customers', [])).toBe('/');
   });
 
   it('opens a saved link to a section on that screen', () => {

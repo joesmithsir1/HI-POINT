@@ -11,8 +11,6 @@ import { Crossword } from './parts/Crossword';
 import { CultivationStrains } from './parts/CultivationStrains';
 import { HomeLinks } from './parts/HomeLinks';
 import { PhonePage } from './parts/PhonePage';
-import { PromoSlides } from './parts/PromoSlides';
-import { SiteStatus } from './parts/SiteStatus';
 import { Wordmark } from './parts/Wordmark';
 import { SectionPage } from './pages/SectionPage';
 import { DeskPage } from './pages/DeskPage';
@@ -69,18 +67,14 @@ function App() {
   return (
     <Shell
       current={route.kind === 'section' ? route.section : null}
-      view={route.kind === 'section' && route.view !== null && route.view.id !== 'overview' ? (storeName ?? route.view.label) : undefined}
+      view={route.kind === 'section' && route.view !== null && location.pathname !== route.section.path ? (storeName ?? route.view.label) : undefined}
       session={session}
       version={version}
       rail={
         route.kind !== 'section' ? undefined : route.section.id === 'hi-pointe' ? (
           <CultivationStrains />
         ) : route.section.id === 'home' ? (
-          <>
-            <PromoSlides />
-            <SiteStatus />
-            <HomeLinks />
-          </>
+          <HomeLinks />
         ) : undefined
       }
       banner={

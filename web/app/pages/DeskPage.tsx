@@ -21,6 +21,7 @@ import { IdeaRolodex } from '../parts/IdeaRolodex';
 import { NavIcon } from '../parts/NavIcon';
 import { PhonePage } from '../parts/PhonePage';
 import { Pictures } from '../parts/Pictures';
+import { NextMoves } from '../parts/NextMoves';
 import { PanelBody, PanelTitle } from '../parts/ProjectPanels';
 import { ProjectList } from '../parts/ProjectList';
 import { SavedScenarios } from '../parts/SavedScenarios';
@@ -103,7 +104,12 @@ function DrawerBody({ tool, project }: { tool: DeskTool; project: Project | null
     case 'panels':
       return project === null ? null : <ProjectTools project={project} />;
     case 'projects':
-      return <ProjectList />;
+      return (
+        <>
+          <NextMoves />
+          <ProjectList />
+        </>
+      );
     case 'lists':
       return <WorkLists />;
     case 'todos':

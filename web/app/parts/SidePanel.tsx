@@ -5,6 +5,7 @@ import { currentTheme, setTheme, themeLabel, type Theme } from '../../shared/the
 import { api } from '../api';
 import { AiSettings } from './AiSettings';
 import { People } from './People';
+import { SiteStatus } from './SiteStatus';
 import { UpdateList } from './UpdateList';
 
 interface SidePanelProps {
@@ -97,6 +98,7 @@ export function SettingsBody({ session, version }: { session: SessionInfo | null
         </div>
       </section>
       <AiSettings />
+      <SiteStatus />
       <UpdateList />
       <section class="panel-section">
         <h4>Account</h4>

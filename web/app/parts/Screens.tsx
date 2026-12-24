@@ -1,6 +1,7 @@
 import { createContext, toChildArray, type ComponentChildren, type VNode } from 'preact';
-import { useContext, useLayoutEffect, useRef } from 'preact/hooks';
+import { useContext, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { useBarTitle } from '../bar-store';
+import { withTransition } from '../motion';
 import { usePhone } from '../phone';
 import { navigate, useTrail } from '../router';
 import { withTrail } from '../trail';
@@ -58,12 +59,41 @@ export function WhenClosed({ children }: { children: ComponentChildren }) {
   return phone && trail.length > depth ? null : <>{children}</>;
 }
 
-export function Screens({ look = 'rows', label, menu, children }: { look?: 'rows' | 'tiles'; label?: string; menu?: (open: (id: string) => void) => ComponentChildren; children: ComponentChildren }) {
+interface ScreensProps {
+  look?: 'rows' | 'tiles';
+  label?: string;
+  menu?: (open: (id: string) => void) => ComponentChildren;
+  parts?: boolean;
+  part?: string | null;
+  onPart?: (id: string) => void;
+  children: ComponentChildren;
+}
+
+function Parts({ label, screens, part, onPart }: { label: string | undefined; screens: VNode<ScreenProps>[]; part: string | null; onPart: (id: string) => void }) {
+  const shown = screens.find((screen) => screen.props.id === part) ?? screens[0];
+  if (shown === undefined) return null;
+  return (
+    <>
+      <div class="views parts" role="group" aria-label={label}>
+        {screens.map(({ props }) => (
+          <button key={props.id} type="button" class="view-link" aria-pressed={props.id === shown.props.id} onClick={() => void withTransition(() => onPart(props.id))}>
+            {props.title}
+          </button>
+        ))}
+      </div>
+      {shown.props.children}
+    </>
+  );
+}
+
+export function Screens({ look = 'rows', label, menu, parts, part, onPart, children }: ScreensProps) {
   const phone = usePhone();
   const trail = useTrail();
   const depth = useContext(Depth);
-  if (!phone) return <>{children}</>;
+  const [picked, setPicked] = useState<string | null>(null);
+  if (!phone && parts !== true) return <>{children}</>;
   const screens = toChildArray(children).flatMap((child) => (typeof child === 'object' && child.type === Screen ? [child as unknown as VNode<ScreenProps>] : []));
+  if (!phone) return <Parts label={label} screens={screens} part={part === undefined ? picked : part} onPart={onPart ?? setPicked} />;
   const shown = screens.find((screen) => screen.props.id === trail[depth]);
   if (shown !== undefined) {
     return (

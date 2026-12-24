@@ -5,7 +5,7 @@ import { ROOT } from '../scripts/tools';
 import type { HeadToHead, MenuFit, NeedId } from '../src/shared/api';
 import { DATASETS } from '../src/worker/ai-context';
 import { edges, FIT_CATEGORIES, homeOf, lateHours, menuAnswer, needOf, needRows, needsAnswer, rivalsOf, showOff, storesText, strongOn, verdicts, winAnswer, worstFirst } from '../web/app/menu-fit';
-import { COMPETITOR_VIEWS } from '../web/app/sections';
+import { COMPETITOR_VIEWS, MENU_VIEWS } from '../web/app/sections';
 import { clearTables, openLocalDatabase, type LocalDatabase } from './support/local-database';
 import { addAccount, createSite, sessionToken, type TestSite } from './support/site';
 
@@ -161,10 +161,11 @@ describe('the answer against the competitors', () => {
 });
 
 describe('the pages that carry the answers', () => {
-  it('open on the answer, in the places that were already there', () => {
-    expect(COMPETITOR_VIEWS).toHaveLength(7);
+  it('open on the answer', () => {
+    expect([MENU_VIEWS[0]!.id, COMPETITOR_VIEWS[0]!.id]).toEqual(['what-to-change', 'overview']);
+    expect(read('web/app/pages/SectionPage.tsx')).toMatch(/default:\s*return home === undefined \? [^:]+ : <MenuAnswer store=\{home\} path=\{path\} \/>;/);
     const store = read('web/app/pages/StorePage.tsx');
-    expect(store).toContain("[['summary', 'What to change'], ['company', 'Company'], ['deals', 'Deals and rewards'], ...TABS.slice(1)]");
+    expect(store.indexOf('title="How to beat them"')).toBeLessThan(store.indexOf('title="Beside Hi-Pointe"'));
     expect(store).not.toMatch(/fact-tiles|Products by category/);
     expect(read('web/app/pages/CompetitorsOverview.tsx')).not.toMatch(/CompareTable|PriceSplit/);
     for (const part of ['MenuAnswer', 'WhoServes', 'BeatThem']) {

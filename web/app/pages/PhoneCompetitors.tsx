@@ -7,10 +7,7 @@ import { useStores } from '../stores-store';
 import { CompetitorsOverview } from './CompetitorsOverview';
 
 const COMPARE: Array<[string, string, string]> = [
-  ['/competitors/head-to-head', 'Head to head', 'Beside one competitor'],
   ['/competitors/promotions', 'Promotions', 'What is on sale today'],
-  ['/competitors/menu-changes', 'Menu changes', 'Since the menu before'],
-  ['/competitors/price-history', 'Price history', 'One product over time'],
   ['/competitors/reviews', 'Reviews', 'What customers say'],
   ['/competitors/st-louis-market', 'St. Louis market', 'Every store, ranked'],
 ];
@@ -50,7 +47,7 @@ function Menu({ open }: { open: (id: string) => void }) {
           );
         })}
       </ul>
-      <h2 class="phone-heading">Compare</h2>
+      <h2 class="phone-heading">Hi-Pointe and all of them</h2>
       <ul class="screen-menu is-tiles is-short">
         {COMPARE.map(([path, title, detail]) => (
           <li key={path}>

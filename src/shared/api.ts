@@ -1433,12 +1433,6 @@ export interface FlowerSpan {
   highest: number;
 }
 
-export interface MarketReviewCount {
-  name: string;
-  reviews: number;
-  rounded: boolean;
-}
-
 export interface StLouisMarket {
   capturedOn: string;
   listings: number;
@@ -1452,7 +1446,6 @@ export interface StLouisMarket {
   categories: MarketCategory[];
   flowerPrices: MarketFlowerPrice[];
   hiPointeFlower: FlowerSpan[];
-  reviewCounts: MarketReviewCount[];
 }
 
 export interface Company {

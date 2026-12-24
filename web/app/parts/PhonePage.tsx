@@ -14,7 +14,9 @@ import { PinDialog } from './PinDialog';
 import { Relief } from './Relief';
 import { Wall } from './Wall';
 
-export type PhoneTab = 'home' | 'hi-pointe' | 'competitors' | 'workspace' | null;
+export type PhoneTab = 'home' | 'hi-pointe' | 'menus' | 'competitors' | 'customers' | 'workspace' | null;
+
+const BAR_SECTIONS = MAIN_SECTIONS.filter((section) => section.id !== 'hi-pointe');
 
 const WORKSPACE_PATH = '/workspace';
 
@@ -108,8 +110,8 @@ export function PhonePage({ tab, title, root, session, holdsMain, children }: Ph
         </div>
       </div>
       <nav class="phone-bar" aria-label="Sections">
-        {MAIN_SECTIONS.map((section) => (
-          <Link key={section.id} class="phone-tab" href={section.path} current={section.id === tab}>
+        {BAR_SECTIONS.map((section) => (
+          <Link key={section.id} class="phone-tab" href={section.path} current={section.id === (tab === 'hi-pointe' ? 'home' : tab)}>
             <NavIcon id={section.id} />
             {section.label}
           </Link>

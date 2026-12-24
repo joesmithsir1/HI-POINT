@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks';
 import { useMenuFit } from '../competitors-store';
 import { moveProject, nextMoves, openMoves, type OpenMove } from '../next-moves';
 import { createProject, useProjects } from '../projects-store';
-import { Link } from '../router';
+import { MAIN_WINDOW } from '../window-names';
 import { openWorkspaceWindow } from '../workspace-window';
 
 export function useOpenMoves(): OpenMove[] | null {
@@ -24,7 +24,9 @@ function Row({ move, project }: OpenMove) {
     <li class="next-move">
       <div class="next-move-text">
         <h3>
-          <Link href={move.path}>{move.title}</Link>
+          <a href={move.path} target={MAIN_WINDOW}>
+            {move.title}
+          </a>
         </h3>
         <p>{move.why}</p>
         {project !== null && project.tasksTotal > 0 && (

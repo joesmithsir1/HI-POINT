@@ -139,12 +139,6 @@ describe('the St. Louis market figures', () => {
     }
     expect(market.flowerPrices.find((price) => price.weight === '28 g' && price.standing === 'highest')).toMatchObject({ price: 370, product: 'Vivid Special Smoke Alien Mintz', soldAt: 'Hi-Pointe Cannabis' });
     expect(market.flowerPrices.find((price) => price.weight === '3.5 g' && price.standing === 'lowest')).toMatchObject({ price: 18 });
-    expect(market.reviewCounts.map((review) => [review.reviews, review.rounded])).toEqual([
-      [2140, true],
-      [2140, true],
-      [2107, false],
-      [1748, false],
-    ]);
   });
 
   it('give each store name the ownership group of the company that trades under it', () => {

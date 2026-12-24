@@ -61,7 +61,7 @@ export function BeatThem({ store, path }: { store: StoreSummary; path: string })
         <PinButton item={{ itemKey: `store:${store.id}`, title: store.name, detail: read ? answer : store.address, path }} />
       </header>
       <p class="beat-facts">
-        {store.milesFromHiPointe} miles away, {store.address}. {starsText(store)} from {count(store.googleReviewCount ?? 0)} Google reviews.
+        {starsText(store)} from {count(store.googleReviewCount ?? 0)} Google reviews.
       </p>
       {read && (
         <Exportable

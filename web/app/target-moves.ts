@@ -114,7 +114,7 @@ function matchPrices(input: Inputs, category: GroupCategory, all: PricedLine[]):
       keep,
       lines: shown,
       fits: TARGET_GROUPS.map((group) => group.id),
-      path: '/competitors/head-to-head',
+      path: '/competitors',
     },
   ];
 }
@@ -217,7 +217,7 @@ function moveMorningOffer({ found, traffic }: Inputs): Move[] {
       why: ['Younger adults start to arrive around 4 PM. Baby boomers buy the most in the morning.', ...(morning > 0 ? [`Highway 40 carries ${count(Math.round(evening))} cars in those hours against ${count(Math.round(morning))} in the morning ones.`] : [])],
       steps: [CHOOSE_DAY, 'Set the offer in the register for the new hours.', OPEN_TO_ALL, 'Compare sales in both time slots for four weeks.'],
       fits: idsWhere(younger),
-      path: '/hi-pointe',
+      path: '/hi-pointe#deals',
     },
   ];
 }
@@ -239,7 +239,7 @@ function strongFlower({ groups }: Inputs): Move[] {
       why: ['33% of men, and 33% of consumers 55 and older, say the THC level is the most useful thing to know when they choose. For women it is 26%.'],
       steps: ['Ask each grower for its next harvests that test at 25% or higher.', 'Mark those jars on the shelf and the menu.', 'Compare how fast they sell with the rest of the flower.'],
       fits: idsWhere((group) => group.sex === 'men' || yearsOf(group)[0] >= 55),
-      path: '/hi-pointe',
+      path: '/menus',
     },
   ];
 }
@@ -314,7 +314,7 @@ function forEveryone({ groups, found }: Inputs): Move[] {
       why: ['49% of shoppers feel overwhelmed by too many products.', '60% want to look on their own before staff help, and 76% say what a budtender tells them changes what they buy.'],
       steps: ['Have the team name 10 products to stand behind.', 'Print the list and put it on the menu page.', 'Change it every two weeks.'],
       fits: idsWhere((group) => group.sex === 'women' || yearsOf(group)[0] >= 55),
-      path: '/hi-pointe',
+      path: '/menus',
     },
     {
       ...unsized,

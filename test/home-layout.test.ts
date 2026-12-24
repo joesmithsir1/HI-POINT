@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ROOT } from '../scripts/tools';
-import type { DealsReport, StoreDeals } from '../src/shared/api';
+import type { CityEvent, DealsReport, StoreDeals } from '../src/shared/api';
+import { eventsAhead } from '../web/app/ahead';
 import { menuShare, priceList, promotionAnswer, saleShares } from '../web/app/deals';
 
 const read = (path: string): string => readFileSync(join(ROOT, path), 'utf8');
@@ -80,47 +81,59 @@ describe('the Home page layout', () => {
   const shell = read('web/app/styles/shell.css');
   const css = read('web/app/styles/home.css');
 
-  it('puts the first moves and the due dates first, then the wide workspace panel, then the calendar and the news, and leaves the promotions and menu changes to Competitors', () => {
-    expect(home).toMatch(/<NextMoves \/>\s*<Alerts \/>\s*<HomeWorkspace today=\{today\} \/>\s*<Calendar key=\{today\} today=\{today\} \/>\s*<News \/>\s*<\/div>/);
-    for (const page of ['Home', 'PhoneHome']) expect(read(`web/app/pages/${page}.tsx`)).not.toMatch(/<Deals|<MenuChanges/);
-    expect(read('web/app/pages/SectionPage.tsx')).toMatch(/view\?\.id === 'promotions' && <Deals \/>\}\s*\{view\?\.id === 'menu-changes' && <MenuChanges \/>\}/);
-    expect(home).not.toMatch(/home-top|SiteStatus|LINK_GROUPS/);
-    expect(css).not.toMatch(/\.home-top/);
+  it('holds the store sign, what is coming up in St. Louis and the industry news, and none of the work', () => {
+    expect(home).toMatch(/<InStLouis today=\{today\} \/>\s*<News \/>\s*<\/div>/);
+    for (const page of ['Home', 'PhoneHome']) expect(read(`web/app/pages/${page}.tsx`)).not.toMatch(/<(?:Deals|MenuChanges|NextMoves|Alerts|Calendar|SiteStatus|Workspace)\b/);
+    expect(read('web/app/pages/SectionPage.tsx')).toMatch(/case 'menu-changes':\s*return <MenuChanges \/>;/);
+    expect(read('web/app/pages/SectionPage.tsx')).toContain("{view?.id === 'promotions' && <Deals />}");
+    expect(css).not.toMatch(/\.home-top|\.home-workspace|\.promo-slide/);
   });
 
-  it('puts the promotions slideshow, the site status and the links in the margin on Home only', () => {
-    expect(main).toMatch(/route\.section\.id === 'home' \? \(\s*<>\s*<PromoSlides \/>\s*<SiteStatus \/>\s*<HomeLinks \/>\s*<\/>/);
-    for (const part of ['PromoSlides', 'SiteStatus', 'HomeLinks']) expect(read(`web/app/parts/${part}.tsx`)).toMatch(/class="plate [a-z-]+ rail-late"/);
+  it('keeps the calendar and the first moves in the workspace, on a laptop and on a phone', () => {
+    const desk = read('web/app/pages/DeskPage.tsx');
+    expect(desk).toContain('<NextMoves />');
+    expect(read('web/app/parts/WorkspaceDrawers.tsx')).toMatch(/<Calendar /);
+  });
+
+  it('has only the links in the margin on Home, and the site status in Settings', () => {
+    expect(main).toMatch(/route\.section\.id === 'home' \? \(\s*<HomeLinks \/>\s*\)/);
+    expect(read('web/app/parts/HomeLinks.tsx')).toContain('class="plate home-links rail-late"');
+    expect(read('web/app/parts/SidePanel.tsx')).toMatch(/<SiteStatus \/>/);
   });
 
   it('keeps the margin statistics above the page and the Home panels below it on a narrow screen', () => {
     expect(shell).toMatch(/\.rail \{\s*display: contents;\s*\}\s*\.rail > \* \{\s*order: -1;[^}]*\}\s*\.rail > \.rail-late \{\s*order: 2;\s*\}/);
     expect(shell).toMatch(/\.rail > \*,\s*\.rail > \.rail-late \{\s*order: 0;\s*\}/);
-    expect(shell).toMatch(/\.rail:has\(\.strain-panel\),\s*\.rail:has\(\.home-status\) \{\s*position: static;\s*max-height: none;/);
-  });
-
-  it('shows the projects in use and the open to-dos, with no row of counts, and opens a project in the workspace window', () => {
-    const panel = read('web/app/parts/HomeWorkspace.tsx');
-    expect(panel).not.toContain('<dl');
-    for (const title of ['Projects and events in use', 'To-dos open']) expect(panel).toContain(`<h3>${title}</h3>`);
-    expect(panel).not.toContain('<h3>Reminders due</h3>');
-    expect(read('web/app/parts/News.tsx')).toContain('const SHOWN_AT_FIRST = 3;');
-    expect(read('web/app/parts/Alerts.tsx')).toContain('const ALERTS_SHOWN = 3;');
-    expect(panel).toMatch(/openWorkspaceWindow\(`\/workspace\/projects\/\$\{project\.id\}`\)/);
-    expect(read('web/app/workspace-window.ts')).toMatch(/openWorkspaceWindow\(path = '\/workspace'\): void \{\s*if \(isPhone\(\)\) return navigate\(path\);\s*const opened = open\(path, WORKSPACE_WINDOW/);
+    expect(shell).toMatch(/\.rail:has\(\.strain-panel\) \{\s*position: static;\s*max-height: none;/);
   });
 });
 
-describe('the promotions section and slideshow', () => {
-  const deals = read('web/app/parts/Deals.tsx');
-  const slides = read('web/app/parts/PromoSlides.tsx');
+describe('what Home shows ahead', () => {
+  const event = (key: string, startsOn: string, extra: Partial<CityEvent> = {}): CityEvent => ({ key, name: key, place: 'Place', startsOn, endsOn: startsOn, nearStore: true, ...extra }) as CityEvent;
 
-  it('reads the promotions once for both the section and the slideshow', () => {
+  it('names the next three near the store, soonest first, without past ones, far ones or long runs', () => {
+    const rows = eventsAhead([event('d', '2027-01-09'), event('past', '2026-12-23'), event('far', '2026-12-25', { nearStore: false }), event('long', '2026-12-25', { endsOn: '2027-03-01' }), event('b', '2026-12-27'), event('a', '2026-12-24'), event('c', '2026-12-28')], '2026-12-24');
+    expect(rows.map((row) => row.key)).toEqual(['a', 'b', 'c']);
+  });
+});
+
+describe('one part of a long page at a time', () => {
+  it('is what a laptop shows where a page says so, and a phone keeps its screens', () => {
+    const screens = read('web/app/parts/Screens.tsx');
+    expect(screens).toContain('if (!phone && parts !== true) return <>{children}</>;');
+    expect(screens).toContain('const shown = screens.find((screen) => screen.props.id === part) ?? screens[0];');
+    for (const page of ['pages/StorePage', 'pages/BestTargetsPage', 'pages/CustomerGroupsPage', 'parts/SideBySide']) expect(read(`web/app/${page}.tsx`), page).toMatch(/<Screens parts\b/);
+  });
+});
+
+describe('the promotions section', () => {
+  const deals = read('web/app/parts/Deals.tsx');
+
+  it('reads the promotions once and keeps them', () => {
     const store = read('web/app/deals-store.ts');
     expect(store).toMatch(/if \(!asked\) \{\s*asked = true;/);
     expect(store).toMatch(/if \(result\.data === null\) asked = false;/);
     expect(deals).toMatch(/const report = useDeals\(\);/);
-    expect(slides).toMatch(/const report = useDeals\(\);/);
     expect(deals).not.toMatch(/api</);
   });
 
@@ -137,15 +150,6 @@ describe('the promotions section and slideshow', () => {
     expect(deals).toMatch(/priceList\(deal\.hiPointeListPrices, money, 'Not listed'\)/);
     expect(deals).toMatch(/priceList\(deal\.hiPointePromoPrices, money, 'No sale price'\)/);
     expect(deals).not.toMatch(/median|average|Math\.min|Math\.max/i);
-  });
-
-  it('holds a slide while the pointer or keyboard is on it and does nothing with fewer than two', () => {
-    expect(slides).toMatch(/if \(held \|\| slides\.length < 2\) return;/);
-    expect(slides).toMatch(/onMouseEnter=\{\(\) => setHeld\(true\)\}/);
-    expect(slides).toMatch(/onFocusIn=\{\(\) => setHeld\(true\)\}/);
-    expect(slides).toMatch(/if \(deal === undefined\) return null;/);
-    expect(slides).toMatch(/href="\/competitors\/promotions"/);
-    expect(read('web/app/styles/home.css')).toMatch(/\.promo-slides \{\s*display: none;[^}]*\}\s*@media \(min-width: 1100px\) \{\s*\.promo-slides \{\s*display: block;/);
   });
 });
 

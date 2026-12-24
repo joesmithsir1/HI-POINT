@@ -260,11 +260,12 @@ describe('reading a promotion', () => {
 });
 
 describe('where the promotions show', () => {
-  it('adds Deals and rewards to the Hi-Pointe tab only, opened by its address, and the list to the workspace', () => {
-    const store = read('web/app/pages/StorePage.tsx');
-    expect(store).toContain("store.isHiPointe ? [['summary', 'What to change'], ['company', 'Company'], ['deals', 'Deals and rewards'], ...TABS.slice(1)]");
-    expect(store).toContain("useState<Tab>(store.isHiPointe && hash === DEALS_HASH ? 'deals' : tabs[0]![0])");
-    expect(store).toContain("{tab === 'deals' && <HousePromotions />}");
+  it('adds Deals and rewards to the Hi-Pointe page only, opened by its address, and the list to the workspace', () => {
+    const company = read('web/app/pages/CompanyPage.tsx');
+    expect(company).toMatch(/\['company', 'Company'\],\s*\['deals', 'Deals and rewards'\],\s*\];/);
+    expect(company).toContain("useState<Tab>(hash === DEALS_HASH ? 'deals' : 'company')");
+    expect(company).toContain("{tab === 'company' ? <CompanyProfile path={path} /> : <HousePromotions />}");
+    expect(read('web/app/pages/StorePage.tsx')).not.toContain('HousePromotions');
     expect(read('web/app/pages/DeskPage.tsx')).toContain("case 'promotions':\n      return <HousePromotions compact />;");
     expect(read('web/app/router.tsx')).toContain("if (path !== location.pathname + location.search + location.hash) {");
   });
@@ -280,10 +281,7 @@ describe('where the promotions show', () => {
     expect(part).not.toMatch(/MenuIQ|Dutchie/);
   });
 
-  it('fits six views in the Hi-Pointe tab strip, three to a row on a phone', () => {
-    const css = read('web/app/styles/store.css');
-    expect(css).toMatch(/\.segmented\.store-tabs\[data-count='6'\] \{\s*grid-template-columns: repeat\(6, minmax\(0, 1fr\)\);/);
-    expect(css).toMatch(/\.segmented\.store-tabs\[data-count='6'\] \{\s*grid-template-columns: repeat\(3, minmax\(0, 1fr\)\);/);
+  it('folds each promotion under its own name', () => {
     expect(read('web/app/styles/index.css')).toContain("@import './house-promotions.css';");
     const offers = read('web/app/styles/house-promotions.css');
     expect(offers).toMatch(/\.offer-fold > summary \{[^}]*font-weight: 600;/);

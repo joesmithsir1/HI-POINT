@@ -3,6 +3,7 @@ import { LIMITS, type JournalEntry, type Pin, type Todo } from '../../../src/sha
 import { centralDate, centralIsoDate } from '../../shared/central-time';
 import { progress } from '../cycle';
 import { longDate, weekdayName } from '../dates';
+import { Calendar } from './Calendar';
 import { CalendarItemForm } from './CalendarItemForm';
 import { CalendarItemRow } from './CalendarItemRow';
 import { ConfirmButton } from './ConfirmButton';
@@ -291,6 +292,7 @@ export function CalendarDrawer() {
   const upcoming = calendar.filter((item) => item.kind === 'event' && item.onDate >= day);
   return (
     <>
+      <Calendar key={day} today={day} />
       <PutOnDesk offer={{ kind: 'schedule', refKey: '', title: 'Schedule and reminders' }} />
       <section id="workspace-reminders" class="plate workspace-plate">
         <h2>Reminders</h2>

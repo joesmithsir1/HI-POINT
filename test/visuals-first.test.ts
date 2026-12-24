@@ -64,8 +64,8 @@ describe('figures that say something about the business', () => {
   it('never counts the site’s own entries, facts, cards or sections in a figure', () => {
     const counted = pages.flatMap((page) => [...read(page).matchAll(/figure=\{(?:String|count)\([^{}]*\.length[^{}]*\)\}/g)].map((found) => `${page}: ${found[0]}`));
     expect(counted).toEqual([
-      'web/app/pages/HeadToHeadPage.tsx: figure={String(match.lowerPriced.length)}',
-      'web/app/pages/HeadToHeadPage.tsx: figure={String(match.strains.shared.length)}',
+      'web/app/parts/SideBySide.tsx: figure={String(match.lowerPriced.length)}',
+      'web/app/parts/SideBySide.tsx: figure={String(match.strains.shared.length)}',
     ]);
   });
 

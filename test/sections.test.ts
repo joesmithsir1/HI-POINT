@@ -1,21 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { nextIndex, previousIndex, progress } from '../web/app/cycle';
-import { AI_SECTION, COMPETITOR_VIEWS, isStoreView, MAIN_SECTIONS, MARKET_GROUP, matchRoute, REFERENCE_GROUPS, REFERENCE_SECTIONS, SECTIONS, sectionTitle, storeNameParts, storePath, storeViews, viewPath } from '../web/app/sections';
+import { AI_SECTION, COMPETITOR_VIEWS, CUSTOMER_SECTIONS, isStoreView, MAIN_SECTIONS, matchRoute, MENU_VIEWS, menuPath, REFERENCE_GROUPS, REFERENCE_SECTIONS, SECTIONS, sectionTitle, storeNameParts, storePath, storeViews, viewPath } from '../web/app/sections';
 
 describe('sections', () => {
-  it('are in the agreed order: three on the left, the customers and market group under them, then the reference pages in three groups', () => {
-    expect(MAIN_SECTIONS.map((section) => section.label)).toEqual(['Home', 'Hi-Pointe', 'Competitors']);
+  it('are in the agreed order: five on the left, the customer pages behind Customers, then the reference pages in three groups', () => {
+    expect(MAIN_SECTIONS.map((section) => section.label)).toEqual(['Home', 'Hi-Pointe', 'Menus', 'Competitors', 'Customers']);
     expect(REFERENCE_GROUPS.map((group) => [group.title, group.sections.map((section) => section.label)])).toEqual([
       ['St. Louis', ['St. Louis events', 'Cannabis companies']],
       ['Rules', ['Missouri regulations']],
       ['Groups and offices', ['Organizations', 'Government offices']],
     ]);
-    expect([MARKET_GROUP.title, MARKET_GROUP.sections.map((section) => section.label)]).toEqual(['Customers and market', ['Best targets', 'St. Louis map', 'Customer groups', 'Local demographics', 'Missouri market data']]);
-    expect(SECTIONS).toEqual([...MAIN_SECTIONS, ...MARKET_GROUP.sections, ...REFERENCE_SECTIONS, AI_SECTION]);
+    expect(CUSTOMER_SECTIONS.map((section) => section.label)).toEqual(['Best targets', 'Customer groups', 'Local demographics', 'St. Louis map', 'Missouri market data']);
+    expect(SECTIONS).toEqual([...MAIN_SECTIONS, ...CUSTOMER_SECTIONS, ...REFERENCE_SECTIONS, AI_SECTION]);
     expect(AI_SECTION).toEqual({ id: 'ai-chat', path: '/ai-chat', label: 'AI chat', tile: 'Ask AI' });
     expect(matchRoute('/ai-chat')).toMatchObject({ kind: 'section', section: AI_SECTION });
-    expect(new Set(SECTIONS.map((section) => section.id)).size).toBe(14);
-    expect(new Set(SECTIONS.map((section) => section.path)).size).toBe(14);
+    expect(new Set(SECTIONS.map((section) => section.id)).size).toBe(16);
+    expect(new Set(SECTIONS.map((section) => section.path)).size).toBe(16);
   });
 
   it('gives a reference page its full name as the page title where the button name is shorter', () => {
@@ -39,8 +39,9 @@ describe('sections', () => {
     }
   });
 
-  it('list the views about all the stores in the agreed order', () => {
-    expect(COMPETITOR_VIEWS.map((view) => view.label)).toEqual(['Overview', 'Head to head', 'Promotions', 'Menu changes', 'Price history', 'Reviews', 'St. Louis market']);
+  it('list the views under Competitors and Menus in the agreed order', () => {
+    expect(COMPETITOR_VIEWS.map((view) => view.label)).toEqual(['Who serves what', 'Promotions', 'Reviews', 'St. Louis market']);
+    expect(MENU_VIEWS.map((view) => view.label)).toEqual(['What to change', 'Every menu', 'Menu changes', 'Price history']);
   });
 
   it('list the stores that were loaded, in the order they came, without Hi-Pointe', () => {
@@ -75,8 +76,18 @@ describe('sections', () => {
     expect(matchRoute('/workspace/projects/abc')).toEqual({ kind: 'not-found' });
   });
 
+  it('opens every address from before Menus existed on the page that has it now', () => {
+    for (const id of ['menu-changes', 'price-history']) {
+      expect(matchRoute(`/competitors/${id}`)).toEqual(matchRoute(`/menus/${id}`));
+      expect(matchRoute(`/menus/${id}`)).toMatchObject({ kind: 'section', section: { id: 'menus' }, view: { id } });
+    }
+    for (const id of ['edibles-by-thc', 'head-to-head']) expect(matchRoute(`/competitors/${id}`)).toEqual(matchRoute('/competitors'));
+    for (const view of MENU_VIEWS) expect(matchRoute(menuPath(view))).toMatchObject({ section: { id: 'menus' }, view });
+    expect(matchRoute('/menus/what-to-change')).toEqual(matchRoute('/menus'));
+    expect(matchRoute('/menus/not-a-view')).toEqual({ kind: 'not-found' });
+  });
+
   it('report an unknown address as not found', () => {
-    expect(matchRoute('/competitors/edibles-by-thc')).toEqual(matchRoute('/competitors/head-to-head'));
     expect(matchRoute('/competitors/any-new-store')).toMatchObject({ kind: 'section', view: { id: 'any-new-store' } });
     expect(matchRoute('/competitors/Not a store')).toEqual({ kind: 'not-found' });
     expect(matchRoute('/competitors/one/two')).toEqual({ kind: 'not-found' });

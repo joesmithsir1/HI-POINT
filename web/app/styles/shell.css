@@ -516,27 +516,6 @@ button.tab {
   text-align: center;
 }
 
-.market-group {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 6px;
-  padding-top: 12px;
-  border-top: 1px solid var(--rule);
-}
-
-.market-group .tab {
-  min-height: 38px;
-  padding-block: 5px;
-  font-size: 0.75rem;
-}
-
-.market-group .nav-icon {
-  width: 20px;
-  height: 20px;
-}
-
 .tabs[data-fold='narrow'] .reference-group-title {
   position: absolute;
   width: 1px;
@@ -596,8 +575,7 @@ button.tab {
     order: 0;
   }
 
-  .rail:has(.strain-panel),
-  .rail:has(.home-status) {
+  .rail:has(.strain-panel) {
     position: static;
     max-height: none;
   }
@@ -732,7 +710,7 @@ button.tab {
     left: 0;
     z-index: 30;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
     border-top: 1px solid var(--rule-strong);
     background: var(--page);
@@ -789,4 +767,3 @@ button.tab {
     outline-offset: -4px;
   }
 }
-

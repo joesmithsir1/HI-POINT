@@ -45,7 +45,7 @@ describe('the hover hints', () => {
 
   it('say what the pin, the workspace and the export buttons do', () => {
     expect(readFileSync(join(ROOT, 'web/app/parts/PinButton.tsx'), 'utf8')).toContain("data-hint={pinned ? 'Opens this pin to add a note or add it to a project' : 'Saves this to your workspace'}");
-    expect(readFileSync(join(ROOT, 'web/app/parts/HomeWorkspace.tsx'), 'utf8')).toContain('data-hint="Opens your workspace in its own window"');
+    expect(readFileSync(join(ROOT, 'web/app/Shell.tsx'), 'utf8')).toContain('data-hint="Opens your workspace in its own window"');
     const exportable = readFileSync(join(ROOT, 'web/app/parts/Exportable.tsx'), 'utf8');
     expect(exportable).toContain('data-hint="Copies this table to paste into an email, document or slide"');
     expect(exportable).toContain('data-hint="Saves this table as an Excel file"');

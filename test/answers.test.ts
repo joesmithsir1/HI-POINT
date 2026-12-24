@@ -159,6 +159,6 @@ describe('where the answers show', () => {
   it('leads each page and adds no section to it', () => {
     expect(read('web/app/parts/Consumers.tsx')).toContain("<h2>{answer === '' ? 'Consumers around the store' : answer}</h2>");
     expect(read('web/app/parts/Traffic.tsx')).toContain('<h2 id="traffic-title">{busiestText(traffic, highway)}</h2>');
-    expect(read('web/app/pages/PhoneHome.tsx').indexOf('title="Do first"')).toBeLessThan(read('web/app/pages/PhoneHome.tsx').indexOf('title="Due dates"'));
+    expect(read('web/app/pages/DeskPage.tsx')).toContain('<NextMoves />');
   });
 });

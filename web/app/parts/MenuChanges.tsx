@@ -198,7 +198,7 @@ export function MenuChanges() {
               itemKey: `menu-changes:answer:${newest.stores[0]!.menuAsOf}`,
               title: answer.text,
               detail: answer.cuts.map((row) => `${row.brand}, ${row.formWeight}: ${money(row.now!)} at ${row.store}, from ${money(row.hiPointeListPrice!)} at Hi-Pointe`).join('. '),
-              path: '/competitors/menu-changes',
+              path: '/menus/menu-changes',
             }}
           />
         )}

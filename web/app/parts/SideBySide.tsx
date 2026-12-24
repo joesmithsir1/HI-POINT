@@ -1,21 +1,18 @@
-import { HiPointeName } from '../parts/Wordmark';
+import { HiPointeName } from './Wordmark';
 import { useState } from 'preact/hooks';
 import type { HeadToHead, PricePair, StoreSummary } from '../../../src/shared/api';
-import { chooseCompetitor, chosenCompetitorName, useHeadToHead } from '../competitors-store';
+import { useHeadToHead } from '../competitors-store';
 import { longDate } from '../dates';
 import { piecesNote } from '../edible-value';
 import { count, money, percentOf, rate } from '../format';
 import { starsText } from '../google-rating';
-import { withTransition } from '../motion';
-import { CompareTable } from '../parts/CompareTable';
-import { EdiblesBeside } from '../parts/EdiblesBeside';
-import { Exportable } from '../parts/Exportable';
-import { PinButton } from '../parts/PinButton';
-import { PriceSplit } from '../parts/PriceSplit';
-import { usePhone } from '../phone';
-import { Screen, Screens, WhenClosed } from '../parts/Screens';
+import { CompareTable } from './CompareTable';
+import { EdiblesBeside } from './EdiblesBeside';
+import { Exportable } from './Exportable';
+import { PinButton } from './PinButton';
+import { PriceSplit } from './PriceSplit';
+import { Screen, Screens } from './Screens';
 import { useStores } from '../stores-store';
-import { slugOf } from '../trail';
 
 const EDIBLES_NOTE = 'Edibles are compared at the same THC, cannabinoids and extract, whatever the number of pieces.';
 
@@ -79,8 +76,8 @@ function Match({ home, store, match, path }: { home: StoreSummary; store: StoreS
 
   return (
     <div class="match">
-      <Screens label={`Hi-Pointe and ${store.name}`}>
-        <Screen id="two-stores" title="The two stores side by side" detail="Menus, strains, promotions, reviews and tax">
+      <Screens parts label={`Hi-Pointe and ${store.name}`}>
+        <Screen id="two-stores" title="The two stores" detail="Menus, strains, promotions, reviews and tax">
           <section class="plate match-plate">
             <header class="section-plate-head">
               <div>
@@ -115,7 +112,7 @@ function Match({ home, store, match, path }: { home: StoreSummary; store: StoreS
           </section>
         </Screen>
 
-        <Screen id="identical-products" title="List prices on identical products" figure={String(match.sharedProducts)} detail="Same brand, category, form and weight">
+        <Screen id="identical-products" title="Same products" figure={String(match.sharedProducts)} detail="Same brand, category, form and weight">
           <section class="plate match-plate">
             <h2>List prices on identical products</h2>
             <p class="basis">
@@ -153,7 +150,7 @@ function Match({ home, store, match, path }: { home: StoreSummary; store: StoreS
           </section>
         </Screen>
 
-        <Screen id="listed-for-less" title={`${store.name} lists for less`} figure={String(match.lowerPriced.length)} detail="Every product, largest gap first in each category">
+        <Screen id="listed-for-less" title="Lower prices there" figure={String(match.lowerPriced.length)} detail="Every product, largest gap first in each category">
           <section class="plate match-plate">
             <h2>
               The {match.lowerPriced.length} products {store.name} lists for less
@@ -201,7 +198,7 @@ function Match({ home, store, match, path }: { home: StoreSummary; store: StoreS
           </section>
         </Screen>
 
-        <Screen id="edibles" title="Edibles with the same THC" detail="Any brand, each store’s lowest price">
+        <Screen id="edibles" title="Edibles" detail="Any brand, each store’s lowest price">
           <section class="plate match-plate">
             <h2>Edibles with the same THC</h2>
             <p class="basis">The lowest list price each store has at each amount of THC, any brand, whatever the number of pieces. Prices within $1 count as the same. {taxNote}</p>
@@ -210,7 +207,7 @@ function Match({ home, store, match, path }: { home: StoreSummary; store: StoreS
           </section>
         </Screen>
 
-        <Screen id="strains" title="Flower strains" figure={String(match.strains.shared.length)} detail="Carried by both stores">
+        <Screen id="strains" title="Strains" figure={String(match.strains.shared.length)} detail="Carried by both stores">
           <section class="plate match-plate">
             <h2>Flower strains</h2>
             <p class="basis">
@@ -227,56 +224,12 @@ function Match({ home, store, match, path }: { home: StoreSummary; store: StoreS
   );
 }
 
-export function HeadToHeadPage({ path }: { path: string }) {
+export function SideBySide({ store, path }: { store: StoreSummary; path: string }) {
   const stores = useStores();
   const report = useHeadToHead();
-  const phone = usePhone();
-  const [selected, setSelected] = useState<string | null>(chosenCompetitorName);
-  if (stores === null || report === null) return <p class="empty">Loading the head to head.</p>;
-  const home = stores.find((store) => store.isHiPointe);
-  const match = report.find((candidate) => candidate.name === selected) ?? report[0];
-  const store = stores.find((candidate) => candidate.id === match?.storeId);
-  if (home === undefined || match === undefined || store === undefined) return <p class="empty">No head-to-head data has been loaded yet.</p>;
-
-  if (phone) {
-    return (
-      <div class="head-to-head">
-        <WhenClosed>
-          <p class="basis">Choose a competitor to set beside Hi-Pointe. The figure is the number of identical products both stores carry.</p>
-        </WhenClosed>
-        <Screens label="Competitor">
-          {report.map((candidate) => {
-            const other = stores.find((entry) => entry.id === candidate.storeId);
-            return other === undefined ? null : (
-              <Screen key={candidate.storeId} id={slugOf(other.name)} title={other.name} figure={String(candidate.sharedProducts)} detail={`${other.milesFromHiPointe} miles away`}>
-                <Match home={home} store={other} match={candidate} path={path} />
-              </Screen>
-            );
-          })}
-        </Screens>
-      </div>
-    );
-  }
-
-  return (
-    <div class="head-to-head">
-      <div class="views" role="group" aria-label="Competitor">
-        {report.map((candidate) => (
-          <button
-            key={candidate.storeId}
-            type="button"
-            class="view-link"
-            aria-pressed={candidate.storeId === match.storeId}
-            onClick={() => {
-              chooseCompetitor(candidate.name);
-              void withTransition(() => setSelected(candidate.name));
-            }}
-          >
-            {candidate.name}
-          </button>
-        ))}
-      </div>
-      <Match key={match.storeId} home={home} store={store} match={match} path={path} />
-    </div>
-  );
+  if (stores === null || report === null) return <p class="empty">Comparing the two stores.</p>;
+  const home = stores.find((each) => each.isHiPointe);
+  const match = report.find((each) => each.storeId === store.id);
+  if (home === undefined || match === undefined) return <p class="empty">This shows after the first menu of {store.name} is read.</p>;
+  return <Match home={home} store={store} match={match} path={path} />;
 }

@@ -6,7 +6,7 @@ export interface ChosenListing {
   listingKey: string;
 }
 
-export const HISTORY_PATH = '/competitors/price-history';
+export const HISTORY_PATH = '/menus/price-history';
 
 let chosen: ChosenListing | null = null;
 const listeners = new Set<(value: ChosenListing | null) => void>();

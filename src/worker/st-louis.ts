@@ -1,4 +1,4 @@
-import { LIMITS, SERVICE_ANSWERS, type AreaBrand, type AreaDispensary, type Company, type CompanyDetail, type CompanyDirectory, type CultivationLicense, type DispensaryDetailsInput, type MarketCategory, type MarketDispensary, type MarketFlowerPrice, type MarketReviewCount, type ServiceAnswer, type StLouisMarket } from '../shared/api';
+import { LIMITS, SERVICE_ANSWERS, type AreaBrand, type AreaDispensary, type Company, type CompanyDetail, type CompanyDirectory, type CultivationLicense, type DispensaryDetailsInput, type MarketCategory, type MarketDispensary, type MarketFlowerPrice, type ServiceAnswer, type StLouisMarket } from '../shared/api';
 import { centralDay } from '../shared/dates';
 import { WEEK, spanOf } from '../shared/store-hours';
 import { json, readJsonObject } from './http';
@@ -24,7 +24,7 @@ const listOf = (text: string): string[] =>
     .filter((part) => part !== '');
 
 export async function readStLouisMarket(db: D1Database): Promise<Response> {
-  const [snapshot, dispensaries, categories, brands, prices, ours, reviews] = await db.batch([
+  const [snapshot, dispensaries, categories, brands, prices, ours] = await db.batch([
     db.prepare(
       `SELECT captured_on AS capturedOn, listings, brands, common_brands AS commonBrandCount, common_brand_dispensaries AS commonBrandDispensaries,
          dispensaries_read AS dispensariesRead
@@ -43,7 +43,6 @@ export async function readStLouisMarket(db: D1Database): Promise<Response> {
       `SELECT LOWER(brand) AS brand, CASE WHEN category = 'Flower' AND flower_grade IN ('Whole flower', 'Small buds') AND is_single = 1 AND weight_agrees = 1 THEN weight_or_size END AS weight, MIN(list_cents) AS low, MAX(list_cents) AS high
        FROM products WHERE store_id = (SELECT id FROM stores WHERE is_hi_pointe = 1) GROUP BY 1, 2`,
     ),
-    db.prepare('SELECT name, reviews, rounded FROM stl_review_counts ORDER BY position'),
   ]);
   const row = (snapshot?.results ?? [])[0] as SnapshotRow | undefined;
   if (row === undefined) return json(null);
@@ -63,7 +62,6 @@ export async function readStLouisMarket(db: D1Database): Promise<Response> {
       const same = ownRows.filter((own) => own.weight === weight);
       return { weight, lowest: Math.min(...same.map((own) => own.low)) / 100, highest: Math.max(...same.map((own) => own.high)) / 100 };
     }),
-    reviewCounts: ((reviews?.results ?? []) as Array<Omit<MarketReviewCount, 'rounded'> & { rounded: number }>).map((review) => ({ ...review, rounded: review.rounded === 1 })),
   };
   return json(market);
 }

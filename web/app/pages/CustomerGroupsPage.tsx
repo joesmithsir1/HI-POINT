@@ -217,7 +217,7 @@ function Profile({ target, all, groups, data, zips, homes, reach, path }: { targ
           ))}
         </ul>
       )}
-      <Link class="button button-small" href="/hi-pointe">
+      <Link class="button button-small" href="/menus">
         Open Hi-Pointe’s menu
       </Link>
     </Part>
@@ -539,7 +539,7 @@ function Loaded({ data, groups, market, path }: { data: DemographicData; groups:
           <Choices label="Distance from the store" id="groups-reach" choices={REACHES} chosen={choice.reach} onChoose={(id) => change({ reach: id })} />
         </section>
       </WhenClosed>
-      <Screens label="Customer groups">
+      <Screens parts label="Customer groups">
         {isNew ? (
           <Screen id="new" title="New to cannabis" figure={rounded(found.wouldTry)} detail={`Adults ${placeOf(reach)} who would consider trying it`}>
             <NewConsumers groups={groups} data={data} zips={zips} found={found} place={placeOf(reach)} path={path} />
@@ -581,20 +581,12 @@ function Loaded({ data, groups, market, path }: { data: DemographicData; groups:
                 <SpendingRows rows={rows} chosen={choice} onChoose={change} />
               </Exportable>
             </section>
-          </Screen>
-        )}
-        {!isNew && (
-          <Screen id="to-reach" title="What stands out at each age" detail="The findings, with zip codes and products">
             <ToReach locals={locals} zips={zips} groups={groups} market={market} reach={reach} path={path} />
           </Screen>
         )}
         {!isNew && (
-          <Screen id="deciders" title="What decides a purchase" detail="Price, potency, hours and strains, against each competitor">
+          <Screen id="deciders" title="What decides a purchase" detail="Price, potency, hours and strains, and what else changes spending">
             <Deciders market={market} zips={zips} reach={reach} groups={groups} path={path} />
-          </Screen>
-        )}
-        {!isNew && (
-          <Screen id="patients" title="What else changes spending" detail="Medical patients, education and age">
             <PatientSpending />
             <Differences groups={groups} />
           </Screen>

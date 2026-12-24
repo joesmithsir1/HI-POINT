@@ -15,7 +15,7 @@ import { usePhone } from '../phone';
 import { reviewAnswer } from '../review-answer';
 import { slugOf } from '../trail';
 
-function StoreReviews({ store, voice, path }: { store: ReviewHistory; voice: StoreVoice | undefined; path: string }) {
+export function StoreReviews({ store, voice, path }: { store: ReviewHistory; voice: StoreVoice | undefined; path: string }) {
   const first = store.months[0];
   const last = store.months.at(-1);
   const current = starsText(store);

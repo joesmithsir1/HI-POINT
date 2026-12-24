@@ -29,6 +29,27 @@ const ICONS: Record<string, ComponentChildren> = {
       <path class="nav-icon-accent" d="M16 12.6l3.4 3.4-3.4 3.4-3.4-3.4z" />
     </>
   ),
+  menus: (
+    <>
+      <path d="M6 3.500h20v25H6z" />
+      <path d="M10.500 9.500h5M10.500 15.500h5M10.500 21.500h5" />
+      <path d="M19 9.500h2.500M19 15.500h2.500" />
+      <path class="nav-icon-accent" d="M20.300 19.300l2.300 2.300-2.300 2.300-2.300-2.300z" />
+    </>
+  ),
+  crossword: (
+    <>
+      <path d="M4 12h24v8H4zM12 4h8v24h-8M12 12v8M20 12v8" />
+      <path class="nav-icon-accent" d="M16 13.600l2.400 2.400-2.400 2.400-2.400-2.400z" />
+    </>
+  ),
+  customers: (
+    <>
+      <circle cx="16" cy="9.500" r="4.500" />
+      <path d="M6.500 28v-3.500c0-4.300 4-7 9.500-7s9.500 2.700 9.500 7V28" />
+      <path class="nav-icon-accent" d="M16 20.800l2.400 2.400-2.400 2.400-2.400-2.400z" />
+    </>
+  ),
   'local-demographics': (
     <>
       <circle cx="16" cy="16" r="12.5" />

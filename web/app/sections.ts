@@ -21,19 +21,18 @@ export interface View {
 export const MAIN_SECTIONS: Section[] = [
   { id: 'home', path: '/', label: 'Home' },
   { id: 'hi-pointe', path: '/hi-pointe', label: 'Hi-Pointe' },
+  { id: 'menus', path: '/menus', label: 'Menus' },
   { id: 'competitors', path: '/competitors', label: 'Competitors' },
+  { id: 'customers', path: '/customers', label: 'Customers' },
 ];
 
-export const MARKET_GROUP: SectionGroup = {
-  title: 'Customers and market',
-  sections: [
-    { id: 'best-targets', path: '/best-targets', label: 'Best targets', tile: 'Targets' },
-    { id: 'map', path: '/map', label: 'St. Louis map', tile: 'Map' },
-    { id: 'customer-groups', path: '/customer-groups', label: 'Customer groups', tile: 'Customers' },
-    { id: 'local-demographics', path: '/local-demographics', label: 'Local demographics', tile: 'Demographics' },
-    { id: 'missouri-market-data', path: '/missouri-market-data', label: 'Missouri market data', tile: 'Market data' },
-  ],
-};
+export const CUSTOMER_SECTIONS: Section[] = [
+  { id: 'best-targets', path: '/best-targets', label: 'Best targets' },
+  { id: 'customer-groups', path: '/customer-groups', label: 'Customer groups' },
+  { id: 'local-demographics', path: '/local-demographics', label: 'Local demographics' },
+  { id: 'map', path: '/map', label: 'St. Louis map' },
+  { id: 'missouri-market-data', path: '/missouri-market-data', label: 'Missouri market data' },
+];
 
 export const REFERENCE_GROUPS: SectionGroup[] = [
   {
@@ -60,31 +59,37 @@ export const REFERENCE_SECTIONS: Section[] = REFERENCE_GROUPS.flatMap((group) =>
 
 export const AI_SECTION: Section = { id: 'ai-chat', path: '/ai-chat', label: 'AI chat', tile: 'Ask AI' };
 
-export const SECTIONS: Section[] = [...MAIN_SECTIONS, ...MARKET_GROUP.sections, ...REFERENCE_SECTIONS, AI_SECTION];
+export const SECTIONS: Section[] = [...MAIN_SECTIONS, ...CUSTOMER_SECTIONS, ...REFERENCE_SECTIONS, AI_SECTION];
+
+export const mainOf = (section: Section): Section | undefined => (CUSTOMER_SECTIONS.some((each) => each.id === section.id) ? MAIN_SECTIONS.find((each) => each.id === 'customers') : MAIN_SECTIONS.find((each) => each.id === section.id));
 
 export function sectionTitle(section: Section): string {
   return section.title ?? section.label;
 }
 
 export const COMPETITOR_VIEWS: View[] = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'head-to-head', label: 'Head to head' },
+  { id: 'overview', label: 'Who serves what' },
   { id: 'promotions', label: 'Promotions' },
-  { id: 'menu-changes', label: 'Menu changes' },
-  { id: 'price-history', label: 'Price history' },
   { id: 'reviews', label: 'Reviews' },
   { id: 'st-louis-market', label: 'St. Louis market' },
 ];
 
+export const MENU_VIEWS: View[] = [
+  { id: 'what-to-change', label: 'What to change' },
+  { id: 'every-menu', label: 'Every menu' },
+  { id: 'menu-changes', label: 'Menu changes' },
+  { id: 'price-history', label: 'Price history' },
+];
+
 export const HOME_STORE = 'Hi-Pointe Cannabis';
-const MOVED_VIEWS: Record<string, string> = { 'edibles-by-thc': 'head-to-head' };
+const MOVED_VIEWS: Record<string, string> = { 'edibles-by-thc': 'overview', 'head-to-head': 'overview' };
 const STORE_VIEW = /^[a-z0-9-]{1,80}$/;
 
 export function storeViews(stores: Array<{ name: string; isHiPointe: boolean }> | null): View[] {
   return (stores ?? []).filter((store) => !store.isHiPointe).map((store) => ({ id: slugOf(store.name), label: store.name }));
 }
 
-export const isStoreView = (view: View | null): boolean => view !== null && !COMPETITOR_VIEWS.some((each) => each.id === view.id);
+export const isStoreView = (view: View | null): boolean => view !== null && ![...COMPETITOR_VIEWS, ...MENU_VIEWS].some((each) => each.id === view.id);
 export const storePath = (name: string): string => (name === HOME_STORE ? '/hi-pointe' : viewPath({ id: slugOf(name), label: name }));
 
 export function storeNameParts(label: string): { name: string; place: string } {
@@ -115,6 +120,9 @@ export function matchRoute(path: string): Route {
   if (clean === '/crossword-wall/endless') return { kind: 'endless-wall' };
   const wall = /^\/crossword-wall\/([1-9][0-9]{0,9})$/.exec(clean);
   if (wall !== null) return { kind: 'wall', id: Number(wall[1]) };
+  const menu = /^\/(?:menus|competitors)\/([a-z-]+)$/.exec(clean)?.[1] ?? (clean === '/menus' ? MENU_VIEWS[0]!.id : '');
+  const menuView = MENU_VIEWS.find((candidate) => candidate.id === menu);
+  if (menuView !== undefined) return { kind: 'section', section: SECTIONS.find((candidate) => candidate.id === 'menus')!, view: menuView, trail: [] };
   if (clean === '/competitors' || clean.startsWith('/competitors/')) {
     const section = SECTIONS.find((candidate) => candidate.id === 'competitors')!;
     const asked = clean === '/competitors' ? 'overview' : clean.slice('/competitors/'.length);
@@ -133,4 +141,8 @@ export function matchRoute(path: string): Route {
 
 export function viewPath(view: View): string {
   return view.id === 'overview' ? '/competitors' : `/competitors/${view.id}`;
+}
+
+export function menuPath(view: View): string {
+  return view.id === MENU_VIEWS[0]!.id ? '/menus' : `/menus/${view.id}`;
 }

@@ -361,6 +361,7 @@ export function BestTargetsPage({ path }: { path: string }) {
   const phone = usePhone();
   const [chosen, setChosen] = useState<string | null>(null);
   const [left, setLeft] = useState<string[]>([]);
+  const [part, setPart] = useState<string | null>(null);
   const plan = useMemo(() => {
     if (data === null || groups === null || market === null || found === null || (traffic === null && !trafficFailed)) return null;
     const zips = demandByZip(data, groups, market);
@@ -372,6 +373,7 @@ export function BestTargetsPage({ path }: { path: string }) {
   const choose = (id: string): void => {
     setChosen(id);
     if (phone) openScreen([], 0, 'target');
+    else setPart('target');
   };
   const leading = sumOf(plan.leaders.map((each) => each.gain));
 
@@ -387,7 +389,7 @@ export function BestTargetsPage({ path }: { path: string }) {
           </div>
         </section>
       </WhenClosed>
-      <Screens label="Best targets">
+      <Screens parts part={part} onPart={setPart} label="Best targets">
         <Screen id="who" title="Who moves sales the most" detail={leadersText(plan)}>
           <Ranking plan={plan} chosen={target.group.id} onChoose={choose} />
         </Screen>

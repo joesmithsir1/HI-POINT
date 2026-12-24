@@ -42,12 +42,12 @@ export const useCultivationStrains = cachedResource<CultivationStrains>('/api/cu
 export const useStLouisMarket = cachedResource<StLouisMarket>('/api/st-louis-market');
 export const useCompanyDirectory = cachedResource<CompanyDirectory>('/api/companies');
 
-let chosenCompetitor: string | null = null;
+let chosenStore: number | null = null;
 
-export function chooseCompetitor(name: string): void {
-  chosenCompetitor = name;
+export function chooseStore(id: number): void {
+  chosenStore = id;
 }
 
-export function chosenCompetitorName(): string | null {
-  return chosenCompetitor;
+export function chosenStoreId(): number | null {
+  return chosenStore;
 }

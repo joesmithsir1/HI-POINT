@@ -14,7 +14,7 @@ describe('the Hi-Pointe name as a header', () => {
   });
 
   it('is set in capital lettering where it sits inside a longer header', () => {
-    expect(read('web/app/pages/HeadToHeadPage.tsx')).toContain('<HiPointeName /> Cannabis and {store.name}');
+    expect(read('web/app/parts/SideBySide.tsx')).toContain('<HiPointeName /> Cannabis and {store.name}');
     expect(read('web/app/styles/art.css')).toMatch(/\.hi-pointe-name \{[^}]*font-weight: 800;[^}]*text-transform: uppercase;/);
   });
 });
@@ -288,7 +288,7 @@ describe('the top of every page', () => {
 
   it('puts the tabs in a panel down the left side, each a button with its own icon and its name', () => {
     expect(shell).toMatch(
-      /<div class="frame">\s*<nav class="tabs" aria-label="Sections" data-fold=\{narrow \? 'narrow' : 'wide'\}>\s*<Wall \/>\s*<div class="tab-list">\s*<button\s+class="tabs-fold"[\s\S]*?onClick=\{\(\) => setNarrow\(!narrow\)\}\s*>\s*<span class="tabs-fold-mark" aria-hidden="true" \/>\s*<\/button>\s*\{MAIN_SECTIONS\.map\(\(section\) => \(\s*<Link key=\{section\.id\} class="tab" href=\{section\.path\} current=\{section\.id === current\?\.id\} hint=\{narrow \? section\.label : undefined\}>\s*<NavIcon id=\{section\.id\} \/>\s*<span class="tab-label">\{section\.label\}<\/span>/,
+      /<div class="frame">\s*<nav class="tabs" aria-label="Sections" data-fold=\{narrow \? 'narrow' : 'wide'\}>\s*<Wall \/>\s*<div class="tab-list">\s*<button\s+class="tabs-fold"[\s\S]*?onClick=\{\(\) => setNarrow\(!narrow\)\}\s*>\s*<span class="tabs-fold-mark" aria-hidden="true" \/>\s*<\/button>\s*\{MAIN_SECTIONS\.map\(\(section\) => \(\s*<Link key=\{section\.id\} class="tab" href=\{section\.path\} current=\{section\.id === main\?\.id\} hint=\{narrow \? section\.label : undefined\}>\s*<NavIcon id=\{section\.id\} \/>\s*<span class="tab-label">\{section\.label\}<\/span>/,
     );
     expect(shell).toMatch(/<\/nav>\s*<div class=\{`stage\$\{rail === undefined \? ' is-wide' : ''\}`\}>/);
     expect(css).toMatch(/\.frame \{\s*display: flex;/);
@@ -303,7 +303,7 @@ describe('the top of every page', () => {
   it('draws an icon for every tab, for Workspace, Settings and Reference, as lines with one accent part', () => {
     const icons = read('web/app/parts/NavIcon.tsx');
     const ids = [...read('web/app/sections.ts').matchAll(/\{ id: '([a-z-]+)', path: '/g)].map((match) => match[1]!);
-    expect(ids).toHaveLength(14);
+    expect(ids).toHaveLength(16);
     for (const id of [...ids, 'workspace', 'settings', 'reference']) {
       const drawn = new RegExp(`\\n  '?${id}'?: \\(\\s*<>([\\s\\S]*?)<\\/>\\s*\\),`).exec(icons);
       expect([id, drawn !== null]).toEqual([id, true]);
@@ -314,7 +314,7 @@ describe('the top of every page', () => {
     expect(icons).toContain('<svg class="nav-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false">');
     expect(css).toMatch(/\.nav-icon \{[^}]*fill: none;\s*stroke: currentColor;\s*stroke-width: 1\.5;/);
     expect(css).toMatch(/\.tab\[aria-current='page'\] \.nav-icon-accent,[^{]*\{\s*stroke: var\(--cerulean\);/);
-    expect(read('web/app/parts/PhonePage.tsx')).toMatch(/class="phone-tab" href=\{section\.path\} current=\{section\.id === tab\}>\s*<NavIcon id=\{section\.id\} \/>/);
+    expect(read('web/app/parts/PhonePage.tsx')).toMatch(/class="phone-tab" href=\{section\.path\} current=\{section\.id === \(tab === 'hi-pointe' \? 'home' : tab\)\}>\s*<NavIcon id=\{section\.id\} \/>/);
   });
 
   it('draws the line under the top bar and the border of the left panel in the three accent colors', () => {
@@ -485,11 +485,10 @@ describe('choosing a competitor view', () => {
   const page = read('web/app/pages/SectionPage.tsx');
   const css = read('web/app/styles/pages.css');
 
-  it('shows the views about all five stores as one strip, then the five stores as numbered buttons with their distance', () => {
-    expect(page).toMatch(/<nav class="competitor-views" aria-label="Competitors">\s*<div class="competitor-general">\s*\{COMPETITOR_VIEWS\.map/);
-    expect(page).toMatch(/<div class="competitor-stores" role="group" aria-labelledby="competitor-stores-title">\s*\{competitors\.map\(\(candidate, index\) => \{/);
-    expect(page).toMatch(/<span class="store-link-number" aria-hidden="true">\s*\{index \+ 1\}\s*<\/span>\s*<span class="store-link-name">\{name\}<\/span>\s*<span class="store-link-place">\s*\{place\}\s*\{miles === undefined \? '' : `, \$\{miles\} miles`\}/);
-    expect(page).toMatch(/stores\?\.find\(\(each\) => each\.name === candidate\.label\)\?\.milesFromHiPointe/);
+  it('shows all of them together first, then each competitor by name and place, and the views under the choice', () => {
+    expect(page).toMatch(/<nav class="competitor-stores" aria-label="Competitors, nearest first">\s*<Link class="store-link is-all" href="\/competitors" current=\{!isStorePage\}>/);
+    expect(page).toMatch(/<span class="store-link-name">\{name\}<\/span>\s*<span class="store-link-place">\{place\}<\/span>/);
+    expect(page).toMatch(/<\/nav>\s*\{!isStorePage && <Tabs label="Hi-Pointe and all of them" tabs=\{COMPETITOR_VIEWS\.map/);
   });
 
   it('makes each a raised button that presses down, with the chosen one pressed and marked in color', () => {
@@ -497,7 +496,6 @@ describe('choosing a competitor view', () => {
     expect(css).toMatch(/\.store-link:active \{\s*translate: 0 3px;/);
     expect(css).toMatch(/\.store-link\[aria-current='page'\] \{[^}]*background: var\(--tab-selected\);[^}]*inset 0 -3px 0 var\(--tab-selected-ink\)/);
     expect(css).toMatch(/\.view-link \{[^}]*0 2px 0 var\(--slab-edge\),/);
-    expect(css).toMatch(/\.competitor-views \{[^}]*linear-gradient\(90deg, var\(--cerulean\), var\(--violet\) 55%, var\(--magenta\)\) top \/ 100% 2px no-repeat/);
   });
 });
 

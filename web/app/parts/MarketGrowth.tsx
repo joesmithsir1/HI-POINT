@@ -44,7 +44,7 @@ export function MarketGrowth({ market, path }: { market: Market; path: string })
                     {millions(row.from)} to {millions(row.to)}
                   </span>
                 </td>
-                <td>{row.word === '' ? '' : <Link href="/hi-pointe">{row.word}</Link>}</td>
+                <td>{row.word === '' ? '' : <Link href="/menus">{row.word}</Link>}</td>
               </tr>
             ))}
           </tbody>

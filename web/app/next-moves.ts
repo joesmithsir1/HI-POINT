@@ -29,7 +29,7 @@ function menuMove(verdict: Verdict): NextMove {
     id: `${verdict.kind}-${verdict.category.toLowerCase()}`,
     title: upper(verdict.does),
     why: verdict.why,
-    path: '/hi-pointe',
+    path: '/menus',
     notes: [...verdict.lines.map((line) => [line.what, line.here, line.there].filter((part) => part !== '').join(': ')), verdict.note],
     tasks: verdict.kind === 'fine' ? [] : TASKS[verdict.kind](verdict),
   };

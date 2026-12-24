@@ -452,18 +452,19 @@ describe('the St. Louis market', () => {
       ['28 g', 90, 'Luxury Leaf', 'lowest'],
       ['28 g', 380, 'Hi-Pointe Cannabis', 'highest'],
     ]);
-    expect(after.reviewCounts).toHaveLength(4);
-    expect(after.reviewCounts[0]!.reviews).toBe(125);
+    expect(await rows('SELECT name FROM stl_review_counts')).toEqual([]);
   });
 
   it('saves a market that is missing a few, keeps their last figures with their date, and asks again', async () => {
     const good = await build('2026-12-23');
-    await expect(ask({ ...good, dispensaries: good.dispensaries.slice(3) }, '2026-12-23')).rejects.toThrow('saved, with 3 dispensaries still to come');
+    const missing_dispensaries = [{ store_id: 'x', name: good.dispensaries[1]!.name, reason: 'the menu could not be read' }];
+    const gone = (await market()).dispensaries.slice(0, 3).map((row) => row.name);
+    await expect(ask({ ...good, dispensaries: good.dispensaries.slice(3), missing_dispensaries }, '2026-12-23')).rejects.toThrow(`saved, without today's menu from ${gone[0]}, ${gone[1]} (the menu could not be read), ${gone[2]}`);
     const after = await market();
     expect([after.capturedOn, after.dispensariesRead, after.dispensaries.length]).toEqual(['2026-12-23', 23, 26]);
     expect(after.dispensaries.filter((row) => row.capturedOn !== '2026-12-23').map((row) => row.name)).toEqual(good.dispensaries.slice(0, 3).map((_, index) => after.dispensaries[index]!.name));
     expect(after.dispensaries.slice(0, 3).every((row) => row.capturedOn === TODAY)).toBe(true);
-    await ask(good, '2026-12-23');
+    await ask({ ...good, missing_dispensaries: [] }, '2026-12-23');
     expect((await market()).dispensaries.every((row) => row.capturedOn === '2026-12-23')).toBe(true);
   });
 

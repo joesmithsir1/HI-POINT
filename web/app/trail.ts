@@ -18,9 +18,12 @@ export function slugOf(name: string): string {
     .slice(0, 80);
 }
 
+const CUSTOMER_PATHS = new Set(['/best-targets', '/customer-groups', '/local-demographics', '/map', '/missouri-market-data']);
+
 export function parentPath(path: string, trail: string[]): string {
   if (trail.length > 0) return withTrail(path, trail.slice(0, -1));
   if (path.startsWith('/workspace/')) return '/workspace';
+  if (CUSTOMER_PATHS.has(path)) return '/customers';
   const cut = path.lastIndexOf('/');
   return cut <= 0 ? '/' : path.slice(0, cut);
 }
