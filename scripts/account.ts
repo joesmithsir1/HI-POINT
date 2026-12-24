@@ -1,11 +1,8 @@
+import { accountRemovalStatements } from '../src/shared/account-removal';
+import { generatePassword } from '../src/shared/new-password';
 import { hashPassword } from '../src/shared/password';
 import { normalizeUsername } from '../src/shared/username';
-import { accountRemovalStatements } from './account-removal';
 import { runTool } from './tools';
-
-const PASSWORD_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-const PASSWORD_GROUPS = 4;
-const PASSWORD_GROUP_LENGTH = 4;
 
 const USAGE = `Commands:
   npm run account -- add "<username>" "<display name>"   Creates an account and prints its password once. Without a display name, the username as typed is shown
@@ -13,21 +10,10 @@ const USAGE = `Commands:
   npm run account -- remove <username>                 Deletes the account, its sessions and its own workspace items. Its shared projects pass to another member
   npm run account -- song <username> on                Plays the first sign-in song once for this account, at its next sign-in
   npm run account -- song <username> off               Turns the first sign-in song off for this account
+  npm run account -- manager <username> on             Lets this account add people, replace their passwords and remove them, in Settings
+  npm run account -- manager <username> off            Takes that away
   npm run account -- list                              Lists accounts
 Add --remote at the end to act on the live Cloudflare database instead of the local one.`;
-
-function generatePassword(): string {
-  const groups: string[] = [];
-  for (let group = 0; group < PASSWORD_GROUPS; group += 1) {
-    let text = '';
-    while (text.length < PASSWORD_GROUP_LENGTH) {
-      const byte = crypto.getRandomValues(new Uint8Array(1))[0]!;
-      if (byte < 248) text += PASSWORD_ALPHABET[byte % PASSWORD_ALPHABET.length];
-    }
-    groups.push(text);
-  }
-  return groups.join('-');
-}
 
 function quote(text: string): string {
   return `'${text.replaceAll("'", "''")}'`;
@@ -73,11 +59,11 @@ async function main(): Promise<void> {
   const [command, usernameInput, displayNameInput] = positional;
 
   if (command === 'list') {
-    const rows = execute('SELECT username, display_name, welcome_song, welcome_played_at FROM accounts ORDER BY username;');
+    const rows = execute('SELECT username, display_name, manages_accounts, welcome_song, welcome_played_at FROM accounts ORDER BY username;');
     if (rows.length === 0) console.log('No accounts.');
     for (const row of rows) {
       const song = row.welcome_song === 1 ? `  First sign-in song: ${row.welcome_played_at === null ? 'due' : 'played'}` : '';
-      console.log(`${String(row.username)}  ${String(row.display_name)}${song}`);
+      console.log(`${String(row.username)}  ${String(row.display_name)}${row.manages_accounts === 1 ? '  Manages people' : ''}${song}`);
     }
     return;
   }
@@ -121,6 +107,15 @@ async function main(): Promise<void> {
     if (!exists(username)) fail(`There is no account named ${username}.`);
     execute(`UPDATE accounts SET welcome_song = ${displayNameInput === 'on' ? 1 : 0}, welcome_played_at = NULL WHERE username = ${quote(username)};`);
     console.log(displayNameInput === 'on' ? `The first sign-in song will play once for ${username}, at the next sign-in.` : `The first sign-in song is off for ${username}.`);
+    return;
+  }
+
+  if (command === 'manager') {
+    const username = requireUsername(usernameInput);
+    if (displayNameInput !== 'on' && displayNameInput !== 'off') fail(USAGE);
+    if (!exists(username)) fail(`There is no account named ${username}.`);
+    execute(`UPDATE accounts SET manages_accounts = ${displayNameInput === 'on' ? 1 : 0} WHERE username = ${quote(username)};`);
+    console.log(displayNameInput === 'on' ? `${username} can now add and remove people in Settings.` : `${username} can no longer add or remove people in Settings.`);
     return;
   }
 

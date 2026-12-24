@@ -55,15 +55,16 @@ describe('business and community organizations', () => {
     expect((await site.request('/api/organizations/1', write('DELETE'))).status).toBe(401);
   });
 
-  it('lists the 30 entries loaded on December 20 and 21, 2026 in five sections, each with a source', () => {
+  it('lists the 38 entries loaded in five sections, each with a source', () => {
     const count = (kind: string): number => seeded.filter((organization) => organization.kind === kind).length;
-    expect([seeded.length, count('community'), count('business'), count('publication'), count('cannabis'), count('government')]).toEqual([30, 9, 5, 5, 4, 7]);
+    expect([seeded.length, count('community'), count('business'), count('publication'), count('cannabis'), count('government')]).toEqual([38, 10, 13, 5, 3, 7]);
     for (const organization of seeded) {
       expect(organization.source, organization.name).not.toBe('');
       expect(organization.about, organization.name).not.toBe('');
       expect(organization.link === '' || /^https:\/\/\S+$/.test(organization.link), organization.name).toBe(true);
-      expect(organization.phone !== '' || organization.email !== '' || organization.link !== '', organization.name).toBe(true);
-      expect([organization.asOf, organization.updatedAt, organization.updatedBy], organization.name).toEqual([organization.name === 'St. Louis Public Radio' ? '2026-12-21' : '2026-12-20', null, '']);
+      expect(organization.phone !== '' || organization.email !== '' || organization.link !== '' || /^\d/.test(organization.place), organization.name).toBe(true);
+      expect([organization.updatedAt, organization.updatedBy], organization.name).toEqual([null, '']);
+      expect(['2026-12-20', '2026-12-21', '2026-12-23'], organization.name).toContain(organization.asOf);
       for (const value of [organization.name, organization.about, organization.place, organization.phone, organization.email, organization.source]) {
         expect(value.length, organization.name).toBeLessThanOrEqual(LIMITS.listText);
       }
@@ -78,31 +79,31 @@ describe('business and community organizations', () => {
     expect(contact('Dogtown United')).toEqual(['6608 Villa Avenue, St. Louis, MO 63139', '314-422-2997', 'dogtownunited@gmail.com']);
     expect(contact('Forest Park Forever')).toEqual(['5595 Grand Drive, St. Louis, MO 63112', '314-367-7275', 'info@forestparkforever.org']);
     expect(contact('MoCannTrade')).toEqual(['1015 Grupp Rd #31674, St. Louis, MO 63131', '', 'director@mocanntrade.org']);
-    expect(contact('The Church on Delmar')).toEqual(['6166 Delmar Blvd, St. Louis, MO 63112', '314-274-9429', '']);
+    expect(contact('The Church on Delmar')).toEqual(['6166 Delmar Blvd, St. Louis, MO 63112', '314-274-9429', 'booking@thechurchondelmar.org']);
     expect(contact('Missouri Division of Cannabis Regulation')).toEqual(['PO Box 570, Jefferson City, MO 65102-0570', '866-219-0165', 'Cannabisinfo@health.mo.gov']);
     expect(contact('St. Louis Metropolitan Police')).toEqual(['3157 Sublette Ave, St. Louis, MO 63139', '314-444-0100. Non-emergency: 314-231-1212', '']);
     expect(contact('Alderman, Ward 4')).toEqual(['City Hall, Room 230, 1200 Market Street, St. Louis, MO 63103', '314-622-3287', 'Narayanb@stlouis-mo.gov']);
   });
 
   it('says so where support from cannabis businesses is not stated, and names the basis where it is', () => {
-    for (const start of ['Forest Park Forever', 'St. Louis Area Foodbank', 'Operation Food Search', 'Stray Rescue']) {
+    for (const start of ['Forest Park Forever', 'St. Louis Area Foodbank', 'Operation Food Search', 'Stray Rescue', 'Hi-Pointe Theatre']) {
       expect(named(seeded, start).about, start).toContain('Whether it accepts support from cannabis businesses is not stated.');
     }
     for (const start of ['3 Daughters', 'Canna Convict', 'Last Prisoner', 'Veterans Community']) {
       expect(named(seeded, start).about, start).toContain('Named by the Missouri Cannabis Trade Association');
     }
     for (const organization of seeded.filter((candidate) => candidate.kind === 'business')) {
-      expect(organization.source, organization.name).toContain('St. Louis Magazine, Cannabis lounges in St. Louis, June 26, 2025');
+      expect(organization.source, organization.name).toMatch(/St\. Louis Magazine|website/);
     }
   });
 
   it('keeps government offices out of the groups that could be collaborators', () => {
     expect(COLLABORATOR_KINDS).toEqual(['community', 'business', 'publication', 'cannabis']);
     expect(grouped(seeded).map((group) => [group.title, group.organizations.length])).toEqual([
-      ['Nonprofits, charities and community organizations', 9],
-      ['Cannabis-friendly businesses', 5],
+      ['Nonprofits, charities and community organizations', 10],
+      ['Cannabis-friendly businesses', 13],
       ['Local publications', 5],
-      ['Cannabis organizations', 4],
+      ['Cannabis organizations', 3],
     ]);
     expect(offices(seeded).map((organization) => organization.name)).toEqual([
       'Emergencies',
@@ -118,8 +119,8 @@ describe('business and community organizations', () => {
   });
 
   it('searches every word typed across the name, description, place and contacts', () => {
-    expect(search(seeded, '').length).toBe(30);
-    expect(search(seeded, 'delmar').map((organization) => organization.name)).toEqual(['The Church on Delmar', 'Euphoria Kitchen + Kocktails']);
+    expect(search(seeded, '').length).toBe(38);
+    expect(search(seeded, 'delmar').map((organization) => organization.name)).toEqual(['The Church on Delmar', 'Euphoria Kitchen + Kocktails', 'Introspectrum Events']);
     expect(search(seeded, 'FOOD drives').map((organization) => organization.name)).toEqual(['St. Louis Area Foodbank', 'Operation Food Search']);
     expect(search(seeded, 'publications').length).toBe(5);
     expect(search(seeded, '314-533-3406').map((organization) => organization.name)).toEqual(['St. Louis Fire Department, headquarters']);

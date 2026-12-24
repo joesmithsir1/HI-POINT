@@ -1,0 +1,52 @@
+.people .basis {
+  margin-bottom: 14px;
+}
+
+.people-list {
+  display: grid;
+  gap: 10px;
+  margin: 4px 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.people-list li {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--rule-faint);
+  border-radius: 2px;
+}
+
+.people-name {
+  font-weight: 600;
+}
+
+.people-detail {
+  color: var(--text-secondary);
+  font-size: var(--size-1);
+  overflow-wrap: anywhere;
+}
+
+.people-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.people-made {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  margin-bottom: 16px;
+  padding: 12px;
+  border: 1px solid var(--cerulean);
+  border-radius: 2px;
+}
+
+.people-made code {
+  font-size: 1.0625rem;
+  letter-spacing: 0.04em;
+  user-select: all;
+}

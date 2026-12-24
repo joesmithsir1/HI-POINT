@@ -5,6 +5,23 @@ export interface SessionInfo {
   displayName: string;
   expiresAt: number;
   welcomeDue: boolean;
+  managesAccounts: boolean;
+}
+
+export interface Person {
+  id: number;
+  username: string;
+  name: string;
+  manages: boolean;
+  isSelf: boolean;
+  createdAt: number;
+  lastSignIn: number | null;
+}
+
+export interface NewPassword {
+  username: string;
+  password: string;
+  people: Person[];
 }
 
 export interface VersionInfo {
@@ -873,6 +890,8 @@ export const LIMITS = {
   promotionWho: 300,
   promotionRules: 1000,
   housePromotions: 100,
+  accounts: 20,
+  displayName: 80,
   areaEvents: 200,
   organizations: 300,
   projectTitle: 160,
@@ -1607,6 +1626,7 @@ export interface AreaEventInput {
   cost: string;
   link: string;
   source: string;
+  cannabis: boolean;
 }
 
 export interface AreaEvent extends AreaEventInput {

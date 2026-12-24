@@ -4,6 +4,7 @@ import { centralDateTime } from '../../shared/central-time';
 import { currentTheme, setTheme, themeLabel, type Theme } from '../../shared/theme';
 import { api } from '../api';
 import { AiSettings } from './AiSettings';
+import { People } from './People';
 import { UpdateList } from './UpdateList';
 
 interface SidePanelProps {
@@ -115,6 +116,7 @@ export function SettingsBody({ session, version }: { session: SessionInfo | null
         <h4>Password</h4>
         <PasswordForm username={session?.username ?? ''} />
       </section>
+      {session?.managesAccounts === true && <People username={session.username} />}
     </div>
   );
 }

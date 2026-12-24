@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { accountRemovalStatements } from '../scripts/account-removal';
+import { accountRemovalStatements } from '../src/shared/account-removal';
 import { LIMITS, type AccountName, type Project, type ProjectSummary } from '../src/shared/api';
 import { clearTables, openLocalDatabase, type LocalDatabase } from './support/local-database';
 import { addAccount, createSite, sessionToken, write, type TestSite } from './support/site';

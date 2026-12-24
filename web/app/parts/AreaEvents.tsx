@@ -98,15 +98,25 @@ export function AreaEvents({ after }: { after?: ComponentChildren }) {
   const today = centralIsoDate(Math.floor(Date.now() / 1000));
   if (failed) return <p class="notice">The events did not load. Reload this page.</p>;
   if (events === null) return <p class="empty">Loading the events.</p>;
-  const { upcoming, undated, past } = split(events, today);
+  const { upcoming, undated, past } = split(
+    events.filter((event) => !event.cannabis),
+    today,
+  );
+  const cannabis = split(
+    events.filter((event) => event.cannabis),
+    today,
+  );
   const groups: Array<[string, AreaEvent[]]> = [
+    ['Cannabis events', [...cannabis.upcoming, ...cannabis.undated, ...cannabis.past]],
     ['With a date, soonest first', upcoming],
     ['Held each year, date not yet published', undated],
     ['Already held', past],
   ];
+  const dated = upcoming.length + cannabis.upcoming.length > 0;
+  const withoutDate = undated.length + cannabis.undated.length;
   const monthsPlate = (
     <section class="plate plate-marked events-ahead" aria-labelledby="events-ahead-title">
-      <h2 id="events-ahead-title">Large yearly events, the next 12 months</h2>
+      <h2 id="events-ahead-title">Dated events, the next 12 months</h2>
       <ol class="events-months">
         {monthsAhead(events, today, 12).map((entry) => (
           <li key={entry.month} class={entry.events.length > 0 ? 'has-events' : undefined}>
@@ -123,7 +133,7 @@ export function AreaEvents({ after }: { after?: ComponentChildren }) {
           </li>
         ))}
       </ol>
-      <p class="basis">Events with a published date, by the month they start. {undated.length} held each year are not on it until their dates are published.</p>
+      <p class="basis">Events with a published date, by the month they start. {withoutDate} more are not on it until their next dates are published.</p>
     </section>
   );
   const plate = (title: string, list: AreaEvent[]): ComponentChildren => (
@@ -144,7 +154,7 @@ export function AreaEvents({ after }: { after?: ComponentChildren }) {
       <WhenClosed>
         <div class="reference-tools">
           <p class="basis">
-            {events.length} large yearly events are kept in full below, and the day-by-day list of what is on updates itself. Add any event to your workspace list or your calendar in one press.
+            {events.length} events, cannabis events included, are kept in full below, and the day-by-day list of what is on updates itself. Add any event to your workspace list or your calendar in one press.
           </p>
           <button data-hint="Adds an event to this list" class="button button-small" type="button" onClick={() => setEdit({ kind: 'new' })}>
             Add an event
@@ -159,8 +169,8 @@ export function AreaEvents({ after }: { after?: ComponentChildren }) {
           <Screen id="what-is-on" title="What is on" detail="Day by day, updated daily">
             <CityEvents today={today} />
           </Screen>
-          {upcoming.length > 0 && (
-            <Screen id="months" title="Large yearly events" detail="The next 12 months">
+          {dated && (
+            <Screen id="months" title="Dated events" detail="The next 12 months">
               {monthsPlate}
             </Screen>
           )}

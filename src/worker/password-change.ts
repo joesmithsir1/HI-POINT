@@ -30,15 +30,19 @@ export async function confirmPassword(db: D1Database, session: Session, body: Re
   return done();
 }
 
-export async function changePassword(db: D1Database, session: Session, body: Record<string, unknown>, now: number): Promise<Response> {
-  const { newPassword } = body;
-  if (typeof newPassword !== 'string' || newPassword.length < LIMITS.passwordMin || newPassword.length > LIMITS.passwordMax) return json({ error: 'bad_request' }, 400);
-
+export async function useConfirmation(db: D1Database, session: Session, now: number): Promise<boolean> {
   const confirmed = await db
     .prepare('UPDATE sessions SET password_confirmed_at = NULL WHERE token_hash = ?1 AND password_confirmed_at > ?2')
     .bind(session.tokenHash, now - CONFIRMED_SECONDS)
     .run();
-  if (confirmed.meta.changes !== 1) return json({ error: 'not_confirmed' }, 403);
+  return confirmed.meta.changes === 1;
+}
+
+export async function changePassword(db: D1Database, session: Session, body: Record<string, unknown>, now: number): Promise<Response> {
+  const { newPassword } = body;
+  if (typeof newPassword !== 'string' || newPassword.length < LIMITS.passwordMin || newPassword.length > LIMITS.passwordMax) return json({ error: 'bad_request' }, 400);
+
+  if (!(await useConfirmation(db, session, now))) return json({ error: 'not_confirmed' }, 403);
 
   const updated = await hashPassword(newPassword);
   await db.batch([

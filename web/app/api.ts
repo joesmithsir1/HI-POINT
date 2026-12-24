@@ -49,7 +49,7 @@ export async function api<T>(method: 'GET' | 'POST' | 'PATCH' | 'DELETE', path: 
     return { ok: false, status: 0, data: null };
   }
   if (method !== 'GET') noteSave(response.ok ? 'done' : 'failed');
-  if (response.status === 401 && path !== '/api/password') {
+  if (response.status === 401 && !path.startsWith('/api/password')) {
     location.replace('/sign-in');
     return { ok: false, status: 401, data: null };
   }

@@ -29,7 +29,7 @@ describe('signing in', () => {
   it('accepts the right password and sets a Secure, HttpOnly, SameSite=Strict cookie', async () => {
     const response = await site.signIn('gm', PASSWORD);
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ username: 'gm', displayName: 'Name of gm', expiresAt: site.now + SESSION_SECONDS, welcomeDue: false });
+    expect(await response.json()).toEqual({ username: 'gm', displayName: 'Name of gm', expiresAt: site.now + SESSION_SECONDS, welcomeDue: false, managesAccounts: false });
     const cookie = response.headers.get('Set-Cookie')!;
     expect(cookie).toMatch(/^__Host-hp_session=[A-Za-z0-9_-]{43}; Path=\/; Max-Age=604800; Secure; HttpOnly; SameSite=Strict$/);
   });
@@ -170,7 +170,7 @@ describe('sessions', () => {
     const token = sessionToken(await site.signIn('gm', PASSWORD));
     const response = await site.signedIn(token, '/api/session');
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ username: 'gm', displayName: 'Name of gm', expiresAt: site.now + SESSION_SECONDS, welcomeDue: false });
+    expect(await response.json()).toEqual({ username: 'gm', displayName: 'Name of gm', expiresAt: site.now + SESSION_SECONDS, welcomeDue: false, managesAccounts: false });
   });
 
   it('expires', async () => {

@@ -11,6 +11,7 @@ let database: LocalDatabase;
 let site: TestSite;
 let gm: string;
 let seeded: AreaEvent[];
+let cannabis: AreaEvent[];
 
 const read = (path: string): string => readFileSync(join(ROOT, path), 'utf8');
 const named = (events: AreaEvent[], start: string): AreaEvent => events.find((event) => event.name.startsWith(start))!;
@@ -36,6 +37,7 @@ const INPUT: AreaEventInput = {
   cost: 'Free',
   link: 'https://example.org/event',
   source: 'Entered by hand',
+  cannabis: false,
 };
 
 beforeAll(async () => {
@@ -44,7 +46,9 @@ beforeAll(async () => {
   site = createSite(database.db);
   await addAccount(database.db, 'gm', 'correct-horse-battery');
   gm = sessionToken(await site.signIn('gm', 'correct-horse-battery'));
-  seeded = await events();
+  const every = await events();
+  seeded = every.filter((event) => !event.cannabis);
+  cannabis = every.filter((event) => event.cannabis);
 });
 
 afterAll(async () => {
@@ -81,6 +85,21 @@ describe('St. Louis events', () => {
         expect(value.length, event.name).toBeLessThanOrEqual(LIMITS.listText);
       }
     }
+  });
+
+  it('lists the cannabis events in the area apart from the large city events, each with a source and a secure link', () => {
+    expect(cannabis).toHaveLength(38);
+    expect(cannabis.filter((event) => event.startsOn !== '')).toHaveLength(13);
+    for (const event of cannabis) {
+      expect(event.link, event.name).toMatch(/^https:\/\/\S+$/);
+      expect(event.asOf, event.name).toBe('2026-12-23');
+      for (const value of [event.held, event.place, event.attendance, event.audience, event.about, event.organizer, event.cost, event.source]) {
+        expect(value.length, event.name).toBeGreaterThan(0);
+        expect(value.length, event.name).toBeLessThanOrEqual(LIMITS.listText);
+      }
+    }
+    expect(new Set([...seeded, ...cannabis].map((event) => event.name)).size).toBe(49);
+    expect(cannabis.map((event) => event.name)).toEqual(expect.arrayContaining(['The Loop 420 Street Fest', 'Best Buds infused dinner series', 'CannaCon Midwest']));
   });
 
   it('gives a date only to the six events whose 2027 dates are published', () => {

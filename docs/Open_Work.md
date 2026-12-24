@@ -2,7 +2,7 @@
 
 Everything asked for that is not finished, in the order it will be built. Each numbered heading is one patch. An item is removed from this file by the patch that finishes it.
 
-Last updated December 23, 2026, after patch 79.
+Last updated December 23, 2026, after patch 80.
 
 ## Waiting on Tim. More ready-made projects
 
@@ -14,6 +14,9 @@ Last updated December 23, 2026, after patch 79.
 
 ## Waiting on data that does not exist yet
 
+- [ ] Drive-through for 60 dispensaries and delivery for 70: their websites do not say. A phone call to each, or someone who knows, fills it in on the companies page.
+- [ ] Cannabis events after January 2027: no dates are published yet for the April 20 festivals, the July 10 events or the awards. They are listed with their last dates.
+- [ ] The owners of Kind Goods: no public page names them.
 - [ ] What customers say in reviews is refreshed when the reviews are read again. The figures in the site end on November 8, 2026.
 - [ ] Missouri monthly sales: the state publishes them only in a dashboard that needs a viewer token, not as a file the site can read. Market figures are updated by a patch when new reports are out.
 
@@ -48,6 +51,8 @@ Last updated December 23, 2026, after patch 79.
 
 ## Decided
 
+- People are added, given a new password or removed in Settings, by an account that manages people. Tim's account does. Each change asks for the manager's own password, and a new password is shown once. An account that manages people cannot be removed there.
+- Cannabis events have their own list on the St. Louis events page and share the 12-month calendar.
 - The arrows logo sits faintly behind the desk and does not scroll. Pieces cover it. The desk has the neon sign at the top, which opens the main site.
 - The workspace saves each change as it is made. The top of the desk says when the last change was saved, or that it was not.
 - The workspace is a desk. The tools sit at the left and right edges; each opens a drawer over the desk and folds back. Pieces are placed freely, like paper: dragged anywhere, overlapped, brought to the front, sized, and left where they are put. Each person has their own desk, and any project can be laid out on the desk in its place. A project's desk is shared by the people on it. Taking a piece off the desk does not remove what it shows; removing the thing itself takes its piece off every desk. On a phone the tools are two rows at the bottom and the pieces are one column that can be reordered.
@@ -72,7 +77,7 @@ Last updated December 23, 2026, after patch 79.
 - The crossword game writes boards on its own. The free writer joins a written setup, which crosses H I P O, to a written ending, which crosses I N T E, in eight kinds plus rhyming, and does not repeat any of the last 400. With AI mode on, it writes new ones on any theme; every board is checked by the same rules as one written by hand before it is shown. The endless wall writes a new board every 15 seconds.
 - The crossword on the Hi-Pointe page opens a game. Each of the eight lines must cross HIPOINTE on its own letter; when a line has that letter more than once, the player picks which one. A game has a name, an optional theme, and rules: most letters on a line, fewest and most words on a line, no word used twice, no word uses a letter twice, and a poem or song hook (lines rhyme in pairs, every other line, or all on one sound). Profanity and sexual words are blocked in every game, in lines and names, checked on the server; cannabis words such as weed, pot and toke are allowed. Rhymes are checked against the Carnegie Mellon pronouncing dictionary. Boards are kept per game; a game can be closed and reopened. The wall shows a game's boards full screen, a new one every 15 seconds, newest first. The first game holds the board from the opening screen.
 
-- Each St. Louis-area dispensary shows its hours, whether it is open now (Central time), drive-through, delivery and online ordering, as of December 21, 2026. Hours are known for 74 of 89; the rest are the microbusiness and other licenses with no address on the state record, and a few stores that post no hours. Hours not posted by the store itself say "Hours not confirmed by the store". Anyone signed in can change a store's hours and services; the old values are kept with who and when. A chart shows every dispensary within 2.5 miles of Hi-Pointe, by day, from 6 AM to 3 AM.
+- Each St. Louis-area dispensary shows its hours, whether it is open now (Central time), drive-through, delivery and online ordering, as of December 21, 2026. Of 88 dispensaries, hours are known for 76, drive-through for 28 and delivery for 18, as of December 23, 2026. The rest publish nothing about it, so it stays Not stated until someone who knows fills it in. Hours not posted by the store itself say "Hours not confirmed by the store". Anyone signed in can change a store's hours and services; the old values are kept with who and when. A chart shows every dispensary within 2.5 miles of Hi-Pointe, by day, from 6 AM to 3 AM.
 - Companies show owners and leaders (for the St. Louis-area owned and Missouri owned companies), partnerships and causes, and events. No source is named for any of this or for store hours, as for all competitor data.
 - St. Louis Public Radio is added to the organizations. The Riverfront Times is left out: its newsroom was laid off after a 2024 sale and print has stopped. Greater St. Louis NORML is left out: NORML lists no St. Louis chapter.
 

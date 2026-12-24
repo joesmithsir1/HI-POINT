@@ -43,7 +43,7 @@ describe('the idea cards that come with the site', () => {
     expect((await site.request('/api/idea-cards')).status).toBe(401);
   });
 
-  it('are 42 cards under nine subjects, with a place for cards people add', async () => {
+  it('are 64 cards under nine subjects, with a place for cards people add', async () => {
     const { themes, cards } = await deck();
     expect(themes).toEqual([
       'The deli counter',
@@ -57,10 +57,10 @@ describe('the idea cards that come with the site', () => {
       'The shelf',
       OWN_IDEAS_THEME,
     ]);
-    expect(cards).toHaveLength(42);
+    expect(cards).toHaveLength(64);
     expect(cards.every((card) => card.addedBy === null && !card.setAside)).toBe(true);
     expect(cards.filter((card) => card.origin === 'Shelved ideas list')).toHaveLength(12);
-    expect(new Set(cards.map((card) => card.title)).size).toBe(42);
+    expect(new Set(cards.map((card) => card.title)).size).toBe(64);
   });
 
   it('each say what the idea is and what it rests on, and link to a page of the site', async () => {
@@ -107,7 +107,7 @@ describe('working with the cards', () => {
     const added = await send('POST', '/api/idea-cards', { theme: OWN_IDEAS_THEME, title: '  First idea  ', idea: '' });
     expect(added.status).toBe(201);
     const cards = ((await added.json()) as IdeaDeck).cards;
-    expect(cards).toHaveLength(43);
+    expect(cards).toHaveLength(65);
     expect(cards.at(-1)).toMatchObject({ theme: OWN_IDEAS_THEME, title: 'First idea', idea: '', basis: '', addedBy: 'Name of gm', setAside: false });
   });
 
@@ -121,14 +121,14 @@ describe('working with the cards', () => {
     ]) {
       expect((await send('POST', '/api/idea-cards', body)).status).toBe(400);
     }
-    expect((await deck()).cards).toHaveLength(43);
+    expect((await deck()).cards).toHaveLength(65);
   });
 
   it('sets a card aside and brings it back, without removing it', async () => {
     const first = (await deck()).cards[0]!;
     const aside = (await (await send('PATCH', `/api/idea-cards/${first.id}`, { setAside: true })).json()) as IdeaDeck;
     expect(aside.cards.find((card) => card.id === first.id)!.setAside).toBe(true);
-    expect(aside.cards).toHaveLength(43);
+    expect(aside.cards).toHaveLength(65);
     const back = (await (await send('PATCH', `/api/idea-cards/${first.id}`, { setAside: false })).json()) as IdeaDeck;
     expect(back.cards.find((card) => card.id === first.id)!.setAside).toBe(false);
     expect((await send('PATCH', `/api/idea-cards/${first.id}`, { setAside: 'yes' })).status).toBe(400);
@@ -140,7 +140,7 @@ describe('working with the cards', () => {
     expect((await send('DELETE', `/api/idea-cards/${cards[0]!.id}`)).status).toBe(403);
     const removed = await send('DELETE', `/api/idea-cards/${cards.at(-1)!.id}`);
     expect(removed.status).toBe(200);
-    expect(((await removed.json()) as IdeaDeck).cards).toHaveLength(42);
+    expect(((await removed.json()) as IdeaDeck).cards).toHaveLength(64);
     expect((await send('DELETE', `/api/idea-cards/${cards.at(-1)!.id}`)).status).toBe(404);
   });
 

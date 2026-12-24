@@ -122,10 +122,10 @@ describe('hours, services and company details on the site', () => {
   it('serves hours and services for every dispensary, with hours that all read', () => {
     expect(directory.dispensaries.every((dispensary) => dispensary.details !== null)).toBe(true);
     const known = directory.dispensaries.filter((dispensary) => dispensary.details!.hours !== null);
-    expect(known).toHaveLength(74);
+    expect(known).toHaveLength(76);
     for (const dispensary of known) for (const day of dispensary.details!.hours!) expect(spanOf(day), `${dispensary.tradesAs}: ${day}`).not.toBeNull();
-    expect(directory.dispensaries.filter((dispensary) => dispensary.details!.hours !== null && !dispensary.details!.hoursConfirmed)).toHaveLength(9);
-    expect(directory.dispensaries.every((dispensary) => dispensary.details!.asOf === '2026-12-21')).toBe(true);
+    expect(directory.dispensaries.filter((dispensary) => dispensary.details!.hours !== null && !dispensary.details!.hoursConfirmed)).toHaveLength(11);
+    expect(directory.dispensaries.every((dispensary) => ['2026-12-21', '2026-12-23'].includes(dispensary.details!.asOf))).toBe(true);
   });
 
   it('gives Hi-Pointe its own hours and ordering, and every other placed store its straight-line distance', () => {
@@ -142,12 +142,12 @@ describe('hours, services and company details on the site', () => {
       ['Key Cannabis', 2.2],
       ['Good Day Farm', 2.36],
     ]);
-    expect(directory.dispensaries.filter((dispensary) => dispensary.milesFromHiPointe === null)).toHaveLength(13);
+    expect(directory.dispensaries.filter((dispensary) => dispensary.milesFromHiPointe === null)).toHaveLength(12);
   });
 
   it('serves company owners, partnerships and events, with no source named anywhere', () => {
     const count = (kind: string): number => directory.details.filter((detail) => detail.kind === kind).length;
-    expect([count('leader'), count('partnership'), count('event')]).toEqual([34, 61, 41]);
+    expect([count('leader'), count('partnership'), count('event')]).toEqual([35, 61, 41]);
     expect(directory.details.every((detail) => directory.companies.some((company) => company.id === detail.companyId))).toBe(true);
     const served = JSON.stringify([directory.details, directory.dispensaries.map((dispensary) => dispensary.details)]);
     expect(served).not.toMatch(/leafly|weedmaps|greenway|independent|kmox|riverfront|record_?source|recordSource|https?:|input file|article|calendar page|page published/i);

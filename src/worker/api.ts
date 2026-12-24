@@ -34,6 +34,7 @@ import { markRegulationRow, readRegulations, readRuleText } from './regulations'
 import { changePassword, confirmPassword } from './password-change';
 import { savedAnswer } from './saved-answers';
 import { markWelcomePlayed, type Session } from './sessions';
+import { peopleRoute } from './people';
 import { listAccountNames, projectsRoute, readDeadlines } from './projects';
 import { copyWorkspace, findRecipient, readExtras } from './sharing';
 import { readCompanyDirectory, readStLouisMarket, writeDispensaryDetails } from './st-louis';
@@ -86,6 +87,7 @@ export async function apiRoute(request: Request, env: Env, session: Session, now
     if (path === '/api/regulations') return readRegulations(db);
     if (RULE_TEXT_PATH.test(path)) return readRuleText(db, Number(path.at(-1)));
     if (path === '/api/cultivation-strains') return savedAnswer(db, version, path, readCultivationStrains);
+    if (path === '/api/people') return peopleRoute(request, db, session, now, path);
     if (path === '/api/accounts') return listAccountNames(db, session);
     if (path === '/api/lists') return listsRoute(request, db, session, now, path);
     if (path === '/api/house-promotions') return housePromotionsRoute(request, db, session, now, path);
@@ -105,6 +107,7 @@ export async function apiRoute(request: Request, env: Env, session: Session, now
   if (!isSameOrigin(request)) return json({ error: 'forbidden' }, 403);
 
   if (path === '/api/ai' || path.startsWith('/api/ai/')) return aiRoute(request, env, session, now, path);
+  if (path === '/api/people' || path.startsWith('/api/people/')) return peopleRoute(request, db, session, now, path);
   if (path === '/api/desk' || path.startsWith('/api/desk/')) return deskRoute(request, db, session, now, path);
   if (path.startsWith('/api/company/')) return writeCompany(request, db, session, now, path);
   if (path.startsWith('/api/companies/')) return writeDispensaryDetails(request, db, session, now, path);

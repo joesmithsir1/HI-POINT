@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { accountRemovalStatements } from '../scripts/account-removal';
+import { accountRemovalStatements } from '../src/shared/account-removal';
 import { ROOT } from '../scripts/tools';
 import { LIMITS, type AccountName, type Project, type ProjectSummary, type WorkList, type Workspace, type WorkspaceCopy } from '../src/shared/api';
 import { entryCount, filledFields, kindText, libraryShelves, LIST_KINDS, sentText, WORKSPACE_EXTRAS } from '../web/app/lists';

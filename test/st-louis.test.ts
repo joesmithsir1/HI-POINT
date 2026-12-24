@@ -225,17 +225,17 @@ describe('ranking the dispensaries', () => {
 
 describe('St. Louis cannabis companies', () => {
   it('load every company, dispensary entry, cultivation license row and brand, with the date of the state map', () => {
-    expect([directory.companies.length, directory.dispensaries.length, directory.licenses.length, directory.brands.length]).toEqual([36, 89, 12, 90]);
+    expect([directory.companies.length, directory.dispensaries.length, directory.licenses.length, directory.brands.length]).toEqual([36, 88, 12, 90]);
     expect(directory.stateMapUpdatedOn).toBe('2026-12-10');
     expect(ownershipCounts(directory.dispensaries)).toEqual([
-      { group: 'St. Louis-area owned', dispensaries: 28 },
+      { group: 'St. Louis-area owned', dispensaries: 27 },
       { group: 'Owned outside Missouri', dispensaries: 18 },
       { group: 'Good Day Farm network', dispensaries: 14 },
       { group: 'Ownership not confirmed', dispensaries: 13 },
       { group: 'Missouri owned, based elsewhere', dispensaries: 9 },
       { group: 'Multi-state, Missouri roots', dispensaries: 7 },
     ]);
-    expect(directory.dispensaries.filter((dispensary) => dispensary.address === '')).toHaveLength(12);
+    expect(directory.dispensaries.filter((dispensary) => dispensary.address === '')).toHaveLength(10);
   });
 
   it('split trading names and brands into lists and name a company by what it trades as', () => {

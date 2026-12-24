@@ -5,9 +5,11 @@ import { ConfirmButton } from './ConfirmButton';
 
 export type EventEdit = { kind: 'new' } | { kind: 'edit'; event: AreaEvent };
 
-const BLANK: AreaEventInput = { name: '', held: '', startsOn: '', endsOn: '', place: '', attendance: '', audience: '', about: '', organizer: '', cost: '', link: '', source: '' };
+const BLANK: AreaEventInput = { name: '', held: '', startsOn: '', endsOn: '', place: '', attendance: '', audience: '', about: '', organizer: '', cost: '', link: '', source: '', cannabis: false };
 
-const TEXT_FIELDS: Array<[keyof AreaEventInput, string]> = [
+type TextField = Exclude<keyof AreaEventInput, 'cannabis'>;
+
+const TEXT_FIELDS: Array<[TextField, string]> = [
   ['held', 'When it is held, in words'],
   ['place', 'Where'],
   ['attendance', 'Attendance'],
@@ -23,7 +25,7 @@ function Form({ event, onClose }: { event?: AreaEvent; onClose: () => void }) {
   const [input, setInput] = useState<AreaEventInput>(() => (event === undefined ? BLANK : { ...BLANK, ...Object.fromEntries(Object.keys(BLANK).map((key) => [key, event[key as keyof AreaEventInput]])) }));
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
-  const change = (key: keyof AreaEventInput, value: string): void => setInput((current) => ({ ...current, [key]: value }));
+  const change = (key: TextField, value: string): void => setInput((current) => ({ ...current, [key]: value }));
 
   async function submit(submitted: Event): Promise<void> {
     submitted.preventDefault();
@@ -63,6 +65,10 @@ function Form({ event, onClose }: { event?: AreaEvent; onClose: () => void }) {
           <input id="event-ends" type="date" value={input.endsOn} onInput={(typed) => change('endsOn', typed.currentTarget.value)} />
         </div>
       </div>
+      <label class="item-check">
+        <input type="checkbox" checked={input.cannabis} onChange={(changed) => setInput({ ...input, cannabis: changed.currentTarget.checked })} />
+        This is a cannabis event
+      </label>
       {TEXT_FIELDS.map(([key, label]) => (
         <div class="field" key={key}>
           <label for={`event-${key}`}>{label} (optional)</label>

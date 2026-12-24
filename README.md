@@ -16,6 +16,7 @@ Run each from this folder.
 | `npm run account -- reset <username>` | Replaces an account's password, ends its sessions, and prints the new password once. |
 | `npm run account -- remove <username>` | Deletes an account and its sessions. |
 | `npm run account -- song <username> on` | Plays the first sign-in song once for that account, at its next sign-in. `off` turns it off. New accounts start with it off. |
+| `npm run account -- manager <username> on` | Lets that account add people, replace their passwords and remove them in Settings, under People. `off` takes it away. |
 | `npm run account -- list` | Lists accounts. |
 | `npm run live -- connect` | Signs this folder in to the Hi-Pointe Cloudflare account, in the browser. Other Cloudflare sign-ins on this computer are not changed. Creates nothing on Cloudflare. |
 | `npm run live -- publish` | Builds the site, updates the live database, uploads a new version, checks it at its own address, then makes it the live one. A version that fails its check never goes live. |
