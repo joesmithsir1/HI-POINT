@@ -223,3 +223,34 @@ describe('the notice that a copy was sent', () => {
     expect(read('web/app/pages/DeskPage.tsx')).toContain("if (unseen) void changeProject(projectId, 'POST', '/seen', {});");
   });
 });
+
+describe('the desk of a project that starts with a plan', () => {
+  const start = async (fields: object): Promise<Project> => (await send(gm, 'POST', '/api/projects', { kind: 'project', title: 'Started', goal: '', eventDate: '', ...fields })).json();
+
+  it('is laid out from the start, with no piece over another and all of it in reach of a laptop', async () => {
+    const started = await start({ sections: [{ heading: 'First', body: 'Text.' }], tasks: ['A task'] });
+    expect(started.panels.map((panel) => panel.kind)).toEqual(['plan', 'timeline', 'tasks', 'ideas']);
+    for (const one of started.panels) {
+      expect(one.x + one.w).toBeLessThanOrEqual(1152);
+      for (const other of started.panels.filter((each) => each.id !== one.id)) expect(one.x < other.x + other.w && other.x < one.x + one.w && one.y < other.y + other.h && other.y < one.y + one.h, `${one.kind} over ${other.kind}`).toBe(false);
+    }
+    expect((await start({ tasks: ['A task'] })).panels).toHaveLength(4);
+    expect((await start({})).panels).toEqual([]);
+  });
+
+  it('can hold the written plan once', async () => {
+    const started = await start({});
+    for (let attempt = 0; attempt < 2; attempt += 1) await send(gm, 'POST', `/api/projects/${started.id}/panels`, { kind: 'plan' });
+    const after: Project = await (await site.signedIn(gm, `/api/projects/${started.id}`)).json();
+    expect(after.panels.map((panel) => panel.kind)).toEqual(['plan']);
+  });
+
+  it('shows the plan as it is written on the project page, and lists the parts first on a phone', () => {
+    const panels = read('web/app/parts/ProjectPanels.tsx');
+    expect(panels).toContain("if (panel.kind === 'plan') return <PlanPanel project={project} />;");
+    expect(panels).toMatch(/project\.sections\.map\([\s\S]*<SectionText body=\{section\.body\} \/>/);
+    const desk = read('web/app/pages/DeskPage.tsx');
+    expect(desk.indexOf('aria-label="Parts of this project"')).toBeGreaterThan(-1);
+    expect(desk.indexOf('aria-label="Parts of this project"')).toBeLessThan(desk.indexOf('class="today-tile phone-desk-open"'));
+  });
+});

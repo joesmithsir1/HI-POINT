@@ -26,6 +26,7 @@ import {
 } from '../shared/api';
 import { DEFAULT_VIEW, firstFree, freeSpot, gridPlace } from '../shared/board';
 import { arrange, readView } from './desk';
+import { layOutDesk } from './project-desk';
 import { isIsoDate } from '../shared/dates';
 import { json, readJsonObject } from './http';
 import { badRequest, limitReached, notFound, text } from './input';
@@ -40,6 +41,7 @@ const STAGES: ProjectStage[] = ['brainstorm', 'plan', 'final'];
 const IDEA_STATUSES: IdeaStatus[] = ['open', 'kept', 'set_aside'];
 const PANEL_SIZES: Record<(typeof PANEL_KINDS)[number], [number, number]> = {
   note: [4, 4],
+  plan: [6, 12],
   tasks: [4, 6],
   ideas: [4, 6],
   materials: [4, 6],
@@ -50,7 +52,7 @@ const PANEL_SIZES: Record<(typeof PANEL_KINDS)[number], [number, number]> = {
   timeline: [8, 5],
   budget: [4, 6],
 };
-const SINGLE_PANELS: Array<(typeof PANEL_KINDS)[number]> = ['timeline', 'budget'];
+const SINGLE_PANELS: Array<(typeof PANEL_KINDS)[number]> = ['plan', 'timeline', 'budget'];
 const CHILD_TABLES = {
   ideas: 'project_ideas',
   materials: 'project_materials',
@@ -258,6 +260,7 @@ async function createProject(db: D1Database, session: Session, body: Body, now: 
       db.prepare('INSERT INTO project_sections (project_id, position, heading, body, created_at) VALUES (?1, ?2, ?3, ?4, ?5)').bind(created!.id, position + 1, section.heading, section.body, now),
     ),
     ...tasks.map((task) => db.prepare('INSERT INTO project_tasks (project_id, text, owner_name, due_on, created_at) VALUES (?1, ?2, ?3, ?4, ?5)').bind(created!.id, task, '', '', now)),
+    ...(sections.length + tasks.length > 0 ? [layOutDesk(db, created!.id, now)] : []),
   ]);
   return readProject(db, session, created!.id, 201);
 }

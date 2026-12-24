@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { PICTURE_REF, pictureIdOf, type Project } from '../../../src/shared/api';
-import { ADDABLE, canAdd, PANEL_TITLES } from '../board';
+import { PICTURE_REF, pictureIdOf, type PanelKind, type Project, type ProjectPanel } from '../../../src/shared/api';
+import { ADDABLE, canAdd, PANEL_TITLES, projectParts } from '../board';
 import { currentView, type Placed } from '../desk';
 import { DESK_OPEN_EVENT, DeskContext, type DeskHands, type DeskOffer } from '../desk-context';
 import { addDeskPiece, arrangeDesk, removeDeskPiece, useDesk } from '../desk-store';
@@ -192,6 +192,8 @@ function Drawer({ tool, side, onClose, children }: { tool: DeskTool; side: 'left
   );
 }
 
+const wholePart = (kind: PanelKind): ProjectPanel => ({ id: 0, kind, refKey: '', title: '', body: '', col: 1, row: 1, width: 4, height: 4, x: 0, y: 0, w: 360, h: 240, z: 0 });
+
 interface FrameProps {
   name: string;
   title: string;
@@ -214,6 +216,7 @@ function DeskFrame({ name, title, projectId, project, hands, noteReady, pieces, 
   const left = ai ? GATHER : GATHER.filter((tool) => tool.id !== 'ai');
   const right = projectId === null ? PLAN : [PANELS, ...PLAN];
   const all = [...left, ...right];
+  const parts = project === null ? [] : projectParts(project);
   const side: 'left' | 'right' = open !== null && left.some((tool) => tool.id === open) ? 'left' : 'right';
 
   function close(): void {
@@ -302,6 +305,18 @@ function DeskFrame({ name, title, projectId, project, hands, noteReady, pieces, 
               <div class="phone-desk">
                 <CopyNotices onOpen={navigate} />
                 <div class="phone-desk-top">{picker}</div>
+                {parts.length > 0 && (
+                  <ul class="screen-menu is-rows" aria-label="Parts of this project">
+                    {parts.map(({ kind, detail }) => (
+                      <li key={kind}>
+                        <button class="screen-link" type="button" onClick={() => show(`part-${kind}`)}>
+                          <span class="screen-link-title">{PANEL_TITLES[kind]}</span>
+                          <span class="screen-link-detail">{detail}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
                 <button class="today-tile phone-desk-open" type="button" onClick={() => show('desk')}>
                   <span class="today-tile-title">
                     <NavIcon id="workspace" />
@@ -333,6 +348,14 @@ function DeskFrame({ name, title, projectId, project, hands, noteReady, pieces, 
               </div>
               {children}
             </Screen>
+            {project !== null &&
+              parts.map(({ kind }) => (
+                <Screen key={kind} id={`part-${kind}`} title={PANEL_TITLES[kind]}>
+                  <section class="plate workspace-plate">
+                    <PanelBody panel={wholePart(kind)} project={project} change={(method, path, body) => changeProject(project.id, method, path, body)} />
+                  </section>
+                </Screen>
+              ))}
             {all.map((tool) => (
               <Screen key={tool.id} id={tool.id} title={TOOL_TITLES[tool.id]}>
                 <div class="phone-tool">

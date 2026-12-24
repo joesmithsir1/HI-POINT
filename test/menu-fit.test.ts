@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ROOT } from '../scripts/tools';
 import type { HeadToHead, MenuFit, NeedId } from '../src/shared/api';
 import { DATASETS } from '../src/worker/ai-context';
-import { edges, FIT_CATEGORIES, homeOf, lateHours, menuAnswer, needOf, needRows, needsAnswer, rivalsOf, showOff, storesText, strongOn, verdicts, winAnswer, worstFirst } from '../web/app/menu-fit';
+import { edges, FIT_CATEGORIES, homeOf, lateHours, menuAnswer, needOf, needRows, NEEDS, needsAnswer, needText, rivalsOf, showOff, storesText, strongOn, verdicts, winAnswer, worstFirst } from '../web/app/menu-fit';
 import { COMPETITOR_VIEWS, MENU_VIEWS } from '../web/app/sections';
 import { clearTables, openLocalDatabase, type LocalDatabase } from './support/local-database';
 import { addAccount, createSite, sessionToken, type TestSite } from './support/site';
@@ -66,6 +66,12 @@ describe('what the menus hold', () => {
   it('adds up the hours after 8 PM, past midnight too', () => {
     expect(lateHours(null)).toBe(0);
     expect(lateHours(['8:00 AM to 8:00 PM', '9:00 AM to 7:45 PM', 'Closed', '8:00 AM to 10:00 PM', '8:00 AM to 12:00 AM', '8:00 AM to 1:00 AM', ''])).toBe(11);
+  });
+
+  it('says that the evening figure is hours in a week, not hours in a day', () => {
+    expect(NEEDS.find((need) => need.id === 'late')!.name).toBe('Hours open after 8 PM each week');
+    expect(needText(lateHours(Array<string>(7).fill('8:00 AM to 12:00 AM')))).toBe('28');
+    expect(needText(lateHours(Array<string>(7).fill('9:00 AM to 8:00 PM')))).toBe('0');
   });
 });
 

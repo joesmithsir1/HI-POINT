@@ -537,6 +537,16 @@ function Downloads({ project }: { project: Project }) {
   );
 }
 
+export function SectionText({ body }: { body: string }) {
+  return (
+    <>
+      {body.split(/\n{2,}/).filter((paragraph) => paragraph.trim() !== '').map((paragraph, index) => (
+        <p key={index}>{paragraph}</p>
+      ))}
+    </>
+  );
+}
+
 function Preview({ project }: { project: Project }) {
   const open = project.tasks.filter((task) => task.doneAt === null);
   const done = project.tasks.filter((task) => task.doneAt !== null);
@@ -555,9 +565,7 @@ function Preview({ project }: { project: Project }) {
         <div class="project-preview-part" key={section.id}>
           <h3>{section.heading}</h3>
           {section.body.trim() === '' && <p class="empty">No text yet.</p>}
-          {section.body.split(/\n{2,}/).filter((paragraph) => paragraph.trim() !== '').map((paragraph, index) => (
-            <p key={index}>{paragraph}</p>
-          ))}
+          <SectionText body={section.body} />
         </div>
       ))}
       {project.materialList.length > 0 && (

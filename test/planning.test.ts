@@ -122,6 +122,14 @@ describe('a timeline', () => {
     expect(timelineMarks(shared, timelineSpan(shared, TODAY)!)[0]).toMatchObject({ kind: 'event', done: true, label: 'Event day' });
   });
 
+  it('leaves out a name that would print over another, and keeps its mark', () => {
+    const near = timelineEntries(plan({ kind: 'project', milestones: ['2027-02-01', '2027-02-03', '2027-02-05', '2027-06-01'].map((day, index) => milestone(index + 1, day)) }), TODAY);
+    const marks = timelineMarks(near, timelineSpan(near, TODAY)!);
+    expect(marks).toHaveLength(4);
+    expect(marks.map((mark) => mark.label)).toEqual(['Milestone 1', 'Milestone 2', '', 'Milestone 4']);
+    expect([marks[0]!.row, marks[1]!.row]).toEqual([0, 1]);
+  });
+
   it('marks the start of each month, with the year on January, and thins the marks on a long line', () => {
     expect(monthTicks(span)).toEqual([
       { iso: '2027-01-01', label: 'January 2027', percent: 25.6 },

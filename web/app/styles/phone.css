@@ -547,6 +547,18 @@
     cursor: pointer;
   }
 
+  .front .front-reference {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .front .front-app {
+    grid-column: span 2;
+  }
+
+  .front .front-app:nth-child(n + 4) {
+    grid-column: span 3;
+  }
+
   .front-app .nav-icon {
     width: 25px;
     height: 25px;

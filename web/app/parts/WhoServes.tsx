@@ -75,7 +75,7 @@ export function WhoServes({ fit, path }: { fit: MenuFit; path: string }) {
                       return (
                         <td key={store.id} class={`${store.isHiPointe ? 'is-home' : ''}${leads ? ' is-most' : ''}`}>
                           <span class="needs-dot" aria-hidden="true" style={{ '--size': String(value === 0 ? 0 : Math.max(0.24, Math.sqrt(value / row.most))) }} />
-                          <span class={store.isHiPointe || leads || row.standing === 'open' || open === row.id ? 'needs-value' : 'needs-value visually-hidden'}>{row.id === 'late' ? (value === 0 ? 'No' : `${Math.round(value)} hr`) : needText(row.id, value)}</span>
+                          <span class={store.isHiPointe || leads || row.standing === 'open' || open === row.id ? 'needs-value' : 'needs-value visually-hidden'}>{needText(value)}</span>
                         </td>
                       );
                     })}

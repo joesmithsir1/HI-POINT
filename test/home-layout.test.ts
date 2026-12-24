@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { ROOT } from '../scripts/tools';
 import type { CityEvent, DealsReport, StoreDeals } from '../src/shared/api';
 import { eventsAhead } from '../web/app/ahead';
+import { MENU_LINK, STATE_LINKS } from '../web/app/links';
 import { menuShare, priceList, promotionAnswer, saleShares } from '../web/app/deals';
 
 const read = (path: string): string => readFileSync(join(ROOT, path), 'utf8');
@@ -95,15 +96,25 @@ describe('the Home page layout', () => {
     expect(read('web/app/parts/WorkspaceDrawers.tsx')).toMatch(/<Calendar /);
   });
 
-  it('has only the links in the margin on Home, and the site status in Settings', () => {
-    expect(main).toMatch(/route\.section\.id === 'home' \? \(\s*<HomeLinks \/>\s*\)/);
-    expect(read('web/app/parts/HomeLinks.tsx')).toContain('class="plate home-links rail-late"');
+  it('has one link to the store menu at the top of Home, and the state’s pages on Regulations', () => {
+    expect(main).toContain("rail={route.kind === 'section' && route.section.id === 'hi-pointe' ? <CultivationStrains /> : undefined}");
+    expect(home).toMatch(/<div class="home-head">\s*<OutLinks links=\{\[MENU_LINK\]\} \/>/);
+    expect(read('web/app/pages/PhoneHome.tsx')).toMatch(/<OutLinks links=\{\[MENU_LINK\]\} \/>\s*<div class="front-crest">/);
+    expect(read('web/app/pages/RegulationsPage.tsx')).toMatch(/<\/form>\s*<OutLinks links=\{STATE_LINKS\} \/>/);
+    expect([MENU_LINK, ...STATE_LINKS].map((link) => link.href)).toEqual([
+      'https://hi-pointecannabis.com/shop/',
+      'https://health.mo.gov/safety/cannabis',
+      'https://health.mo.gov/business-professionals/cannabis-regulation/rules-and-law',
+    ]);
+  });
+
+  it('keeps the site status in Settings', () => {
     expect(read('web/app/parts/SidePanel.tsx')).toMatch(/<SiteStatus \/>/);
   });
 
-  it('keeps the margin statistics above the page and the Home panels below it on a narrow screen', () => {
-    expect(shell).toMatch(/\.rail \{\s*display: contents;\s*\}\s*\.rail > \* \{\s*order: -1;[^}]*\}\s*\.rail > \.rail-late \{\s*order: 2;\s*\}/);
-    expect(shell).toMatch(/\.rail > \*,\s*\.rail > \.rail-late \{\s*order: 0;\s*\}/);
+  it('keeps the margin statistics above the page on a narrow screen', () => {
+    expect(shell).toMatch(/\.rail \{\s*display: contents;\s*\}\s*\.rail > \* \{\s*order: -1;[^}]*\}/);
+    expect(shell).toMatch(/\.rail > \* \{\s*order: 0;\s*\}/);
     expect(shell).toMatch(/\.rail:has\(\.strain-panel\) \{\s*position: static;\s*max-height: none;/);
   });
 });

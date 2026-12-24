@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ROOT } from '../scripts/tools';
 import type { Project } from '../src/shared/api';
+import { projectParts } from '../web/app/board';
 import { clearTables, openLocalDatabase, type LocalDatabase } from './support/local-database';
 import { addAccount, createSite, sessionToken, type TestSite } from './support/site';
 
@@ -14,6 +15,12 @@ const statementsOf = (file: string): string[] =>
     .split(/;\s*(?:\r?\n|$)/)
     .map((statement) => statement.trim())
     .filter((statement) => statement !== '');
+
+const layOut = async (database: LocalDatabase) => {
+  const statement = statementsOf('0096_project_desks.sql').at(-1)!;
+  expect(statement).toMatch(/^INSERT INTO project_panels /);
+  await database.db.prepare(statement).run();
+};
 
 describe.each([
   { files: ['0093_paint_louis_project.sql'], title: 'Paint Louis and the artist sneaker show', sizes: [10, 25, 8, 20, 13, 14], last: '2027-12-10' },
@@ -49,6 +56,14 @@ describe.each([
     expect(project).toMatchObject({ kind: 'project', stage: 'plan', title });
     expect([project.sections, project.tasks, project.milestones, project.ideaList, project.partners, project.materialList].map((each) => each.length)).toEqual(sizes);
     expect(project.sections[0]!.heading).toBe('The plan in one page');
+    expect(project.panels).toEqual([]);
+    await layOut(database);
+    const laid = ((await (await site.signedIn(own, `/api/projects/${id}`)).json()) as Project).panels;
+    expect(laid.map((panel) => panel.kind)).toEqual(['plan', 'timeline', 'tasks', 'ideas', 'materials', 'partners']);
+    await layOut(database);
+    expect(((await (await site.signedIn(own, `/api/projects/${id}`)).json()) as Project).panels).toEqual(laid);
+    expect(projectParts(project).map((part) => part.kind)).toEqual(['plan', 'timeline', 'tasks', 'ideas', 'partners', 'materials']);
+    expect(projectParts(project)[2]!.detail).toBe(`0 of ${sizes[1]} done`);
     expect(project.tasks.every((task) => /^2027-\d\d-\d\d$/.test(task.dueOn) && task.dueOn <= last)).toBe(true);
     expect(project.materialList.every((material) => material.path.startsWith('https://') || PATHS.includes(material.path))).toBe(true);
     expect(project.ideaList.every((idea) => idea.createdBy === 'Name of tim kosuge')).toBe(true);

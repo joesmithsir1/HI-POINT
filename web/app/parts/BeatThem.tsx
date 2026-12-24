@@ -23,12 +23,12 @@ function Pairs({ title, list, name }: { title: string; list: Edge[]; name: strin
               <span class="beat-bar is-home">
                 <span style={{ width: `${(own / most) * 100}%` }} aria-hidden="true" />
                 <span class="visually-hidden">Hi-Pointe: </span>
-                <b>{needText(need.id, own)}</b>
+                <b>{needText(own)}</b>
               </span>
               <span class="beat-bar">
                 <span style={{ width: `${(theirs / most) * 100}%` }} aria-hidden="true" />
                 <span class="visually-hidden">{name}: </span>
-                <b>{needText(need.id, theirs)}</b>
+                <b>{needText(theirs)}</b>
               </span>
             </li>
           );
@@ -69,7 +69,7 @@ export function BeatThem({ store, path }: { store: StoreSummary; path: string })
           rows={() =>
             Promise.resolve({
               headers: ['What consumers want', 'Hi-Pointe', store.name, 'Stronger'],
-              rows: [...found.ours.map((edge) => [edge, 'Hi-Pointe'] as const), ...found.theirs.map((edge) => [edge, store.name] as const)].map(([edge, winner]) => [edge.need.name, needText(edge.need.id, edge.own), needText(edge.need.id, edge.theirs), winner]),
+              rows: [...found.ours.map((edge) => [edge, 'Hi-Pointe'] as const), ...found.theirs.map((edge) => [edge, store.name] as const)].map(([edge, winner]) => [edge.need.name, needText(edge.own), needText(edge.theirs), winner]),
             })
           }
         >

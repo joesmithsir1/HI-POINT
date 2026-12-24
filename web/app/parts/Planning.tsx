@@ -84,6 +84,8 @@ function MilestoneRow({ milestone, today, change }: { milestone: ProjectMileston
   );
 }
 
+const LAST_TICK = 92;
+
 export function Timeline({ id, project, today, change }: { id: string; project: Project; today: string; change: Change }) {
   const [title, setTitle] = useState('');
   const [onDate, setOnDate] = useState('');
@@ -112,7 +114,7 @@ export function Timeline({ id, project, today, change }: { id: string; project: 
             <span class="timeline-line" />
             {monthTicks(span).map((tick) => (
               <span key={tick.iso} class="timeline-tick" style={{ left: `${tick.percent}%` }}>
-                {tick.label}
+                {tick.percent < LAST_TICK ? tick.label : ''}
               </span>
             ))}
             <span class="timeline-today" style={{ left: `${placeOf(today, span)}%` }}>

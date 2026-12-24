@@ -1,13 +1,14 @@
 import logo from '../../shared/hi-pointe-logo.webp';
 import type { SessionInfo, VersionInfo } from '../../../src/shared/api';
 import { CopyNotices } from '../parts/CopyNotices';
-import { HomeLinks } from '../parts/HomeLinks';
 import { useAhead } from '../parts/InStLouis';
 import { NavIcon } from '../parts/NavIcon';
 import { News, useNews } from '../parts/News';
+import { OutLinks } from '../parts/OutLinks';
 import { Screen, Screens } from '../parts/Screens';
 import { SettingsBody } from '../parts/SidePanel';
 import { shortDate } from '../house-promotions';
+import { MENU_LINK } from '../links';
 import { Link } from '../router';
 import { REFERENCE_SECTIONS } from '../sections';
 import { withTrail } from '../trail';
@@ -23,6 +24,7 @@ function Front({ today, open, onLogo }: { today: string; open: (id: string) => v
   return (
     <div class="front">
       <CopyNotices onOpen={openWorkspaceWindow} />
+      <OutLinks links={[MENU_LINK]} />
       <div class="front-crest">
         <span class="arrows-mark" aria-hidden="true" />
         <div onClick={onLogo}>
@@ -65,10 +67,6 @@ function Front({ today, open, onLogo }: { today: string; open: (id: string) => v
           <NavIcon id="crossword" />
           <span>Crossword</span>
         </Link>
-        <button class="front-app" type="button" onClick={() => open('links')}>
-          <NavIcon id="links" />
-          <span>Links</span>
-        </button>
       </nav>
     </div>
   );
@@ -81,9 +79,6 @@ export function PhoneHome({ today, session, version, onLogo }: { today: string; 
       <Screens menu={(open) => <Front today={today} open={open} onLogo={onLogo} />}>
         <Screen id="news" title="Industry news">
           <News />
-        </Screen>
-        <Screen id="links" title="Links">
-          <HomeLinks />
         </Screen>
         <Screen id="settings" title="Settings">
           <section class="plate settings-plate">

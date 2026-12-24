@@ -2,11 +2,13 @@ import { useRef } from 'preact/hooks';
 import type { SessionInfo, VersionInfo } from '../../../src/shared/api';
 import logo from '../../shared/hi-pointe-logo.webp';
 import { centralIsoDate } from '../../shared/central-time';
+import { MENU_LINK } from '../links';
 import { openPlayer } from '../music/music-store';
 import { quickClicks } from '../music/playlist';
 import { CopyNotices } from '../parts/CopyNotices';
 import { InStLouis } from '../parts/InStLouis';
 import { News } from '../parts/News';
+import { OutLinks } from '../parts/OutLinks';
 import { usePhone } from '../phone';
 import { useNow } from '../use-now';
 import { openWorkspaceWindow } from '../workspace-window';
@@ -28,6 +30,7 @@ export function Home({ session, version }: { session: SessionInfo | null; versio
       <h1 class="visually-hidden">Home</h1>
       <CopyNotices onOpen={openWorkspaceWindow} />
       <div class="home-head">
+        <OutLinks links={[MENU_LINK]} />
         <p class="letterhead-creed">
           <span class="letterhead-creed-line">Independent, St. Louis made</span>
           <span class="letterhead-creed-place">Hi-Pointe neighborhood, at the southwest corner of Forest Park</span>

@@ -8,6 +8,7 @@ import { ideaCardsRoute } from './idea-cards';
 import { text } from './input';
 import { addJournalEntry } from './journal';
 import { listsRoute } from './lists';
+import { layOutDesk } from './project-desk';
 import { projectsRoute } from './projects';
 import type { Session } from './sessions';
 import { addTodo } from './workspace';
@@ -37,7 +38,7 @@ interface Draft {
 }
 
 const ON_PROJECT: AiSuggestionKind[] = ['task', 'task_change', 'idea', 'note', 'section', 'milestone', 'cost', 'shopping', 'person', 'part'];
-const PARTS: Record<string, string> = { tasks: 'Tasks', ideas: 'Ideas', materials: 'Saved from the site', partners: 'People', shopping: 'Shopping list', timeline: 'Timeline', budget: 'Budget' };
+const PARTS: Record<string, string> = { plan: 'The plan', tasks: 'Tasks', ideas: 'Ideas', materials: 'Saved from the site', partners: 'People', shopping: 'Shopping list', timeline: 'Timeline', budget: 'Budget' };
 const NEW_PROJECT_ROWS = 20;
 const ROWS_PER_INSERT = 12;
 
@@ -368,7 +369,7 @@ async function startProject(db: D1Database, session: Session, body: Raw, now: nu
     ...rows(db, 'project_ideas', ['text', 'status', 'created_by', 'created_at'], id, ideas, (idea) => [idea, 'open', session.displayName, now]),
     ...rows(db, 'project_milestones', ['title', 'on_date', 'created_at'], id, milestones, (entry) => [entry.title, entry.date, now]),
   ];
-  if (statements.length > 0) await db.batch(statements);
+  if (statements.length > 0) await db.batch([...statements, layOutDesk(db, id, now)]);
   return { ok: true, path: `/workspace/projects/${id}/board` };
 }
 

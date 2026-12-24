@@ -99,24 +99,37 @@ export interface TimelineMark {
   entries: TimelineEntry[];
 }
 
+const LABEL_WIDTH = 25;
+
+function labelRow(percent: number, side: TimelineMark['side'], first: number, ends: number[]): number | null {
+  const start = side === 'start' ? percent : side === 'end' ? percent - LABEL_WIDTH : percent - LABEL_WIDTH / 2;
+  const row = [first, 1 - first].find((each) => start >= ends[each]!);
+  if (row === undefined) return null;
+  ends[row] = start + LABEL_WIDTH;
+  return row;
+}
+
 export function timelineMarks(entries: TimelineEntry[], span: TimelineSpan): TimelineMark[] {
   const byDate = new Map<string, TimelineEntry[]>();
   for (const entry of entries) byDate.set(entry.onDate, [...(byDate.get(entry.onDate) ?? []), entry]);
+  const ends = [-LABEL_WIDTH, -LABEL_WIDTH];
   let labeled = 0;
   return [...byDate.entries()].map(([onDate, group]) => {
     const percent = placeOf(onDate, span);
     const dated = group.filter((entry) => entry.kind !== 'event');
     const named = group.find((entry) => entry.kind !== 'task');
-    const row = named === undefined ? 0 : labeled++ % 2;
+    const side = percent < 15 ? 'start' : percent > 85 ? 'end' : 'middle';
+    const row = named === undefined ? null : labelRow(percent, side, labeled % 2, ends);
+    if (row !== null) labeled += 1;
     return {
       onDate,
       percent,
       kind: group.reduce((top, entry) => (KIND_RANK[entry.kind] < KIND_RANK[top] ? entry.kind : top), group[0]!.kind),
       done: dated.length > 0 && dated.every((entry) => entry.done),
       late: group.some((entry) => entry.late),
-      label: named?.title ?? '',
-      row,
-      side: percent < 15 ? 'start' : percent > 85 ? 'end' : 'middle',
+      label: row === null ? '' : named!.title,
+      row: row ?? 0,
+      side,
       entries: group,
     };
   });

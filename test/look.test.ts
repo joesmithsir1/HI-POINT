@@ -163,7 +163,7 @@ describe('the Home name panel', () => {
 
   it('puts the line on who the store is above the panel, centered, with a line on each side of it', () => {
     expect(page).toMatch(
-      /<div class="home-head">\s*<p class="letterhead-creed">\s*<span class="letterhead-creed-line">Independent, St\. Louis made<\/span>\s*<span class="letterhead-creed-place">Hi-Pointe neighborhood, at the southwest corner of Forest Park<\/span>\s*<\/p>\s*<section class="plate plate-marked letterhead"/,
+      /<div class="home-head">\s*<OutLinks links=\{\[MENU_LINK\]\} \/>\s*<p class="letterhead-creed">\s*<span class="letterhead-creed-line">Independent, St\. Louis made<\/span>\s*<span class="letterhead-creed-place">Hi-Pointe neighborhood, at the southwest corner of Forest Park<\/span>\s*<\/p>\s*<section class="plate plate-marked letterhead"/,
     );
     expect(home).toMatch(/\.letterhead-creed \{[^}]*text-align: center;/);
     expect(home).toMatch(/\.letterhead-creed-line \{\s*display: flex;\s*align-items: center;\s*justify-content: center;[^}]*white-space: nowrap;/);

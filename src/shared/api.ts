@@ -431,7 +431,7 @@ export interface Deadline {
   ownerName: string;
 }
 
-export const PANEL_KINDS = ['note', 'tasks', 'ideas', 'materials', 'material', 'partners', 'shopping', 'picture', 'timeline', 'budget'] as const;
+export const PANEL_KINDS = ['note', 'plan', 'tasks', 'ideas', 'materials', 'material', 'partners', 'shopping', 'picture', 'timeline', 'budget'] as const;
 export type PanelKind = (typeof PANEL_KINDS)[number];
 
 export const BOARD = { columns: 12, minWidth: 2, minHeight: 2, maxHeight: 24, maxRow: 400 } as const;

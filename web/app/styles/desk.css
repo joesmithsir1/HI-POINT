@@ -44,6 +44,7 @@
 }
 
 .desk-bar-text {
+  flex: 1 1 220px;
   min-width: 0;
   margin-right: auto;
   padding-left: 16px;

@@ -147,7 +147,7 @@
 .timeline-label {
   position: absolute;
   top: 0;
-  max-width: 150px;
+  max-width: min(150px, 25%);
   overflow: hidden;
   color: var(--text);
   font-size: var(--size-1);

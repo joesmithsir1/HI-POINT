@@ -1,6 +1,6 @@
 import { useMenuFit } from '../competitors-store';
 import { longDate } from '../dates';
-import { joined, NEEDS } from '../menu-fit';
+import { joined } from '../menu-fit';
 import { WhoServes } from '../parts/WhoServes';
 
 export function CompetitorsOverview({ path }: { path: string }) {
@@ -11,7 +11,7 @@ export function CompetitorsOverview({ path }: { path: string }) {
     <div class="overview">
       <WhoServes fit={fit} path={path} />
       <p class="basis">
-        {fit.capturedOn === null ? '' : `Menus as of ${longDate(fit.capturedOn)}. `}A larger circle means more products, or more hours for {NEEDS.at(-1)!.name.toLowerCase()}. Prices are list prices before tax.
+        {fit.capturedOn === null ? '' : `Menus as of ${longDate(fit.capturedOn)}. `}A larger circle means more products, or more evening hours. Prices are list prices before tax.
         {waiting.length > 0 && ` ${joined(waiting)} will show here after the first menu is read.`}
       </p>
     </div>

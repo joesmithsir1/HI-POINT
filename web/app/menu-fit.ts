@@ -36,7 +36,7 @@ export const NEEDS: Need[] = [
   { id: 'drinks', name: 'A drink with THC', short: 'drinks', who: '52% of adults 21 to 34 have bought cannabis or THC in place of alcohol.', behind: 'Add more drinks.' },
   { id: 'cbn', name: 'Edibles with CBN', short: 'edibles with CBN', who: '69% of women who use cannabis say it is to sleep better.', behind: 'Put the edibles with CBN together so people can find them.' },
   { id: 'small', name: 'Edibles at 2.5 mg or less a piece', short: 'small-dose edibles', who: '33% of people new to cannabis would choose an edible first.', behind: 'Add more edibles at 2.5 mg a piece.' },
-  { id: 'late', name: 'Open after 8 PM', short: 'evening hours', who: 'Generation Z spends more than 30% of its money after 7 PM.', behind: 'Try later hours on the nights the store closes at 8.' },
+  { id: 'late', name: 'Hours open after 8 PM each week', short: 'evening hours', who: 'Generation Z spends more than 30% of its money after 7 PM.', behind: 'Try later hours on the nights the store closes at 8.' },
 ];
 
 export function lateHours(hours: string[] | null): number {
@@ -48,7 +48,7 @@ export function lateHours(hours: string[] | null): number {
 }
 
 export const needOf = (store: MenuFitStore, need: NeedId): number => (need === 'late' ? lateHours(store.hours) : store.needs[need]);
-export const needText = (need: NeedId, value: number): string => (need === 'late' ? (value === 0 ? 'No' : `${Math.round(value)} hours a week`) : count(value));
+export const needText = (value: number): string => count(Math.round(value));
 export const homeOf = (fit: MenuFit): MenuFitStore | undefined => fit.stores.find((store) => store.isHiPointe && store.hasMenu);
 export const rivalsOf = (fit: MenuFit): MenuFitStore[] => fit.stores.filter((store) => !store.isHiPointe && store.hasMenu);
 

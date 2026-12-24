@@ -5,8 +5,7 @@
   padding: 6px;
 }
 
-.home-status,
-.home-links {
+.home-status {
   padding: 22px 20px;
 }
 
@@ -150,56 +149,17 @@
   font-size: 0.8125rem;
 }
 
-.link-group {
-  margin-top: 14px;
-}
-
-.link-group h3 {
-  margin-bottom: 8px;
-  color: var(--text-secondary);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  font-stretch: 108%;
-  line-height: 1.3;
-}
-
-.link-group ul {
-  display: grid;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.out-link {
+.out-links {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 44px;
-  padding: 0 12px;
-  border: 1px solid var(--rule);
-  border-radius: 2px;
-  background: linear-gradient(180deg, var(--surface-high), var(--surface-low));
-  box-shadow: inset 0 1px 0 var(--bevel-light);
+  flex-wrap: wrap;
+  gap: 4px 26px;
+}
+
+.out-links a {
   color: var(--text);
   font-size: var(--size-2);
-  font-weight: 500;
-  text-decoration: none;
-}
-
-.out-mark {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-top: 2px solid var(--text-secondary);
-  border-right: 2px solid var(--text-secondary);
-}
-
-@media (hover: hover) {
-  .out-link:hover {
-    border-color: var(--text);
-  }
+  font-weight: 600;
+  text-underline-offset: 3px;
 }
 
 .deals {
@@ -363,7 +323,6 @@
   }
 
   .home-status,
-  .home-links,
   .deals {
     padding: 22px 16px;
   }

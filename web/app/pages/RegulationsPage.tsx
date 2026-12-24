@@ -3,7 +3,9 @@ import { LIMITS, type RegulationArea, type Regulations, type RegulationTopic, ty
 import { progress } from '../cycle';
 import { useBarTitle } from '../bar-store';
 import { longDate } from '../dates';
+import { STATE_LINKS } from '../links';
 import { Exportable } from '../parts/Exportable';
+import { OutLinks } from '../parts/OutLinks';
 import { PinButton } from '../parts/PinButton';
 import { Marked, RuleTable } from '../parts/RuleTable';
 import { ScenarioPanel } from '../parts/Scenario';
@@ -443,6 +445,7 @@ function Regulated({ regulations, trail, typed, setTyped }: { regulations: Regul
             </button>
           )}
         </form>
+        <OutLinks links={STATE_LINKS} />
       </WhenClosed>
       {searching ? (
         <Results regulations={regulations} ruleText={ruleText} typed={typed} onOpen={() => setTyped('')} />

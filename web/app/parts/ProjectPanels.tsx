@@ -4,7 +4,8 @@ import { centralIsoDate } from '../../shared/central-time';
 import { PANEL_TITLES } from '../board';
 import { currentView } from '../desk';
 import { MAIN_WINDOW } from '../window-names';
-import { AddRow, IdeaRow, TaskRow, type Change } from '../pages/ProjectPage';
+import { AddRow, IdeaRow, SectionText, TaskRow, type Change } from '../pages/ProjectPage';
+import { Link } from '../router';
 import { Budget, StatusBar, Timeline } from './Planning';
 import { ShoppingList } from './Shopping';
 
@@ -52,6 +53,29 @@ export function NotePanel({ panel, change }: { panel: ProjectPanel; change: Chan
       <p class="form-status board-status" role="status">
         {status}
       </p>
+    </>
+  );
+}
+
+function PlanPanel({ project }: { project: Project }) {
+  return (
+    <>
+      {project.goal !== '' && <p class="board-detail">{project.goal}</p>}
+      {project.sections.length === 0 && <p class="empty">Nothing is written yet.</p>}
+      {project.sections.map((section, index) => (
+        <details class="company-more plan-part" key={section.id} open={index === 0}>
+          <summary>
+            <span class="company-more-mark" aria-hidden="true" />
+            {section.heading}
+          </summary>
+          <div class="project-preview-part">
+            <SectionText body={section.body} />
+          </div>
+        </details>
+      ))}
+      <Link class="button button-small" href={`/workspace/projects/${project.id}`} hint="Opens the project page, where the plan is written">
+        Change the plan
+      </Link>
     </>
   );
 }
@@ -167,6 +191,7 @@ function PeoplePanel({ project }: { project: Project }) {
 
 export function PanelBody({ panel, project, change }: { panel: ProjectPanel; project: Project; change: Change }) {
   if (panel.kind === 'note') return <NotePanel panel={panel} change={change} />;
+  if (panel.kind === 'plan') return <PlanPanel project={project} />;
   if (panel.kind === 'tasks') return <TasksPanel panel={panel} project={project} change={change} />;
   if (panel.kind === 'ideas') return <IdeasPanel panel={panel} project={project} change={change} />;
   if (panel.kind === 'materials') return <MaterialsPanel project={project} change={change} />;

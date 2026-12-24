@@ -366,10 +366,6 @@
   min-width: 0;
 }
 
-.rail > .rail-late {
-  order: 2;
-}
-
 .tab-label {
   color: var(--tab-ink);
 }
@@ -570,8 +566,7 @@ button.tab {
     max-height: calc(100dvh - 48px);
   }
 
-  .rail > *,
-  .rail > .rail-late {
+  .rail > * {
     order: 0;
   }
 
