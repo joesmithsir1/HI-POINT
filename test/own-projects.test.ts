@@ -16,12 +16,12 @@ const statementsOf = (file: string): string[] =>
     .filter((statement) => statement !== '');
 
 describe.each([
-  { file: '0093_paint_louis_project.sql', title: 'Paint Louis and the artist sneaker show', sizes: [10, 25, 8, 20, 13, 14], last: '2027-12-10' },
-  { file: '0094_benchmark_project.sql', title: 'Benchmark: one disposable and one edible, made as well as they can be made', sizes: [11, 29, 10, 20, 14, 15], last: '2027-12-10' },
-])('$title', ({ file, title, sizes, last }) => {
+  { files: ['0093_paint_louis_project.sql'], title: 'Paint Louis and the artist sneaker show', sizes: [10, 25, 8, 20, 13, 14], last: '2027-12-10' },
+  { files: ['0094_benchmark_project.sql', '0095_benchmark_project_second_plan.sql'], title: 'Benchmark: one disposable and one edible, made as well as they can be made', sizes: [13, 30, 10, 20, 12, 13], last: '2027-12-10' },
+])('$title', ({ files, title, sizes, last }) => {
   let database: LocalDatabase;
   let site: TestSite;
-  const seed = async () => database.db.batch(statementsOf(file).map((statement) => database.db.prepare(statement)));
+  const seed = async () => database.db.batch(files.flatMap(statementsOf).map((statement) => database.db.prepare(statement)));
 
   beforeAll(async () => {
     database = await openLocalDatabase();
@@ -54,5 +54,37 @@ describe.each([
     expect(project.ideaList.every((idea) => idea.createdBy === 'Name of tim kosuge')).toBe(true);
     expect((await site.signedIn(other, `/api/projects/${id}`)).status).toBe(404);
     expect(JSON.stringify(await (await site.signedIn(other, '/api/projects')).json())).not.toContain(title);
+  });
+});
+
+describe('the second plan for Benchmark', () => {
+  let database: LocalDatabase;
+  const run = async (file: string) => database.db.batch(statementsOf(file).map((statement) => database.db.prepare(statement)));
+  const texts = async (sql: string): Promise<string> => JSON.stringify((await database.db.prepare(sql).all()).results);
+
+  beforeAll(async () => {
+    database = await openLocalDatabase();
+    await clearTables(database.db);
+    await addAccount(database.db, 'tim kosuge', 'correct-horse-battery');
+    await run('0093_paint_louis_project.sql');
+    await run('0094_benchmark_project.sql');
+  });
+
+  afterAll(async () => {
+    await database.close();
+  });
+
+  it('replaces the first plan, keeps what was added by hand, and leaves the other project alone', async () => {
+    const other = 'SELECT text, due_on FROM project_tasks WHERE project_id = (SELECT id FROM projects WHERE title LIKE \'Paint Louis%\') ORDER BY id';
+    const before = await texts(other);
+    await database.db.prepare("INSERT INTO project_ideas (project_id, text, status, created_by, created_at) SELECT id, 'My own idea', 'open', 'Tim', created_at + 60 FROM projects WHERE title LIKE 'Benchmark%'").run();
+    await run('0095_benchmark_project_second_plan.sql');
+    expect(await texts(other)).toBe(before);
+    expect(await texts('SELECT text FROM project_ideas')).toContain('My own idea');
+    const ours = "(SELECT id FROM projects WHERE title LIKE 'Benchmark%')";
+    const plan = (await texts(`SELECT heading, body FROM project_sections WHERE project_id = ${ours}`)) + (await texts(`SELECT text FROM project_tasks WHERE project_id = ${ours}`)) + (await texts(`SELECT name, role FROM project_partners WHERE project_id = ${ours}`));
+    expect(plan).toContain('1 gram is the smallest disposable.');
+    expect(plan).toContain('No discounts on it, ever.');
+    expect(plan).not.toMatch(/\bsalts?\b|0\.5 g|Chemdog/i);
   });
 });
