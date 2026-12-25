@@ -6,7 +6,7 @@ import { mapFrame, type Shapes } from './projection';
 export const MAP_WIDE = 760;
 export const MAP_PAD = 14;
 
-type ClosestData = Demographics & { shapes: Shapes; context: MapContext | null };
+export type ClosestData = Demographics & { shapes: Shapes; context: MapContext | null };
 
 const known = new WeakMap<ClosestData, Homes | null>();
 

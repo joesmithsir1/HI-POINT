@@ -12,6 +12,7 @@ import { useMarket } from '../market-store';
 import { Exportable } from '../parts/Exportable';
 import { Part, Tile } from '../parts/GroupParts';
 import { PinButton } from '../parts/PinButton';
+import { StoreToBeat } from '../parts/StoreToBeat';
 import { openScreen, Screen, Screens, WhenClosed } from '../parts/Screens';
 import { usePhone } from '../phone';
 import { createProject } from '../projects-store';
@@ -322,6 +323,10 @@ function Basis({ plan, groups, market }: { plan: BestPlan; groups: CustomerGroup
           <dd>The standard retail method for store choice: people split their spending among all the dispensaries, and the closer a store is the larger its part. It puts Hi-Pointe at about {dollars(plan.sales)} a month. The average dispensary in its congressional district sold about {dollars(average.sales)} a month in {average.year}.</dd>
         </div>
         <div>
+          <dt>The store to beat</dt>
+          <dd>Points are spread evenly over each ZIP code, leaving out parks and water, and each one is matched to the closest of the area’s dispensaries in a straight line. A store’s homes to win are the points closest to it that are not much farther from Hi-Pointe.</dd>
+        </div>
+        <div>
           <dt>What a lower price brings</dt>
           <dd>A study of every legal sale in Washington State found that when one store lowers its price by 1%, it sells about {groups.figures.priceResponse!.toFixed(1)}% more of that product. The figures here are after the lower price. They count on competitors keeping their prices.</dd>
         </div>
@@ -362,13 +367,10 @@ export function BestTargetsPage({ path }: { path: string }) {
   const [chosen, setChosen] = useState<string | null>(null);
   const [left, setLeft] = useState<string[]>([]);
   const [part, setPart] = useState<string | null>(null);
-  const plan = useMemo(() => {
-    if (data === null || groups === null || market === null || found === null || (traffic === null && !trafficFailed)) return null;
-    const zips = demandByZip(data, groups, market);
-    return zips.length === 0 ? null : bestPlan({ zips, groups, found, traffic });
-  }, [data, groups, market, found, traffic, trafficFailed]);
+  const zips = useMemo(() => (data === null || groups === null || market === null ? [] : demandByZip(data, groups, market)), [data, groups, market]);
+  const plan = useMemo(() => (zips.length === 0 || groups === null || found === null || (traffic === null && !trafficFailed) ? null : bestPlan({ zips, groups, found, traffic })), [zips, groups, found, traffic, trafficFailed]);
   if (homesFailed || groupsFailed || marketFailed || foundFailed) return <p class="notice">The best targets did not load. Reload this page.</p>;
-  if (plan === null || groups === null || market === null || found === null) return <p class="empty">Working out the best targets.</p>;
+  if (plan === null || data === null || groups === null || market === null || found === null) return <p class="empty">Working out the best targets.</p>;
   const target = plan.targets.find((each) => each.group.id === chosen) ?? plan.targets[0]!;
   const choose = (id: string): void => {
     setChosen(id);
@@ -390,6 +392,9 @@ export function BestTargetsPage({ path }: { path: string }) {
         </section>
       </WhenClosed>
       <Screens parts part={part} onPart={setPart} label="Best targets">
+        <Screen id="beat" title="Which store to take them from" detail="Pick who and what they buy. See the store to beat and what to match">
+          <StoreToBeat data={data} zips={zips} groups={groups} path={path} />
+        </Screen>
         <Screen id="who" title="Who moves sales the most" detail={leadersText(plan)}>
           <Ranking plan={plan} chosen={target.group.id} onChoose={choose} />
         </Screen>

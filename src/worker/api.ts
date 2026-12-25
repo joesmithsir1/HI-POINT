@@ -42,6 +42,7 @@ import { copyWorkspace, findRecipient, readExtras } from './sharing';
 import { readCompanyDirectory, readStLouisMarket, writeDispensaryDetails } from './st-louis';
 import { readStateChanges } from './state-checks';
 import { readStatus } from './status';
+import { readStoreMatches } from './store-matches';
 import { listStores, storeRoute } from './stores';
 import { readTraffic } from './traffic';
 import { addTodo, readWorkspace, savePin, updatePin, updateTodo } from './workspace';
@@ -67,6 +68,7 @@ export async function apiRoute(request: Request, env: Env, session: Session, now
     if (path === '/api/status') return readStatus(db, now);
     if (path === '/api/updates') return readUpdates(db, now);
     if (path === '/api/best-targets') return savedAnswer(db, version, path, readBestTargets);
+    if (path === '/api/store-matches') return savedAnswer(db, version, path, readStoreMatches);
     if (path === '/api/city-events') return readCityEvents(db, centralDay(now).date);
     if (path === '/api/state-changes') return readStateChanges(db, centralDay(now).date);
     if (path === '/api/news') return json(await readNews(db, now));

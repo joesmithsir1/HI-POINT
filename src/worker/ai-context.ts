@@ -33,6 +33,7 @@ import { savedAnswer } from './saved-answers';
 import type { Session } from './sessions';
 import { readCompanyDirectory, readStLouisMarket } from './st-louis';
 import { readStatus } from './status';
+import { readStoreMatches } from './store-matches';
 import { listStores, storeRoute } from './stores';
 import { readTeams } from './teams';
 import { readTraffic } from './traffic';
@@ -217,6 +218,7 @@ export const DATASETS: Dataset[] = [
   { name: 'demographics', label: 'Local demographics', about: 'Hi-Pointe area demographics by area and ZIP code: population, adults 21 and over, income, rent, estimated consumers, cannabis use rates', read: ({ db }) => text(readDemographics(db)) },
   { name: 'customer-groups', label: 'Customer groups', about: 'What women, men and each generation of cannabis consumers buy and spend, why they use it, what makes them choose, how many adults are new to cannabis or would try it, how many first-time customers return, competitor promotions by category, and which Hi-Pointe offers and products suit each group', read: ({ db, version = '' }) => text(savedAnswer(db, version, '/api/customer-groups', readCustomerGroups)) },
   { name: 'best-targets', label: 'Best targets', about: 'What each age and sex of consumer likes, what puts them off, when they shop and what brings them in, and the products a nearby competitor lists for less than Hi-Pointe', read: ({ db, version = '' }) => text(savedAnswer(db, version, '/api/best-targets', readBestTargets)) },
+  { name: 'store-matches', label: 'What each competitor has that Hi-Pointe does not', about: 'For each nearby competitor and category, the same products it lists for less than Hi-Pointe, and the brands it carries that Hi-Pointe does not', read: ({ db, version = '' }) => text(savedAnswer(db, version, '/api/store-matches', readStoreMatches)) },
   { name: 'regulations', label: 'Missouri regulations', about: 'Missouri cannabis regulations by area and topic: what licensees may and may not do, with citations', read: ({ db }) => text(readRegulations(db)) },
   { name: 'regulation-text', label: 'Regulation text', about: 'Paragraphs of Missouri Constitution Article XIV and 19 CSR 100-1 that match words in the question', read: ruleParagraphs },
   { name: 'st-louis-events', label: 'St. Louis events', about: 'Large St. Louis events: dates, place, attendance, audience', read: ({ db }) => text(readAreaEvents(db)) },
