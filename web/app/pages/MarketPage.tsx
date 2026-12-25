@@ -22,6 +22,7 @@ import {
   type MarketSection,
 } from '../market/figures';
 import { useMarket } from '../market-store';
+import { DistrictGap } from '../parts/DistrictGap';
 import { DistrictCompare, STATE_STUDIES } from '../parts/DistrictCompare';
 import { Exportable } from '../parts/Exportable';
 import { FigureTable } from '../parts/FigureTable';
@@ -219,6 +220,7 @@ export function MarketPage({ path }: { path: string }) {
         </nav>
       )}
       <Plate id="sales" open={open}>
+        <DistrictGap market={market} path={`${path}${sectionHash('sales')}`} />
         <MarketGrowth market={market} path={`${path}${sectionHash('sales')}`} />
         <details class="company-more market-more">
           <summary>

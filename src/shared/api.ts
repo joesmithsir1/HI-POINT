@@ -620,6 +620,12 @@ export interface MenuFit {
   onlyHere: number;
 }
 
+export interface StoreSalesMonth {
+  month: string;
+  dollars: number;
+  enteredBy: string;
+}
+
 export interface StoreMatches {
   lower: Array<{ storeId: number; category: string; brand: string; formWeight: string; price: number; theirs: number }>;
   brands: Array<{ storeId: number; category: string; brand: string; products: number; lowest: number; stores: number }>;

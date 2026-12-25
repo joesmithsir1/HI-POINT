@@ -144,7 +144,7 @@ function lateGain(input: Inputs, nights: number[], at: Assumptions): Record<stri
     const place: [number, number] = [zip.zip.labelLongitude, zip.zip.labelLatitude];
     const more = sumOf(
       open.map(({ day, rivals }) => {
-        const then = shareOf({ ours: zip.ours, others: rivals.map((rival) => milesBetween(place, [rival.longitude, rival.latitude])) }, at);
+        const then = shareOf({ ours: zip.ours, strength: zip.strength, others: rivals.map((rival) => milesBetween(place, [rival.longitude, rival.latitude])) }, at);
         return (figures[`${DAY_KEYS[day]}Share`]! / 100) * (figures.eveningHourShare! / 100) * Math.max(0, then - base);
       }),
     );

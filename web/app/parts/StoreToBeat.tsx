@@ -2,7 +2,8 @@ import { useMemo, useRef, useState } from 'preact/hooks';
 import type { CustomerGroups } from '../../../src/shared/api';
 import { AGE_BANDS } from '../../../src/shared/consumers';
 import type { ZipDemand } from '../best-targets';
-import { useMenuFit } from '../competitors-store';
+import { useCustomerReviews, useMenuFit } from '../competitors-store';
+import { mentionsText, voiceOf } from '../customer-reviews';
 import { dollars, GROUP_CATEGORIES, roughly } from '../customer-groups';
 import { longDate } from '../dates';
 import type { DemographicData } from '../demographics-store';
@@ -213,6 +214,7 @@ function Matching({ match, name, noun, capturedOn }: { match: Match; name: strin
 export function StoreToBeat({ data, zips, groups, path }: { data: DemographicData; zips: ZipDemand[]; groups: CustomerGroups; path: string }) {
   const { matches, failed } = useStoreMatches();
   const fit = useMenuFit();
+  const reviews = useCustomerReviews();
   const phone = usePhone();
   const [choice, setChoice] = useState({ ...picked });
   const [key, setKey] = useState<string | null>(null);
@@ -248,6 +250,7 @@ export function StoreToBeat({ data, zips, groups, path }: { data: DemographicDat
   }
   const name = nameOf(rival);
   const match = matchWith(rival.place, choice.category, matches, fit, groups);
+  const complaints = (reviews === null || rival.place.storeId === null ? undefined : voiceOf(reviews.stores, rival.place.storeId))?.complaints ?? [];
   const places = joined(rival.zips.slice(0, LABELED).map((zip) => zip.zip));
 
   async function start(): Promise<void> {
@@ -310,6 +313,21 @@ export function StoreToBeat({ data, zips, groups, path }: { data: DemographicDat
       </div>
       {status !== '' && <p class="notice">{status}</p>}
       {match === null ? <p class="empty">The site does not have this store’s menu, so its products and prices are not compared here.</p> : <Matching match={match} name={name} noun={noun} capturedOn={fit.capturedOn} />}
+      {complaints.length > 0 && (
+        <Part title="What their customers complain about" note="From public reviews. Where Hi-Pointe does better on these, say so.">
+          <ul class="win-complaints">
+            {complaints.map((point) => (
+              <li key={point.subject}>
+                <strong>{point.subject}</strong>
+                <span>
+                  {point.detail === 'Among the other negatives.' ? 'Also mentioned in the negative reviews.' : point.detail}
+                  {point.mentions !== null && ` ${mentionsText(point, 'complaint')}.`}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Part>
+      )}
       <p class="basis">What each group buys comes from national sales by age and sex, applied to the people in each ZIP code. It does not come from a survey of these homes.</p>
     </section>
   );

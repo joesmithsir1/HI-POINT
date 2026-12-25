@@ -1,5 +1,6 @@
 import type { CustomerGroups, Demographics, Market, ZipArea } from '../../src/shared/api';
 import { AGE_BANDS, type AgeBand } from '../../src/shared/consumers';
+import { DEFAULT_MONTHLY_SALES } from '../../src/shared/sales';
 import { byCategory, GROUP_CATEGORIES, localGroups, sumOf, totalOf, type ByCategory, type GroupCategory } from './customer-groups';
 import { sexRows, SEXES, targetName, type Sex } from './target-groups';
 
@@ -43,13 +44,14 @@ export interface ZipDemand {
   spend: Record<string, ByCategory>;
   ours: number;
   others: number[];
+  strength?: (at: Assumptions) => number;
 }
 
-export function demandByZip(data: Demographics, groups: CustomerGroups, market: Market): ZipDemand[] {
+export function demandByZip(data: Demographics, groups: CustomerGroups, market: Market, monthlySales: number = DEFAULT_MONTHLY_SALES): ZipDemand[] {
   const home = data.stores.find((store) => store.isHiPointe);
   if (home === undefined) return [];
   const rivals = [...data.stores.filter((store) => !store.isHiPointe), ...data.dispensaries].map((store): [number, number] => [store.longitude, store.latitude]);
-  return data.zips.flatMap((zip) => {
+  const zips = data.zips.flatMap((zip): ZipDemand[] => {
     const rows = sexRows(groups, data.useRates, localGroups(groups, data.useRates, market, [zip]));
     if (rows.length === 0) return [];
     const at: [number, number] = [zip.labelLongitude, zip.labelLatitude];
@@ -64,16 +66,44 @@ export function demandByZip(data: Demographics, groups: CustomerGroups, market: 
       },
     ];
   });
+  const strength = strengthFor(zips, monthlySales);
+  return zips.map((zip) => ({ ...zip, strength }));
 }
 
-export function sharesFrom(zip: Pick<ZipDemand, 'ours' | 'others'>, { distancePower, nearMiles }: Assumptions): (pull?: number) => number {
+const everyGroup = TARGET_GROUPS.map((group) => group.id);
+const STRENGTH_STEPS = 60;
+const STRENGTH_LIMIT = 12;
+
+export function strengthFor(zips: ZipDemand[], monthlySales: number): (at: Assumptions) => number {
+  const found = new Map<string, number>();
+  return (at) => {
+    const key = `${at.distancePower} ${at.nearMiles}`;
+    const kept = found.get(key);
+    if (kept !== undefined) return kept;
+    const parts = zips.map((zip) => ({ spent: spentIn(zip, everyGroup), share: sharesFrom({ ours: zip.ours, others: zip.others }, at) }));
+    let [low, high] = [-STRENGTH_LIMIT, STRENGTH_LIMIT];
+    for (let step = 0; step < STRENGTH_STEPS; step += 1) {
+      const middle = (low + high) / 2;
+      if (sumOf(parts.map((part) => part.spent * part.share(Math.exp(middle)))) < monthlySales) low = middle;
+      else high = middle;
+    }
+    const strength = Math.exp((low + high) / 2);
+    found.set(key, strength);
+    return strength;
+  };
+}
+
+type Placed = Pick<ZipDemand, 'ours' | 'others' | 'strength'>;
+
+export function sharesFrom(zip: Placed, at: Assumptions): (pull?: number) => number {
+  const { distancePower, nearMiles } = at;
   const draw = (miles: number): number => (miles + nearMiles) ** -distancePower;
-  const ours = draw(zip.ours);
+  const ours = draw(zip.ours) * (zip.strength?.(at) ?? 1);
   const others = sumOf(zip.others.map(draw));
   return (pull = 1) => (pull * ours) / (pull * ours + others);
 }
 
-export const shareOf = (zip: Pick<ZipDemand, 'ours' | 'others'>, assumptions: Assumptions, pull = 1): number => sharesFrom(zip, assumptions)(pull);
+export const shareOf = (zip: Placed, assumptions: Assumptions, pull = 1): number => sharesFrom(zip, assumptions)(pull);
 
 export const pullOfPrice = (cut: number, priceResponse: number): number => (1 - cut) ** (1 - priceResponse);
 

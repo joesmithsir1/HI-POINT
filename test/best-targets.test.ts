@@ -67,10 +67,16 @@ describe('the part of spending each store draws', () => {
     expect(pullOfPrice(0, 2.71)).toBe(1);
   });
 
-  it('agrees in size with what the state says a dispensary in this district sells', () => {
-    const year = market.districts.find((district) => district.holdsHiPointe)!.years.at(-1)!;
-    expect(plan.sales).toBeGreaterThan((year.salesPerDispensary / 12) * 0.7);
-    expect(plan.sales).toBeLessThan((year.salesPerDispensary / 12) * 1.3);
+  it('puts Hi-Pointe at its monthly sales, $225,000 until real sales are entered, whatever the settings', () => {
+    expect(plan.sales).toBeCloseTo(225_000, 0);
+    const totalAt = (from: ZipDemand[], at: (typeof TESTED)[number]): number => sum(from.map((zip) => spentIn(zip, everyId) * shareOf(zip, at)));
+    for (const at of TESTED) expect(totalAt(zips, at)).toBeCloseTo(225_000, 0);
+    const busier = demandByZip(data, groups, market, 500_000);
+    expect(totalAt(busier, TESTED[13]!)).toBeCloseTo(500_000, 0);
+    const busierPlan = bestPlan({ zips: busier, groups, found, traffic });
+    expect(busierPlan.sales).toBeCloseTo(500_000, 0);
+    expect(busierPlan.gain).toBeGreaterThan(plan.gain * 1.7);
+    expect(busierPlan.gain).toBeLessThan(plan.gain * 2.4);
     for (const zip of zips) expect(elsewhereIn(zip, everyId) + spentIn(zip, everyId) * shareOf(zip, TESTED[13]!)).toBeCloseTo(spentIn(zip, everyId), 3);
   });
 });

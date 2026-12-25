@@ -1,0 +1,1 @@
+export const DEFAULT_MONTHLY_SALES = 225_000;

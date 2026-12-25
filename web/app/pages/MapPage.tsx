@@ -22,6 +22,7 @@ import { usePhone } from '../phone';
 import { goBack, navigate } from '../router';
 import { roadLabel } from '../traffic';
 import { useTraffic } from '../traffic-store';
+import { useMonthlySales } from '../store-sales-store';
 import { PinButton } from '../parts/PinButton';
 
 type Panel = 'show' | 'cars' | 'details' | null;
@@ -323,7 +324,8 @@ export function MapPage() {
   const [setup, setSetup] = useState<Setup>(FIRST_SETUP);
   const [circling, setCircling] = useState(false);
 
-  const zips = useMemo(() => (data === null || groups === null || market === null ? [] : demandByZip(data, groups, market)), [data, groups, market]);
+  const monthlySales = useMonthlySales();
+  const zips = useMemo(() => (data === null || groups === null || market === null ? [] : demandByZip(data, groups, market, monthlySales)), [data, groups, market, monthlySales]);
   const spots = useMemo(() => (ground.index === null || data === null ? [] : storeSpots(ground.index, data)), [ground.index, data]);
   const base = useMemo(() => (ground.index === null ? [] : groundMarks(ground.index)), [ground.index]);
   const estimate = useMemo(() => estimatedSales(zips), [zips]);

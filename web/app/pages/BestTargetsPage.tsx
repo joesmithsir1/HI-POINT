@@ -9,6 +9,7 @@ import { rounded } from '../demographics/consumers';
 import { useDemographics } from '../demographics-store';
 import { count } from '../format';
 import { useMarket } from '../market-store';
+import { ClosestOpen, FirstPrices } from '../parts/ClosestOpen';
 import { Exportable } from '../parts/Exportable';
 import { Part, Tile } from '../parts/GroupParts';
 import { PinButton } from '../parts/PinButton';
@@ -19,6 +20,7 @@ import { createProject } from '../projects-store';
 import { Link, navigate } from '../router';
 import { bestPlan, findingsFor, leadersText, lowerForm, money, movesFor, planProject, totalGain, type BestPlan, type Move, type RankedTarget } from '../target-moves';
 import { useTraffic } from '../traffic-store';
+import { useMonthlySales } from '../store-sales-store';
 import { slugOf } from '../trail';
 
 const TOPICS: Array<{ topic: TargetFinding['topic']; title: string }> = [
@@ -286,7 +288,7 @@ function Moves({ plan, target, left, onLeave, path }: { plan: BestPlan; target: 
           {roughly(gain)}
         </p>
         <p class="plan-worth-text">
-          added sales a month from every customer, before tax, with the {count(sized.length)} checked {sized.length === 1 ? 'move that has a figure' : 'moves that have a figure'}. That is {((gain / plan.sales) * 100).toFixed(1)}% more than Hi-Pointe’s estimated sales now.
+          added sales a month from every customer, before tax, with the {count(sized.length)} checked {sized.length === 1 ? 'move that has a figure' : 'moves that have a figure'}. That is {((gain / plan.sales) * 100).toFixed(1)}% more than Hi-Pointe’s sales now, set at {dollars(plan.sales)} a month.
         </p>
         <button type="button" class="button button-solid" disabled={busy || kept.length === 0} data-hint="Starts a project in the workspace with every checked move, its steps and its prices" onClick={() => void start()}>
           Put this plan in the workspace
@@ -320,7 +322,7 @@ function Basis({ plan, groups, market }: { plan: BestPlan; groups: CustomerGroup
         </div>
         <div>
           <dt>Hi-Pointe’s part of it</dt>
-          <dd>The standard retail method for store choice: people split their spending among all the dispensaries, and the closer a store is the larger its part. It puts Hi-Pointe at about {dollars(plan.sales)} a month. The average dispensary in its congressional district sold about {dollars(average.sales)} a month in {average.year}.</dd>
+          <dd>The standard retail method for store choice: people split their spending among all the dispensaries, and the closer a store is the larger its part. How strongly Hi-Pointe draws is set so its total comes to {dollars(plan.sales)} a month, the figure on the Missouri market data page. The average dispensary in its congressional district sold about {dollars(average.sales)} a month in {average.year}.</dd>
         </div>
         <div>
           <dt>The store to beat</dt>
@@ -338,7 +340,7 @@ function Basis({ plan, groups, market }: { plan: BestPlan; groups: CustomerGroup
         </div>
         <div>
           <dt>What it does not know</dt>
-          <dd>Hi-Pointe’s own sales, costs and customers. With sales by ZIP code and age, the estimates here can be replaced with what actually happened.</dd>
+          <dd>Hi-Pointe’s costs and customers, and what it sells to each group. With sales by ZIP code and age, the estimates here can be replaced with what actually happened.</dd>
         </div>
       </dl>
       <ul class="measure-notes">
@@ -367,7 +369,8 @@ export function BestTargetsPage({ path }: { path: string }) {
   const [chosen, setChosen] = useState<string | null>(null);
   const [left, setLeft] = useState<string[]>([]);
   const [part, setPart] = useState<string | null>(null);
-  const zips = useMemo(() => (data === null || groups === null || market === null ? [] : demandByZip(data, groups, market)), [data, groups, market]);
+  const monthlySales = useMonthlySales();
+  const zips = useMemo(() => (data === null || groups === null || market === null ? [] : demandByZip(data, groups, market, monthlySales)), [data, groups, market, monthlySales]);
   const plan = useMemo(() => (zips.length === 0 || groups === null || found === null || (traffic === null && !trafficFailed) ? null : bestPlan({ zips, groups, found, traffic })), [zips, groups, found, traffic, trafficFailed]);
   if (homesFailed || groupsFailed || marketFailed || foundFailed) return <p class="notice">The best targets did not load. Reload this page.</p>;
   if (plan === null || data === null || groups === null || market === null || found === null) return <p class="empty">Working out the best targets.</p>;
@@ -401,7 +404,9 @@ export function BestTargetsPage({ path }: { path: string }) {
         <Screen id="target" title={target.group.name} figure={roughly(target.gain)} detail="Where they live, what they like, what puts them off">
           <Profile plan={plan} target={target} findings={found.findings} sources={groups.sources} path={path} />
         </Screen>
-        <Screen id="plan" title="The plan" detail="What to do, what it could add and how to start">
+        <Screen id="plan" title="The plan" detail="Hours, first prices, what to do and what it could add">
+          <ClosestOpen data={data} zips={zips} groups={groups} found={found} path={path} />
+          <FirstPrices data={data} zips={zips} groups={groups} />
           <Moves plan={plan} target={target} left={left} onLeave={setLeft} path={path} />
         </Screen>
         <Screen id="basis" title="How this is worked out" detail="The method, the tests and the sources">

@@ -14,6 +14,7 @@ import { Link } from '../router';
 import { CUSTOMER_SECTIONS } from '../sections';
 import { useDemographics } from '../demographics-store';
 import { useTraffic } from '../traffic-store';
+import { useMonthlySales } from '../store-sales-store';
 
 const ASKS: Record<string, string> = {
   'best-targets': 'Who should Hi-Pointe go after?',
@@ -30,11 +31,12 @@ function useAnswers(): Record<string, string> {
   const { found } = useBestTargets();
   const { traffic, failed } = useTraffic();
   const fit = useMenuFit();
+  const monthlySales = useMonthlySales();
   const leaders = useMemo(() => {
     if (data === null || groups === null || market === null || found === null || (traffic === null && !failed)) return '';
-    const zips = demandByZip(data, groups, market);
+    const zips = demandByZip(data, groups, market, monthlySales);
     return zips.length === 0 ? '' : `${leadersText(bestPlan({ zips, groups, found, traffic }))} move sales the most.`;
-  }, [data, groups, market, found, traffic, failed]);
+  }, [data, groups, market, monthlySales, found, traffic, failed]);
   return {
     'best-targets': leaders,
     'customer-groups': 'Choose women or men and an age to see what they buy, where they live and what to offer them.',

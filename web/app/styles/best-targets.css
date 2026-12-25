@@ -422,3 +422,127 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.win-complaints {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 12px 28px;
+  margin: 12px 0 24px;
+  padding: 0;
+  list-style: none;
+}
+
+.win-complaints li {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--rule);
+}
+
+.win-complaints span {
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.open-bars,
+.first-prices {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.open-bars li {
+  display: grid;
+  grid-template-columns: 4.25rem minmax(0, 1fr) 4rem 7rem;
+  align-items: center;
+  gap: 0 14px;
+  min-height: 27px;
+}
+
+.open-hour,
+.open-others {
+  color: var(--text-secondary);
+  font-size: var(--size-2);
+}
+
+.open-track {
+  height: 12px;
+  background: var(--well);
+  box-shadow: var(--shadow-well);
+}
+
+.open-track > span,
+.open-mark {
+  display: block;
+  height: 100%;
+  border: 1px solid var(--cerulean);
+  background: color-mix(in srgb, var(--cerulean) 22%, transparent);
+}
+
+.open-bars .is-open .open-track > span,
+.open-mark.is-open {
+  border-color: var(--magenta);
+  background: var(--magenta);
+}
+
+.open-mark {
+  width: 14px;
+  height: 10px;
+}
+
+.open-bars strong {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.first-prices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 22px 28px;
+}
+
+.first-prices li {
+  padding-top: 12px;
+  border-top: 2px solid var(--rule-strong);
+}
+
+.first-category {
+  color: var(--text-secondary);
+  font-size: var(--size-2);
+}
+
+.first-prices h3 {
+  margin: 4px 0 8px;
+  line-height: 1.25;
+}
+
+.first-change span {
+  color: var(--text-secondary);
+  text-decoration: line-through;
+}
+
+.first-change strong {
+  margin-left: 6px;
+  color: var(--cerulean);
+  font-family: var(--font-display);
+  font-size: var(--size-5);
+  font-weight: 500;
+}
+
+.first-why {
+  margin-top: 8px;
+  color: var(--text-secondary);
+  font-size: var(--size-2);
+  line-height: 1.45;
+}
+
+@media (max-width: 48rem) {
+  .open-bars li {
+    grid-template-columns: 3.75rem minmax(0, 1fr) 3.75rem;
+  }
+
+  .open-others {
+    display: none;
+  }
+}

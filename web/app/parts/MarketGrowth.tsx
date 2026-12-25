@@ -1,5 +1,6 @@
 import type { Market } from '../../../src/shared/api';
 import { useMenuFit } from '../competitors-store';
+import { dollars } from '../customer-groups';
 import { marketAnswer } from '../market/answer';
 import { verdicts } from '../menu-fit';
 import { Link } from '../router';
@@ -42,6 +43,7 @@ export function MarketGrowth({ market, path }: { market: Market; path: string })
                   <strong>{signed(row.change)}</strong>
                   <span class="growth-sales">
                     {millions(row.from)} to {millions(row.to)}
+                    {answer.dispensaries > 0 && `. ${dollars((row.to * 1_000_000) / answer.dispensaries / 12)} a month for the average dispensary`}
                   </span>
                 </td>
                 <td>{row.word === '' ? '' : <Link href="/menus">{row.word}</Link>}</td>

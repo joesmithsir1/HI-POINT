@@ -43,6 +43,7 @@ import { readCompanyDirectory, readStLouisMarket, writeDispensaryDetails } from 
 import { readStateChanges } from './state-checks';
 import { readStatus } from './status';
 import { readStoreMatches } from './store-matches';
+import { readStoreSales, storeSalesRoute } from './store-sales';
 import { listStores, storeRoute } from './stores';
 import { readTraffic } from './traffic';
 import { addTodo, readWorkspace, savePin, updatePin, updateTodo } from './workspace';
@@ -68,6 +69,7 @@ export async function apiRoute(request: Request, env: Env, session: Session, now
     if (path === '/api/status') return readStatus(db, now);
     if (path === '/api/updates') return readUpdates(db, now);
     if (path === '/api/best-targets') return savedAnswer(db, version, path, readBestTargets);
+    if (path === '/api/store-sales') return readStoreSales(db);
     if (path === '/api/store-matches') return savedAnswer(db, version, path, readStoreMatches);
     if (path === '/api/city-events') return readCityEvents(db, centralDay(now).date);
     if (path === '/api/state-changes') return readStateChanges(db, centralDay(now).date);
@@ -116,6 +118,7 @@ export async function apiRoute(request: Request, env: Env, session: Session, now
 
   if (path === '/api/ai' || path.startsWith('/api/ai/')) return aiRoute(request, env, session, now, path);
   if (path === '/api/people' || path.startsWith('/api/people/')) return peopleRoute(request, db, session, now, path);
+  if (path === '/api/store-sales' || path.startsWith('/api/store-sales/')) return storeSalesRoute(request, db, session, now, path);
   if (path === '/api/desk' || path.startsWith('/api/desk/')) return deskRoute(request, db, session, now, path);
   if (path.startsWith('/api/company/')) return writeCompany(request, db, session, now, path);
   if (path.startsWith('/api/companies/')) return writeDispensaryDetails(request, db, session, now, path);
