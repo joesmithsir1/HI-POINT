@@ -2,7 +2,7 @@ import type { CustomerGroups, RivalHours, StoreMatches } from '../../src/shared/
 import { spanOf } from '../../src/shared/store-hours';
 import { milesBetween, TARGET_GROUPS, type ZipDemand } from './best-targets';
 import { GROUP_CATEGORIES, type GroupCategory } from './customer-groups';
-import { consumersOf, rivalsToBeat, type HomeSpot } from './store-to-beat';
+import { consumersOf, rivalsToBeat, type BuyerPick, type HomeSpot } from './store-to-beat';
 import { lowerForm, standingDiscount } from './target-moves';
 
 export const OPEN_FROM = 8;
@@ -55,19 +55,20 @@ export interface FirstPrice {
   spend: number;
 }
 
-export function firstPrices(matches: StoreMatches, groups: CustomerGroups, zips: ZipDemand[], spots: Record<string, HomeSpot[]>, farther: number): FirstPrice[] {
-  return GROUP_CATEGORIES.flatMap((category) => {
-    const near = new Map(rivalsToBeat(zips, spots, { who: 'all', age: 'all', category }, farther).flatMap((rival) => (rival.place.storeId === null ? [] : [[rival.place.storeId, rival.spend] as const])));
-    const found = new Map<string, FirstPrice>();
-    for (const row of matches.lower) {
-      const price = row.price * (1 - standingDiscount(groups, row.formWeight));
-      if (row.category !== category || !near.has(row.storeId) || price - row.theirs <= 1) continue;
-      const product = `${row.brand}, ${lowerForm(row.formWeight)}`;
-      const key = `${product} ${price}`;
-      const line = found.get(key) ?? { category, product, price, lowest: Infinity, stores: [], spend: 0 };
-      if (line.stores.includes(row.storeId)) continue;
-      found.set(key, { ...line, lowest: Math.min(line.lowest, row.theirs), stores: [...line.stores, row.storeId], spend: line.spend + near.get(row.storeId)! });
-    }
-    return [...found.values()].sort((a, b) => b.spend - a.spend || b.price - b.lowest - (a.price - a.lowest)).slice(0, 1);
-  });
+export function pricesFor(matches: StoreMatches, groups: CustomerGroups, zips: ZipDemand[], spots: Record<string, HomeSpot[]>, pick: BuyerPick, farther: number): FirstPrice[] {
+  const near = new Map(rivalsToBeat(zips, spots, pick, farther).flatMap((rival) => (rival.place.storeId === null ? [] : [[rival.place.storeId, rival.spend] as const])));
+  const found = new Map<string, FirstPrice>();
+  for (const row of matches.lower) {
+    const price = row.price * (1 - standingDiscount(groups, row.formWeight));
+    if (row.category !== pick.category || !near.has(row.storeId) || price - row.theirs <= 1) continue;
+    const product = `${row.brand}, ${lowerForm(row.formWeight)}`;
+    const key = `${product} ${price}`;
+    const line = found.get(key) ?? { category: pick.category, product, price, lowest: Infinity, stores: [], spend: 0 };
+    if (line.stores.includes(row.storeId)) continue;
+    found.set(key, { ...line, lowest: Math.min(line.lowest, row.theirs), stores: [...line.stores, row.storeId], spend: line.spend + near.get(row.storeId)! });
+  }
+  return [...found.values()].sort((a, b) => b.spend - a.spend || b.price - b.lowest - (a.price - a.lowest));
 }
+
+export const firstPrices = (matches: StoreMatches, groups: CustomerGroups, zips: ZipDemand[], spots: Record<string, HomeSpot[]>, farther: number): FirstPrice[] =>
+  GROUP_CATEGORIES.flatMap((category) => pricesFor(matches, groups, zips, spots, { who: 'all', age: 'all', category }, farther).slice(0, 1));

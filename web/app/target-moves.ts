@@ -418,6 +418,12 @@ export function findingsFor(findings: TargetFinding[], group: GroupKey, topic: T
   return findings.filter(matches).sort((a, b) => special(b) - special(a));
 }
 
+export function findingFor(findings: TargetFinding[], group: GroupKey, topic: TargetFinding['topic']): TargetFinding | undefined {
+  const [from, to] = yearsOf(group);
+  const found = findingsFor(findings, group, topic);
+  return found.find((finding) => finding.ageFrom <= from && finding.ageTo >= to) ?? found[0];
+}
+
 export const movesFor = (moves: Move[], id: string): Move[] => moves.filter((move) => move.fits.includes(id)).sort((a, b) => (b.gain?.[id] ?? 0) - (a.gain?.[id] ?? 0) || a.fits.length - b.fits.length);
 
 export const leadersText = (plan: Pick<BestPlan, 'leaders'>): string => plan.leaders.map((target) => target.group.name.toLowerCase()).join(' and ').replace(/^./, (letter) => letter.toUpperCase());

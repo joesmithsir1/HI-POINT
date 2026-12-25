@@ -11,6 +11,7 @@ import { count } from '../format';
 import { useMarket } from '../market-store';
 import { ClosestOpen, FirstPrices } from '../parts/ClosestOpen';
 import { Exportable } from '../parts/Exportable';
+import { GoalOptions } from '../parts/GoalOptions';
 import { Part, Tile } from '../parts/GroupParts';
 import { PinButton } from '../parts/PinButton';
 import { StoreToBeat } from '../parts/StoreToBeat';
@@ -33,43 +34,6 @@ const TOPICS: Array<{ topic: TargetFinding['topic']; title: string }> = [
 const MOST_FINDINGS = 3;
 
 const lower = (name: string): string => name.replace(/^./, (letter) => letter.toLowerCase());
-
-function Ranking({ plan, chosen, onChoose }: { plan: BestPlan; chosen: string; onChoose: (id: string) => void }) {
-  const most = plan.targets[0]!.gain;
-  return (
-    <section class="plate">
-      <header class="section-plate-head">
-        <div>
-          <h2>Who moves sales the most</h2>
-          <p class="basis">Added sales a month from each group if every move with a figure is made. Press a group to see it and its plan.</p>
-        </div>
-      </header>
-      <Exportable
-        title="Best targets"
-        note="Estimated."
-        rows={async () => ({
-          headers: ['Group', 'Added sales a month', 'Consumers', 'Spend a month, together', 'Spent at other dispensaries', 'ZIP codes with the most to gain'],
-          rows: plan.targets.map((target) => [target.group.name, roughly(target.gain), rounded(target.consumers), dollars(target.spent), dollars(target.elsewhere), target.topZips.map((zip) => zip.zip).join(', ')]),
-        })}
-      >
-        <ol class="target-ranks">
-          {plan.targets.map((target) => (
-            <li key={target.group.id}>
-              <button type="button" class="target-rank" aria-pressed={target.group.id === chosen} data-hint={`Shows ${lower(target.group.name)} below`} onClick={() => onChoose(target.group.id)}>
-                <span class="target-rank-name">{target.group.name}</span>
-                <span class="target-rank-track">
-                  <span class={plan.leaders.includes(target) ? 'is-first' : ''} style={{ width: `${(target.gain / most) * 100}%` }} />
-                </span>
-                <strong>{roughly(target.gain)}</strong>
-                <span class="target-rank-spend">of {dollars(target.elsewhere)} they spend elsewhere</span>
-              </button>
-            </li>
-          ))}
-        </ol>
-      </Exportable>
-    </section>
-  );
-}
 
 function Findings({ target, findings, sources }: { target: RankedTarget; findings: TargetFinding[]; sources: GroupSource[] }) {
   return (
@@ -395,11 +359,11 @@ export function BestTargetsPage({ path }: { path: string }) {
         </section>
       </WhenClosed>
       <Screens parts part={part} onPart={setPart} label="Best targets">
+        <Screen id="goal" title="Reach a sales goal" detail="Pick a goal. See who could get you there, how many it takes and what to do">
+          <GoalOptions data={data} zips={zips} groups={groups} findings={found.findings} sales={plan.sales} planned={plan.gain} onGroup={choose} path={path} />
+        </Screen>
         <Screen id="beat" title="Which store to take them from" detail="Pick who and what they buy. See the store to beat and what to match">
           <StoreToBeat data={data} zips={zips} groups={groups} path={path} />
-        </Screen>
-        <Screen id="who" title="Who moves sales the most" detail={leadersText(plan)}>
-          <Ranking plan={plan} chosen={target.group.id} onChoose={choose} />
         </Screen>
         <Screen id="target" title={target.group.name} figure={roughly(target.gain)} detail="Where they live, what they like, what puts them off">
           <Profile plan={plan} target={target} findings={found.findings} sources={groups.sources} path={path} />
