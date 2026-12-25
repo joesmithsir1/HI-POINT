@@ -3,8 +3,10 @@ import context from '../web/app/data/map-context.json';
 import shapes from '../web/app/data/zip-shapes.json';
 import type { CustomerGroups, Demographics, Market, MenuFit, Project, StoreMatches } from '../src/shared/api';
 import { demandByZip, milesBetween, spentIn, type ZipDemand } from '../web/app/best-targets';
+import { inside } from '../web/app/demographics/dots';
 import type { ClosestData } from '../web/app/demographics/closest';
 import { beatProject, buyerWords, countedWords, groupIds, homeSpots, matchWith, placeName, rivalsToBeat, type BuyerPick, type HomeSpot, type Rival } from '../web/app/store-to-beat';
+import { adAreas, streetsThrough, winArea } from '../web/app/win-area';
 import { clearTables, openLocalDatabase, type LocalDatabase } from './support/local-database';
 import { addAccount, createSite, sessionToken, write, type TestSite } from './support/site';
 
@@ -50,6 +52,37 @@ describe('the store closest to each home', () => {
       expect(spot.farther).toBeGreaterThanOrEqual(0);
       if (spot.place.isHiPointe) expect(spot.farther).toBe(0);
     }
+  });
+});
+
+describe('where to advertise', () => {
+  it('fills the same area on the map as the homes that are counted', () => {
+    for (const farther of [1, 2, 3]) {
+      for (const rival of beat(women, farther).slice(0, 6)) {
+        const ring = winArea(data, rival.place, farther);
+        const all = Object.values(spots).flat();
+        const wrong = all.filter((spot) => inside(spot.at, [ring]) !== (spot.place.key === rival.place.key && spot.farther <= farther));
+        expect(wrong.length, `${rival.place.name} ${farther}`).toBeLessThanOrEqual(2);
+      }
+    }
+  });
+
+  it('names neighborhoods for every ZIP code listed, and the streets that run through it', () => {
+    const rival = beat(women).find((each) => each.place.name === 'Good Day Farm (Central West End)')!;
+    const areas = adAreas(data, rival, 2);
+    expect(areas.map((area) => area.spend)).toEqual([...areas.map((area) => area.spend)].sort((a, b) => b - a));
+    expect(areas.find((area) => area.zip === '63108')!.names).toContain('Central West End');
+    expect(areas.find((area) => area.zip === '63113')!.names).toEqual(expect.arrayContaining(['Academy', 'Fountain Park']));
+    const ring = winArea(data, rival.place, 2);
+    const found = streetsThrough(data, rival, ring);
+    const streets = found.map((street) => street.name);
+    for (const each of beat(women, 2).slice(0, 7)) {
+      const area = winArea(data, each.place, 2);
+      for (const street of streetsThrough(data, each, area)) expect(street.along.every((spot) => inside(spot.at, [area])), `${each.place.name} ${street.name}`).toBe(true);
+    }
+    expect(streets).toContain('Kingshighway Blvd');
+    expect(streets).not.toContain('Hampton Ave');
+    for (const each of beat(women, 3).slice(0, 8)) for (const area of adAreas(data, each, 3)) expect(area.names.length, `${each.place.name} ${area.zip}`).toBeGreaterThan(0);
   });
 });
 
@@ -121,7 +154,7 @@ describe('the project it starts', () => {
     for (const pick of [women, everyone, { who: 'men', age: 'all', category: 'Vape' } as BuyerPick]) {
       for (const rival of beat(pick, 3).slice(0, 5)) {
         const name = placeName(rival.place, matches.names);
-        const input = beatProject(pick, rival, name, matchWith(rival.place, pick.category, matches, fit, groups), '3');
+        const input = beatProject(pick, rival, name, matchWith(rival.place, pick.category, matches, fit, groups), '3', { areas: adAreas(data, rival, 3), streets: streetsThrough(data, rival, winArea(data, rival.place, 3)).map((street) => street.name) });
         const response = await site.signedIn(token, '/api/projects', write('POST', input));
         expect(response.status, input.title).toBe(201);
         const project = (await response.json()) as Project;

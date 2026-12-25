@@ -13,6 +13,7 @@ import { navigate } from '../router';
 import { useStoreMatches } from '../store-matches-store';
 import { homeSpots, placeName } from '../store-to-beat';
 import { findingFor, money } from '../target-moves';
+import { adAreas } from '../win-area';
 import { Choices } from './Choices';
 import { Exportable } from './Exportable';
 import { Part, Tile } from './GroupParts';
@@ -25,6 +26,8 @@ const BASKETS: Array<{ id: Basket; label: string }> = [
 ];
 const GOAL_CHOICES = GOALS.map((percent) => ({ id: String(percent), label: `${percent}%` }));
 
+const PLACES = 4;
+
 const picked: { percent: string; basket: Basket; id: string | null } = { percent: '15', basket: 'category', id: null };
 
 const shade = (part: number): number => (part > 1 ? 0 : Math.round(8 + 62 * Math.max(0, 1 - part / 0.4)));
@@ -35,6 +38,7 @@ function WhatItTakes({ option, basket, percent, goal, data, zips, groups, findin
   const [status, setStatus] = useState('');
   const spots = useMemo(() => homeSpots(data), [data]);
   const steps = useMemo(() => (matches === null ? null : stepsFor(option, zips, spots, groups, matches)), [option, zips, spots, groups, matches]);
+  const places = useMemo(() => (steps === null ? [] : steps.rivals.map((rival) => adAreas(data, rival, NEARBY).flatMap((area) => area.names).slice(0, PLACES))), [steps, data]);
   const noun = NOUN[option.category];
   const known = TOPICS.flatMap((topic) => findingFor(findings, option.group, topic)?.finding ?? []);
   const nameOf = (id: number): string => data.stores.find((store) => store.id === id)?.name ?? '';
@@ -46,7 +50,7 @@ function WhatItTakes({ option, basket, percent, goal, data, zips, groups, findin
 
   async function start(): Promise<void> {
     setBusy(true);
-    const created = await createProject(goalProject(option, steps!, { percent, goal, basket, names: matches!.names, nameOf, firstVisit: groups.firstVisitOffers, findings: known }));
+    const created = await createProject(goalProject(option, steps!, { percent, goal, basket, names: matches!.names, nameOf, firstVisit: groups.firstVisitOffers, findings: known, places }));
     setBusy(false);
     if (created === null) return setStatus('The project was not started. Try again.');
     navigate(`/workspace/projects/${created.id}/board`);
@@ -77,9 +81,9 @@ function WhatItTakes({ option, basket, percent, goal, data, zips, groups, findin
               <h4>Advertise where they live</h4>
               <p>ZIP codes {joined(topZipsOf(steps.rivals))} first. What they spend a month on {noun}, by the store they live closest to:</p>
               <ul>
-                {steps.rivals.map((rival) => (
+                {steps.rivals.map((rival, index) => (
                   <li key={rival.place.key}>
-                    {placeName(rival.place, matches.names)}: <strong>{roughly(rival.spend)}</strong>
+                    {placeName(rival.place, matches.names)}: <strong>{roughly(rival.spend)}</strong> in {joined(places[index]!)}
                   </li>
                 ))}
               </ul>

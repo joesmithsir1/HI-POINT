@@ -98,7 +98,7 @@ const lower = (name: string): string => name.replace(/^./, (letter) => letter.to
 export const optionName = (option: GoalOption): string => `${option.group.name} who buy ${NOUN[option.category]}`;
 export const basketWords = (option: GoalOption, basket: Basket): string => (basket === 'all' ? 'everything they buy' : NOUN[option.category]);
 
-export function goalProject(option: GoalOption, steps: Steps, about: { percent: number; goal: number; basket: Basket; names: Record<string, string>; nameOf: (id: number) => string; firstVisit: CustomerGroups['firstVisitOffers']; findings: string[] }): { kind: 'project'; eventDate: string; title: string; goal: string; sections: Array<{ heading: string; body: string }>; tasks: string[] } {
+export function goalProject(option: GoalOption, steps: Steps, about: { percent: number; goal: number; basket: Basket; names: Record<string, string>; nameOf: (id: number) => string; firstVisit: CustomerGroups['firstVisitOffers']; findings: string[]; places: string[][] }): { kind: 'project'; eventDate: string; title: string; goal: string; sections: Array<{ heading: string; body: string }>; tasks: string[] } {
   const noun = NOUN[option.category];
   const stores = steps.rivals.map((rival) => placeName(rival.place, about.names));
   const zips = joined(topZipsOf(steps.rivals));
@@ -110,7 +110,7 @@ export function goalProject(option: GoalOption, steps: Steps, about: { percent: 
     sections: [
       { heading: 'Who it is for', body: `About ${rounded(option.nearby)} ${lower(optionName(option))} live no more than ${NEARBY} miles farther from Hi-Pointe than from their closest dispensary. The goal takes ${oneIn(option.part).toLowerCase()} of them.` },
       { heading: 'How many first visits it takes', body: `About ${rounded(option.firstVisits)}. ${whole(option.needed / option.firstVisits)} of first-time customers come back to the same store within six months.` },
-      { heading: 'The stores they live closest to', body: steps.rivals.map((rival, index) => `${stores[index]}: ${roughly(rival.spend)} a month on ${noun}, estimated`).join('\n') },
+      { heading: 'The stores they live closest to', body: steps.rivals.map((rival, index) => `${stores[index]}: ${roughly(rival.spend)} a month on ${noun}, estimated. ${about.places[index]!.join(', ')}`).join('\n') },
       ...(steps.prices.length === 0 ? [] : [{ heading: 'Prices to match', body: steps.prices.map((row) => `${row.product}: ${money(row.price)} at Hi-Pointe, ${money(row.lowest)} at the lowest. Lower at ${joined(row.stores.map(about.nameOf))}`).join('\n') }]),
       ...(steps.brands.length === 0 ? [] : [{ heading: 'Brands to add', body: steps.brands.map((row) => `${row.brand}: at ${row.stores} nearby competitors, from ${money(row.lowest)}`).join('\n') }]),
       { heading: 'What to know about them', body: about.findings.join('\n') },

@@ -158,14 +158,14 @@ export function matchWith(place: Place, category: GroupCategory, matches: StoreM
 
 const PLANNED = 5;
 
-export function beatProject(pick: BuyerPick, rival: Rival, name: string, match: Match | null, farther: Farther): { kind: 'project'; eventDate: string; title: string; goal: string; sections: Array<{ heading: string; body: string }>; tasks: string[] } {
+export function beatProject(pick: BuyerPick, rival: Rival, name: string, match: Match | null, farther: Farther, ads: { areas: Array<{ zip: string; spend: number; names: string[] }>; streets: string[] }): { kind: 'project'; eventDate: string; title: string; goal: string; sections: Array<{ heading: string; body: string }>; tasks: string[] } {
   const noun = NOUN[pick.category];
   const behind = match === null ? [] : match.rows.filter((row) => row.theirs > row.own);
   const prices = match?.prices.slice(0, PLANNED) ?? [];
   const brands = match?.brands.filter((brand) => brand.stores > 1).slice(0, PLANNED) ?? [];
   const sections = [
     { heading: 'Who it is for', body: `${rounded(rival.consumers)} ${countedWords(pick)} live closest to ${name} and no more than ${farther} ${farther === '1' ? 'mile' : 'miles'} farther from Hi-Pointe. They spend an estimated ${dollars(rival.spend)} a month on ${noun}, wherever they shop.` },
-    { heading: 'Where they live', body: rival.zips.slice(0, PLANNED).map((zip) => `${zip.zip}: ${roughly(zip.spend)} a month on ${noun}, estimated`).join('\n') },
+    { heading: 'Where to advertise', body: [...ads.areas.map((area) => `${area.zip}, ${roughly(area.spend)} a month: ${area.names.join(', ')}`), ...(ads.streets.length === 0 ? [] : [`Main streets through it: ${joined(ads.streets)}`])].join('\n') },
     ...(match === null || match.prices.length === 0 ? [] : [{ heading: 'The same products cost less there', body: match.prices.map((row) => `${row.product}: ${money(row.price)} at Hi-Pointe, ${money(row.theirs)} there`).join('\n') }]),
     ...(match === null || match.brands.length === 0 ? [] : [{ heading: 'Brands they have and Hi-Pointe does not', body: match.brands.map((brand) => `${brand.brand}: ${brand.products} ${brand.products === 1 ? 'product' : 'products'} from ${money(brand.lowest)}`).join('\n') }]),
     ...(behind.length === 0 ? [] : [{ heading: 'Where they have more', body: behind.map((row) => `${row.name}: ${needText(row.theirs)} there, ${needText(row.own)} at Hi-Pointe`).join('\n') }]),
@@ -180,6 +180,7 @@ export function beatProject(pick: BuyerPick, rival: Rival, name: string, match: 
       ...(match === null ? [`Visit ${name} and write down its ${noun}, brands and prices`] : []),
       ...prices.map((row) => `Decide on a price for ${row.product}. It is ${money(row.price)} here and ${money(row.theirs)} at ${name}`),
       ...(brands.length === 0 ? [] : [`Ask for prices from ${joined(brands.map((brand) => brand.brand))}`]),
+      `Get prices for ads in ${joined(ads.areas.slice(0, 3).flatMap((area) => area.names.slice(0, 1)))}`,
       `Count ${noun} sales and new customers for the four weeks before and after`,
     ],
   };

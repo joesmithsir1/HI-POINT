@@ -8,6 +8,7 @@ import type { ClosestData } from '../web/app/demographics/closest';
 import { bestByCategory, goalOptions, goalProject, IN_REACH, NEARBY, oneIn, splitPart, stepsFor, visitsADay, type Basket, type GoalOption } from '../web/app/goal-options';
 import { homeSpots, type HomeSpot } from '../web/app/store-to-beat';
 import { findingFor } from '../web/app/target-moves';
+import { adAreas } from '../web/app/win-area';
 import { clearTables, openLocalDatabase, type LocalDatabase } from './support/local-database';
 import { addAccount, createSite, sessionToken, write, type TestSite } from './support/site';
 
@@ -116,7 +117,7 @@ describe('what it takes to get them', () => {
   it('starts a filled project the site accepts', async () => {
     const option = optionOf('Men aged 35 to 54', 'Flower');
     const steps = stepsFor(option, zips, spots, groups, matches);
-    const input = goalProject(option, steps, { percent: 15, goal: GOAL, basket: 'category', names: matches.names, nameOf: (id) => data.stores.find((store) => store.id === id)!.name, firstVisit: groups.firstVisitOffers, findings: ['One.'] });
+    const input = goalProject(option, steps, { percent: 15, goal: GOAL, basket: 'category', names: matches.names, nameOf: (id) => data.stores.find((store) => store.id === id)!.name, firstVisit: groups.firstVisitOffers, findings: ['One.'], places: steps.rivals.map((rival) => adAreas(data, rival, NEARBY).flatMap((area) => area.names)) });
     const response = await site.signedIn(token, '/api/projects', write('POST', input));
     expect(response.status).toBe(201);
     const project = (await response.json()) as Project;

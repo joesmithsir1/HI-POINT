@@ -54,7 +54,7 @@ describe('pictures first', () => {
     expect(events.indexOf('events-ahead')).toBeLessThan(events.indexOf('<div class="reference-grid">'));
     const market = read('web/app/pages/MarketPage.tsx');
     expect(market.indexOf('<MarketGrowth market={market}')).toBeLessThan(market.indexOf('<SalesByYear market={market} />'));
-    expect(read('web/app/pages/DemographicsPage.tsx')).toContain('picture={() => pictureOfSvg(svg.current!, pictureTitle, dots === undefined ? measure.basis : DOTS_NOTE, mapKey(svg.current!))}');
+    expect(read('web/app/pages/DemographicsPage.tsx')).toContain('picture={() => pictureOfSvg(svg.current!, pictureTitle, counted === undefined ? measure.basis : COUNTED_NOTE, mapKey(svg.current!))}');
   });
 });
 

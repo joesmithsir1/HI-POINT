@@ -7,7 +7,8 @@ import { LIMITS } from '../src/shared/api';
 import { AGE_BANDS, ROUTES } from '../src/shared/consumers';
 import { everyone, GROUP_CATEGORIES, localGroups, totalOf, type LocalGroup } from '../web/app/customer-groups';
 import { bandUse, roundedCount, within } from '../web/app/demographics/consumers';
-import { closestArea, CONSUMERS_PER_DOT, consumersIn, dotPaths, groupHomes, groupWords, homesOn, inside, leaders, peoplePerDot, spotsIn, type Homes, type Point } from '../web/app/demographics/dots';
+import { classBreaks, legendSteps, MEASURES } from '../web/app/demographics/measures';
+import { closestArea, consumersIn, groupHomes, groupWords, homesOn, inside, leaders, spotsIn, type Homes, type Point } from '../web/app/demographics/dots';
 import { placeKey } from '../web/app/export/map-key';
 import { covers, labelSpots, nameBox, overlap, type Box } from '../web/app/demographics/label-spots';
 import { mapFrame, type Shapes } from '../web/app/demographics/projection';
@@ -303,9 +304,9 @@ describe('when to run it', () => {
   });
 });
 
-describe('the dot map', () => {
+describe('the maps of where people live', () => {
   let homes: Homes;
-  const counted = (countOf: (zip: ZipArea) => number): number => dotPaths(groupHomes(data.zips, homes, countOf), homes).dots;
+  const counted = (countOf: (zip: ZipArea) => number): number => sum(groupHomes(data.zips, homes, countOf).map((group) => group.consumers));
 
   beforeAll(() => {
     const drawn = JSON.parse(readFileSync(join(ROOT, 'web/app/data/zip-shapes.json'), 'utf8')) as Shapes;
@@ -314,29 +315,17 @@ describe('the dot map', () => {
     homes = homesOn(frame, drawn, [], at(data.stores.find((store) => store.isHiPointe)!), data.stores.filter((store) => !store.isHiPointe).map(at));
   });
 
-  it('draws one dot for every 100 people, for any choice', () => {
-    for (const sex of ['all', 'women', 'men'] as const) {
-      const uses = sexUses(groups, data.useRates, sex);
-      for (const age of ['all', ...AGE_BANDS.map((band) => band.key)] as const) {
-        for (const use of ['all', ...ROUTES, 'daily'] as const) {
-          const people = sum(data.zips.map((zip) => consumersIn(zip, uses, age, use)));
-          expect(Math.abs(counted((zip) => consumersIn(zip, uses, age, use)) - people / CONSUMERS_PER_DOT), `${sex} ${age} ${use}`).toBeLessThanOrEqual(1);
-        }
-      }
-    }
-  });
-
   it('changes with every choice', () => {
     const uses = sexUses(groups, data.useRates, 'all');
     const women = sexUses(groups, data.useRates, 'women');
-    const dots = [
+    const people = [
       counted((zip) => consumersIn(zip, uses, 'all', 'all')),
       counted((zip) => consumersIn(zip, uses, 'all', 'eat')),
       counted((zip) => consumersIn(zip, uses, 'all', 'dab')),
       counted((zip) => consumersIn(zip, women, 'all', 'all')),
       counted((zip) => consumersIn(zip, women, 'consumers65Plus', 'eat')),
     ];
-    expect(new Set(dots).size).toBe(dots.length);
+    expect(new Set(people).size).toBe(people.length);
   });
 
   it('highlights the zip codes with the most of the people chosen', () => {
@@ -363,20 +352,14 @@ describe('the dot map', () => {
     expect(leaders(groupHomes(data.zips, homes, () => 0))).toEqual([]);
   });
 
-  it('draws the dots of the highlighted zip codes apart from the rest', () => {
-    const groupsHere = groupHomes(data.zips, homes, (zip) => zip.estimatedConsumers);
-    const top = leaders(groupsHere).map((group) => group.zip.zip);
-    const count = (path: string): number => path.split('M').length - 1;
-    const all = dotPaths(groupsHere, homes);
-    const split = dotPaths(groupsHere, homes, CONSUMERS_PER_DOT, top);
-    expect(all.top).toBe('');
-    expect(count(split.top)).toBeGreaterThan(100);
-    expect(count(split.top) + count(split.others)).toBe(count(all.others));
-    expect(split.closest).toBe(all.closest);
-  });
-
-  it('lets a dot stand for fewer people when the group is small, and never shows a group as 0', () => {
-    expect([94940, 10000, 9999, 2500, 2499, 60].map(peoplePerDot)).toEqual([100, 100, 25, 25, 10, 10]);
+  it('shades by how many people live there, and never shows a group as 0', () => {
+    for (const file of ['pages/DemographicsPage.tsx', 'parts/HomesMap.tsx', 'parts/StoreToBeat.tsx']) expect(readFileSync(join(ROOT, 'web/app', file), 'utf8'), file).not.toContain('dotPaths');
+    const values = data.zips.map((zip) => zip.estimatedConsumers);
+    const steps = legendSteps(MEASURES[0]!, values, classBreaks(values, 5), roundedCount);
+    expect(steps).toHaveLength(5);
+    expect(steps[0]!.from).toBe(roundedCount(Math.min(...values)));
+    expect(steps.at(-1)!.to).toBe(roundedCount(Math.max(...values)));
+    expect(sum(steps.map((step) => step.areas))).toBe(data.zips.length);
     expect([0, 4, 9.9, 10, 214].map(roundedCount)).toEqual(['0', 'Under 10', 'Under 10', '10', '210']);
   });
 
@@ -409,15 +392,19 @@ describe('the dot map', () => {
     const page = readFileSync(join(ROOT, 'web/app/pages/DemographicsPage.tsx'), 'utf8');
     const small = readFileSync(join(ROOT, 'web/app/parts/HomesMap.tsx'), 'utf8');
     expect(page).toContain('leaders(groups).map(');
-    expect(page).toContain('topClass(topRank(zip.zip))');
-    expect(page).toContain('<TopZipOutlines top={dots.top}');
-    expect(page).toContain('<TopZipList top={dots.top}');
+    expect(page).toContain('counted.peopleIn(zip.zip)');
+    expect(page).toContain('<TopZipOutlines top={counted.top}');
+    expect(page).toContain('<TopZipList top={counted.top}');
     for (const choice of ['setSex', 'setAge', 'setUse']) expect(page).toContain(`pick(() => ${choice}(id))`);
-    expect(small).toContain('topClass(named.indexOf(zip.zip))');
+    expect(small).toContain('named.flatMap(');
     expect(small).toContain('<TopZipOutlines top={top}');
+    const styles = (name: string): string => readFileSync(join(ROOT, 'web/app/styles', name), 'utf8');
+    expect(page).toContain('class="zip-places"');
+    expect(styles('demographics.css')).toContain('.zip-places');
+    expect(styles('map.css')).not.toContain('.zip-places');
   });
 
-  it('keeps dots inside the zip code, out of parks, and in the same place every time', () => {
+  it('keeps homes inside the zip code, out of parks, and in the same place every time', () => {
     const zip: Point[] = [[0, 0], [10, 0], [10, 10], [0, 10]];
     const park: Point[] = [[0, 0], [5, 0], [5, 10], [0, 10]];
     const spots = spotsIn('63117', [zip], [[park]]);
@@ -435,7 +422,7 @@ describe('the dot map', () => {
     expect(inside([20, 41], [area])).toBe(false);
   });
 
-  it('says who the dots are', () => {
+  it('says who is counted', () => {
     expect([groupWords('all', 'all'), groupWords('consumers3554', 'eat', 'women'), groupWords('all', 'all', 'men')]).toEqual(['consumers', 'women aged 35 to 54 who eat edibles', 'men who use cannabis']);
   });
 });

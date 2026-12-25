@@ -79,10 +79,6 @@
   accent-color: var(--cerulean);
 }
 
-.zip-plain.is-top {
-  fill: color-mix(in srgb, var(--magenta) var(--top, 30%), var(--zip-ground));
-}
-
 .top-1 {
   --top: 62%;
 }
@@ -146,9 +142,9 @@
   font-variant-numeric: tabular-nums;
 }
 
-.top-key {
+.zip-swatch.top-key {
   border: 2px solid var(--magenta);
-  background: color-mix(in srgb, var(--magenta) 45%, var(--zip-ground));
+  background: none;
 }
 
 .top-zips {
@@ -311,50 +307,21 @@
   fill: var(--zip-ground);
 }
 
-.map-dots {
+.map-closest {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: calc(1.6px / var(--z, 1));
+  stroke-dasharray: calc(6px / var(--z, 1)) calc(4px / var(--z, 1));
   pointer-events: none;
 }
 
-.map-dots path {
-  fill: none;
-  stroke-linecap: round;
-}
-
-.map-dots .dots-others {
-  stroke: var(--dot);
-  stroke-width: calc(var(--dot-size, 4.6px) / var(--z));
-}
-
-.map-dots .dots-top {
-  stroke: var(--text);
-  stroke-width: calc((var(--dot-size, 4.6px) + 0.8px) / var(--z));
-}
-
-.map-dots .dots-closest {
-  stroke: var(--cerulean);
-  stroke-width: calc((var(--dot-size, 4.6px) + 1.4px) / var(--z));
-}
-
-.map-dots .map-closest {
-  fill: color-mix(in srgb, var(--cerulean) 13%, transparent);
-  stroke: var(--cerulean);
-  stroke-width: calc(1.6px / var(--z));
-  stroke-dasharray: calc(6px / var(--z)) calc(4px / var(--z));
-}
-
-.dot-key {
-  border-radius: 50%;
-  background: var(--dot);
-}
-
-.dot-key-closest,
 .zip-bar-closest {
   background: var(--cerulean);
 }
 
-.dot-key-area {
-  border: 1px dashed var(--cerulean);
-  background: color-mix(in srgb, var(--cerulean) 13%, transparent);
+.zip-swatch.closest-key {
+  border: 1px dashed var(--text);
+  background: none;
 }
 
 .map-answer {
@@ -452,9 +419,6 @@
 }
 
 @media (max-width: 640px) {
-  .zip-map {
-    --dot-size: 6.4px;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -641,7 +605,7 @@
 }
 
 .zip-legend,
-.map-places {
+.zip-places {
   display: grid;
   align-content: start;
   gap: 7px;
@@ -670,7 +634,7 @@
   font-size: var(--size-1);
 }
 
-.map-places li {
+.zip-places li {
   display: grid;
   grid-template-columns: 22px minmax(0, 1fr);
   gap: 10px;

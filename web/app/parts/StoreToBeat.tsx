@@ -8,9 +8,10 @@ import { dollars, GROUP_CATEGORIES, roughly } from '../customer-groups';
 import { longDate } from '../dates';
 import type { DemographicData } from '../demographics-store';
 import { rounded } from '../demographics/consumers';
+import type { MapLabel } from '../demographics/context';
 import type { Point } from '../demographics/dots';
-import { labelSpots } from '../demographics/label-spots';
-import { mapFrame, type MapFrame } from '../demographics/projection';
+import { covers, labelSpots, nameBox, overlap, type Box } from '../demographics/label-spots';
+import { mapFrame } from '../demographics/projection';
 import { pictureOfSvg } from '../export/svg-picture';
 import { count } from '../format';
 import { joined, needText, NOUN } from '../menu-fit';
@@ -18,24 +19,26 @@ import { usePhone } from '../phone';
 import { createProject } from '../projects-store';
 import { navigate } from '../router';
 import { useStoreMatches } from '../store-matches-store';
-import { beatProject, buyerWords, consumersOf, countedWords, FARTHER, groupIds, homeSpots, matchWith, placeName, rivalsToBeat, type BuyerPick, type Farther, type HomeSpot, type Match, type Rival } from '../store-to-beat';
+import { beatProject, buyerWords, countedWords, FARTHER, homeSpots, matchWith, peopleWords, placeName, rivalsToBeat, type BuyerPick, type Farther, type LonLat, type Match, type Rival } from '../store-to-beat';
 import type { AgePick } from '../target-groups';
 import { money } from '../target-moves';
+import { adAreas, streetsThrough, winArea, type AdStreet } from '../win-area';
 import { Choices } from './Choices';
 import { Exportable } from './Exportable';
 import { Part } from './GroupParts';
 import { PinButton } from './PinButton';
-import { TopZipLabels, TopZipOutlines, type TopZip } from './TopZips';
+import { MapGround, MapNames, MapRoads } from './MapReference';
+import { TopZipLabels, type TopZip } from './TopZips';
 
 const MAP_WIDE = 480;
-const MAP_PAD = 10;
+const MAP_PAD = 26;
 const PIN = 24;
 const RIVALS = 6;
 const BRANDS = 6;
-const ENOUGH = 0.1;
-const DOTS = [10, 25, 50, 100];
-const SPOTS = 240;
 const LABELED = 3;
+const LABEL_SCALE = 1;
+const LABEL_SCALE_SMALL = 1.75;
+const NAME_SCALE_SMALL = 1.53;
 
 const WHO: Array<{ id: BuyerPick['who']; label: string }> = [
   { id: 'all', label: 'Everyone' },
@@ -48,82 +51,129 @@ const PRODUCTS = GROUP_CATEGORIES.map((category) => ({ id: category, label: cate
 const picked: BuyerPick & { farther: Farther } = { who: 'women', age: 'all', category: 'Edibles', farther: '2' };
 
 const capital = (text: string): string => text.replace(/^./, (letter) => letter.toUpperCase());
-const milesText = (farther: Farther): string => `${farther} ${farther === '1' ? 'mile' : 'miles'}`;
+const isInterstate = (name: string): boolean => /^I-|\(I-/.test(name);
 
-function dotsOf(zips: ZipDemand[], spots: Record<string, HomeSpot[]>, ids: string[], frame: MapFrame, perDot: number, wins: (spot: HomeSpot) => boolean): { closest: string; others: string } {
-  const paths = { closest: '', others: '' };
-  let counted = 0;
-  for (const zip of zips) {
-    const before = Math.round(counted / perDot);
-    counted += consumersOf(zip, ids);
-    for (const spot of (spots[zip.zip.zip] ?? []).slice(0, Math.round(counted / perDot) - before)) {
-      const [x, y] = frame.point(...spot.at);
-      paths[wins(spot) ? 'closest' : 'others'] += `M${x.toFixed(1)} ${y.toFixed(1)}h0`;
+function streetNames(streets: AdStreet[], pointOf: (at: LonLat) => Point, taken: Box[], scale: number): MapLabel[] {
+  const placed = [...taken];
+  return streets.flatMap((street): MapLabel[] => {
+    if (isInterstate(street.name)) return [];
+    const middle = street.along.length / 2;
+    const spots = street.along.map((spot, index) => ({ ...spot, from: Math.abs(index - middle) })).sort((a, b) => a.from - b.from);
+    for (const spot of spots) {
+      const label: MapLabel = { text: street.name, kind: 'street', at: spot.at, angle: spot.angle, level: 1 };
+      const box = nameBox(label, pointOf(spot.at), scale);
+      if (placed.some((other) => overlap(box, other) > 0)) continue;
+      placed.push(box);
+      return [label];
     }
-  }
-  return paths;
+    return [];
+  });
 }
 
-function BeatMap({ data, zips, spots, pick, rival, name, farther }: { data: DemographicData; zips: ZipDemand[]; spots: Record<string, HomeSpot[]>; pick: BuyerPick; rival: Rival; name: string; farther: Farther }) {
+const milesText = (farther: Farther): string => `${farther} ${farther === '1' ? 'mile' : 'miles'}`;
+
+function AdMap({ data, zips, pick, rival, name, farther }: { data: DemographicData; zips: ZipDemand[]; pick: BuyerPick; rival: Rival; name: string; farther: Farther }) {
   const svg = useRef<SVGSVGElement>(null);
-  const near = useMemo(
-    () =>
-      zips.filter((zip) => {
-        const homes = spots[zip.zip.zip] ?? [];
-        return rival.zips.some((each) => each.zip === zip.zip.zip) || homes.filter((spot) => spot.farther <= Number(farther)).length > homes.length * ENOUGH;
-      }),
-    [zips, spots, farther, rival],
-  );
-  const frame = useMemo(() => mapFrame(Object.fromEntries(near.map((zip) => [zip.zip.zip, data.shapes[zip.zip.zip] ?? []])), MAP_WIDE, MAP_PAD), [near, data.shapes]);
-  const ids = groupIds(pick);
-  const perDot = DOTS.find((each) => each * SPOTS >= Math.max(...near.map((zip) => consumersOf(zip, ids)))) ?? DOTS.at(-1)!;
-  const dots = dotsOf(near, spots, ids, frame, perDot, (spot) => spot.place.key === rival.place.key && spot.farther <= Number(farther));
   const home = data.stores.find((store) => store.isHiPointe)!;
+  const ring = useMemo(() => winArea(data, rival.place, Number(farther)), [data, rival.place, farther]);
+  const areas = useMemo(() => adAreas(data, rival, Number(farther)), [data, rival, farther]);
+  const streets = useMemo(() => streetsThrough(data, rival, ring), [data, rival, ring]);
+  const names = joined(streets.map((street) => street.name));
+  const small = usePhone();
+  const frame = useMemo(() => {
+    const homes = Object.values(homeSpots(data)).flat().filter((spot) => spot.place.key === rival.place.key && spot.farther <= Number(farther));
+    return mapFrame({ area: [[...homes.map((spot) => spot.at), rival.place.at, [home.longitude, home.latitude]]] }, MAP_WIDE, MAP_PAD);
+  }, [data, rival.place, farther]);
   const pins: Array<{ at: Point; look: string; name: string }> = [
     { at: frame.point(...rival.place.at), look: 'win-theirs', name },
     { at: frame.point(home.longitude, home.latitude), look: 'win-ours', name: 'Hi-Pointe' },
   ];
-  const top = rival.zips.slice(0, LABELED).flatMap((each): TopZip[] => near.filter((zip) => zip.zip.zip === each.zip).map((zip) => ({ zip: zip.zip, count: roughly(each.spend) })));
+  const most = areas[0]?.spend ?? 1;
+  const top = areas.slice(0, LABELED).flatMap((each): TopZip[] => zips.filter((zip) => zip.zip.zip === each.zip).map((zip) => ({ zip: zip.zip, count: roughly(each.spend) })));
+  const placeOf = (zip: string): LonLat => {
+    const homes = (homeSpots(data)[zip] ?? []).filter((spot) => spot.place.key === rival.place.key && spot.farther <= Number(farther));
+    return [homes.reduce((sum, spot) => sum + spot.at[0], 0) / homes.length, homes.reduce((sum, spot) => sum + spot.at[1], 0) / homes.length];
+  };
   const labels = labelSpots(
-    top.map(({ zip }) => ({ at: frame.point(zip.labelLongitude, zip.labelLatitude), rings: (data.shapes[zip.zip] ?? []).map((ring) => ring.map(([longitude, latitude]) => frame.point(longitude, latitude))) })),
+    top.map(({ zip }) => ({ at: frame.point(...placeOf(zip.zip)), rings: (data.shapes[zip.zip] ?? []).map((shape) => shape.map(([longitude, latitude]) => frame.point(longitude, latitude))) })),
     pins.map((pin) => ({ at: pin.at, wide: PIN, tall: PIN })),
     [],
-    0.85,
-  );
-  const title = `Where ${buyerWords(pick)} live near ${name}`;
+    small ? LABEL_SCALE_SMALL : LABEL_SCALE,
+  ).map((box): Box => ({ ...box, at: [Math.min(frame.width - box.wide / 2 - 2, Math.max(box.wide / 2 + 2, box.at[0])), Math.min(frame.height - box.tall / 2 - 2, Math.max(box.tall / 2 + 2, box.at[1]))] }));
+  const named = streetNames(streets, (at) => frame.point(...at), [...labels, ...pins.map((pin) => ({ at: pin.at, wide: PIN, tall: PIN }))], small ? NAME_SCALE_SMALL : 1);
+  const title = `Where to advertise to ${buyerWords(pick)} near ${name}`;
+  const note = `The filled area is closest to ${name} and no more than ${milesText(farther)} farther from Hi-Pointe. Dollars are what they spend a month on ${NOUN[pick.category]}, estimated.`;
   return (
-    <Exportable title={title} table={false} picture={() => pictureOfSvg(svg.current!, title, `Blue dots live closest to ${name} and no more than ${milesText(farther)} farther from Hi-Pointe. One dot is ${perDot} estimated ${countedWords(pick)}.`, [])}>
-      <svg class="zip-map homes-map win-map" ref={svg} viewBox={`0 0 ${frame.width} ${frame.height.toFixed(0)}`} role="img" aria-label={title}>
-        {near.map((zip) => (
-          <path key={zip.zip.zip} class="zip-shape zip-plain" d={frame.path(data.shapes[zip.zip.zip] ?? [])}>
-            <title>{zip.zip.zip}</title>
-          </path>
-        ))}
-        <g class="map-dots">
-          <path class="dots-others" d={dots.others} />
-          <path class="dots-closest" d={dots.closest} />
-        </g>
-        <TopZipOutlines top={top} pathOf={(zip) => frame.path(data.shapes[zip] ?? [])} />
-        {pins.map((pin) => (
-          <g key={pin.name} class={`win-pin ${pin.look}`} transform={`translate(${pin.at[0].toFixed(1)} ${pin.at[1].toFixed(1)})`}>
-            <path d="M0 -9L9 0L0 9L-9 0Z" />
-            <title>{pin.name}</title>
+    <>
+      <Exportable
+        title={title}
+        note={note}
+        picture={() => pictureOfSvg(svg.current!, title, `${note} Main streets: ${names}. Map data: © OpenStreetMap.`, areas.map((area, index) => ({ color: null, text: `${index + 1}. ${area.zip}, ${roughly(area.spend)}: ${area.names.join(', ')}` })))}
+        rows={async () => ({ headers: ['ZIP code', `Spent a month on ${NOUN[pick.category]}`, 'Neighborhoods'], rows: [...areas.map((area) => [area.zip, roughly(area.spend), area.names.join(', ')]), ['Main streets', '', names]] })}
+      >
+        <svg class="zip-map win-map" ref={svg} viewBox={`0 0 ${frame.width} ${frame.height.toFixed(0)}`} role="img" aria-label={title}>
+          <defs>
+            <clipPath id="win-area">
+              <path d={frame.path([ring])} />
+            </clipPath>
+          </defs>
+          {zips.map((zip) => (
+            <path key={zip.zip.zip} class="zip-shape zip-plain" d={frame.path(data.shapes[zip.zip.zip] ?? [])}>
+              <title>{zip.zip.zip}</title>
+            </path>
+          ))}
+          <g clip-path="url(#win-area)">
+            {rival.zips.map((each) => (
+              <path key={each.zip} class="win-fill" style={{ fillOpacity: (0.25 + 0.6 * Math.min(1, each.spend / most)).toFixed(2) }} d={frame.path(data.shapes[each.zip] ?? [])} />
+            ))}
           </g>
+          {data.context?.parks.map((park) => (
+            <path key={park.name} class="zip-plain" d={frame.path(park.rings)} />
+          ))}
+          {data.context !== null && <MapGround context={data.context} frame={frame} parks />}
+          {data.context !== null && <MapRoads context={data.context} frame={frame} roads />}
+          {data.context !== null && <MapNames context={{ ...data.context, labels: [...data.context.labels.filter((label) => label.kind === 'shield'), ...named] }} frame={frame} view="near" names={false} roads parks={false} isCovered={(label) => label.kind === 'shield' && covers(labels, nameBox(label, frame.point(...label.at), 1))} />}
+          {pins.map((pin) => (
+            <g key={pin.name} class={`win-pin ${pin.look}`} transform={`translate(${pin.at[0].toFixed(1)} ${pin.at[1].toFixed(1)})`}>
+              <path d="M0 -9L9 0L0 9L-9 0Z" />
+              <title>{pin.name}</title>
+            </g>
+          ))}
+          <TopZipLabels top={top} spots={labels} />
+        </svg>
+        <ul class="win-key">
+          <li>
+            <span class="win-mark win-ours" aria-hidden="true" /> Hi-Pointe
+          </li>
+          <li>
+            <span class="win-mark win-theirs" aria-hidden="true" /> {name}
+          </li>
+          <li>
+            <span class="win-swatch" aria-hidden="true" /> Where to advertise. Brighter is more money
+          </li>
+        </ul>
+      </Exportable>
+      <ol class="win-areas">
+        {areas.map((area) => (
+          <li key={area.zip}>
+            <strong>{area.zip}</strong>
+            <span>{area.names.join(', ')}</span>
+            <strong>{roughly(area.spend)}</strong>
+          </li>
         ))}
-        <TopZipLabels top={top} spots={labels} />
-      </svg>
-      <ul class="win-key">
-        <li>
-          <span class="win-mark win-ours" aria-hidden="true" /> Hi-Pointe
-        </li>
-        <li>
-          <span class="win-mark win-theirs" aria-hidden="true" /> {name}
-        </li>
-        <li>
-          <span class="win-dot" aria-hidden="true" /> Homes to win, {perDot} people each
-        </li>
-      </ul>
-    </Exportable>
+      </ol>
+      {streets.length > 0 && (
+        <p class="win-streets">
+          <strong>Main streets through it:</strong> {names}.
+        </p>
+      )}
+      <p class="basis win-credit">
+        Each part of the area goes to its closest neighborhood, so borders are not exact.{' '}
+        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer noopener">
+          © OpenStreetMap
+        </a>
+      </p>
+    </>
   );
 }
 
@@ -255,7 +305,7 @@ export function StoreToBeat({ data, zips, groups, path }: { data: DemographicDat
 
   async function start(): Promise<void> {
     setBusy(true);
-    const created = await createProject(beatProject(choice, rival!, name, match, choice.farther));
+    const created = await createProject(beatProject(choice, rival!, name, match, choice.farther, { areas: adAreas(data, rival!, Number(choice.farther)), streets: streetsThrough(data, rival!, winArea(data, rival!.place, Number(choice.farther))).map((street) => street.name) }));
     setBusy(false);
     if (created === null) return setStatus('The project was not started. Try again.');
     navigate(`/workspace/projects/${created.id}/board`);
@@ -277,8 +327,8 @@ export function StoreToBeat({ data, zips, groups, path }: { data: DemographicDat
       </header>
       {pickers}
       <div class="win-grid">
-        <Part title="Where the homes to win are" measured={false} note="By straight-line distance.">
-          <BeatMap data={data} zips={zips} spots={spots} pick={choice} rival={rival} name={name} farther={choice.farther} />
+        <Part title="Where to advertise" measured={false} note={`The parts of these ZIP codes that are closest to ${name} and within reach of Hi-Pointe, and what ${peopleWords(choice)} there spend a month on ${noun}.`}>
+          <AdMap data={data} zips={zips} pick={choice} rival={rival} name={name} farther={choice.farther} />
         </Part>
         <Part title="Whose customers to go after" measured={false} note={`What the homes to win near each store spend a month on ${noun}. ${phone ? 'Tap' : 'Press'} a store to see how to match it.`}>
           <Exportable
@@ -307,7 +357,7 @@ export function StoreToBeat({ data, zips, groups, path }: { data: DemographicDat
       </div>
       <div class="win-foot">
         <h3>What it takes to match {name}</h3>
-        <button type="button" class="button button-solid" disabled={busy} data-hint="Starts a project in the workspace with these prices, brands and ZIP codes" onClick={() => void start()}>
+        <button type="button" class="button button-solid" disabled={busy} data-hint="Starts a project in the workspace with these prices, brands, neighborhoods and streets" onClick={() => void start()}>
           Put this in the workspace
         </button>
       </div>

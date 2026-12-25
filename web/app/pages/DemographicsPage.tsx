@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { DemographicArea, ZipArea } from '../../../src/shared/api';
 import { useDemographics, type DemographicData } from '../demographics-store';
 import { bandUse, percent, rounded, roundedCount } from '../demographics/consumers';
-import { AGE_CHOICES, consumersIn, dotPaths, groupHomes, groupWords, leaders, peoplePerDot, SEX_CHOICES, USE_CHOICES, type AgeChoice, type DotPaths, type GroupHome, type Point, type SexChoice, type UseChoice } from '../demographics/dots';
+import { AGE_CHOICES, consumersIn, groupHomes, groupWords, leaders, SEX_CHOICES, USE_CHOICES, type AgeChoice, type GroupHome, type Point, type SexChoice, type UseChoice } from '../demographics/dots';
 import { classBreaks, classOf, legendSteps, MEASURE_GROUPS, MEASURES, measureAnswer, measureText, shadeOf, type Measure } from '../demographics/measures';
 import { eased, shownLabels, viewBoxAt, type MapLabel, type MapView } from '../demographics/context';
 import { sexUses } from '../target-groups';
@@ -16,7 +16,7 @@ import { withTransition } from '../motion';
 import { usePhone } from '../phone';
 import { Choices } from '../parts/Choices';
 import { covers, labelSpots, nameBox, type Box } from '../demographics/label-spots';
-import { topClass, TopZipLabels, TopZipList, TopZipOutlines, type TopZip } from '../parts/TopZips';
+import { TopZipLabels, TopZipList, TopZipOutlines, type TopZip } from '../parts/TopZips';
 import { DistrictCompare, STATE_STUDIES } from '../parts/DistrictCompare';
 import { Consumers } from '../parts/Consumers';
 import { AreaLocator, MapGround, MapNames, MapRoads } from '../parts/MapReference';
@@ -36,7 +36,7 @@ const LABEL_ROOM = { wide: 27, tall: 17 };
 const LABEL_SCALE_SMALL = 1.75;
 const NAME_SCALE_SMALL = 1.4;
 const STORE_PIN = 22;
-const DOTS_NOTE = 'Estimates. Dots are spread evenly over each zip code; they are not addresses. Distance to the closest dispensary is a straight line.';
+const COUNTED_NOTE = 'Estimates. Distance to the closest dispensary is a straight line.';
 const KINDS_ON_SMALL: Array<MapLabel['kind']> = ['park', 'water', 'shield'];
 const LABEL_ROOM_SMALL = { wide: 44, tall: 27 };
 const SURVEY = 'American Community Survey, 2020 to 2024 five-year estimates, by zip code area';
@@ -70,20 +70,18 @@ function mapKey(svg: SVGSVGElement): KeyEntry[] {
     color: getComputedStyle(item.querySelector('.zip-swatch') ?? item).backgroundColor,
     text: partsText(item, ', '),
   }));
-  const places = [...frame.querySelectorAll('.map-places li')].map((item) => ({ color: null, text: partsText(item, ' ').replace(/ ,/g, ',') }));
+  const places = [...frame.querySelectorAll('.zip-places li')].map((item) => ({ color: null, text: partsText(item, ' ').replace(/ ,/g, ',') }));
   return [...shades, ...places];
 }
 
-interface Dots {
-  paths: DotPaths;
-  perDot: number;
+interface Counted {
   top: TopZip[];
   closest: Point[];
   words: string;
-  countOf: (zip: string) => string;
+  peopleIn: (zip: string) => number;
 }
 
-function ZipMap({ data, measure, dots, chosen, view, layers, onChoose }: { data: DemographicData; measure: Measure; dots?: Dots; chosen: string; view: MapView; layers: MapLayers; onChoose: (zip: string) => void }) {
+function ZipMap({ data, measure, counted, chosen, view, layers, onChoose }: { data: DemographicData; measure: Measure; counted?: Counted; chosen: string; view: MapView; layers: MapLayers; onChoose: (zip: string) => void }) {
   const frame = useMemo(() => mapFrame(data.shapes, MAP_WIDE, MAP_PAD), [data.shapes]);
   const small = usePhone();
   const context = data.context;
@@ -123,13 +121,13 @@ function ZipMap({ data, measure, dots, chosen, view, layers, onChoose }: { data:
     return () => cancelAnimationFrame(frameId);
   }, [view, frame, center, zoom]);
 
-  const values = data.zips.map((zip) => zip[measure.key]).filter((value): value is number => value !== null);
+  const valueOf = (zip: ZipArea): number | null => (counted === undefined ? zip[measure.key] : counted.peopleIn(zip.zip));
+  const values = data.zips.map(valueOf).filter((value): value is number => value !== null);
   const breaks = classBreaks(values, SHADES);
-  const steps = legendSteps(measure, values, breaks);
-  const topRank = (zip: string): number => dots?.top.findIndex((entry) => entry.zip.zip === zip) ?? -1;
+  const steps = legendSteps(measure, values, breaks, counted === undefined ? undefined : roundedCount);
+  const topRank = (zip: string): number => counted?.top.findIndex((entry) => entry.zip.zip === zip) ?? -1;
   const shade = (zip: ZipArea): string => {
-    if (dots !== undefined) return `zip-plain${topClass(topRank(zip.zip))}`;
-    const value = zip[measure.key];
+    const value = valueOf(zip);
     return value === null ? 'zip-empty' : `zip-shade-${shadeOf(classOf(value, breaks), breaks.length + 1, SHADES)}`;
   };
   const competitors = data.stores.filter((store) => !store.isHiPointe);
@@ -139,19 +137,19 @@ function ZipMap({ data, measure, dots, chosen, view, layers, onChoose }: { data:
   const nameScale = (small ? NAME_SCALE_SMALL : 1) / (view === 'near' ? zoom : 1);
   const boxOf = (label: MapLabel): Box => nameBox(label, frame.point(label.at[0], label.at[1]), nameScale);
   const spots = useMemo(() => {
-    if (dots === undefined) return [];
+    if (counted === undefined) return [];
     const names = context === null ? [] : shownLabels(context.labels, view, layers.names, layers.roads, layers.parks).filter((label) => !small || view === 'near' || KINDS_ON_SMALL.includes(label.kind));
-    const areas = dots.top.map(({ zip }) => ({ at: frame.point(zip.labelLongitude, zip.labelLatitude), rings: (data.shapes[zip.zip] ?? []).map((ring) => ring.map(([longitude, latitude]) => frame.point(longitude, latitude))) }));
+    const areas = counted.top.map(({ zip }) => ({ at: frame.point(zip.labelLongitude, zip.labelLatitude), rings: (data.shapes[zip.zip] ?? []).map((ring) => ring.map(([longitude, latitude]) => frame.point(longitude, latitude))) }));
     const pin = STORE_PIN * nameScale;
     return labelSpots(areas, marks.map((at) => ({ at, wide: pin, tall: pin })), names.map(boxOf), (small ? LABEL_SCALE_SMALL : 1) / (view === 'near' ? zoom : 1));
-  }, [dots?.top.map((entry) => entry.zip.zip).join(' '), frame, view, small, layers, context]);
+  }, [counted?.top.map((entry) => entry.zip.zip).join(' '), frame, view, small, layers, context]);
   const room = small ? LABEL_ROOM_SMALL : LABEL_ROOM;
 
-  const pictureTitle = dots === undefined ? `Zip codes around Hi-Pointe Cannabis shaded by ${measure.label}` : `Where ${dots.words} live around Hi-Pointe Cannabis, one dot for every ${dots.perDot}`;
+  const pictureTitle = counted === undefined ? `Zip codes around Hi-Pointe Cannabis shaded by ${measure.label}` : `Where ${counted.words} live around Hi-Pointe Cannabis`;
   return (
-    <Exportable title={pictureTitle} table={false} picture={() => pictureOfSvg(svg.current!, pictureTitle, dots === undefined ? measure.basis : DOTS_NOTE, mapKey(svg.current!))}>
+    <Exportable title={pictureTitle} table={false} picture={() => pictureOfSvg(svg.current!, pictureTitle, counted === undefined ? measure.basis : COUNTED_NOTE, mapKey(svg.current!))}>
       <div class="zip-map-frame">
-        <svg class="zip-map" ref={svg} data-view={view} viewBox={`0 0 ${frame.width} ${frame.height.toFixed(0)}`} role="group" aria-label={dots === undefined ? `Map of ${data.zips.length} zip codes shaded by ${measure.label}` : pictureTitle}>
+        <svg class="zip-map" ref={svg} data-view={view} viewBox={`0 0 ${frame.width} ${frame.height.toFixed(0)}`} role="group" aria-label={counted === undefined ? `Map of ${data.zips.length} zip codes shaded by ${measure.label}` : pictureTitle}>
           {ordered.map((zip) => (
             <path
               key={zip.zip}
@@ -160,7 +158,7 @@ function ZipMap({ data, measure, dots, chosen, view, layers, onChoose }: { data:
               tabIndex={0}
               role="button"
               aria-pressed={zip.zip === chosen}
-              aria-label={`Zip code ${zip.zip}: ${dots === undefined ? measureText(measure, zip[measure.key]) : dots.countOf(zip.zip)}`}
+              aria-label={`Zip code ${zip.zip}: ${counted === undefined ? measureText(measure, zip[measure.key]) : `an estimated ${rounded(counted.peopleIn(zip.zip))} ${counted.words}`}`}
               onClick={() => onChoose(zip.zip)}
               onMouseEnter={() => onChoose(zip.zip)}
               onFocus={() => onChoose(zip.zip)}
@@ -174,15 +172,10 @@ function ZipMap({ data, measure, dots, chosen, view, layers, onChoose }: { data:
           ))}
           {context !== null && <MapGround context={context} frame={frame} parks={layers.parks} />}
           {context !== null && <MapRoads context={context} frame={frame} roads={layers.roads} />}
-          {dots !== undefined && (
-            <g class="map-dots">
-              <path class="map-closest" d={`${dots.closest.map(([x, y], index) => `${index === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)}`).join('')}Z`} />
-              <path class="dots-others" d={dots.paths.others} />
-              <path class="dots-top" d={dots.paths.top} />
-              <path class="dots-closest" d={dots.paths.closest} />
-            </g>
+          {counted !== undefined && (
+            <path class="map-closest" d={`${counted.closest.map(([x, y], index) => `${index === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)}`).join('')}Z`} />
           )}
-          {dots !== undefined && <TopZipOutlines top={dots.top} pathOf={(zip) => frame.path(data.shapes[zip] ?? [])} chosen={chosen} />}
+          {counted !== undefined && <TopZipOutlines top={counted.top} pathOf={(zip) => frame.path(data.shapes[zip] ?? [])} chosen={chosen} />}
           {data.zips.filter((zip) => topRank(zip.zip) < 0).map((zip) => {
             const [x, y] = clearOf(frame.point(zip.labelLongitude, zip.labelLatitude), marks, room.wide, room.tall);
             return (
@@ -229,32 +222,24 @@ function ZipMap({ data, measure, dots, chosen, view, layers, onChoose }: { data:
                 </g>
               );
             })()}
-          {dots !== undefined && <TopZipLabels top={dots.top} spots={spots} />}
+          {counted !== undefined && <TopZipLabels top={counted.top} spots={spots} />}
         </svg>
-        {dots !== undefined && <TopZipList top={dots.top} words={dots.words} chosen={chosen} onChoose={onChoose} />}
+        {counted !== undefined && <TopZipList top={counted.top} words={counted.words} chosen={chosen} onChoose={onChoose} />}
         <div class="zip-map-key">
-          <p class="zip-key-title">{dots === undefined ? measure.short : `Each dot is ${dots.perDot} ${dots.words}`}</p>
-          {dots !== undefined && (
-            <ul class="zip-legend dots-legend">
+          <p class="zip-key-title">{counted === undefined ? measure.short : `Estimated ${counted.words} in each zip code`}</p>
+          {counted !== undefined && (
+            <ul class="zip-legend marks-legend">
               <li>
                 <span class="zip-swatch top-key" aria-hidden="true" />
-                <span>The {dots.top.length} zip codes with the most, numbered from the most</span>
+                <span>The {counted.top.length} zip codes with the most, numbered from the most</span>
               </li>
               <li>
-                <span class="zip-swatch dot-key dot-key-closest" aria-hidden="true" />
-                <span>Closer to Hi-Pointe than to any other dispensary</span>
-              </li>
-              <li>
-                <span class="zip-swatch dot-key" aria-hidden="true" />
-                <span>Closer to another dispensary</span>
-              </li>
-              <li>
-                <span class="zip-swatch dot-key-area" aria-hidden="true" />
+                <span class="zip-swatch closest-key" aria-hidden="true" />
                 <span>The area where Hi-Pointe is the closest, in a straight line</span>
               </li>
             </ul>
           )}
-          <ul class="zip-legend" hidden={dots !== undefined}>
+          <ul class="zip-legend">
             {steps.map((step) => (
               <li key={step.step}>
                 <span class={`zip-swatch zip-shade-${shadeOf(step.step, breaks.length + 1, SHADES)}`} aria-hidden="true" />
@@ -265,7 +250,7 @@ function ZipMap({ data, measure, dots, chosen, view, layers, onChoose }: { data:
               </li>
             ))}
           </ul>
-          <ul class="map-places">
+          <ul class="zip-places">
             <li>
               <span class="map-place-home" aria-hidden="true" />
               Hi-Pointe Cannabis
@@ -626,19 +611,16 @@ function ConsumerMap({ data, path }: { data: DemographicData; path: string }) {
   const group = groups.find((candidate) => candidate.zip.zip === chosen) ?? groups[0]!;
   const most = groups[0]!.consumers;
   const top = leaders(groups).map((row): TopZip => ({ zip: row.zip, count: roundedCount(row.consumers) }));
-  const perDot = peoplePerDot(all);
   const pick = (change: () => void): void => {
     change();
     setChosen('');
     setView('all');
   };
-  const dots: Dots = {
-    paths: dotPaths(groups, homes, perDot, top.map((entry) => entry.zip.zip)),
-    perDot,
+  const counted: Counted = {
     top,
     closest: homes.closest,
     words,
-    countOf: (zip) => `an estimated ${rounded(groups.find((candidate) => candidate.zip.zip === zip)!.consumers)} ${words}`,
+    peopleIn: (zip) => groups.find((candidate) => candidate.zip.zip === zip)!.consumers,
   };
 
   return (
@@ -648,7 +630,7 @@ function ConsumerMap({ data, path }: { data: DemographicData; path: string }) {
           <header class="section-plate-head">
             <div>
               <h2>Where consumers live</h2>
-              <p class="basis">Choose who you want to reach. The five zip codes with the most of them light up on the map.</p>
+              <p class="basis">Choose who you want to reach. The five zip codes with the most of them are outlined and numbered on the map.</p>
             </div>
           </header>
           <div class="map-controls">
@@ -667,7 +649,7 @@ function ConsumerMap({ data, path }: { data: DemographicData; path: string }) {
             </div>
           </dl>
           <div class="zip-map-layout">
-            <ZipMap data={data} measure={MEASURES[0]!} dots={dots} chosen={group.zip.zip} view={view} layers={layers} onChoose={setChosen} />
+            <ZipMap data={data} measure={MEASURES[0]!} counted={counted} chosen={group.zip.zip} view={view} layers={layers} onChoose={setChosen} />
             <ConsumerZip group={group} words={words} path={path} />
           </div>
           <div class="map-controls map-controls-under">
@@ -675,7 +657,7 @@ function ConsumerMap({ data, path }: { data: DemographicData; path: string }) {
           </div>
           <p class="basis map-basis">
             Every figure is an estimate. Consumers are the adults each age in a zip code × the share of adults that age who use cannabis. What they consume, and the split between women and men, come from a 2022 survey of 22
-            states. A consumer can count under more than one product. Dots are spread evenly over each zip code, outside parks and water; they are not addresses. Dispensaries are the
+            states. A consumer can count under more than one product. Dispensaries are the
             state’s list of licensed dispensaries with a street address, and distance is a straight line, not a drive.
           </p>
         </section>

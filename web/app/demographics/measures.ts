@@ -133,11 +133,11 @@ export interface LegendStep {
   areas: number;
 }
 
-export function legendSteps(measure: Measure, values: number[], breaks: number[]): LegendStep[] {
+export function legendSteps(measure: Measure, values: number[], breaks: number[], textOf: (value: number) => string = (value) => measureText(measure, value)): LegendStep[] {
   const steps: LegendStep[] = [];
   for (let step = 0; step <= breaks.length; step += 1) {
     const members = values.filter((value) => classOf(value, breaks) === step);
-    steps.push({ step, from: measureText(measure, Math.min(...members)), to: measureText(measure, Math.max(...members)), areas: members.length });
+    steps.push({ step, from: textOf(Math.min(...members)), to: textOf(Math.max(...members)), areas: members.length });
   }
   return steps;
 }

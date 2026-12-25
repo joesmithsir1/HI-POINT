@@ -313,11 +313,42 @@
   transform: rotate(45deg);
 }
 
-.win-dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--cerulean);
+.win-swatch {
+  width: 14px;
+  height: 10px;
+  background: color-mix(in srgb, var(--cerulean) 80%, transparent);
+}
+
+.win-fill {
+  fill: var(--cerulean);
+}
+
+.win-areas {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.win-areas li {
+  display: grid;
+  grid-template-columns: 3.5rem minmax(0, 1fr) auto;
+  gap: 0 14px;
+  padding: 9px 0;
+  border-top: 1px solid var(--rule-faint);
+}
+
+.win-areas span {
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.win-streets {
+  margin-top: 12px;
+  line-height: 1.5;
+}
+
+.win-credit {
+  margin-top: 8px;
 }
 
 .win-ranks .target-rank {
