@@ -132,7 +132,7 @@ describe('the 3D pieces on the page', () => {
 
   it('puts the heart at the top right of a page, in the margin where there is one, never beside the skyline and crossword on the Hi-Pointe page, and only the silver sign at the end', () => {
     expect(shell).toMatch(/\{rail !== undefined && \(\s*<div class="rail">\s*\{banner === undefined && <Relief name="heart" \/>\}\s*\{rail\}\s*<\/div>\s*\)\}/);
-    expect(shell).toMatch(/<div class="stage-foot">\s*<span class="ghost ghost-foot" data-scene=\{footScene\} aria-hidden="true" \/>\s*<Relief name="crest" \/>\s*<div class="tailpiece" aria-hidden="true">/);
+    expect(shell).toMatch(/<div class="stage-foot">\s*<Relief name="crest" \/>\s*<div class="tailpiece" aria-hidden="true">/);
   });
 
   it('stands the heart above the page title on a page with no margin', () => {

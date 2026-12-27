@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { skyOf, skyWords, type WeatherReport } from '../src/shared/weather';
-import { HOURLY, OBSERVED, readHours, readWeather, readWeatherNow, refreshWeather, SECONDS_BETWEEN_READS, SHOWN_FOR_SECONDS } from '../src/worker/weather';
+import { HOURLY, OBSERVED, readDays, readHours, readWeather, readWeatherNow, refreshWeather, SECONDS_BETWEEN_READS, SHOWN_FOR_SECONDS } from '../src/worker/weather';
 import { clearTables, openLocalDatabase, type LocalDatabase } from './support/local-database';
 import { addAccount, createSite, sessionToken, write } from './support/site';
 
@@ -49,6 +49,17 @@ describe('reading the weather', () => {
     expect(readWeatherNow(observed(7.8, 'few', NOW - SHOWN_FOR_SECONDS), hours, NOW)).toMatchObject({ tempF: 44 });
     expect(readWeatherNow(null, readHours(hourly(hour(2, 'ovc', 10)), NOW), NOW)).toBeNull();
     expect(readWeatherNow({ properties: 'broken' }, readHours('broken', NOW), NOW)).toBeNull();
+  });
+});
+
+describe('the week’s weather', () => {
+  it('gives each St. Louis day its high, its low and rain only when it is likely in daylight', () => {
+    const days = readDays(hourly(...Array.from({ length: 72 }, (_unused, index) => hour(index, index === 24 ? 'rain' : 'few', index === 24 ? 70 : 0, 30 + (index % 24)))), NOW);
+    expect(days.map((day) => day.onDate)).toEqual(['2026-12-27', '2026-12-28', '2026-12-29', '2026-12-30']);
+    expect(days.map((day) => day.falling)).toEqual([null, 'rain', null, null]);
+    expect([days[1]!.highF, days[1]!.lowF]).toEqual([53, 30]);
+    expect(readDays('broken', NOW)).toEqual([]);
+    expect(readDays(hourly(...Array.from({ length: 240 }, (_unused, index) => hour(index, 'few', 0))), NOW)).toHaveLength(7);
   });
 });
 

@@ -10,10 +10,6 @@
   --scene: url('../../shared/art/park-history.webp');
 }
 
-[data-scene='river'] {
-  --scene: url('../../shared/art/park-river.webp');
-}
-
 .stage {
   position: relative;
   isolation: isolate;
@@ -39,18 +35,8 @@
   mask: linear-gradient(180deg, transparent, #000000 12%, #000000 48%, transparent);
 }
 
-.ghost-foot {
-  inset: -40px 0 0;
-  mask: radial-gradient(ellipse 62% 60% at 50% 50%, #000000 30%, transparent);
-}
-
 :root:not([data-theme='light']) :is(.stage .content, .phone-content) {
   --text-muted: #a3a3a3;
-}
-
-.stage-foot,
-.phone-end {
-  position: relative;
 }
 
 .stage-foot {
@@ -93,9 +79,5 @@
 
   .front-head .letterhead-ghost {
     mask: linear-gradient(180deg, #000000 62%, transparent);
-  }
-
-  .ghost-foot {
-    inset: -20px 0 0;
   }
 }

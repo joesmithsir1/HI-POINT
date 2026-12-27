@@ -37,7 +37,7 @@ afterAll(() => database.close());
 describe('what the menus hold', () => {
   it('counts each need from the menu itself, at every store', async () => {
     const rules: Record<Exclude<NeedId, 'late'>, string> = {
-      ounce: "form = 'Whole flower' AND weight_or_size = '28 g' AND list_cents <= 20000",
+      ounce: "form = 'Whole flower' AND weight_or_size = '28 g' AND list_cents * CASE store_id WHEN 1 THEN 0.8 ELSE 1 END <= 20000",
       vape: "category = 'Vape' AND list_cents <= 2500",
       preRolls: "category = 'Pre-Rolls'",
       strong: "form = 'Whole flower' AND weight_or_size = '3.5 g' AND thc_unit = '%' AND thc >= 25 AND list_cents <= 3000",
@@ -78,56 +78,50 @@ describe('what the menus hold', () => {
 describe('the answer for the Hi-Pointe menu', () => {
   it('says what to change, worst first, in the order that matters to district sales', () => {
     expect(verdicts(fit).map((verdict) => [verdict.category, verdict.word])).toEqual([
-      ['Flower', 'Lower prices'],
-      ['Vape', 'Add a low price'],
-      ['Pre-Rolls', 'Add more'],
+      ['Flower', 'Show the real price'],
+      ['Vape', 'Change which ones'],
+      ['Pre-Rolls', 'Change which ones'],
       ['Concentrates', 'Carry fewer'],
-      ['Edibles', 'Lower prices'],
+      ['Edibles', 'Carry fewer'],
     ]);
-    expect(menuAnswer(verdicts(fit))).toBe('Add pre-rolls, trim concentrates and lower flower prices.');
+    expect(menuAnswer([...verdicts(fit), drinksVerdict(fit)!])).toBe('Show flower prices after the discount. Trim edibles, concentrates and drinks.');
   });
 
   it('shows the two figures behind each word, each with its own name, so no key is needed', () => {
     const proofs = Object.fromEntries(verdicts(fit).map((verdict) => [verdict.category, [verdict.proof.what, ...verdict.proof.bars.map((bar) => `${bar.who} ${bar.text}`)]]));
-    expect(proofs.Flower).toEqual(['Proper Cannabis whole flower, 28 g', 'Hi-Pointe $290', 'Kind Goods $199.99']);
-    expect(proofs.Vape).toEqual(['Lowest price for a vape', 'Hi-Pointe $32', 'CODES $20']);
-    expect(proofs['Pre-Rolls']).toEqual(['Pre-Rolls on the menu', 'Hi-Pointe 58', 'Fewest nearby 179', 'Most nearby 420']);
+    expect(proofs.Flower).toEqual(['Proper Cannabis whole flower, 28 g', 'On the menu $290', 'After 20% off $232', 'Kind Goods $199.99']);
+    expect(proofs.Vape).toEqual(['Share of the menu, and share of sales', 'Hi-Pointe’s menu 20%', 'District 1 sales 20%']);
+    expect(proofs['Pre-Rolls']).toEqual(['Share of the menu, and share of sales', 'Hi-Pointe’s menu 12%', 'District 1 sales 14%']);
     expect(proofs.Concentrates).toEqual(['Share of the menu, and share of sales', 'Hi-Pointe’s menu 19%', 'District 1 sales 4.2%']);
-    for (const verdict of verdicts(fit)) expect(verdict.proof.bars.filter((bar) => bar.home)).toHaveLength(1);
-    expect(verdicts(changed((copy) => (copy.gaps = []))).find((verdict) => verdict.category === 'Flower')!.proof.bars).toEqual([]);
+    expect(proofs.Edibles).toEqual(['Share of the menu, and share of sales', 'Hi-Pointe’s menu 34%', 'District 1 sales 12%']);
     expect(read('web/app/parts/MenuAnswer.tsx')).not.toContain('fit-key');
   });
 
   it('names products and prices that are on the menus', async () => {
     const flower = verdicts(fit).find((verdict) => verdict.category === 'Flower')!;
-    expect(flower.lines[0]).toEqual({ what: 'Proper Cannabis, whole flower, 28 g', here: '$290', there: '$199.99 at Kind Goods' });
+    expect(flower.lines[0]).toEqual({ what: 'Proper Cannabis, whole flower, 28 g', here: '$232 after 20% off $290', there: '$199.99 at Kind Goods' });
     expect(new Set(flower.lines.map((line) => line.what.split(',')[0])).size).toBe(flower.lines.length);
-    expect(flower.note).toContain('20% off an ounce');
-    expect(flower.note).toContain('$232');
+    expect(flower.why).toContain('so Kind Goods is $32 lower, not $90.');
+    expect(flower.why).toContain('most expensive store in town');
+    expect(flower.note).toContain('Check at the register');
     const rolls = verdicts(fit).find((verdict) => verdict.category === 'Pre-Rolls')!;
-    for (const line of rolls.lines) {
-      const { results } = await database.db.prepare("SELECT DISTINCT store_id FROM products WHERE category = 'Pre-Rolls' AND LOWER(brand) = LOWER(?1)").bind(line.what).all<{ store_id: number }>();
-      expect([line.what, results.some((row) => row.store_id === homeOf(fit)!.id)]).toEqual([line.what, false]);
-      expect(line.there.startsWith(`${results.length === 5 ? 'All' : `${results.length} of`} 5 stores`)).toBe(true);
-    }
-    const crowded = verdicts(fit).find((verdict) => verdict.category === 'Concentrates')!.lines;
-    for (const line of crowded) expect(line.what).toMatch(/^[A-Z].*, [\d.]+ g$/);
-    expect(crowded.length).toBeGreaterThan(1);
-    expect(new Set(crowded.map((line) => line.what)).size).toBe(crowded.length);
+    expect(rolls.lines[0]).toEqual({ what: 'Sinse Cannabis', here: '7 of the top 10, $11.73 to $12.17', there: 'CODES, Kind Goods, both Good Day Farm stores and Key Missouri' });
+    expect(verdicts(fit).find((verdict) => verdict.category === 'Concentrates')!.lines[2]).toEqual({ what: 'Hash, 1 g', here: '14, $30 to $70', there: '0 to 3' });
   });
 
   it('changes when the menu changes', () => {
     const home = (copy: MenuFit) => homeOf(copy)!;
-    expect(kindOf(changed((copy) => (home(copy).shelf['Pre-Rolls']!.products = 180)), 'Pre-Rolls')).toBe('price');
-    expect(kindOf(changed((copy) => (home(copy).shelf.Concentrates!.products = 30)), 'Concentrates')).toBe('more');
-    expect(kindOf(changed((copy) => (home(copy).shelf.Concentrates!.products = 60)), 'Concentrates')).not.toBe('fewer');
-    expect(kindOf(changed((copy) => (home(copy).shelf.Vape!.lowest = 22)), 'Vape')).not.toBe('entry');
-    expect(kindOf(changed((copy) => (copy.gaps = [])), 'Flower')).toBe('fine');
+    expect(kindOf(changed((copy) => (home(copy).shelf['Pre-Rolls']!.products = 30)), 'Pre-Rolls')).toBe('more');
+    expect(kindOf(changed((copy) => (home(copy).shelf.Concentrates!.products = 25)), 'Concentrates')).not.toBe('fewer');
+    expect(kindOf(changed((copy) => (home(copy).shelf.Edibles!.products = 50)), 'Edibles')).not.toBe('fewer');
+    expect(kindOf(changed((copy) => (copy.bulk = [])), 'Flower')).not.toBe('show');
     const sound = changed((copy) => {
       copy.gaps = [];
-      home(copy).shelf['Pre-Rolls']!.products = 180;
-      home(copy).shelf.Vape!.lowest = 22;
-      home(copy).shelf.Concentrates!.products = 60;
+      copy.missing = [];
+      copy.best = [];
+      copy.kinds = [];
+      home(copy).shelf.Edibles!.products = 45;
+      home(copy).shelf.Concentrates!.products = 20;
     });
     expect(worstFirst(verdicts(sound))).toEqual([]);
     expect(menuAnswer(verdicts(sound))).toBe('The menu holds up in every category.');
@@ -142,10 +136,10 @@ describe('the answer for the Hi-Pointe menu', () => {
   it('says to carry fewer drinks when they fill far more of the menu than they are of sales, and never praises having the most', () => {
     const verdict = drinksVerdict(fit)!;
     expect(verdict.word).toBe('Carry fewer');
-    expect(verdict.proof.bars.map((bar) => `${bar.who} ${bar.text}`)).toEqual(['Hi-Pointe’s menu 5.6%', 'U.S. sales 1.2%']);
+    expect(verdict.proof.bars.map((bar) => `${bar.who} ${bar.text}`)).toEqual(['Hi-Pointe’s menu 5.6%', 'Missouri sales 0.6%']);
     expect(verdict.products).toBe(homeOf(fit)!.needs.drinks);
     expect(verdict.lines[0]).toEqual({ what: 'Keef', here: '6', there: '$13 to $50' });
-    expect(drinksVerdict(changed((copy) => (copy.drinks = [{ brand: 'Keef', products: 10, lowest: 13, highest: 50 }])))).toBeNull();
+    expect(drinksVerdict(changed((copy) => (copy.drinks = [{ brand: 'Keef', products: 5, lowest: 13, highest: 50 }])))).toBeNull();
     expect(NEEDS.map((need) => need.id)).not.toContain('drinks');
     for (const page of ['parts/MenuAnswer', 'parts/Consumers', 'parts/WhoServes']) expect(read(`web/app/${page}.tsx`)).not.toMatch(/the most of any|Show these off|by the gram/);
   });
@@ -155,7 +149,7 @@ describe('the answer for the Hi-Pointe menu', () => {
       expect(`${verdict.title} ${verdict.why}`.toLowerCase(), verdict.category).toContain(verdict.category === 'Edibles' || verdict.category === 'Flower' || verdict.category === 'Vape' ? verdict.category.toLowerCase() : verdict.category.toLowerCase().replace(/s$/, ''));
       expect(verdict.heads.every((head) => head !== '')).toBe(true);
     }
-    expect(verdicts(fit).find((verdict) => verdict.category === 'Pre-Rolls')).toMatchObject({ title: 'Pre-Roll brands to add', heads: ['Brand', 'Its other products at Hi-Pointe', 'Its pre-rolls nearby'] });
+    expect(verdicts(fit).find((verdict) => verdict.category === 'Pre-Rolls')).toMatchObject({ heads: ['Brand', 'In the top 10, and price paid', 'Nearby stores with the brand'] });
     expect(read('web/app/styles/menu-fit.css')).toMatch(/\.fit-row\.is-open \{[^}]*border-left: 4px solid var\(--magenta\);/);
   });
 
@@ -178,7 +172,7 @@ describe('the answer against the competitors', () => {
       for (const edge of theirs) expect(edge.theirs).toBeGreaterThan(edge.own);
     }
     const kind = rivalsOf(fit).find((store) => store.name.startsWith('Kind Goods'))!;
-    expect(winAnswer(kind.name, edges(fit, kind.id), matches.find((match) => match.storeId === kind.id))).toMatch(/^Beat Kind Goods on .*\. Close the price gap first\.$/);
+    expect(winAnswer(kind.name, edges(fit, kind.id), matches.find((match) => match.storeId === kind.id))).toMatch(/^Beat Kind Goods on .*\. Its menu prices are lower on most of what both sell\.$/);
     expect(strongOn(fit, kind.id)).toBe('Stronger on pre-rolls');
     expect(edges(fit, homeOf(fit)!.id)).toEqual({ ours: [], theirs: [] });
   });

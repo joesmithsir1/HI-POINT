@@ -154,11 +154,13 @@ describe('the changes on Competitors', () => {
   });
 
   it('open on the cuts that go below Hi-Pointe’s price, the widest first', () => {
-    const answer = changeAnswer(report);
+    const answer = changeAnswer(report, []);
     expect(answer.text).toBe('2 new price cuts nearby are below Hi-Pointe’s price.');
     expect(answer.cuts.map((row) => row.productName)).toEqual(['Large cut']);
     const higher = report.changes.map((row) => ({ ...row, hiPointeListPrice: row.hiPointeListPrice === null ? null : 20 }));
-    expect(changeAnswer({ ...report, changes: higher })).toEqual({ text: 'No new price cut nearby is below Hi-Pointe’s price.', cuts: [] });
-    expect(changeAnswer({ ...report, changes: report.changes.slice(0, 1) }).text).toBe('1 new price cut nearby is below Hi-Pointe’s price.');
+    expect(changeAnswer({ ...report, changes: higher }, [])).toEqual({ text: 'No new price cut nearby is below Hi-Pointe’s price.', cuts: [] });
+    expect(changeAnswer({ ...report, changes: report.changes.slice(0, 1) }, []).text).toBe('1 new price cut nearby is below Hi-Pointe’s price.');
+    const whole = report.changes.map((row) => ({ ...row, formWeight: 'Whole flower, 28 g' }));
+    expect(changeAnswer({ ...report, changes: whole }, [{ grams: 28, off: 0.2 }]).cuts).toEqual([]);
   });
 });

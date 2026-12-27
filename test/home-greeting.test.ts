@@ -2,11 +2,11 @@ import { readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ROOT } from '../scripts/tools';
-import type { CalendarItem, NewsReport, ProjectSummary } from '../src/shared/api';
+import type { CalendarItem, CityEvent, NewsReport, ProjectSummary, Team } from '../src/shared/api';
 import type { Weather } from '../src/shared/weather';
-import { newestStories, recentProjects, soonest } from '../web/app/ahead';
+import { newestStories, recentProjects, soonest, weekAhead } from '../web/app/ahead';
 import { dayAhead, dayName, hello, outside } from '../web/app/greeting';
-import { HOME_SCENE, scenesOf } from '../web/app/scenes';
+import { sceneOf } from '../web/app/scenes';
 import { MAIN_SECTIONS, REFERENCE_SECTIONS } from '../web/app/sections';
 import { nextSunChange } from '../web/app/sky';
 
@@ -51,14 +51,14 @@ describe('the greeting', () => {
   });
 });
 
-describe('the three cards on Home', () => {
-  it('hold three things each: the soonest, the newest and the last worked on', () => {
+describe('the lists on Home', () => {
+  it('hold the soonest, the newest and the last worked on', () => {
     const row = (key: string, onDate: string) => ({ key, onDate, title: key, detail: '' });
     expect(soonest([row('game', '2026-12-27'), row('late', '2027-04-01')], [row('a', '2026-12-27'), row('b', '2026-12-28')]).map((entry) => entry.key)).toEqual(['game', 'a', 'b']);
     const project = (id: number, updatedAt: number, archived = false): ProjectSummary => ({ id, updatedAt, archived }) as ProjectSummary;
     expect(recentProjects([project(1, 5), project(2, 9), project(3, 10, true), project(4, 1), project(5, 7)]).map((entry) => entry.id)).toEqual([2, 5, 1]);
     const story = (id: number, publishedAt: number) => ({ id, publishedAt, title: '', url: '', source: '' });
-    expect(newestStories({ missouri: [story(1, 2)], national: [story(2, 9), story(3, 8), story(4, 7)], sources: [], stale: false } as NewsReport).map((entry) => entry.id)).toEqual([2, 3, 1]);
+    expect(newestStories({ missouri: [story(1, 2)], national: [story(2, 9), story(3, 8), story(4, 7)], sources: [], stale: false } as NewsReport).map((entry) => entry.id)).toEqual([2, 3, 4, 1]);
   });
 
   it('name the day the way a person would', () => {
@@ -66,29 +66,38 @@ describe('the three cards on Home', () => {
   });
 });
 
+describe('the week ahead', () => {
+  const event = (name: string, startsOn: string, extra: Partial<CityEvent> = {}): CityEvent => ({ key: name, name, place: 'Zoo', startsOn, endsOn: startsOn, nearStore: true, ...extra }) as CityEvent;
+  const team = { key: 'blues', name: 'Blues', games: [{ id: 1, onDate: '2026-12-29', atTime: '19:00', opponent: 'Rangers', home: true, teamScore: null, opponentScore: null }, { id: 2, onDate: '2026-12-30', atTime: null, opponent: 'Stars', home: false, teamScore: null, opponentScore: null }] } as unknown as Team;
+  const mine = { id: 4, title: 'Call the grower', onDate: '2026-12-29', atTime: '09:00', doneAt: null } as CalendarItem;
+
+  it('puts your calendar first, then home games, then events near the store, two a day', () => {
+    const week = weekAhead([team], [event('Lights', '2026-12-29'), event('Far', '2026-12-29', { nearStore: false }), event('Started', '2026-12-26', { endsOn: '2026-12-28' }), event('Over', '2026-12-26'), event('Months', '2026-12-27', { endsOn: '2027-05-01' })], [mine], '2026-12-27');
+    expect(week.map((day) => day.onDate)).toEqual(['2026-12-27', '2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02']);
+    expect(week[2]).toMatchObject({ things: [{ kind: 'calendar', title: 'Call the grower', detail: '9:00 AM' }, { kind: 'game', title: 'Blues vs. Rangers', detail: '7:00 PM' }], more: 1 });
+    expect(week[0]!.things.map((thing) => thing.title)).toEqual(['Started']);
+    expect(week[3]!.things).toEqual([]);
+  });
+});
+
 describe('Forest Park behind the pages', () => {
   const css = read('web/app/styles/ghosts.css');
 
-  it('is four small pictures', () => {
-    for (const scene of ['basin', 'museum', 'history', 'river']) {
+  it('is three small pictures', () => {
+    for (const scene of ['basin', 'museum', 'history']) {
       expect(css).toContain(`park-${scene}.webp`);
       expect(statSync(join(ROOT, `web/shared/art/park-${scene}.webp`)).size).toBeLessThan(240_000);
     }
   });
 
-  it('never shows the same picture twice on one page', () => {
-    for (const id of [...MAIN_SECTIONS, ...REFERENCE_SECTIONS].map((section) => section.id).concat('ai-chat', '')) {
-      const [top, foot] = scenesOf(id);
-      expect(top, id).not.toBe(foot);
-    }
-    expect(scenesOf('home')[1]).not.toBe(HOME_SCENE);
+  it('is one picture at the top of a page, and none behind the skyline at the foot', () => {
+    for (const id of [...MAIN_SECTIONS, ...REFERENCE_SECTIONS].map((section) => section.id).concat('ai-chat', '')) expect(css).toContain(`[data-scene='${sceneOf(id)}']`);
     for (const page of ['Shell', 'parts/PhonePage']) {
       const text = read(`web/app/${page}.tsx`);
-      expect(text.match(/class="ghost [^>]*>/g)).toHaveLength(2);
+      expect(text.match(/class="ghost [^>]*>/g)).toHaveLength(1);
       expect(text).toMatch(/ghost-top" data-scene=\{topScene\}/);
-      expect(text).toMatch(/ghost-foot" data-scene=\{footScene\}/);
     }
-    expect(css.match(/park-[a-z]+\.webp/g)).toHaveLength(4);
+    expect(css.match(/park-[a-z]+\.webp/g)).toHaveLength(3);
   });
 
   it('stays faint, and Home has one panel with one skyline in it, the logo’s own', () => {
@@ -100,7 +109,6 @@ describe('Forest Park behind the pages', () => {
 
   it('sits behind the content and takes no taps', () => {
     expect(css).toMatch(/\.ghost \{[^}]*z-index: -1;[^}]*pointer-events: none;/);
-    expect(read('web/app/Shell.tsx')).toMatch(/<div class="stage-foot">\s*<span class="ghost ghost-foot" data-scene=\{footScene\} aria-hidden="true" \/>/);
     expect(read('web/app/pages/Home.tsx')).toContain('letterhead-ghost');
   });
 });

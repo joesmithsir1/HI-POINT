@@ -174,8 +174,30 @@ describe('the moves without a figure', () => {
     expect(rangeGaps(groups, { ...found.ownProducts, 'Pre-Rolls': 400 })).toEqual([]);
     expect(move('move-offer').title).toBe('Run Happy Hour from 4 to 7 PM on some days');
     expect(bestPlan({ zips, groups, found: { ...found, offers: [] }, traffic }).moves.map((each) => each.id)).not.toContain('move-offer');
-    const strong = { ...groups, standing: groups.standing.map((store) => (store.isHiPointe ? { ...store, flowersAt25: store.flowers } : store)) };
-    expect(bestPlan({ zips, groups: strong, found, traffic }).moves.map((each) => each.id)).not.toContain('strong-flower');
+    expect(plan.moves.map((each) => each.id)).not.toContain('strong-flower');
+    expect(bestPlan({ zips, groups, found: { ...found, buying: null }, traffic }).moves.map((each) => each.id)).toContain('strong-flower');
+  });
+
+  it('puts what costs nothing first, and says nothing the sales do not back', () => {
+    const ids = movesFor(plan.moves, 'men-21-to-34').map((each) => each.id);
+    expect(ids.slice(0, 2)).toEqual(['show-prices', 'lead-strains']);
+    expect(move('show-prices').does).toContain('$290. With Hi-Pointe’s 20% off it is $232, and the lowest nearby is $199.99.');
+    expect(move('lead-strains').why[1]).toBe('The strain affects what 39% of District 1 consumers buy, and 36% statewide.');
+    expect(plan.moves.map((each) => each.id)).not.toContain('widen-pre-rolls');
+    expect(move('instead-of-alcohol').does).toContain('Keep drinks to the ones that sell.');
+    const patients = move('patient-prices');
+    expect(patients.does).toContain('13.7% tax');
+    expect(patients.why.join(' ')).toMatch(/\$210 a month.*\$150\.|\$211 a month.*\$148\./);
+    expect(patients.why.join(' ')).toContain('Medical was 6% of state sales in November 2026 and 11% in November 2025.');
+  });
+
+  it('ties the ticket offer to the home games ahead, and drops it when there are none', () => {
+    const game = (day: string) => ({ id: day, label: `${day}: Blues at home`, title: 'Blues at home', onDate: day, text: '', isGame: true });
+    const games = [game('2026-12-29'), game('2027-01-02')];
+    const found2 = bestPlan({ zips, groups, found, traffic, games }).moves.find((each) => each.id === 'game-days')!;
+    expect(found2.title).toBe('Put Ticket to Toke in front of the next 2 home games');
+    expect(found2.why[0]).toContain('December 29, 2026 to January 2, 2027');
+    expect(plan.moves.map((each) => each.id)).not.toContain('game-days');
   });
 
   it('never set shifts by sex, and never promise a health result', () => {

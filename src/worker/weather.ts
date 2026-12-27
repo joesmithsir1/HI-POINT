@@ -1,11 +1,16 @@
-import { skyOf, type Weather, type WeatherHour, type WeatherReport } from '../shared/weather';
+import { skyOf, type Weather, type WeatherDay, type WeatherHour, type WeatherReport } from '../shared/weather';
 import type { Fetcher } from './ai-providers';
+import { centralDay } from './daily-reads';
 
 export const OBSERVED = 'https://api.weather.gov/stations/KSTL/observations/latest';
 export const HOURLY = 'https://api.weather.gov/gridpoints/LSX/91,74/forecast/hourly';
 export const SECONDS_BETWEEN_READS = 30 * 60;
 export const SHOWN_FOR_SECONDS = 3 * 60 * 60;
 const HOURS_KEPT = 12;
+const DAYS_KEPT = 7;
+const LIKELY = 50;
+const DAY_FROM = 8;
+const DAY_TO = 20;
 const HOUR = 3600;
 
 type Json = Record<string, unknown>;
@@ -17,7 +22,7 @@ const secondsOf = (value: unknown): number | null => {
   return Number.isNaN(at) ? null : Math.floor(at / 1000);
 };
 
-export function readHours(body: unknown, now: number): WeatherHour[] {
+function allHours(body: unknown, now: number): WeatherHour[] {
   const periods = inside(inside(body).properties).periods;
   if (!Array.isArray(periods)) return [];
   return periods
@@ -29,8 +34,25 @@ export function readHours(body: unknown, now: number): WeatherHour[] {
       if (at === null || tempF === null || sky === null || period.temperatureUnit !== 'F') return [];
       return [{ ...sky, at, tempF: Math.round(tempF), chance: numberIn(inside(period.probabilityOfPrecipitation).value) ?? 0 }];
     })
-    .filter((hour) => hour.at + HOUR > now)
-    .slice(0, HOURS_KEPT);
+    .filter((hour) => hour.at + HOUR > now);
+}
+
+export const readHours = (body: unknown, now: number): WeatherHour[] => allHours(body, now).slice(0, HOURS_KEPT);
+
+export function readDays(body: unknown, now: number): WeatherDay[] {
+  const days = new Map<string, WeatherHour[]>();
+  for (const hour of allHours(body, now)) {
+    const { date } = centralDay(hour.at);
+    days.set(date, [...(days.get(date) ?? []), hour]);
+  }
+  return [...days].slice(0, DAYS_KEPT).map(([onDate, hours]) => {
+    const light = hours.filter((hour) => centralDay(hour.at).hour >= DAY_FROM && centralDay(hour.at).hour < DAY_TO);
+    const shown = light.length === 0 ? hours : light;
+    const wet = shown.filter((hour) => hour.falling !== null && hour.chance >= LIKELY).sort((a, b) => b.chance - a.chance)[0];
+    const { words, falling, haze } = wet ?? shown[Math.floor(shown.length / 2)]!;
+    const temperatures = hours.map((hour) => hour.tempF);
+    return { onDate, words, falling, haze, highF: Math.max(...temperatures), lowF: Math.min(...temperatures) };
+  });
 }
 
 export function readWeatherNow(observed: unknown, hours: WeatherHour[], now: number): Weather | null {
@@ -79,6 +101,6 @@ export async function refreshWeather(db: D1Database, now: number, fetcher: Fetch
   }
   await db
     .prepare('INSERT INTO weather (id, tried_at, read_at, report) VALUES (1, ?1, ?1, ?2) ON CONFLICT (id) DO UPDATE SET tried_at = excluded.tried_at, read_at = excluded.read_at, report = excluded.report')
-    .bind(now, JSON.stringify(weather))
+    .bind(now, JSON.stringify({ ...weather, days: readDays(hourly, now) }))
     .run();
 }

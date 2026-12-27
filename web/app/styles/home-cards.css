@@ -1,6 +1,6 @@
 .home-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
   gap: 22px;
 }
 
@@ -107,4 +107,129 @@ button.home-row-title {
     width: 10px;
     height: 10px;
   }
+}
+
+.week-ahead {
+  padding: 20px 20px 22px;
+}
+
+.week-ahead .section-plate-head {
+  align-items: center;
+}
+
+.week-ahead h2 {
+  font-size: 1.375rem;
+}
+
+.week-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.week-days > li {
+  min-width: 0;
+  padding: 10px 10px 4px;
+  border-left: 1px solid var(--rule);
+}
+
+.week-days > li.is-today {
+  border-left: 3px solid var(--magenta);
+  background: color-mix(in srgb, var(--magenta) 10%, transparent);
+}
+
+.week-day {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-weight: 600;
+}
+
+.week-day span {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 500;
+}
+
+.week-sky {
+  margin: 4px 0 12px;
+  color: var(--text-secondary);
+  font-size: var(--size-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.week-sky b {
+  color: var(--text);
+}
+
+.sky-icon {
+  display: block;
+  width: 48px;
+  height: 48px;
+  margin-left: -6px;
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sky-sun {
+  stroke: var(--magenta);
+}
+
+.sky-cloud {
+  fill: var(--surface);
+}
+
+.sky-drop,
+.sky-flake {
+  stroke: var(--cerulean);
+}
+
+.sky-flake {
+  fill: var(--cerulean);
+}
+
+.sky-bolt {
+  stroke: var(--magenta);
+}
+
+.week-days ul {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.week-days ul li {
+  overflow-wrap: anywhere;
+}
+
+.week-days ul span {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.week-days ul .is-calendar span {
+  color: var(--cerulean);
+}
+
+.week-days small,
+.week-more {
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+
+.week-more {
+  margin-top: 8px;
 }

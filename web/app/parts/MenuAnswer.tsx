@@ -1,14 +1,18 @@
 import { useState } from 'preact/hooks';
-import type { StoreSummary } from '../../../src/shared/api';
+import type { MenuFit, StoreSummary } from '../../../src/shared/api';
 import { useMenuFit } from '../competitors-store';
+import { centralIsoDate } from '../../shared/central-time';
 import { longDate } from '../dates';
 import { count, rate } from '../format';
 import { ratingText } from '../google-rating';
-import { drinksVerdict, menuAnswer, verdicts, worstFirst, type Verdict } from '../menu-fit';
+import { drinksVerdict, menuAnswer, menusAreOld, verdicts, worstFirst, type Verdict } from '../menu-fit';
 import { Exportable } from './Exportable';
 import { PinButton } from './PinButton';
+import { BestSellers, KindsTable, SellerBoard, SellsViews, type SellsView } from './WhatSells';
 
-function Row({ verdict, open, choose }: { verdict: Verdict; open: boolean; choose: () => void }) {
+function Row({ fit, verdict, open, choose }: { fit: MenuFit; verdict: Verdict; open: boolean; choose: () => void }) {
+  const [view, setView] = useState<SellsView>('do');
+  const { category } = verdict;
   const { what, bars } = verdict.proof;
   const most = Math.max(...bars.map((bar) => bar.value), 1e-9);
   const id = `fit-${verdict.category.toLowerCase()}`;
@@ -35,34 +39,45 @@ function Row({ verdict, open, choose }: { verdict: Verdict; open: boolean; choos
       </button>
       {open && (
         <div class="fit-open" id={id}>
-          <p>{verdict.why}</p>
-          {verdict.lines.length > 0 && (
-            <table class="fit-table">
-              <caption>{verdict.title}</caption>
-              <thead>
-                <tr>
-                  {verdict.heads.map((head) => (
-                    <th key={head} scope="col">
-                      {head}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {verdict.lines.map((line) => (
-                  <tr key={line.what}>
-                    <th scope="row">{line.what.replace(/ (m?g)$/, '\u00a0$1')}</th>
-                    <td>{line.here}</td>
-                    <td>{line.there}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-          {verdict.note !== '' && <p class="fit-note">{verdict.note}</p>}
+          {category !== 'Drinks' && <SellsViews id={`${id}-show`} view={view} choose={setView} />}
+          {view === 'kinds' && category !== 'Drinks' && <KindsTable fit={fit} category={category} />}
+          {view === 'best' && category !== 'Drinks' && <BestSellers fit={fit} category={category} />}
+          {view === 'do' && <Does verdict={verdict} />}
         </div>
       )}
     </li>
+  );
+}
+
+function Does({ verdict }: { verdict: Verdict }) {
+  return (
+    <>
+      <p>{verdict.why}</p>
+      {verdict.lines.length > 0 && (
+        <table class="fit-table">
+          <caption>{verdict.title}</caption>
+          <thead>
+            <tr>
+              {verdict.heads.map((head) => (
+                <th key={head} scope="col">
+                  {head}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {verdict.lines.map((line) => (
+              <tr key={line.what}>
+                <th scope="row">{line.what.replace(/ (m?g)$/, '\u00a0$1')}</th>
+                <td>{line.here}</td>
+                <td>{line.there}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {verdict.note !== '' && <p class="fit-note">{verdict.note}</p>}
+    </>
   );
 }
 
@@ -101,6 +116,7 @@ export function MenuAnswer({ store, path }: { store: StoreSummary; path: string 
   const answer = menuAnswer(all);
   const open = chosen ?? worstFirst(all)[0]?.category ?? '';
   const asOf = fit.capturedOn === null ? '' : longDate(fit.capturedOn);
+  const old = menusAreOld(fit.capturedOn, centralIsoDate(Math.floor(Date.now() / 1000)));
   return (
     <div class="menu-answer">
       <section class="plate fit-plate">
@@ -108,6 +124,7 @@ export function MenuAnswer({ store, path }: { store: StoreSummary; path: string 
           <h2>{answer}</h2>
           <PinButton item={{ itemKey: 'menu-answer', title: 'What to change on the menu', detail: worstFirst(all).map((verdict) => `${verdict.category}: ${verdict.why}`).join(' '), path }} />
         </header>
+        {old && <p class="notice menu-old">These menus are from {asOf}. No newer ones have come in, so prices may have changed.</p>}
         <Exportable
           title={`Hi-Pointe Cannabis: what to change on the menu, ${asOf}`}
           rows={() =>
@@ -119,14 +136,15 @@ export function MenuAnswer({ store, path }: { store: StoreSummary; path: string 
         >
           <ul class="fit-rows">
             {all.map((verdict) => (
-              <Row key={verdict.category} verdict={verdict} open={open === verdict.category} choose={() => setChosen(open === verdict.category ? '' : verdict.category)} />
+              <Row key={verdict.category} fit={fit} verdict={verdict} open={open === verdict.category} choose={() => setChosen(open === verdict.category ? '' : verdict.category)} />
             ))}
           </ul>
         </Exportable>
       </section>
+      <SellerBoard fit={fit} />
       <OnlyHere strains={fit.onlyHere} />
       <p class="basis">
-        Menus as of {asOf}. Prices are list prices before tax. Each flower strain counts once. This shows what is on the menu, not what sells. Google rating {ratingText(store)}. Tax is {rate(store.adultUseTaxRate)} for adult-use and {rate(store.medicalTaxRate)} for medical.
+        Menus as of {asOf}. Prices are list prices before tax. Each flower strain counts once. The menus show what each store lists, not how many it sells. Google rating {ratingText(store)}. Tax is {rate(store.adultUseTaxRate)} for adult-use and {rate(store.medicalTaxRate)} for medical.
       </p>
     </div>
   );

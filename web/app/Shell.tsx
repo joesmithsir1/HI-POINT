@@ -16,7 +16,7 @@ import { Wall } from './parts/Wall';
 import { usePhone } from './phone';
 import { Link } from './router';
 import { AI_SECTION, MAIN_SECTIONS, mainOf, REFERENCE_GROUPS, sectionTitle, type Section } from './sections';
-import { scenesOf } from './scenes';
+import { sceneOf } from './scenes';
 import { openWorkspaceWindow } from './workspace-window';
 
 interface ShellProps {
@@ -99,7 +99,7 @@ export function Shell({ current, view, session, version, rail, banner, children 
   }
 
   const main = current === null ? undefined : mainOf(current);
-  const [topScene, footScene] = scenesOf(main?.id ?? current?.id);
+  const topScene = sceneOf(main?.id ?? current?.id);
 
   if (phone) {
     return (
@@ -191,7 +191,6 @@ export function Shell({ current, view, session, version, rail, banner, children 
             </div>
           )}
           <div class="stage-foot">
-            <span class="ghost ghost-foot" data-scene={footScene} aria-hidden="true" />
             <Relief name="crest" />
             <div class="tailpiece" aria-hidden="true">
               <span class="tailpiece-pair">

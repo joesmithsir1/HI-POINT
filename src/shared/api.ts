@@ -608,17 +608,70 @@ export interface MenuFitStore {
   shelf: Record<string, { products: number; lowest: number }>;
 }
 
+export interface BuyingFactor {
+  share: number;
+  state: number;
+  place: number;
+}
+
+export interface LocalBuying {
+  district: number;
+  districts: number;
+  price: BuyingFactor;
+  thc: BuyingFactor;
+  strain: BuyingFactor;
+}
+
 export interface MenuFit {
   capturedOn: string | null;
   stores: MenuFitStore[];
   sales: { district: number; year: number; fromYear: number | null; categories: Array<{ category: string; share: number; change: number | null }> } | null;
   gaps: Array<{ category: string; brand: string; formWeight: string; price: number; lowest: number; lowestAt: string[] }>;
-  crowded: Array<{ category: string; formWeight: string; price: number; products: number }>;
   missing: Array<{ category: string; brand: string; stores: number; products: number; lowest: number; carried: boolean }>;
   pricedOver: Array<{ category: string; share: number }>;
-  ounceDiscount: number;
+  bulk: Array<{ grams: number; off: number }>;
+  buying: LocalBuying | null;
+  priceComplaint: string;
   onlyHere: string[];
   drinks: Array<{ brand: string; products: number; lowest: number; highest: number }>;
+  kinds: MenuKind[];
+  selling: TypeSales[];
+  best: BestSeller[];
+  state: { month: string; categories: Array<{ category: string; sales: number; share: number; change: number }>; source: string; url: string } | null;
+}
+
+export interface MenuKind {
+  category: string;
+  kind: string;
+  size: string;
+  at: Array<{ storeId: number; products: number; lowest: number; highest: number }>;
+}
+
+export interface TypeSales {
+  category: string;
+  split: string;
+  label: string;
+  share: number | null;
+  change: number | null;
+  area: string;
+  period: string;
+  source: string;
+  url: string;
+}
+
+export interface BestSeller {
+  category: string;
+  rank: number;
+  brand: string;
+  product: string;
+  kind: string;
+  size: string;
+  paid: number;
+  asOf: string;
+  source: string;
+  url: string;
+  at: Array<{ storeId: number; price: number }>;
+  brandAt: number[];
 }
 
 export interface StoreSalesMonth {
@@ -1180,6 +1233,10 @@ export interface BestTargetsData {
   ownProducts: Record<string, number>;
   rivalHours: RivalHours[];
   offers: ScheduledOffer[];
+  buying: LocalBuying | null;
+  priceComplaint: string;
+  onlyHere: number;
+  patients: { patient: number; adultUse: number; month: string; share: number; monthBefore: string; shareBefore: number; patientTax: number; adultUseTax: number } | null;
 }
 
 export interface MenuForm {

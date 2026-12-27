@@ -1,11 +1,34 @@
 import type { BestTargetsData, PriceLine, RivalHours, ScheduledOffer, TargetFinding } from '../shared/api';
 import { json } from './http';
+import { buyingRows, localBuying, priceComplaint, priceComplaintRow } from './local-buying';
 
 const NEARBY_DEGREES_NORTH = 0.2;
 const NEARBY_DEGREES_EAST = 0.26;
 
+interface Spending {
+  patient: number | null;
+  adultUse: number | null;
+}
+
+interface Month {
+  month: string;
+  share: number;
+}
+
+interface Tax {
+  adultUseTax: number;
+  patientTax: number;
+}
+
+function patientFigures([spent]: Spending[], months: Month[], [tax]: Tax[]): BestTargetsData['patients'] {
+  const [now] = months;
+  const before = now === undefined ? undefined : months.find(({ month }) => month === `${Number(now.month.slice(0, 4)) - 1}${now.month.slice(4)}`);
+  if (spent?.patient == null || spent.adultUse === null || now === undefined || before === undefined || tax === undefined || tax.patientTax === 0) return null;
+  return { patient: spent.patient, adultUse: spent.adultUse, month: now.month, share: now.share, monthBefore: before.month, shareBefore: before.share, ...tax };
+}
+
 export async function readBestTargets(db: D1Database): Promise<Response> {
-  const [findings, lines, products, hours, offers] = await db.batch([
+  const [findings, lines, products, hours, offers, buying, complaint, onlyHere, spending, months, tax] = await db.batch([
     db.prepare('SELECT topic, sex, age_from AS ageFrom, age_to AS ageTo, finding, source_id AS sourceId FROM target_findings ORDER BY position, id'),
     db.prepare(
       `SELECT lines.category AS category, lines.brand AS brand, lines.form_weight AS formWeight, lines.hi_pointe_list_cents AS listPrice, lines.competitor_list_cents AS lowestPrice,
@@ -28,6 +51,14 @@ export async function readBestTargets(db: D1Database): Promise<Response> {
       )
       .bind(NEARBY_DEGREES_NORTH, NEARBY_DEGREES_EAST),
     db.prepare("SELECT name, gives, days, starts_at AS startsAt, ends_at AS endsAt FROM house_promotions WHERE removed_at IS NULL AND kind = 'schedule' AND starts_at <> '' AND ends_at <> '' ORDER BY position"),
+    buyingRows(db),
+    priceComplaintRow(db),
+    db.prepare(
+      `SELECT COUNT(*) AS strains FROM (SELECT 1 FROM flower_strains GROUP BY LOWER(strain) HAVING MAX(store_id <> (SELECT id FROM stores WHERE is_hi_pointe = 1)) = 0)`,
+    ),
+    db.prepare('SELECT SUM(patients) AS patient, SUM(adult_use) AS adultUse FROM consumer_spending WHERE patients IS NOT NULL AND adult_use IS NOT NULL'),
+    db.prepare('SELECT month, medical_millions / total_millions AS share FROM market_months ORDER BY month DESC'),
+    db.prepare('SELECT adult_use_tax_rate AS adultUseTax, medical_tax_rate AS patientTax FROM stores WHERE is_hi_pointe = 1'),
   ]);
   const data: BestTargetsData = {
     findings: findings!.results as unknown as TargetFinding[],
@@ -35,6 +66,10 @@ export async function readBestTargets(db: D1Database): Promise<Response> {
     ownProducts: Object.fromEntries((products!.results as Array<{ category: string; products: number }>).map((row) => [row.category, row.products])),
     rivalHours: (hours!.results as Array<Omit<RivalHours, 'hours'> & { hours: string }>).map((row) => ({ ...row, hours: JSON.parse(row.hours) as string[] })),
     offers: offers!.results as unknown as ScheduledOffer[],
+    buying: localBuying(buying!.results),
+    priceComplaint: priceComplaint(complaint!.results),
+    onlyHere: (onlyHere!.results as Array<{ strains: number }>)[0]?.strains ?? 0,
+    patients: patientFigures(spending!.results as Spending[], months!.results as Month[], tax!.results as Tax[]),
   };
   return json(data);
 }

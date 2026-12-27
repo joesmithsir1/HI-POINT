@@ -1,5 +1,5 @@
 import type { CustomerReviews, MenuFit, StoreVoice } from '../../src/shared/api';
-import { rivalsOf, storesText } from './menu-fit';
+import { hereText, rivalsOf, storesText, widestGap } from './menu-fit';
 import { money } from './target-moves';
 
 const ANSWERS: Array<[RegExp, string]> = [
@@ -22,12 +22,12 @@ export function reviewAnswer(report: CustomerReviews, fit: MenuFit | null): Revi
   const top = report.stores.find((store) => store.isHiPointe)?.complaints[0];
   if (top === undefined) return null;
   const price = /price/i.test(top.subject);
-  const gap = price && fit !== null ? [...fit.gaps].sort((a, b) => b.price - b.lowest - (a.price - a.lowest))[0] : undefined;
+  const gap = price && fit !== null ? widestGap(fit) : undefined;
   if (gap === undefined || fit === null) return { text: `${price ? 'Price' : top.subject} is the complaint to fix.`, proof: top.detail };
   const size = gap.formWeight.split(', ').at(-1)!;
   return {
     text: 'Price is the complaint to fix, and the menus back it up.',
-    proof: `${gap.brand}, ${size}: ${money(gap.price)} here and ${money(gap.lowest)} at ${storesText(gap.lowestAt, rivalsOf(fit).map((store) => store.name))}. ${top.detail}`,
+    proof: `${gap.brand}, ${size}: ${hereText(gap.price, gap.off)} here and ${money(gap.lowest)} at ${storesText(gap.lowestAt, rivalsOf(fit).map((store) => store.name))}. ${top.detail}`,
   };
 }
 

@@ -194,14 +194,14 @@ describe('what the site keeps', () => {
     expect(updates.groups.map((group) => [group.title, group.parts.length])).toEqual([['Store menus', 10],
       ['State of Missouri', 2], ['St. Louis events', 4], ['St. Louis teams', 6], ['Industry news', 3]]);
     const part = (title: string, name: string): Updates['groups'][number]['parts'][number] => updates.groups.find((group) => group.title === title)!.parts.find((each) => each.name === name)!;
-    expect(part('Store menus', 'Hi-Pointe Cannabis')).toMatchObject({ lastAt: NOW - 100, late: false });
+    expect(part('Store menus', 'Hi-Pointe Cannabis')).toMatchObject({ lastAt: NOW - 100, loadedOn: '2026-12-19', late: true });
     expect(part('St. Louis teams', 'Blues schedule and scores')).toMatchObject({ lastAt: NOW - 4 * DAY, late: true });
     expect(partText(part('St. Louis teams', 'Blues schedule and scores'))).toBe('December 19, 2026 at 10:10 AM Central. Tries since then did not work');
     expect(part('St. Louis events', 'Food and drink events')).toMatchObject({ lastAt: NOW - 500, late: false });
     expect(part('St. Louis events', 'Music events').lastAt).toBeNull();
     expect(part('St. Louis events', 'Forest Park events')).toMatchObject({ lastAt: null, triedAt: null, late: false });
     expect(partText(part('St. Louis events', 'Forest Park events'))).toBe('Waiting for the first update');
-    expect(partText(part('Store menus', 'Hi-Pointe Cannabis'))).toBe('December 23, 2026 at 10:08 AM Central');
+    expect(partText(part('Store menus', 'Hi-Pointe Cannabis'))).toBe('December 23, 2026 at 10:08 AM Central. No newer menu than December 19, 2026');
     expect(partText(part('Industry news', NEWS_SOURCES[0]!.name))).toContain('The last try did not work: December 23, 2026');
     expect(lateText(updates)).toMatch(/^\d+ of 25 parts that update themselves are more than two days behind/);
     expect(updates.byHand).toContainEqual({ name: 'Missouri cannabis sales', basis: 'Through', on: '2026-11' });

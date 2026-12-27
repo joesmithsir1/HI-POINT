@@ -47,11 +47,11 @@ afterAll(() => database.close());
 describe('the first moves on Home', () => {
   const summary = (title: string, more: Partial<ProjectSummary> = {}): ProjectSummary => ({ id: 1, title, archived: false, tasksDone: 0, tasksTotal: 3, ...more }) as ProjectSummary;
 
-  it('takes the worst stock problem, the worst price problem and the hours, then the rest', () => {
+  it('puts what costs nothing first, then what sells, then what to trim', () => {
     const moves = nextMoves(fit);
-    expect(moves.map((move) => move.title)).toEqual(['Add pre-rolls', 'Lower flower prices', 'Try later hours, Sunday to Wednesday', 'Trim concentrates', 'Add low-price vapes', 'Lower edible prices']);
-    expect(moves[2]!.why).toBe('Hi-Pointe closes by 8 PM on those 4 nights. Root 66, SWADE and Kind Goods stay open later.');
-    expect(movesText(openMoves(moves, []))).toBe('Add pre-rolls, lower flower prices and try later hours, Sunday to Wednesday');
+    expect(moves.map((move) => move.title)).toEqual(['Show flower prices after the discount', 'Get a price list from Sinse Cannabis', 'Lead with the 58 strains no nearby store has', 'Trim edibles', 'Try later hours, Sunday to Wednesday', 'Trim concentrates', 'Change which pre-rolls you carry', 'Change which vapes you carry']);
+    expect(moves.find((move) => move.id === 'later-hours')!.why).toBe('Hi-Pointe closes by 8 PM on those 4 nights. Root 66, SWADE and Kind Goods stay open later.');
+    expect(movesText(openMoves(moves, []))).toBe('Show flower prices after the discount, get a price list from Sinse Cannabis and lead with the 58 strains no nearby store has');
   });
 
   it('names only stores that are open later on every one of those nights', () => {
@@ -63,12 +63,12 @@ describe('the first moves on Home', () => {
 
   it('keeps a started move with its project, and brings up the next one when that project is archived', () => {
     const moves = nextMoves(fit);
-    const started = openMoves(moves, [summary('Add pre-rolls')]);
+    const started = openMoves(moves, [summary('Show flower prices after the discount')]);
     expect(started).toHaveLength(3);
-    expect(started[0]!.project!.title).toBe('Add pre-rolls');
+    expect(started[0]!.project!.title).toBe('Show flower prices after the discount');
     expect(started[1]!.project).toBeNull();
-    expect(openMoves(moves, [summary('Add pre-rolls', { archived: true })]).map(({ move }) => move.title)).toEqual(['Lower flower prices', 'Try later hours, Sunday to Wednesday', 'Trim concentrates']);
-    expect(openMoves(moves, [summary('Add pre-rolls', { archived: true }), summary('Add pre-rolls', { id: 2 })])[0]!.project!.id).toBe(2);
+    expect(openMoves(moves, [summary('Show flower prices after the discount', { archived: true })]).map(({ move }) => move.title)).toEqual(['Get a price list from Sinse Cannabis', 'Lead with the 58 strains no nearby store has', 'Trim edibles']);
+    expect(openMoves(moves, [summary('Show flower prices after the discount', { archived: true }), summary('Show flower prices after the discount', { id: 2 })])[0]!.project!.id).toBe(2);
   });
 
   it('makes a project the site accepts from every move, with its steps as tasks', async () => {
@@ -88,10 +88,10 @@ describe('the market answer', () => {
     const answer = marketAnswer(market, verdicts(fit))!;
     expect(answer.text).toBe('District 1 sales fell 5% while Missouri grew 3% in 2025. The growth is in pre-rolls and vapes.');
     expect(answer.growth.map((row) => [row.category, Math.round(row.change * 100), row.word])).toEqual([
-      ['Pre-Rolls', 55, 'Add more'],
-      ['Vape', 19, 'Add a low price'],
-      ['Flower', -2, 'Lower prices'],
-      ['Edibles', -6, 'Lower prices'],
+      ['Pre-Rolls', 55, 'Change which ones'],
+      ['Vape', 19, 'Change which ones'],
+      ['Flower', -2, 'Show the real price'],
+      ['Edibles', -6, 'Carry fewer'],
       ['Concentrates', -12, 'Carry fewer'],
     ]);
   });
@@ -106,7 +106,7 @@ describe('the market answer', () => {
 describe('the reviews answer', () => {
   it('puts the complaint beside the widest price gap on the menus', () => {
     expect(reviewAnswer(reviews, fit)!.text).toBe('Price is the complaint to fix, and the menus back it up.');
-    expect(reviewAnswer(reviews, fit)!.proof).toMatch(/^Proper Cannabis, 28 g: \$290 here and \$199\.99 at Kind Goods\. /);
+    expect(reviewAnswer(reviews, fit)!.proof).toMatch(/^Proper Cannabis, 28 g: \$232 after 20% off \$290 here and \$199\.99 at Kind Goods\. /);
     expect(reviewAnswer(reviews, { ...fit, gaps: [] })!.text).toBe('Price is the complaint to fix.');
     expect(reviewAnswer(reviews, null)!.text).toBe('Price is the complaint to fix.');
     expect(reviewAnswer({ ...reviews, stores: [] }, fit)).toBeNull();

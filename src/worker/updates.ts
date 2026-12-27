@@ -1,5 +1,6 @@
 import type { UpdateGroup, UpdatePart, Updates } from '../shared/api';
 import { EVENT_PAGES } from './city-events';
+import { centralDay } from './daily-reads';
 import { json } from './http';
 import { NEWS_SOURCES } from './news';
 
@@ -32,7 +33,7 @@ function part(name: string, reads: Array<Read | undefined>, now: number, loadedO
   const worked = reads.map((read) => read?.okAt ?? null);
   const lastAt = worked.includes(null) ? null : Math.min(...(worked as number[]));
   const triedAt = tried.length === 0 ? null : Math.max(...tried);
-  return { name, lastAt, loadedOn, triedAt, late: triedAt !== null && (lastAt === null || now - lastAt > LATE_SECONDS) };
+  return { name, lastAt, loadedOn, triedAt, late: triedAt !== null && (lastAt === null || now - lastAt > LATE_SECONDS || (loadedOn !== null && loadedOn < centralDay(now - LATE_SECONDS).date)) };
 }
 
 export async function readUpdates(db: D1Database, now: number): Promise<Response> {

@@ -82,8 +82,8 @@ describe('the Home page layout', () => {
   const shell = read('web/app/styles/shell.css');
   const css = read('web/app/styles/home.css');
 
-  it('holds the store sign with the greeting under it and three small cards, and none of the work', () => {
-    expect(home).toMatch(/<\/section>\s*<\/div>\s*<div class="home-cards">\s*<InStLouis today=\{today\} \/>\s*<NewsCard [^>]*open=\{reading\} [\s\S]*?<LeftOff today=\{today\} \/>\s*<\/div>\s*\{reading && \(/);
+  it('holds the store sign and greeting, the week ahead, the news and the last projects, and none of the work', () => {
+    expect(home).toMatch(/<\/section>\s*<\/div>\s*<WeekAhead today=\{today\} \/>\s*<div class="home-cards">\s*<NewsCard [^>]*open=\{reading\} [\s\S]*?<LeftOff today=\{today\} \/>\s*<\/div>\s*\{reading && \(/);
     expect(home).toContain('const [reading, setReading] = useState(false);');
     for (const page of ['Home', 'PhoneHome']) expect(read(`web/app/pages/${page}.tsx`)).not.toMatch(/<(?:Deals|MenuChanges|NextMoves|Alerts|Calendar|SiteStatus|Workspace)\b/);
     expect(read('web/app/pages/SectionPage.tsx')).toMatch(/case 'menu-changes':\s*return <MenuChanges \/>;/);

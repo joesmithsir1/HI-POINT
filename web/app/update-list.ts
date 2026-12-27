@@ -3,7 +3,7 @@ import { longDate } from '../../src/shared/dates';
 import { centralDateTime } from '../shared/central-time';
 
 export function partText(part: UpdatePart): string {
-  if (part.lastAt !== null) return `${centralDateTime(part.lastAt)}${part.triedAt !== null && part.triedAt > part.lastAt && part.late ? '. Tries since then did not work' : ''}`;
+  if (part.lastAt !== null) return `${centralDateTime(part.lastAt)}${part.triedAt !== null && part.triedAt > part.lastAt && part.late ? '. Tries since then did not work' : part.late && part.loadedOn !== null ? `. No newer menu than ${longDate(part.loadedOn)}` : ''}`;
   if (part.triedAt !== null) return `${part.loadedOn === null ? '' : `${longDate(part.loadedOn)}. `}The last try did not work: ${centralDateTime(part.triedAt)}`;
   return part.loadedOn === null ? 'Waiting for the first update' : longDate(part.loadedOn);
 }

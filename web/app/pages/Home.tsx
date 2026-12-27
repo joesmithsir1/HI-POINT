@@ -6,9 +6,9 @@ import { openPlayer } from '../music/music-store';
 import { quickClicks } from '../music/playlist';
 import { CopyNotices } from '../parts/CopyNotices';
 import { Greeting } from '../parts/Greeting';
-import { InStLouis } from '../parts/InStLouis';
 import { LeftOff } from '../parts/LeftOff';
 import { News, NewsCard } from '../parts/News';
+import { WeekAhead } from '../parts/WeekAhead';
 import { usePhone } from '../phone';
 import { HOME_SCENE } from '../scenes';
 import { useNow } from '../use-now';
@@ -51,8 +51,8 @@ export function Home({ session, version }: { session: SessionInfo | null; versio
           <Greeting now={now} name={session?.displayName ?? ''} />
         </section>
       </div>
+      <WeekAhead today={today} />
       <div class="home-cards">
-        <InStLouis today={today} />
         <NewsCard today={today} open={reading} onOpen={() => setReading(!reading)} />
         <LeftOff today={today} />
       </div>

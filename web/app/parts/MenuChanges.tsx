@@ -1,9 +1,10 @@
 import { useState } from 'preact/hooks';
 import type { MenuChange, MenuChanges as Report } from '../../../src/shared/api';
-import { useAllMenuChanges, useMenuChanges } from '../competitors-store';
+import { useAllMenuChanges, useMenuChanges, useMenuFit } from '../competitors-store';
 import { longDate } from '../dates';
 import { count, money, productTitle } from '../format';
 import { ALL_STORES, CHANGE_GROUPS, changeAnswer, changeCount, changesShown, firstGroup, totalChanges, type ChangeGroup } from '../menu-changes';
+import { bulkOff, hereText } from '../menu-fit';
 import { storePath } from '../sections';
 import { AnswerTitle } from './AnswerTitle';
 import { Choices } from './Choices';
@@ -184,9 +185,11 @@ function Board({ report, days, onDays }: { report: Report; days: Days; onDays: (
 export function MenuChanges() {
   const [days, setDays] = useState<Days>('newest');
   const newest = useMenuChanges();
+  const fit = useMenuFit();
   if (newest === null) return <p class="empty">Loading the changes.</p>;
   const started = newest.stores.some((each) => each.since !== null);
-  const answer = changeAnswer(newest);
+  const bulk = fit?.bulk ?? [];
+  const answer = changeAnswer(newest, bulk);
   const found = answer.cuts.length > 0;
   return (
     <section class="plate deals menu-changes answer-plate" aria-labelledby="changes-title">
@@ -197,7 +200,7 @@ export function MenuChanges() {
             item={{
               itemKey: `menu-changes:answer:${newest.stores[0]!.menuAsOf}`,
               title: answer.text,
-              detail: answer.cuts.map((row) => `${row.brand}, ${row.formWeight}: ${money(row.now!)} at ${row.store}, from ${money(row.hiPointeListPrice!)} at Hi-Pointe`).join('. '),
+              detail: answer.cuts.map((row) => `${row.brand}, ${row.formWeight}: ${money(row.now!)} at ${row.store}, from ${hereText(row.hiPointeListPrice!, bulkOff(bulk, row.formWeight))} at Hi-Pointe`).join('. '),
               path: '/menus/menu-changes',
             }}
           />
@@ -213,7 +216,7 @@ export function MenuChanges() {
                   {row.brand}
                   <span class="deal-form">{row.formWeight}</span>
                 </span>
-                <span class="fit-here">From {money(row.hiPointeListPrice!)} at Hi-Pointe</span>
+                <span class="fit-here">From {hereText(row.hiPointeListPrice!, bulkOff(bulk, row.formWeight))} at Hi-Pointe</span>
                 <span class="fit-there">
                   {money(row.now!)} at {row.store}, was {money(row.before!)}
                   <span class="deal-form">{productTitle(row.brand, row.productName)}</span>

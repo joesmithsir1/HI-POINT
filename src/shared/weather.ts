@@ -12,10 +12,17 @@ export interface WeatherHour extends SkyState {
   chance: number;
 }
 
+export interface WeatherDay extends SkyState {
+  onDate: string;
+  highF: number;
+  lowF: number;
+}
+
 export interface Weather extends SkyState {
   observedAt: number;
   tempF: number;
   hours: WeatherHour[];
+  days?: WeatherDay[];
 }
 
 export interface WeatherReport {

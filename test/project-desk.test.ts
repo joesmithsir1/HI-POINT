@@ -254,3 +254,22 @@ describe('the desk of a project that starts with a plan', () => {
     expect(desk.indexOf('aria-label="Parts of this project"')).toBeLessThan(desk.indexOf('class="today-tile phone-desk-open"'));
   });
 });
+
+describe('the name of a workspace', () => {
+  it('changes on its own, and everything else in the project stays', async () => {
+    const made = (await (await send(gm, 'POST', '/api/projects', { kind: 'event', title: 'First name', goal: 'Keep this', eventDate: '2027-04-20', tasks: ['One'] })).json()) as Project;
+    const renamed = (await (await send(gm, 'PATCH', `/api/projects/${made.id}`, { title: 'Second name' })).json()) as Project;
+    expect(renamed).toEqual({ ...made, title: 'Second name', updatedAt: renamed.updatedAt });
+    expect((await send(outsider, 'PATCH', `/api/projects/${made.id}`, { title: 'Not theirs' })).status).toBe(404);
+    expect((await send(outsider, 'DELETE', `/api/projects/${made.id}`)).status).toBe(404);
+    expect((await send(gm, 'DELETE', `/api/projects/${made.id}`)).status).toBe(200);
+    expect((await site.signedIn(gm, `/api/projects/${made.id}`)).status).toBe(404);
+  });
+
+  it('is changed and deleted from the bar beside it, on a laptop and a phone, and only its owner sees Delete', () => {
+    const desk = read('web/app/pages/DeskPage.tsx');
+    expect(desk).toMatch(/<\/select>\s*\{project !== null && <WorkspaceName key=\{project\.id\} project=\{project\} \/>\}/);
+    expect(desk.match(/\{picker\}/g)).toHaveLength(2);
+    expect(read('web/app/parts/WorkspaceName.tsx')).toMatch(/\{project\.isOwner && <ConfirmButton label="Delete"/);
+  });
+});

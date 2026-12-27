@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'preact/hooks';
 import type { CustomerGroups, GroupSource, Market, TargetFinding } from '../../../src/shared/api';
+import { centralIsoDate } from '../../shared/central-time';
 import { demandByZip, TESTED } from '../best-targets';
 import { useBestTargets } from '../best-targets-store';
 import { dollars, GROUP_CATEGORIES, roughly, sumOf, TARGET_SOURCES, whole } from '../customer-groups';
@@ -9,6 +10,7 @@ import { rounded } from '../demographics/consumers';
 import { useDemographics } from '../demographics-store';
 import { count } from '../format';
 import { useMarket } from '../market-store';
+import { occasions } from '../open-hours';
 import { ClosestOpen, FirstPrices } from '../parts/ClosestOpen';
 import { Exportable } from '../parts/Exportable';
 import { GoalOptions } from '../parts/GoalOptions';
@@ -20,6 +22,7 @@ import { usePhone } from '../phone';
 import { createProject } from '../projects-store';
 import { Link, navigate } from '../router';
 import { bestPlan, findingsFor, leadersText, lowerForm, money, movesFor, planProject, totalGain, type BestPlan, type Move, type RankedTarget } from '../target-moves';
+import { useTeams } from '../teams-store';
 import { useTraffic } from '../traffic-store';
 import { useMonthlySales } from '../store-sales-store';
 import { slugOf } from '../trail';
@@ -244,7 +247,7 @@ function Moves({ plan, target, left, onLeave, path }: { plan: BestPlan; target: 
       <header class="section-plate-head">
         <div>
           <h2>The plan for {lower(target.group.name)}</h2>
-          <p class="basis">Moves with a figure are first. Uncheck any you do not want, and the total changes.</p>
+          <p class="basis">The ones that cost nothing are first, then the ones with a figure. Uncheck any you do not want, and the total changes.</p>
         </div>
       </header>
       <div class="move-total">
@@ -329,13 +332,14 @@ export function BestTargetsPage({ path }: { path: string }) {
   const { market, failed: marketFailed } = useMarket();
   const { found, failed: foundFailed } = useBestTargets();
   const { traffic, failed: trafficFailed } = useTraffic();
+  const { teams } = useTeams();
   const phone = usePhone();
   const [chosen, setChosen] = useState<string | null>(null);
   const [left, setLeft] = useState<string[]>([]);
   const [part, setPart] = useState<string | null>(null);
   const monthlySales = useMonthlySales();
   const zips = useMemo(() => (data === null || groups === null || market === null ? [] : demandByZip(data, groups, market, monthlySales)), [data, groups, market, monthlySales]);
-  const plan = useMemo(() => (zips.length === 0 || groups === null || found === null || (traffic === null && !trafficFailed) ? null : bestPlan({ zips, groups, found, traffic })), [zips, groups, found, traffic, trafficFailed]);
+  const plan = useMemo(() => (zips.length === 0 || groups === null || found === null || (traffic === null && !trafficFailed) ? null : bestPlan({ zips, groups, found, traffic, games: occasions(teams ?? [], [], centralIsoDate(Math.floor(Date.now() / 1000))) })), [zips, groups, found, traffic, trafficFailed, teams]);
   if (homesFailed || groupsFailed || marketFailed || foundFailed) return <p class="notice">The best targets did not load. Reload this page.</p>;
   if (plan === null || data === null || groups === null || market === null || found === null) return <p class="empty">Working out the best targets.</p>;
   const target = plan.targets.find((each) => each.group.id === chosen) ?? plan.targets[0]!;

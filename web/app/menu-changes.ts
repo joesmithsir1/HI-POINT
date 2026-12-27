@@ -1,4 +1,5 @@
-import type { MenuChange, MenuChangeKind, MenuChanges } from '../../src/shared/api';
+import type { MenuChange, MenuChangeKind, MenuChanges, MenuFit } from '../../src/shared/api';
+import { bulkOff } from './menu-fit';
 
 export type ChangeGroup = 'lower' | 'higher' | 'sale-started' | 'sale-changed' | 'sale-ended' | 'new' | 'gone';
 
@@ -42,10 +43,12 @@ export interface ChangeAnswer {
   cuts: MenuChange[];
 }
 
-export function changeAnswer(report: MenuChanges): ChangeAnswer {
+export const paidHere = (row: MenuChange, bulk: MenuFit['bulk']): number => row.hiPointeListPrice! * (1 - bulkOff(bulk, row.formWeight));
+
+export function changeAnswer(report: MenuChanges, bulk: MenuFit['bulk']): ChangeAnswer {
   const cuts = changesShown(report, 'lower', ALL_STORES, true)
-    .filter((row) => row.now! < row.hiPointeListPrice!)
-    .sort((a, b) => b.hiPointeListPrice! - b.now! - (a.hiPointeListPrice! - a.now!) || a.id - b.id);
+    .filter((row) => row.now! < paidHere(row, bulk))
+    .sort((a, b) => paidHere(b, bulk) - b.now! - (paidHere(a, bulk) - a.now!) || a.id - b.id);
   const seen = new Set<string>();
   const key = (row: MenuChange): string => [row.store, row.brand, row.category].join('|');
   return {

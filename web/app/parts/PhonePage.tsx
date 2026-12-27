@@ -5,7 +5,7 @@ import { aiOn, useAiSettings } from '../ai-store';
 import { useTopTitle } from '../bar-store';
 import { firstName } from '../greeting';
 import { goBack, Link, useTrail } from '../router';
-import { scenesOf } from '../scenes';
+import { sceneOf } from '../scenes';
 import { AI_SECTION, MAIN_SECTIONS } from '../sections';
 import { withTrail } from '../trail';
 import { GrabTool } from './GrabTool';
@@ -89,7 +89,7 @@ interface PhonePageProps {
 
 export function PhonePage({ tab, title, root, session, holdsMain, children }: PhonePageProps) {
   const [grabbing, setGrabbing] = useState(false);
-  const [topScene, footScene] = scenesOf(tab ?? undefined);
+  const topScene = sceneOf(tab ?? undefined);
   const trail = useTrail();
   const opened = useTopTitle();
   const front = root && trail.length === 0;
@@ -109,7 +109,6 @@ export function PhonePage({ tab, title, root, session, holdsMain, children }: Ph
         </main>
       )}
       <div class="phone-end" aria-hidden="true">
-        <span class="ghost ghost-foot" data-scene={footScene} />
         <Relief name="crest" />
         <div class="tailpiece phone-tail">
           <span class="tailpiece-pair">

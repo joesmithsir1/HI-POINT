@@ -31,6 +31,7 @@ import { SendWorkspace } from '../parts/SendWorkspace';
 import { WorkLists } from '../parts/WorkLists';
 import { WorkspaceSearch } from '../parts/WorkspaceSearch';
 import { CalendarDrawer, JournalDrawer, PinsDrawer, TodosDrawer } from '../parts/WorkspaceDrawers';
+import { WorkspaceName } from '../parts/WorkspaceName';
 import { useWorkspace } from '../workspace-store';
 import { MAIN_WINDOW } from '../window-names';
 
@@ -282,6 +283,7 @@ function DeskFrame({ name, title, projectId, project, hands, noteReady, pieces, 
           </option>
         ))}
       </select>
+      {project !== null && <WorkspaceName key={project.id} project={project} />}
     </>
   );
   const newNote = (

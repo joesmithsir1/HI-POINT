@@ -3,7 +3,8 @@ import { spanOf } from '../../src/shared/store-hours';
 import { MIDDLE, milesBetween, pullOfPrice, shareOf, sharesFrom, spentIn, TARGET_GROUPS, TESTED, type Assumptions, type GroupKey, type ZipDemand } from './best-targets';
 import { byCategory, dollars, GROUP_CATEGORIES, PRODUCT_NOUN, roughly, sumOf, totalOf, type ByCategory, type GroupCategory } from './customer-groups';
 import { count } from './format';
-import { carsOn, timeOf } from './open-hours';
+import { longDate, monthYear } from './dates';
+import { carsOn, timeOf, type Occasion } from './open-hours';
 import { CHOOSE_DAY, OPEN_TO_ALL } from './target-groups';
 
 export const LATE_HOUR = 20;
@@ -18,6 +19,7 @@ export interface Inputs {
   groups: CustomerGroups;
   found: BestTargetsData;
   traffic: Traffic | null;
+  games?: Occasion[];
 }
 
 export interface Move {
@@ -33,6 +35,7 @@ export interface Move {
   lines: PricedLine[];
   fits: string[];
   path: string;
+  free?: boolean;
 }
 
 export interface PricedLine extends PriceLine {
@@ -199,6 +202,87 @@ const younger = (group: GroupKey): boolean => yearsOf(group)[1] <= 54;
 const unsized = { gain: null, low: 0, high: 0, keep: null, lines: [] };
 const idsWhere = (keeps: (group: GroupKey) => boolean): string[] => TARGET_GROUPS.filter(keeps).map((group) => group.id);
 
+const ALL_IDS = TARGET_GROUPS.map((group) => group.id);
+const percent = (value: number): string => `${Math.round(value * 100)}%`;
+const shelfOf = ({ groups, found }: Inputs): Record<string, number> => ({ ...found.ownProducts, Flower: groups.standing.find((store) => store.isHiPointe)?.strains ?? found.ownProducts.Flower ?? 0 });
+
+function showPrices({ groups, found }: Inputs): Move[] {
+  const widest = found.lines
+    .map((line) => ({ ...line, off: standingDiscount(groups, line.formWeight) }))
+    .filter((line) => line.off > 0)
+    .sort((a, b) => b.listPrice - b.lowestPrice - (a.listPrice - a.lowestPrice))[0];
+  if (widest === undefined) return [];
+  const paid = widest.listPrice * (1 - widest.off);
+  const { buying, priceComplaint } = found;
+  return [
+    {
+      ...unsized,
+      id: 'show-prices',
+      title: 'Show the flower price after the discount',
+      does: `The menu lists ${widest.brand} ${lowerForm(widest.formWeight)} at ${money(widest.listPrice)}. With Hi-Pointe’s ${percent(widest.off)} off it is ${money(paid)}, and the lowest nearby is ${money(widest.lowestPrice)}.`,
+      why: [...(priceComplaint === '' ? [] : [priceComplaint]), ...(buying === null ? [] : [`Price affects what ${percent(buying.price.share)} of District ${buying.district} consumers buy, and ${percent(buying.price.state)} statewide. It is a survey, and the study says to read district answers with caution.`])],
+      steps: ['Ring up one ounce and check that the discount comes off the listed price.', 'Show the price after the discount on every menu the store lists on.', 'Read the next month of reviews for what people say about price.'],
+      fits: ALL_IDS,
+      path: '/menus',
+      free: true,
+    },
+  ];
+}
+
+function leadStrains({ found }: Inputs): Move[] {
+  const { buying, onlyHere } = found;
+  if (onlyHere === 0) return [];
+  return [
+    {
+      ...unsized,
+      id: 'lead-strains',
+      title: `Lead with the ${count(onlyHere)} ${onlyHere === 1 ? 'strain' : 'strains'} no nearby store has`,
+      does: 'Put them first on the menu, at the front of the case and in ads.',
+      why: ['There is no lower price nearby to match.', ...(buying === null ? [] : [`The strain affects what ${percent(buying.strain.share)} of District ${buying.district} consumers buy, and ${percent(buying.strain.state)} statewide.`])],
+      steps: ['Choose the first 10 with the team.', 'Write one line about each that a budtender can say.', 'Change the list when another store brings one in.', 'Compare units sold for four weeks before and after.'],
+      fits: ALL_IDS,
+      path: '/menus',
+      free: true,
+    },
+  ];
+}
+
+function patientPrices({ found }: Inputs): Move[] {
+  const { patients } = found;
+  if (patients === null) return [];
+  const rate = (value: number): string => `${(value * 100).toFixed(1)}%`;
+  return [
+    {
+      ...unsized,
+      id: 'patient-prices',
+      title: 'Show patients their price',
+      does: `Medical patients pay ${rate(patients.patientTax)} tax at Hi-Pointe. Adult-use customers pay ${rate(patients.adultUseTax)}. Put both prices, with tax, on the menu.`,
+      why: [`A patient spends about ${dollars(patients.patient)} a month in Missouri, and an adult-use consumer about ${dollars(patients.adultUse)}.`, `It is a small group and getting smaller. Medical was ${percent(patients.share)} of state sales in ${monthYear(patients.month)} and ${percent(patients.shareBefore)} in ${monthYear(patients.monthBefore)}.`],
+      steps: ['Check that the menu shows both prices with tax.', 'Ask at check-in whether the person has a patient card.', 'Count patient visits each month.'],
+      fits: ALL_IDS,
+      path: '/missouri-market-data#consumers',
+    },
+  ];
+}
+
+function gameDays({ groups, games }: Inputs): Move[] {
+  const offer = groups.ticketOffers[0];
+  const ahead = (games ?? []).filter((game) => game.isGame);
+  if (offer === undefined || ahead.length < 2) return [];
+  return [
+    {
+      ...unsized,
+      id: 'game-days',
+      title: `Put ${offer.name} in front of the next ${count(ahead.length)} home games`,
+      does: `${offer.name} already gives ${offer.gives.replace(/^./, (letter) => letter.toLowerCase())} to anyone with a ticket. Say so the day before each game and the day after.`,
+      why: [`${count(ahead.length)} home games from ${longDate(ahead[0]!.onDate)} to ${longDate(ahead.at(-1)!.onDate)}. The first is ${ahead[0]!.title}.`, 'The website says to ask at the counter for details, so people have to know about it already.'],
+      steps: ['Write down the rules for the offer: which tickets, how many days, one each.', ...ahead.slice(0, 3).map((game) => `Post it for ${game.label}.`), OPEN_TO_ALL, 'Count the tickets shown at the register.'],
+      fits: ALL_IDS,
+      path: '/customer-groups',
+    },
+  ];
+}
+
 function moveMorningOffer({ found, traffic }: Inputs): Move[] {
   const offer = found.offers.find((each) => minutesOf(each.endsAt) <= 12 * 60 && each.days.length === 7);
   if (offer === undefined) return [];
@@ -222,11 +306,11 @@ function moveMorningOffer({ found, traffic }: Inputs): Move[] {
   ];
 }
 
-function strongFlower({ groups }: Inputs): Move[] {
+function strongFlower({ groups, found }: Inputs): Move[] {
   const share = (store: { flowers: number; flowersAt25: number }): number => store.flowersAt25 / store.flowers;
   const own = groups.standing.find((store) => store.isHiPointe);
   const others = groups.standing.filter((store) => !store.isHiPointe && store.flowers > 0);
-  if (own === undefined || own.flowers === 0 || others.length === 0) return [];
+  if (own === undefined || own.flowers === 0 || others.length === 0 || (found.buying !== null && found.buying.thc.share < found.buying.thc.state)) return [];
   const above = others.filter((store) => share(store) > share(own));
   if (above.length < others.length / 2) return [];
   const shares = above.map((store) => Math.round(share(store) * 100));
@@ -252,8 +336,15 @@ export function rangeGaps(groups: CustomerGroups, own: Record<string, number>): 
   });
 }
 
-function widenRange({ groups, found, zips }: Inputs): Move[] {
-  return rangeGaps(groups, found.ownProducts).map(({ category, own, least, most }) => {
+const SHORT = 1.25;
+
+function widenRange(input: Inputs): Move[] {
+  const { groups, zips } = input;
+  const shelf = shelfOf(input);
+  const area = byCategoryAcross(zips);
+  const spentOn = (category: GroupCategory): number => sumOf(Object.values(area).map((mix) => mix[category])) / sumOf(Object.values(area).map(totalOf));
+  const short = rangeGaps(groups, shelf).filter(({ category, own }) => (own / sumOf(Object.values(shelf))) * SHORT < spentOn(category));
+  return short.map(({ category, own, least, most }) => {
     const spent = byCategoryAcross(zips);
     const name = category === 'Pre-Rolls' ? 'pre-rolls' : category.toLowerCase();
     return {
@@ -282,15 +373,15 @@ function bestAt(spent: Record<string, ByCategory>, category: GroupCategory): str
   return `${top.name} put the largest part of their money there, ${Math.round(partOf(spent[top.id]!, category) * 100)}%.`;
 }
 
-function forEveryone({ groups, found }: Inputs): Move[] {
-  const products = sumOf(Object.values(found.ownProducts));
-  const { figures } = groups;
+function forEveryone(input: Inputs): Move[] {
+  const products = sumOf(Object.values(shelfOf(input)));
+  const { figures } = input.groups;
   return [
     {
       ...unsized,
       id: 'instead-of-alcohol',
       title: 'Offer something for a night out without alcohol',
-      does: 'Set up one place in the store, and one page online, with drinks, low-dose edibles and single pre-rolls. Push it on Friday and Saturday.',
+      does: 'Set up one place in the store, and one page online, with low-dose edibles and single pre-rolls. Keep drinks to the ones that sell. Push it on Friday and Saturday.',
       why: ['52% of adults 21 to 34 have bought cannabis or THC products in place of alcohol, and 22% do so regularly.', `Friday and Saturday bring in ${figures.fridayShare! + figures.saturdayShare!}% of a week’s sales.`],
       steps: ['Choose 8 to 12 products.', 'Set them out by the door on Fridays.', 'Match the days to events in Forest Park and at the stadiums.'],
       fits: idsWhere((group) => yearsOf(group)[1] <= 34),
@@ -367,7 +458,7 @@ export function bestPlan(input: Inputs): BestPlan {
   const { zips, groups, found } = input;
   const lines = pricedLines(groups, found);
   const sized = [...GROUP_CATEGORIES.flatMap((category) => matchPrices(input, category, lines)), ...stayOpen(input)].sort((a, b) => totalGain(b.gain!) - totalGain(a.gain!));
-  const moves = [...sized, ...moveMorningOffer(input), ...strongFlower(input), ...widenRange(input), ...forEveryone(input)];
+  const moves = [...showPrices(input), ...leadStrains(input), ...sized, ...moveMorningOffer(input), ...gameDays(input), ...strongFlower(input), ...widenRange(input), ...patientPrices(input), ...forEveryone(input)];
   const spent = byCategoryAcross(zips);
   const gainOf = (id: string): number => sumOf(sized.map((move) => move.gain![id]!));
   const targets = TARGET_GROUPS.map(
@@ -424,7 +515,7 @@ export function findingFor(findings: TargetFinding[], group: GroupKey, topic: Ta
   return found.find((finding) => finding.ageFrom <= from && finding.ageTo >= to) ?? found[0];
 }
 
-export const movesFor = (moves: Move[], id: string): Move[] => moves.filter((move) => move.fits.includes(id)).sort((a, b) => (b.gain?.[id] ?? 0) - (a.gain?.[id] ?? 0) || a.fits.length - b.fits.length);
+export const movesFor = (moves: Move[], id: string): Move[] => moves.filter((move) => move.fits.includes(id)).sort((a, b) => Number(b.free ?? false) - Number(a.free ?? false) || (b.gain?.[id] ?? 0) - (a.gain?.[id] ?? 0) || a.fits.length - b.fits.length);
 
 export const leadersText = (plan: Pick<BestPlan, 'leaders'>): string => plan.leaders.map((target) => target.group.name.toLowerCase()).join(' and ').replace(/^./, (letter) => letter.toUpperCase());
 

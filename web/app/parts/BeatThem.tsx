@@ -3,7 +3,7 @@ import { useCustomerReviews, useHeadToHead, useMenuFit } from '../competitors-st
 import { longDate } from '../dates';
 import { count, money } from '../format';
 import { starsText } from '../google-rating';
-import { complaintsOf, edges, needText, plainForm, winAnswer, type Edge } from '../menu-fit';
+import { bulkOff, complaintsOf, edges, hereText, needText, plainForm, winAnswer, type Edge } from '../menu-fit';
 import { storeNameParts } from '../sections';
 import { Exportable } from './Exportable';
 import { PinButton } from './PinButton';
@@ -48,8 +48,13 @@ export function BeatThem({ store, path }: { store: StoreSummary; path: string })
   const found = edges(fit, store.id);
   const complaints = complaintsOf(reviews?.stores.find((voice) => voice.storeId === store.id));
   const seen = new Set<string>();
-  const gaps = [...(match?.lowerPriced ?? [])]
-    .sort((a, b) => b.list.hiPointe - b.list.competitor - (a.list.hiPointe - a.list.competitor))
+  const gaps = (match?.lowerPriced ?? [])
+    .map((gap) => {
+      const off = bulkOff(fit.bulk, gap.formWeight);
+      return { ...gap, off, over: gap.list.hiPointe * (1 - off) - gap.list.competitor };
+    })
+    .filter((gap) => gap.over > 0)
+    .sort((a, b) => b.over - a.over)
     .filter((gap) => !seen.has(gap.brand) && seen.add(gap.brand))
     .slice(0, GAPS);
   const read = store.menuCapturedOn !== null;
@@ -93,7 +98,7 @@ export function BeatThem({ store, path }: { store: StoreSummary; path: string })
                   <span class="fit-what">
                     {gap.brand}, {plainForm(gap.formWeight)}
                   </span>
-                  <span class="fit-here">{money(gap.list.hiPointe)}</span>
+                  <span class="fit-here">{hereText(gap.list.hiPointe, gap.off)}</span>
                   <span class="fit-there">{money(gap.list.competitor)}</span>
                 </li>
               ))}
