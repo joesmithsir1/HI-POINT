@@ -9,6 +9,7 @@ import { readCultivationStrains, readCustomerReviews, readHeadToHead, readReview
 import { readEdibleValue } from './edible-value';
 import { readMenuChanges } from './menu-changes';
 import { readMenuFit } from './menu-fit';
+import { readTodaysPromotions } from './todays-promotions';
 import { projectContents, projectsWithin, readJournal, readMyDesk } from './ai-workspace';
 import { contactsRoute } from './contacts';
 import { crosswordRoute } from './crossword';
@@ -187,6 +188,7 @@ export const DATASETS: Dataset[] = [
     read: ({ db, version = '' }) => text(savedAnswer(db, version, '/api/stores', listStores)),
   },
   { name: 'competitor-deals', label: 'Competitor promotions', about: 'Promotions at each of the closest competitors, deepest discounts, and which promoted products Hi-Pointe also carries', read: ({ db, version = '' }) => text(savedAnswer(db, version, '/api/deals', listDeals)) },
+  { name: 'todays-promotions', label: 'Today’s promotions', about: 'Every product marked as a promotion at Hi-Pointe and each competitor, with the list price, promotional price and percent off, and the date of each menu', read: ({ db, version = '' }) => text(savedAnswer(db, version, '/api/todays-promotions', readTodaysPromotions)) },
   { name: 'head-to-head', label: 'Head to head', about: 'Products sold at both Hi-Pointe and a competitor, by category, with where each is priced lower', read: ({ db, version = '' }) => text(savedAnswer(db, version, '/api/head-to-head', readHeadToHead)) },
   { name: 'menu-fit', label: 'What to change on the menu', about: 'How the Hi-Pointe menu compares with what people buy and with each nearby menu: too many or too few products by category against district sales, low-price options, ounces, small doses, drinks, CBN, hash, flower by the gram, hours, brands nearby stores carry that Hi-Pointe does not, prices that are lower nearby, the products and prices of every type, form and size at each store, Missouri and U.S. sales by type and size, and the 50 best sellers in Missouri with who has them', read: ({ db, version = '' }) => text(savedAnswer(db, version, '/api/menu-fit', readMenuFit)) },
   { name: 'menu-changes', label: 'Menu changes', about: 'What changed on the newest menu of Hi-Pointe and each competitor: list prices, sale prices, products added and taken off', read: ({ db, version = '' }) => text(savedAnswer(db, version, '/api/menu-changes?days=newest', (reader) => readMenuChanges(reader, 'newest'))) },

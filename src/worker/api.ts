@@ -46,6 +46,7 @@ import { readStatus } from './status';
 import { readStoreMatches } from './store-matches';
 import { readStoreSales, storeSalesRoute } from './store-sales';
 import { listStores, storeRoute } from './stores';
+import { readTodaysPromotions } from './todays-promotions';
 import { readTraffic } from './traffic';
 import { readWeather, refreshWeather } from './weather';
 import { addTodo, readWorkspace, savePin, updatePin, updateTodo } from './workspace';
@@ -68,6 +69,7 @@ export async function apiRoute(request: Request, env: Env, session: Session, now
     if (path === '/api/desk') return deskRoute(request, db, session, now, path);
     if (path === '/api/workspace') return readWorkspace(db, account);
     if (path === '/api/deals') return savedAnswer(db, version, path, listDeals);
+    if (path === '/api/todays-promotions') return savedAnswer(db, version, path, readTodaysPromotions);
     if (path === '/api/status') return readStatus(db, now);
     if (path === '/api/updates') return readUpdates(db, now);
     if (path === '/api/best-targets') return savedAnswer(db, version, path, readBestTargets);

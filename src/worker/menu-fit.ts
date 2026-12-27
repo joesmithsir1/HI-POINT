@@ -7,6 +7,7 @@ import { bestSellerRows, bestSellers, KIND, menuKinds, SIZE, stateSales, stateSa
 
 const SMALL_DOSE_MG = 2.5;
 const LOW_OUNCE_CENTS = 20000;
+const OUNCE_OFF = String.raw`COALESCE((SELECT CAST(gives AS REAL) / 100 FROM house_promotions WHERE removed_at IS NULL AND kind = 'bulk' AND name LIKE '1 ounce of flower' AND gives LIKE '%\% off' ESCAPE '\' LIMIT 1), 0)`;
 const YEARS_BACK = 2;
 const SHARED_ENOUGH = 10;
 const MOST_CARRY = 3;
@@ -100,7 +101,7 @@ function missingBrands(rows: ShelfRow[], homeId: number): MenuFit['missing'] {
 }
 
 export async function readMenuFit(db: D1Database): Promise<Response> {
-  const [stores, shelves, sales, gaps, bulk, strains, over, drinks, buying, complaint, ounces, selling, state, best] = await db.batch([
+  const [stores, shelves, sales, gaps, bulk, strains, over, drinks, buying, complaint, selling, state, best] = await db.batch([
     db.prepare(
       `SELECT stores.id AS id, stores.name AS name, stores.is_hi_pointe AS isHiPointe, stores.miles_from_hi_pointe AS miles, stores.menu_captured_on AS menuCapturedOn,
          (SELECT dispensary_details.hours FROM dispensaries JOIN area_dispensaries ON area_dispensaries.license = dispensaries.license
@@ -109,7 +110,7 @@ export async function readMenuFit(db: D1Database): Promise<Response> {
     ),
     db.prepare(
       `SELECT store_id AS storeId, category, category_order AS categoryOrder, ${KIND} AS kind, ${SIZE} AS size, MIN(brand) AS brand, COUNT(*) AS products, MIN(list_cents) AS lowestCents, MAX(list_cents) AS highestCents,
-         TOTAL(form = 'Whole flower' AND weight_or_size = '28 g' AND list_cents <= ${LOW_OUNCE_CENTS}) AS ounce,
+         TOTAL(form = 'Whole flower' AND weight_or_size = '28 g' AND list_cents * CASE WHEN store_id = (SELECT id FROM stores WHERE is_hi_pointe = 1) THEN 1 - ${OUNCE_OFF} ELSE 1 END <= ${LOW_OUNCE_CENTS}) AS ounce,
          TOTAL(category = 'Vape' AND list_cents <= 2500) AS vape,
          TOTAL(category = 'Pre-Rolls') AS preRolls,
          TOTAL(form = 'Whole flower' AND weight_or_size = '3.5 g' AND thc_unit = '%' AND thc >= 25 AND list_cents <= 3000) AS strong,
@@ -140,7 +141,6 @@ export async function readMenuFit(db: D1Database): Promise<Response> {
     ),
     buyingRows(db),
     priceComplaintRow(db),
-    db.prepare("SELECT list_cents AS cents FROM products WHERE store_id = (SELECT id FROM stores WHERE is_hi_pointe = 1) AND form = 'Whole flower' AND weight_or_size = '28 g' AND list_cents > 0"),
     typeSalesRows(db),
     stateSalesRows(db),
     bestSellerRows(db),
@@ -154,8 +154,6 @@ export async function readMenuFit(db: D1Database): Promise<Response> {
   const strainsOf = new Map<number, Set<string>>();
   for (const { storeId, strain } of strainRows) strainsOf.set(storeId, (strainsOf.get(storeId) ?? new Set()).add(strain.toLowerCase()));
   const bulkRows = bulkOffers(bulk!.results as Array<{ name: string; gives: string }>);
-  const ounceOff = bulkRows.find((offer) => offer.grams === 28)?.off ?? 0;
-  const ownOunces = (ounces!.results as Array<{ cents: number }>).filter(({ cents }) => cents * (1 - ounceOff) <= LOW_OUNCE_CENTS).length;
   const fit: MenuFit = {
     capturedOn: storeRows.find((store) => store.isHiPointe === 1)?.menuCapturedOn ?? null,
     stores: storeRows.map((store): MenuFitStore => {
@@ -167,7 +165,7 @@ export async function readMenuFit(db: D1Database): Promise<Response> {
         milesFromHiPointe: store.miles,
         hasMenu: store.menuCapturedOn !== null && mine.length > 0,
         hours: store.hours === null || store.hours === '' ? null : (JSON.parse(store.hours) as string[]),
-        needs: { ...(Object.fromEntries(COUNTED.map((need) => [need, mine.reduce((sum, row) => sum + row[need], 0)])) as NeedRow), ...(store.isHiPointe === 1 ? { ounce: ownOunces } : {}) },
+        needs: Object.fromEntries(COUNTED.map((need) => [need, mine.reduce((sum, row) => sum + row[need], 0)])) as NeedRow,
         shelf: Object.fromEntries(
           [...new Set(mine.map((row) => row.category))].map((category) => {
             const rows = mine.filter((row) => row.category === category);

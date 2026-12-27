@@ -8,6 +8,7 @@ import { CopyNotices } from '../parts/CopyNotices';
 import { Greeting } from '../parts/Greeting';
 import { LeftOff } from '../parts/LeftOff';
 import { News, NewsCard } from '../parts/News';
+import { TodaysPromotions } from '../parts/TodaysPromotions';
 import { WeekAhead } from '../parts/WeekAhead';
 import { usePhone } from '../phone';
 import { HOME_SCENE } from '../scenes';
@@ -21,6 +22,7 @@ export function Home({ session, version }: { session: SessionInfo | null; versio
   const today = centralIsoDate(now);
   const phone = usePhone();
   const [reading, setReading] = useState(false);
+  const [promos, setPromos] = useState(false);
   const news = useRef<HTMLDivElement>(null);
   const knock = (): void => {
     if (logoClicks.current(Date.now())) openPlayer();
@@ -49,8 +51,12 @@ export function Home({ session, version }: { session: SessionInfo | null; versio
           </div>
           <span class="arrows-mark letterhead-arrows" aria-hidden="true" />
           <Greeting now={now} name={session?.displayName ?? ''} />
+          <button class="button letterhead-promos" type="button" aria-expanded={promos} data-hint={promos ? 'Puts the promotions away' : 'Shows every promotion today at Hi-Pointe and each competitor'} onClick={() => setPromos(!promos)}>
+            Today’s promotions
+          </button>
         </section>
       </div>
+      {promos && <TodaysPromotions onClose={() => setPromos(false)} />}
       <WeekAhead today={today} />
       <div class="home-cards">
         <NewsCard today={today} open={reading} onOpen={() => setReading(!reading)} />

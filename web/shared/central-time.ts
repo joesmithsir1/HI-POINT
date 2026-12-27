@@ -24,3 +24,10 @@ export function centralIsoDate(epochSeconds: number): string {
   const parts = new Map(ISO_PARTS.formatToParts(new Date(epochSeconds * 1000)).map((part) => [part.type, part.value]));
   return `${parts.get('year')}-${parts.get('month')}-${parts.get('day')}`;
 }
+
+const MINUTE = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' });
+
+export function centralMinute(epochSeconds: number): number {
+  const parts = new Map(MINUTE.formatToParts(new Date(epochSeconds * 1000)).map((part) => [part.type, Number(part.value)]));
+  return parts.get('hour')! * 60 + parts.get('minute')!;
+}

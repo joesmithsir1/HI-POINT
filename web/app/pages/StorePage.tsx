@@ -5,6 +5,7 @@ import { chooseStore, useCustomerReviews, useMenuFit, useReviews } from '../comp
 import { voiceOf } from '../customer-reviews';
 import { edges, joined } from '../menu-fit';
 import { BeatThem } from '../parts/BeatThem';
+import { HoursToday } from '../parts/HoursToday';
 import { PromotionList } from '../parts/PromotionList';
 import { Screen, Screens, WhenClosed } from '../parts/Screens';
 import { SideBySide } from '../parts/SideBySide';
@@ -44,6 +45,7 @@ export function StorePage({ store, path }: { store: StoreSummary; path: string }
           <p>
             {store.milesFromHiPointe} miles from Hi-Pointe. {store.address}
           </p>
+          <HoursToday storeId={store.id} />
           {read && (
             <button
               data-hint="Opens this menu on the Menus page"

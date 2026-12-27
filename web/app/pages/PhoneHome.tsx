@@ -7,6 +7,7 @@ import { NavIcon } from '../parts/NavIcon';
 import { News, useNews } from '../parts/News';
 import { Screen, Screens } from '../parts/Screens';
 import { SettingsBody } from '../parts/SidePanel';
+import { TodaysPromotions } from '../parts/TodaysPromotions';
 import { dayName } from '../greeting';
 import { Link } from '../router';
 import { HOME_SCENE } from '../scenes';
@@ -31,13 +32,20 @@ function Front({ now, today, name, open, onLogo }: { now: number; today: string;
         <Greeting now={now} name={name} />
       </section>
       <section class="front-today" aria-label="Today">
-        <Link class="today-tile is-line" href="/hi-pointe">
+        <Link class="today-tile" href="/hi-pointe">
           <span class="today-tile-title">
             <NavIcon id="hi-pointe" />
             Hi-Pointe
           </span>
           <span class="today-tile-detail">The company, brands and deals</span>
         </Link>
+        <button class="today-tile" type="button" onClick={() => open('promotions')}>
+          <span class="today-tile-title">
+            <NavIcon id="menus" />
+            Promotions
+          </span>
+          <span class="today-tile-detail">Today, at every store</span>
+        </button>
         <Link class="today-tile" href="/st-louis-events">
           <span class="today-tile-title">
             <NavIcon id="st-louis-events" />
@@ -74,6 +82,9 @@ export function PhoneHome({ now, today, session, version, onLogo }: { now: numbe
     <div class="page home">
       <h1 class="visually-hidden">Home</h1>
       <Screens menu={(open) => <Front now={now} today={today} name={session?.displayName ?? ''} open={open} onLogo={onLogo} />}>
+        <Screen id="promotions" title="Today’s promotions">
+          <TodaysPromotions />
+        </Screen>
         <Screen id="news" title="Industry news">
           <News />
         </Screen>

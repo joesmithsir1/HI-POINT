@@ -93,16 +93,13 @@ button.home-row-title {
 }
 
 @media (max-width: 1099px) {
+  .masthead-year,
   .masthead-zone {
     display: none;
   }
 }
 
 @media (max-width: 699px) {
-  .masthead-year {
-    display: none;
-  }
-
   .phone-menu .out-mark {
     width: 10px;
     height: 10px;
@@ -232,4 +229,262 @@ button.home-row-title {
 
 .week-more {
   margin-top: 8px;
+}
+
+.letterhead-promos {
+  grid-column: 1 / -1;
+  justify-self: center;
+  margin-bottom: 18px;
+}
+
+.hours-today {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+}
+
+.hours-today strong {
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.hours-today strong::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 9px;
+  border: 2px solid var(--text-muted);
+  border-radius: 50%;
+}
+
+.hours-today.is-open strong::before {
+  border-color: var(--magenta);
+  background: var(--magenta);
+}
+
+.hours-today span {
+  color: var(--text-secondary);
+}
+
+.store-page > .hours-today {
+  margin-bottom: 18px;
+}
+
+.promos-today {
+  padding: 22px 22px 24px;
+  scroll-margin-top: 14px;
+}
+
+.promos-today .views {
+  margin: 14px 0 20px;
+}
+
+.promo-stores {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+  align-items: start;
+  gap: 30px 28px;
+}
+
+.promo-store {
+  min-width: 0;
+}
+
+.promo-store.is-home {
+  grid-column: 1 / -1;
+  padding: 16px 18px 18px;
+  border: 1px solid var(--rule-strong);
+  border-left: 4px solid var(--magenta);
+  background: var(--well);
+}
+
+.promo-store header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 14px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--rule-strong);
+}
+
+.promo-store h3 {
+  font-size: var(--size-4);
+  font-weight: 600;
+}
+
+.promo-store h4 {
+  margin: 16px 0 6px;
+  font-size: var(--size-2);
+  font-weight: 700;
+}
+
+.promo-store .hours-today strong {
+  font-family: var(--font-text);
+  font-size: var(--size-2);
+  font-weight: 600;
+}
+
+.promo-from,
+.promo-none {
+  margin: 8px 0;
+  color: var(--text-secondary);
+  font-size: var(--size-2);
+}
+
+.promo-offers,
+.promo-always,
+.promo-rows,
+.promo-products {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.promo-offers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.promo-offers li {
+  display: grid;
+  gap: 3px;
+  padding: 12px 14px;
+  border: 1px solid var(--rule);
+  background: var(--surface);
+}
+
+.promo-offers .is-on {
+  border-color: var(--magenta);
+}
+
+.promo-offers strong {
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  font-weight: 500;
+  line-height: 1.15;
+}
+
+.promo-offers li:not(.is-on) strong {
+  color: var(--text-secondary);
+}
+
+.promo-offers small,
+.promo-row small,
+.promo-products small {
+  color: var(--text-secondary);
+  font-size: var(--size-1);
+}
+
+.promo-always {
+  columns: 2 300px;
+  column-gap: 32px;
+}
+
+.promo-always li {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--rule-faint);
+  font-size: var(--size-2);
+  break-inside: avoid;
+}
+
+.promo-always strong {
+  max-width: 55%;
+  text-align: right;
+}
+
+.promo-rows {
+  margin-bottom: 12px;
+}
+
+.promo-rows > li {
+  border-bottom: 1px solid var(--rule-faint);
+}
+
+.promo-row {
+  display: grid;
+  grid-template-columns: 4.75rem minmax(0, 1fr) auto 11px;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 46px;
+  padding: 7px 4px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.promo-row strong {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.promo-row > span:nth-child(2) {
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.promo-row small {
+  display: block;
+  font-weight: 400;
+}
+
+.promo-count {
+  color: var(--text-secondary);
+  font-size: var(--size-2);
+}
+
+.promo-products {
+  padding: 2px 4px 10px;
+}
+
+.promo-products li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 10px;
+  padding: 6px 0;
+  border-top: 1px solid var(--rule-faint);
+  font-size: var(--size-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.promo-products small {
+  display: block;
+}
+
+.promo-products s {
+  color: var(--text-secondary);
+}
+
+.is-open > .promo-row .fit-mark {
+  rotate: -135deg;
+  translate: 0 3px;
+}
+
+@media (max-width: 699px) {
+  .phone-store.is-home .hours-today {
+    justify-content: center;
+    width: 100%;
+    text-align: center;
+  }
+
+  .promos-today {
+    padding: 16px 12px 18px;
+  }
+
+  .promo-store.is-home {
+    padding: 14px 12px 16px;
+  }
 }

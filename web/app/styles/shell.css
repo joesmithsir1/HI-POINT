@@ -168,14 +168,47 @@
 }
 
 @media (min-width: 700px) and (max-width: 1099px) {
-  .masthead-date {
-    display: none;
+  .masthead-clock {
+    margin-left: 22px;
+  }
+
+  .masthead-account {
+    gap: 12px;
+  }
+
+  .name-frame {
+    width: 160px;
   }
 }
 
-@media (min-width: 700px) and (max-width: 859px) {
-  .masthead-clock {
+@media (min-width: 700px) and (max-width: 779px) {
+  .masthead-weekday {
     display: none;
+  }
+
+  .masthead-time {
+    font-size: 1.25rem;
+  }
+}
+
+@media (min-width: 700px) and (max-width: 919px) {
+  .masthead-menu .out-mark,
+  .masthead-ai .nav-icon {
+    display: none;
+  }
+
+  .masthead-account .button {
+    padding-inline: 10px;
+    font-size: var(--size-1);
+  }
+
+  .name-frame {
+    width: 132px;
+  }
+
+  .name-frame-name {
+    font-size: 0.625rem;
+    letter-spacing: 0.06em;
   }
 }
 

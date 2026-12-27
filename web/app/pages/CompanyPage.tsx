@@ -7,6 +7,7 @@ import { usePhone } from '../phone';
 import { CompanyProfile } from '../parts/CompanyProfile';
 import { Crossword } from '../parts/Crossword';
 import { CultivationStrains } from '../parts/CultivationStrains';
+import { HoursToday } from '../parts/HoursToday';
 import { HousePromotions } from '../parts/HousePromotions';
 import { Screen, Screens, WhenClosed } from '../parts/Screens';
 import { Wordmark } from '../parts/Wordmark';
@@ -29,6 +30,7 @@ function PhoneCompany({ path }: { path: string }) {
             <Wordmark />
           </h1>
           <span class="skyline" aria-hidden="true" />
+          <HoursToday />
         </header>
       </WhenClosed>
       <Screens look="tiles" label="Hi-Pointe Cannabis">
@@ -68,6 +70,7 @@ export function CompanyPage({ path }: { path: string }) {
 
   return (
     <div class="store-page">
+      <HoursToday />
       <div class="segmented store-tabs" data-count={TABS.length} role="group" aria-label="Hi-Pointe Cannabis views">
         {TABS.map(([value, label]) => (
           <button key={value} type="button" class="segment" aria-pressed={tab === value} onClick={() => choose(value)}>

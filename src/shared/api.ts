@@ -640,6 +640,22 @@ export interface MenuFit {
   state: { month: string; categories: Array<{ category: string; sales: number; share: number; change: number }>; source: string; url: string } | null;
 }
 
+export interface PromotedProduct {
+  storeId: number;
+  category: string;
+  brand: string;
+  name: string;
+  size: string;
+  list: number;
+  promo: number;
+  percent: number;
+}
+
+export interface TodaysPromotions {
+  stores: Array<{ id: number; name: string; isHiPointe: boolean; menuAsOf: string | null }>;
+  products: PromotedProduct[];
+}
+
 export interface MenuKind {
   category: string;
   kind: string;

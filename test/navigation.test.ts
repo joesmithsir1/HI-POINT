@@ -72,7 +72,7 @@ describe('the phone version', () => {
   it('has five tabs in its bar: Home, Menus, Competitors, Customers and Workspace, with Hi-Pointe first on Home', () => {
     expect(phone).toMatch(/<nav class="phone-bar" aria-label="Sections">\s*\{BAR_SECTIONS\.map\([\s\S]*?\)\)\}\s*<Link class="phone-tab" href=\{WORKSPACE_PATH\} current=\{tab === 'workspace'\}>\s*<NavIcon id="workspace" \/>\s*Workspace\s*<\/Link>\s*<\/nav>/);
     expect(phone).toContain("const BAR_SECTIONS = MAIN_SECTIONS.filter((section) => section.id !== 'hi-pointe');");
-    expect(read('web/app/pages/PhoneHome.tsx')).toMatch(/<section class="front-today" aria-label="Today">\s*<Link class="today-tile is-line" href="\/hi-pointe">/);
+    expect(read('web/app/pages/PhoneHome.tsx')).toMatch(/<section class="front-today" aria-label="Today">\s*<Link class="today-tile" href="\/hi-pointe">/);
     expect(css).toMatch(/\.phone-bar \{[^}]*grid-template-columns: repeat\(5, minmax\(0, 1fr\)\);/);
   });
 

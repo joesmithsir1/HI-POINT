@@ -178,7 +178,7 @@ describe('the Home name panel', () => {
   it('is the same on the left as on the right: the arrows logo, the larger arch logo, the arrows logo', () => {
     expect(home).toMatch(/\.letterhead \{\s*display: grid;\s*grid-template-columns: minmax\(0, 1fr\) auto minmax\(0, 1fr\);/);
     expect(page).toMatch(
-      /<span class="arrows-mark letterhead-arrows" aria-hidden="true" \/>\s*<div\s+class="crest letterhead-crest"[\s\S]*?<\/div>\s*<span class="arrows-mark letterhead-arrows" aria-hidden="true" \/>\s*<Greeting [^>]*\/>\s*<\/section>/,
+      /<span class="arrows-mark letterhead-arrows" aria-hidden="true" \/>\s*<div\s+class="crest letterhead-crest"[\s\S]*?<\/div>\s*<span class="arrows-mark letterhead-arrows" aria-hidden="true" \/>\s*<Greeting [^>]*\/>\s*<button class=\"button letterhead-promos\"[\s\S]*?<\/button>\s*<\/section>/,
     );
     expect(home).toMatch(/\.home-head \{[^}]*container-type: inline-size;/);
     expect(home).toMatch(/\.letterhead-crest \{\s*width: clamp\(150px, 50cqw, 350px\);/);
@@ -208,7 +208,7 @@ describe('the Home name panel', () => {
   it('shows the date and time in Central time to the right of the neon sign on every page', () => {
     expect(bar).toMatch(/<\/Link>\s*<MastheadClock \/>\s*<div class="masthead-account">/);
     const clock = read('web/app/parts/MastheadClock.tsx');
-    expect(clock).toMatch(/\{centralWeekday\(now\)\}, \{day\}\s*<span class=\"masthead-year\">, \{year\}<\/span>/);
+    expect(clock).toMatch(/<span class="masthead-weekday">\{centralWeekday\(now\)\}, <\/span>\s*\{day\}\s*<span class=\"masthead-year\">, \{year\}<\/span>/);
     expect(clock).toContain("const [day, year] = centralDate(now).split(', ');");
     expect(clock).toMatch(/\{centralTime\(now\)\} <span class="masthead-zone">Central time<\/span>/);
     expect(barStyles).toMatch(/\.masthead-clock \{\s*flex: none;\s*min-width: 0;\s*margin-left: 54px;/);

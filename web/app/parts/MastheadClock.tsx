@@ -7,7 +7,8 @@ export function MastheadClock() {
   return (
     <div class="masthead-clock" role="group" aria-label="Date and time">
       <p class="masthead-date">
-        {centralWeekday(now)}, {day}
+        <span class="masthead-weekday">{centralWeekday(now)}, </span>
+        {day}
         <span class="masthead-year">, {year}</span>
       </p>
       <p class="masthead-time">
