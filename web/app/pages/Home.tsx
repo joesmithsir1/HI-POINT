@@ -1,15 +1,16 @@
-import { useRef } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { SessionInfo, VersionInfo } from '../../../src/shared/api';
 import logo from '../../shared/hi-pointe-logo.webp';
 import { centralIsoDate } from '../../shared/central-time';
-import { MENU_LINK } from '../links';
 import { openPlayer } from '../music/music-store';
 import { quickClicks } from '../music/playlist';
 import { CopyNotices } from '../parts/CopyNotices';
+import { Greeting } from '../parts/Greeting';
 import { InStLouis } from '../parts/InStLouis';
-import { News } from '../parts/News';
-import { OutLinks } from '../parts/OutLinks';
+import { LeftOff } from '../parts/LeftOff';
+import { News, NewsCard } from '../parts/News';
 import { usePhone } from '../phone';
+import { HOME_SCENE } from '../scenes';
 import { useNow } from '../use-now';
 import { openWorkspaceWindow } from '../workspace-window';
 import { PhoneHome } from './PhoneHome';
@@ -19,32 +20,47 @@ export function Home({ session, version }: { session: SessionInfo | null; versio
   const logoClicks = useRef(quickClicks(5, 2000));
   const today = centralIsoDate(now);
   const phone = usePhone();
+  const [reading, setReading] = useState(false);
+  const news = useRef<HTMLDivElement>(null);
   const knock = (): void => {
     if (logoClicks.current(Date.now())) openPlayer();
   };
 
-  if (phone) return <PhoneHome today={today} session={session} version={version} onLogo={knock} />;
+  useEffect(() => {
+    if (reading) news.current?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }, [reading]);
+
+  if (phone) return <PhoneHome now={now} today={today} session={session} version={version} onLogo={knock} />;
 
   return (
     <div class="page home">
       <h1 class="visually-hidden">Home</h1>
       <CopyNotices onOpen={openWorkspaceWindow} />
       <div class="home-head">
-        <OutLinks links={[MENU_LINK]} />
         <p class="letterhead-creed">
           <span class="letterhead-creed-line">Independent, St. Louis made</span>
           <span class="letterhead-creed-place">Hi-Pointe neighborhood, at the southwest corner of Forest Park</span>
         </p>
         <section class="plate plate-marked letterhead" aria-label="Hi-Pointe Cannabis">
+          <span class="ghost letterhead-ghost" data-scene={HOME_SCENE} aria-hidden="true" />
           <span class="arrows-mark letterhead-arrows" aria-hidden="true" />
           <div class="crest letterhead-crest" onClick={knock}>
             <img src={logo} alt="Hi-Pointe Cannabis" width="960" height="484" draggable={false} />
           </div>
           <span class="arrows-mark letterhead-arrows" aria-hidden="true" />
+          <Greeting now={now} name={session?.displayName ?? ''} />
         </section>
       </div>
-      <InStLouis today={today} />
-      <News />
+      <div class="home-cards">
+        <InStLouis today={today} />
+        <NewsCard today={today} open={reading} onOpen={() => setReading(!reading)} />
+        <LeftOff today={today} />
+      </div>
+      {reading && (
+        <div ref={news}>
+          <News />
+        </div>
+      )}
     </div>
   );
 }

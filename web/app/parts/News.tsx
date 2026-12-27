@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { NewsItem, NewsReport } from '../../../src/shared/api';
 import { centralDate, centralTime } from '../../shared/central-time';
+import { newestStories } from '../ahead';
 import { api } from '../api';
+import { dayName, dayOf } from '../greeting';
 import { PinButton } from './PinButton';
 
 const SHOWN_AT_FIRST = 3;
@@ -96,6 +98,29 @@ export function useNews(): { report: NewsReport | null; busy: boolean } {
     };
   }, []);
   return value;
+}
+
+export function NewsCard({ today, open, onOpen }: { today: string; open: boolean; onOpen: () => void }) {
+  const { report } = useNews();
+  return (
+    <section class="plate home-card" aria-labelledby="news-card-title">
+      <h2 id="news-card-title">Industry news</h2>
+      <ul class="home-rows">
+        {(report === null ? [] : newestStories(report)).map((item) => (
+          <li key={item.id}>
+            <span class="home-row-when">{dayName(dayOf(item.publishedAt), today)}</span>
+            <a class="home-row-title" href={item.url} target="_blank" rel="noopener noreferrer">
+              {item.title}
+              <span class="visually-hidden"> (opens in a new tab)</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+      <button class="home-card-more" type="button" data-hint={open ? 'Puts the rest of the news away' : 'Shows every story under these cards'} aria-expanded={open} onClick={onOpen}>
+        {open ? 'Close the news' : 'All the news'}
+      </button>
+    </section>
+  );
 }
 
 export function News() {

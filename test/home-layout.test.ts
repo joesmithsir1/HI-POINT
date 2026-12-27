@@ -82,8 +82,9 @@ describe('the Home page layout', () => {
   const shell = read('web/app/styles/shell.css');
   const css = read('web/app/styles/home.css');
 
-  it('holds the store sign, what is coming up in St. Louis and the industry news, and none of the work', () => {
-    expect(home).toMatch(/<InStLouis today=\{today\} \/>\s*<News \/>\s*<\/div>/);
+  it('holds the store sign with the greeting under it and three small cards, and none of the work', () => {
+    expect(home).toMatch(/<\/section>\s*<\/div>\s*<div class="home-cards">\s*<InStLouis today=\{today\} \/>\s*<NewsCard [^>]*open=\{reading\} [\s\S]*?<LeftOff today=\{today\} \/>\s*<\/div>\s*\{reading && \(/);
+    expect(home).toContain('const [reading, setReading] = useState(false);');
     for (const page of ['Home', 'PhoneHome']) expect(read(`web/app/pages/${page}.tsx`)).not.toMatch(/<(?:Deals|MenuChanges|NextMoves|Alerts|Calendar|SiteStatus|Workspace)\b/);
     expect(read('web/app/pages/SectionPage.tsx')).toMatch(/case 'menu-changes':\s*return <MenuChanges \/>;/);
     expect(read('web/app/pages/SectionPage.tsx')).toContain("{view?.id === 'promotions' && <Deals />}");
@@ -96,10 +97,12 @@ describe('the Home page layout', () => {
     expect(read('web/app/parts/WorkspaceDrawers.tsx')).toMatch(/<Calendar /);
   });
 
-  it('has one link to the store menu at the top of Home, and the state’s pages on Regulations', () => {
+  it('has a store menu button beside the name in the top bar, and the state’s pages on Regulations', () => {
     expect(main).toContain("rail={route.kind === 'section' && route.section.id === 'hi-pointe' ? <CultivationStrains /> : undefined}");
-    expect(home).toMatch(/<div class="home-head">\s*<OutLinks links=\{\[MENU_LINK\]\} \/>/);
-    expect(read('web/app/pages/PhoneHome.tsx')).toMatch(/<OutLinks links=\{\[MENU_LINK\]\} \/>\s*<div class="front-crest">/);
+    expect(read('web/app/Shell.tsx')).toMatch(/<MenuButton class="button masthead-menu" label="Hi-Pointe menu" \/>\s*\{session !== null && \(\s*<p class="name-frame">/);
+    expect(read('web/app/parts/PhonePage.tsx')).toMatch(/<MenuButton class="phone-name phone-menu" label="Menu" \/>\s*<Link class="phone-name"/);
+    expect(read('web/app/parts/MenuButton.tsx')).toMatch(/href=\{MENU_LINK\.href\} target="_blank" rel="noopener noreferrer" data-hint="/);
+    for (const page of ['Home', 'PhoneHome']) expect(read(`web/app/pages/${page}.tsx`)).not.toContain('OutLinks');
     expect(read('web/app/pages/RegulationsPage.tsx')).toMatch(/<\/form>\s*<OutLinks links=\{STATE_LINKS\} \/>/);
     expect([MENU_LINK, ...STATE_LINKS].map((link) => link.href)).toEqual([
       'https://hi-pointecannabis.com/shop/',

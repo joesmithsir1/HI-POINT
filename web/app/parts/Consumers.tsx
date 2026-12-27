@@ -33,7 +33,7 @@ function Reached({ sum, reach, path, fit }: { sum: Totals; reach: Reach; path: s
   const found = fit === null ? [] : verdicts(fit);
   const onMenu = (route: Route): string => {
     const said = found.filter((verdict) => ROUTE_FACTS[route].products.includes(verdict.category));
-    return said.length === 0 ? '' : `On Hi-Pointe’s menu: ${said.map((verdict) => `${said.length === 1 ? '' : `${verdict.category} `}${verdict.word.toLowerCase()}`).join(', ')}.`;
+    return said.length === 0 ? '' : `For Hi-Pointe’s menu: ${said.map((verdict) => `${said.length === 1 ? '' : `${verdict.category} `}${verdict.word.toLowerCase()}`).join(', ')}.`;
   };
   const of100 = (part: number): string => `${Math.round((part / sum.estimatedConsumers) * 100)} of every 100 consumers`;
   return (

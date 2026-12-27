@@ -3,10 +3,12 @@ import { useNow } from '../use-now';
 
 export function MastheadClock() {
   const now = useNow();
+  const [day, year] = centralDate(now).split(', ');
   return (
     <div class="masthead-clock" role="group" aria-label="Date and time">
       <p class="masthead-date">
-        {centralWeekday(now)}, {centralDate(now)}
+        {centralWeekday(now)}, {day}
+        <span class="masthead-year">, {year}</span>
       </p>
       <p class="masthead-time">
         {centralTime(now)} <span class="masthead-zone">Central time</span>

@@ -23,7 +23,6 @@
   font-size: 1.375rem;
 }
 
-.fit-key,
 .beat-key {
   display: flex;
   flex-wrap: wrap;
@@ -33,7 +32,6 @@
   font-size: var(--size-1);
 }
 
-.fit-key span::before,
 .beat-key span::before {
   content: '';
   display: inline-block;
@@ -43,16 +41,8 @@
   background: var(--text-muted);
 }
 
-.fit-key .fit-key-share::before,
 .beat-key .is-home::before {
   background: var(--magenta);
-}
-
-.fit-key .fit-key-sold::before {
-  width: 3px;
-  height: 14px;
-  background: var(--text);
-  vertical-align: -2px;
 }
 
 .fit-rows,
@@ -74,12 +64,12 @@
 
 .fit-head {
   display: grid;
-  grid-template-columns: 7.5rem minmax(0, 1fr) 7rem;
+  grid-template-columns: 9rem minmax(0, 1fr);
   align-items: center;
-  gap: 14px;
+  gap: 8px 22px;
   width: 100%;
   min-height: 52px;
-  padding: 8px 4px;
+  padding: 16px 4px;
   border: 0;
   background: none;
   color: var(--text);
@@ -96,41 +86,54 @@
   font-weight: 600;
 }
 
-.fit-track {
-  position: relative;
-  height: 16px;
-  background: var(--well);
-  box-shadow: var(--shadow-well);
-}
-
-.fit-share {
-  display: block;
-  height: 100%;
-  background: var(--magenta);
-}
-
-.is-fine .fit-share {
-  background: var(--text-muted);
-}
-
-.fit-sold {
-  position: absolute;
-  top: -5px;
-  bottom: -5px;
-  width: 3px;
-  margin-left: -1.5px;
-  background: var(--text);
-  box-shadow: 0 0 0 1px var(--page);
-}
-
 .fit-word {
-  font-size: var(--size-2);
-  text-align: right;
+  display: block;
+  margin-top: 3px;
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  font-weight: 500;
+  line-height: 1.1;
 }
 
 .is-fine .fit-word {
   color: var(--text-muted);
-  font-weight: 500;
+}
+
+.fit-proof {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+
+.fit-proof-what {
+  color: var(--text-secondary);
+  font-size: var(--size-2);
+  line-height: 1.35;
+}
+
+.fit-bar {
+  display: grid;
+  grid-template-columns: 8.75rem minmax(0, 1fr) 4.25rem;
+  align-items: center;
+  gap: 12px;
+  font-size: var(--size-2);
+  line-height: 1.2;
+}
+
+.fit-bar-track > span {
+  display: block;
+  min-width: 3px;
+  height: 14px;
+  background: var(--text-muted);
+}
+
+.fit-bar.is-home .fit-bar-track > span {
+  background: var(--magenta);
+}
+
+.fit-bar b {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
 }
 
 .fit-open {
@@ -438,8 +441,26 @@ a.needs-store:hover {
   }
 
   .fit-head {
-    grid-template-columns: 6.25rem minmax(0, 1fr) 5.25rem;
-    gap: 10px;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 14px 2px;
+  }
+
+  .fit-name {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .fit-word {
+    margin: 0;
+    font-size: 1.1875rem;
+  }
+
+  .fit-bar {
+    grid-template-columns: 6.75rem minmax(0, 1fr) 3.75rem;
+    gap: 9px;
+    font-size: 0.8125rem;
   }
 
   .fit-lines li {

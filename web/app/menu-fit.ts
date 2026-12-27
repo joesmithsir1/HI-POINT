@@ -99,10 +99,23 @@ export function needsAnswer(rows: NeedRow[]): string {
 
 export type VerdictKind = 'more' | 'fewer' | 'entry' | 'price' | 'fine';
 
+export interface ProofBar {
+  who: string;
+  value: number;
+  text: string;
+  home: boolean;
+}
+
+export interface Proof {
+  what: string;
+  bars: ProofBar[];
+}
+
 export interface Verdict {
   category: FitCategory;
   kind: VerdictKind;
   word: string;
+  proof: Proof;
   does: string;
   why: string;
   lines: Array<{ what: string; here: string; there: string }>;
@@ -119,7 +132,9 @@ const DOES: Record<Exclude<VerdictKind, 'fine'>, (category: FitCategory) => stri
   entry: (category) => `add low-price ${NOUN[category]}`,
   price: (category) => `lower ${category === 'Flower' ? 'flower' : category === 'Vape' ? 'vape' : NOUN[category].replace(/s$/, '')} prices`,
 };
-const WORD: Record<VerdictKind, string> = { more: 'Too few', fewer: 'Too many', entry: 'No low price', price: 'Priced high', fine: 'Holds up' };
+const WORD: Record<VerdictKind, string> = { more: 'Add more', fewer: 'Carry fewer', entry: 'Add a low price', price: 'Lower prices', fine: 'Leave it alone' };
+const ONE: Record<FitCategory, string> = { Flower: 'flower', Vape: 'vape', 'Pre-Rolls': 'pre-roll', Concentrates: 'concentrate', Edibles: 'edible' };
+const US = 'Hi-Pointe';
 
 export const plainForm = (formWeight: string): string => lowerForm(formWeight).replace(/^single pre-roll/, 'pre-roll');
 
@@ -142,14 +157,22 @@ export function verdicts(fit: MenuFit): Verdict[] {
     const wide = fit.gaps.filter((gap) => gap.category === category && gap.lowest <= gap.price * (1 - PRICE_GAP));
     const base = { category, products: mine.products, share, sold };
     const worth = sold ?? 1 / FIT_CATEGORIES.length;
-    const made = (kind: VerdictKind, why: string, lines: Verdict['lines'], note: string, size: number): Verdict[] => [
-      { ...base, kind, word: WORD[kind], does: kind === 'fine' ? '' : DOES[kind](category), why, lines, note, weight: worth * size },
+    const made = (kind: VerdictKind, proof: Proof, why: string, lines: Verdict['lines'], note: string, size: number): Verdict[] => [
+      { ...base, kind, word: WORD[kind], proof, does: kind === 'fine' ? '' : DOES[kind](category), why, lines, note, weight: worth * size },
     ];
 
     if (least > mine.products * FEWER) {
       const wanted = fit.missing.filter((row) => row.category === category).slice(0, SHOWN);
       return made(
         'more',
+        {
+          what: `${category} on the menu`,
+          bars: [
+            { who: US, value: mine.products, text: count(mine.products), home: true },
+            { who: 'Fewest nearby', value: least, text: count(least), home: false },
+            { who: 'Most nearby', value: most, text: count(most), home: false },
+          ],
+        },
         `Hi-Pointe has ${count(mine.products)}. The nearby stores have ${count(least)} to ${count(most)}.${change !== null && change > 0 ? ` District ${fit.sales!.district} sales of ${NOUN[category]} rose ${Math.round(change * 100)}% from ${fit.sales!.fromYear} to ${fit.sales!.year}.` : ''}`,
         wanted.map((row) => ({ what: row.brand, here: row.carried ? 'Already a supplier' : 'New to the menu', there: `At ${row.stores === rivals.length ? 'all' : `${row.stores} of`} ${rivals.length} nearby stores, from ${money(row.lowest)}` })),
         'Start with the brands Hi-Pointe already buys other products from.',
@@ -161,6 +184,13 @@ export function verdicts(fit: MenuFit): Verdict[] {
       const same = fit.crowded.filter((row) => row.category === category && !kinds.has(row.formWeight) && kinds.add(row.formWeight)).slice(0, LINES);
       return made(
         'fewer',
+        {
+          what: `How much of the menu they fill, and how much of sales they bring in`,
+          bars: [
+            { who: `${US}’s menu`, value: share, text: `${Math.round(share * 100)}%`, home: true },
+            { who: `District ${fit.sales!.district} sales`, value: sold, text: `${Math.round(sold * 100)}%`, home: false },
+          ],
+        },
         `They are ${Math.round(share * 100)}% of Hi-Pointe’s products and ${Math.round(sold * 100)}% of dispensary sales in District ${fit.sales!.district}.`,
         same.map((row) => ({ what: row.formWeight, here: `${row.products} at ${money(row.price)}`, there: '' })),
         'Check units sold before cutting. Keep what no other store has.',
@@ -172,6 +202,13 @@ export function verdicts(fit: MenuFit): Verdict[] {
       const steps = [...new Set(lowest.map((row) => row.lowest))].slice(0, LINES);
       return made(
         'entry',
+        {
+          what: `Lowest price for a ${ONE[category]}`,
+          bars: [
+            { who: US, value: mine.lowest, text: money(mine.lowest), home: true },
+            { who: storeNameParts(lowest[0]!.store.name).name, value: lowest[0]!.lowest, text: money(lowest[0]!.lowest), home: false },
+          ],
+        },
         `The lowest price at Hi-Pointe is ${money(mine.lowest)}. ${cheaper.length} of ${theirs.length} nearby stores start lower.`,
         steps.map((price) => ({ what: storesText(lowest.filter((row) => row.lowest === price).map((row) => row.store.name), names).replace(/^./, (letter) => letter.toUpperCase()), here: money(mine.lowest), there: money(price) })),
         'A low first price brings in the person who is comparing menus.',
@@ -184,13 +221,20 @@ export function verdicts(fit: MenuFit): Verdict[] {
       const ounces = category === 'Flower' && fit.ounceDiscount > 0 ? lines.find((gap) => gap.formWeight.endsWith(', 28 g')) : undefined;
       return made(
         'price',
+        {
+          what: `${lines[0]!.brand} ${plainForm(lines[0]!.formWeight)}`,
+          bars: [
+            { who: US, value: lines[0]!.price, text: money(lines[0]!.price), home: true },
+            { who: storeNameParts(lines[0]!.lowestAt[0]!).name, value: lines[0]!.lowest, text: money(lines[0]!.lowest), home: false },
+          ],
+        },
         `The same products cost less nearby. The widest gap is ${money(lines[0]!.price - lines[0]!.lowest)}, on ${lines[0]!.brand} ${plainForm(lines[0]!.formWeight)}.`,
         lines.map((gap) => ({ what: `${gap.brand}, ${plainForm(gap.formWeight)}`, here: money(gap.price), there: `${money(gap.lowest)} at ${storesText(gap.lowestAt, names)}` })),
         ounces === undefined ? 'Match these first. They are the ones people can compare.' : `The Deals page takes ${Math.round(fit.ounceDiscount * 100)}% off an ounce. If that comes off this price, ${ounces.brand} is ${money(ounces.price * (1 - fit.ounceDiscount))}. Show that price on the menu.`,
         (Math.max(...lines.map((gap) => gap.price / gap.lowest)) - 1) * (fit.pricedOver.find((row) => row.category === category)?.share ?? 0),
       );
     }
-    return made('fine', `${count(mine.products)} products, from ${money(mine.lowest)}. The nearby stores have ${count(least)} to ${count(most)}.`, [], '', 0);
+    return made('fine', { what: '', bars: [] }, `${count(mine.products)} products, from ${money(mine.lowest)}. The nearby stores have ${count(least)} to ${count(most)}.`, [], '', 0);
   });
 }
 

@@ -1,0 +1,6 @@
+CREATE TABLE weather (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  tried_at INTEGER NOT NULL,
+  read_at INTEGER,
+  report TEXT NOT NULL DEFAULT ''
+) STRICT;

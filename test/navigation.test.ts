@@ -86,7 +86,7 @@ describe('the phone version', () => {
   });
 
   it('ends every page with the hi., under the 3D sign alone, and never hides it for want of room', () => {
-    expect(phone).toMatch(/<div class="phone-end" aria-hidden="true">\s*<Relief name="crest" \/>\s*<div class="tailpiece phone-tail">/);
+    expect(phone).toMatch(/<div class="phone-end" aria-hidden="true">\s*<span class="ghost ghost-foot" data-scene=\{footScene\} \/>\s*<Relief name="crest" \/>\s*<div class="tailpiece phone-tail">/);
     expect(phone).not.toContain('name="heart"');
     expect(read('web/app/styles/phone.css')).not.toContain('@container');
   });

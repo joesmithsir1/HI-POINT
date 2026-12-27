@@ -8,22 +8,29 @@ import { menuAnswer, showOff, verdicts, worstFirst, type Verdict } from '../menu
 import { Exportable } from './Exportable';
 import { PinButton } from './PinButton';
 
-const percent = (value: number): number => Math.round(value * 100);
-
-function Row({ verdict, most, open, choose }: { verdict: Verdict; most: number; open: boolean; choose: () => void }) {
+function Row({ verdict, open, choose }: { verdict: Verdict; open: boolean; choose: () => void }) {
+  const { what, bars } = verdict.proof;
+  const most = Math.max(...bars.map((bar) => bar.value), 1e-9);
   const id = `fit-${verdict.category.toLowerCase()}`;
   return (
     <li class={`fit-row is-${verdict.kind}`}>
       <button type="button" class="fit-head" aria-expanded={open} aria-controls={id} onClick={choose}>
-        <span class="fit-name">{verdict.category}</span>
-        <span class="fit-track" aria-hidden="true">
-          <span class="fit-share" style={{ width: `${(verdict.share / most) * 100}%` }} />
-          {verdict.sold !== null && <span class="fit-sold" style={{ left: `${(verdict.sold / most) * 100}%` }} />}
+        <span class="fit-name">
+          {verdict.category}
+          <strong class="fit-word">{verdict.word}</strong>
         </span>
-        <span class="visually-hidden">
-          {percent(verdict.share)}% of Hi-Pointe’s products{verdict.sold === null ? '' : `, ${percent(verdict.sold)}% of district sales`}.
+        <span class="fit-proof">
+          <span class="fit-proof-what">{bars.length === 0 ? verdict.why : what}</span>
+          {bars.map((bar) => (
+            <span key={bar.who} class={`fit-bar${bar.home ? ' is-home' : ''}`}>
+              <span class="fit-bar-who">{bar.who}</span>
+              <span class="fit-bar-track" aria-hidden="true">
+                <span style={{ width: `${(bar.value / most) * 100}%` }} />
+              </span>
+              <b>{bar.text}</b>
+            </span>
+          ))}
         </span>
-        <strong class="fit-word">{verdict.word}</strong>
       </button>
       {open && (
         <div class="fit-open" id={id}>
@@ -54,7 +61,6 @@ export function MenuAnswer({ store, path }: { store: StoreSummary; path: string 
   if (all.length === 0) return <p class="empty">This shows after the first menus are read.</p>;
   const answer = menuAnswer(all);
   const open = chosen ?? worstFirst(all)[0]?.category ?? '';
-  const most = Math.max(...all.flatMap((verdict) => [verdict.share, verdict.sold ?? 0]));
   const best = showOff(fit);
   const asOf = fit.capturedOn === null ? '' : longDate(fit.capturedOn);
   return (
@@ -64,22 +70,18 @@ export function MenuAnswer({ store, path }: { store: StoreSummary; path: string 
           <h2>{answer}</h2>
           <PinButton item={{ itemKey: 'menu-answer', title: 'What to change on the menu', detail: worstFirst(all).map((verdict) => `${verdict.category}: ${verdict.why}`).join(' '), path }} />
         </header>
-        <p class="fit-key">
-          <span class="fit-key-share">Share of Hi-Pointe’s products</span>
-          {fit.sales !== null && <span class="fit-key-sold">Share of sales in District {fit.sales.district}, {fit.sales.year}</span>}
-        </p>
         <Exportable
           title={`Hi-Pointe Cannabis: what to change on the menu, ${asOf}`}
           rows={() =>
             Promise.resolve({
-              headers: ['Category', 'Share of products', 'Share of district sales', 'What it shows', 'Why'],
-              rows: all.map((verdict) => [verdict.category, `${percent(verdict.share)}%`, verdict.sold === null ? '' : `${percent(verdict.sold)}%`, verdict.word, verdict.why]),
+              headers: ['Category', 'What to do', 'Compared', 'Figures', 'Why'],
+              rows: all.map((verdict) => [verdict.category, verdict.word, verdict.proof.what, verdict.proof.bars.map((bar) => `${bar.who}: ${bar.text}`).join(', '), verdict.why]),
             })
           }
         >
           <ul class="fit-rows">
             {all.map((verdict) => (
-              <Row key={verdict.category} verdict={verdict} most={most} open={open === verdict.category} choose={() => setChosen(open === verdict.category ? '' : verdict.category)} />
+              <Row key={verdict.category} verdict={verdict} open={open === verdict.category} choose={() => setChosen(open === verdict.category ? '' : verdict.category)} />
             ))}
           </ul>
         </Exportable>

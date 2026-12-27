@@ -3,11 +3,14 @@ import { useState } from 'preact/hooks';
 import type { SessionInfo } from '../../../src/shared/api';
 import { aiOn, useAiSettings } from '../ai-store';
 import { useTopTitle } from '../bar-store';
+import { firstName } from '../greeting';
 import { goBack, Link, useTrail } from '../router';
+import { scenesOf } from '../scenes';
 import { AI_SECTION, MAIN_SECTIONS } from '../sections';
 import { withTrail } from '../trail';
 import { GrabTool } from './GrabTool';
 import { MastheadClock } from './MastheadClock';
+import { MenuButton } from './MenuButton';
 import { MusicPlayer } from './MusicPlayer';
 import { NavIcon } from './NavIcon';
 import { PinDialog } from './PinDialog';
@@ -40,14 +43,17 @@ function HomeBar({ session }: { session: SessionInfo | null }) {
       </span>
       <div class="phone-head-side">
         <div class="phone-head-buttons">
-          <AskAi />
+          <MenuButton class="phone-name phone-menu" label="Menu" />
           <Link class="phone-name" href={withTrail('/', ['settings'])}>
             <NavIcon id="settings" />
-            {session?.displayName ?? ''}
+            {firstName(session?.displayName ?? '')}
             <span class="visually-hidden">, open settings</span>
           </Link>
         </div>
-        <MastheadClock />
+        <div class="phone-head-buttons">
+          <AskAi small />
+          <MastheadClock />
+        </div>
       </div>
     </header>
   );
@@ -83,12 +89,14 @@ interface PhonePageProps {
 
 export function PhonePage({ tab, title, root, session, holdsMain, children }: PhonePageProps) {
   const [grabbing, setGrabbing] = useState(false);
+  const [topScene, footScene] = scenesOf(tab ?? undefined);
   const trail = useTrail();
   const opened = useTopTitle();
   const front = root && trail.length === 0;
   const home = front && tab === 'home' && session !== undefined;
   return (
     <div class="shell phone" data-front={front ? '' : undefined}>
+      {!home && <span class="ghost ghost-top" data-scene={topScene} aria-hidden="true" />}
       <a class="skip-link" href="#content">
         Skip to the page content
       </a>
@@ -101,6 +109,7 @@ export function PhonePage({ tab, title, root, session, holdsMain, children }: Ph
         </main>
       )}
       <div class="phone-end" aria-hidden="true">
+        <span class="ghost ghost-foot" data-scene={footScene} />
         <Relief name="crest" />
         <div class="tailpiece phone-tail">
           <span class="tailpiece-pair">

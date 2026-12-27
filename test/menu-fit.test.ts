@@ -78,13 +78,24 @@ describe('what the menus hold', () => {
 describe('the answer for the Hi-Pointe menu', () => {
   it('says what to change, worst first, in the order that matters to district sales', () => {
     expect(verdicts(fit).map((verdict) => [verdict.category, verdict.word])).toEqual([
-      ['Flower', 'Priced high'],
-      ['Vape', 'No low price'],
-      ['Pre-Rolls', 'Too few'],
-      ['Concentrates', 'Too many'],
-      ['Edibles', 'Priced high'],
+      ['Flower', 'Lower prices'],
+      ['Vape', 'Add a low price'],
+      ['Pre-Rolls', 'Add more'],
+      ['Concentrates', 'Carry fewer'],
+      ['Edibles', 'Lower prices'],
     ]);
     expect(menuAnswer(verdicts(fit))).toBe('Add pre-rolls, trim concentrates and lower flower prices.');
+  });
+
+  it('shows the two figures behind each word, each with its own name, so no key is needed', () => {
+    const proofs = Object.fromEntries(verdicts(fit).map((verdict) => [verdict.category, [verdict.proof.what, ...verdict.proof.bars.map((bar) => `${bar.who} ${bar.text}`)]]));
+    expect(proofs.Flower).toEqual(['Proper Cannabis whole flower, 28 g', 'Hi-Pointe $290', 'Kind Goods $199.99']);
+    expect(proofs.Vape).toEqual(['Lowest price for a vape', 'Hi-Pointe $32', 'CODES $20']);
+    expect(proofs['Pre-Rolls']).toEqual(['Pre-Rolls on the menu', 'Hi-Pointe 58', 'Fewest nearby 179', 'Most nearby 420']);
+    expect(proofs.Concentrates).toEqual(['How much of the menu they fill, and how much of sales they bring in', 'Hi-Pointe’s menu 19%', 'District 1 sales 4%']);
+    for (const verdict of verdicts(fit)) expect(verdict.proof.bars.filter((bar) => bar.home)).toHaveLength(1);
+    expect(verdicts(changed((copy) => (copy.gaps = []))).find((verdict) => verdict.category === 'Flower')!.proof.bars).toEqual([]);
+    expect(read('web/app/parts/MenuAnswer.tsx')).not.toContain('fit-key');
   });
 
   it('names products and prices that are on the menus', async () => {

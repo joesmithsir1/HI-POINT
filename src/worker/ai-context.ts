@@ -38,6 +38,7 @@ import { readStoreSales } from './store-sales';
 import { listStores, storeRoute } from './stores';
 import { readTeams } from './teams';
 import { readTraffic } from './traffic';
+import { readWeather } from './weather';
 import { readWorkspace } from './workspace';
 
 export interface Reading {
@@ -229,6 +230,7 @@ export const DATASETS: Dataset[] = [
   { name: 'teams', label: 'St. Louis teams', about: 'St. Louis sports teams: schedules, scores and standings', read: ({ db }) => text(readTeams(db)) },
   { name: 'traffic', label: 'Traffic', about: 'Vehicle counts on roads near Hi-Pointe, and Highway 40 at Skinker by hour and day of the week', read: ({ db }) => text(readTraffic(db)) },
   { name: 'news', label: 'News', about: 'Recent cannabis news headlines on the site', read: async ({ db, now }) => JSON.stringify(await readNews(db, now)) },
+  { name: 'weather', label: 'St. Louis weather', about: 'The weather in St. Louis now and for the next twelve hours, by the hour, from the National Weather Service', read: async ({ db, now }) => JSON.stringify(await readWeather(db, now)) },
   { name: 'idea-cards', label: 'Idea cards', about: 'The idea cards: each idea, the figures or rule it rests on, and who added it', read: ({ db, session, now }) => text(ideaCardsRoute(get('/api/idea-cards'), db, session, now, '/api/idea-cards')) },
   { name: 'ready-projects', label: 'Ready-made projects', about: 'Ready-made projects a person can add to their workspace', read: ({ db, session, now }) => text(readyProjectsRoute(get('/api/ready-projects'), db, session, now, '/api/ready-projects')) },
   { name: 'crossword', label: 'Crossword game', about: 'The Hi-Pointe crossword game: games, their rules and how many boards each has', read: ({ db, session, now }) => text(crosswordRoute(get('/api/crossword'), db, session, now, '/api/crossword')) },

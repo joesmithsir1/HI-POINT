@@ -88,11 +88,11 @@ describe('the market answer', () => {
     const answer = marketAnswer(market, verdicts(fit))!;
     expect(answer.text).toBe('District 1 sales fell 5% while Missouri grew 3% in 2025. The growth is in pre-rolls and vapes.');
     expect(answer.growth.map((row) => [row.category, Math.round(row.change * 100), row.word])).toEqual([
-      ['Pre-Rolls', 55, 'Too few'],
-      ['Vape', 19, 'No low price'],
-      ['Flower', -2, 'Priced high'],
-      ['Edibles', -6, 'Priced high'],
-      ['Concentrates', -12, 'Too many'],
+      ['Pre-Rolls', 55, 'Add more'],
+      ['Vape', 19, 'Add a low price'],
+      ['Flower', -2, 'Lower prices'],
+      ['Edibles', -6, 'Lower prices'],
+      ['Concentrates', -12, 'Carry fewer'],
     ]);
   });
 

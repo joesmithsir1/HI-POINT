@@ -40,12 +40,14 @@ import { priceHistoryRoute } from './price-history';
 import { listAccountNames, projectsRoute, readDeadlines } from './projects';
 import { copyWorkspace, findRecipient, readExtras } from './sharing';
 import { readCompanyDirectory, readStLouisMarket, writeDispensaryDetails } from './st-louis';
+import { named } from './scheduled';
 import { readStateChanges } from './state-checks';
 import { readStatus } from './status';
 import { readStoreMatches } from './store-matches';
 import { readStoreSales, storeSalesRoute } from './store-sales';
 import { listStores, storeRoute } from './stores';
 import { readTraffic } from './traffic';
+import { readWeather, refreshWeather } from './weather';
 import { addTodo, readWorkspace, savePin, updatePin, updateTodo } from './workspace';
 
 const MAX_BODY_CHARACTERS = 16384;
@@ -74,6 +76,7 @@ export async function apiRoute(request: Request, env: Env, session: Session, now
     if (path === '/api/city-events') return readCityEvents(db, centralDay(now).date);
     if (path === '/api/state-changes') return readStateChanges(db, centralDay(now).date);
     if (path === '/api/news') return json(await readNews(db, now));
+    if (path === '/api/weather') return json(await readWeather(db, now));
     if (path === '/api/company') return readCompany(db);
     if (path === '/api/head-to-head') return savedAnswer(db, version, path, readHeadToHead);
     if (path === '/api/edible-value') return savedAnswer(db, version, path, readEdibleValue);
@@ -153,6 +156,12 @@ export async function apiRoute(request: Request, env: Env, session: Session, now
     if (method !== 'POST') return notAllowed('POST');
     await refreshNextSource(db, now, env.FETCH ?? ((url, init) => fetch(url, init)));
     return json(await readNews(db, now));
+  }
+
+  if (path === '/api/weather/refresh') {
+    if (method !== 'POST') return notAllowed('POST');
+    await refreshWeather(db, now, named(env.FETCH ?? ((url, init) => fetch(url, init))));
+    return json(await readWeather(db, now));
   }
 
   if (!['/api/pins', '/api/todos', '/api/calendar', '/api/journal', '/api/password', '/api/password/confirm', '/api/welcome', '/api/workspace/send'].includes(path)) return notFound();

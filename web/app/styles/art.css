@@ -331,6 +331,21 @@ body::before {
   margin-left: auto;
 }
 
+@media (min-width: 700px) {
+  .stage-banner:has(.crossword) {
+    display: grid;
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.2fr) minmax(0, 1.12fr);
+    gap: clamp(14px, 2vw, 24px);
+  }
+
+  .stage-banner:has(.crossword) > * {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    margin: 0;
+  }
+}
+
 @media (max-width: 699px) {
   .stage-banner .crossword,
   .skyline {

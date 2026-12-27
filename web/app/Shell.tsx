@@ -3,6 +3,7 @@ import { useEffect, useState } from 'preact/hooks';
 import type { SessionInfo, VersionInfo } from '../../src/shared/api';
 import { aiOn, useAiSettings } from './ai-store';
 import { playWelcome } from './music/music-store';
+import { MenuButton } from './parts/MenuButton';
 import { MusicPlayer } from './parts/MusicPlayer';
 import { NavIcon } from './parts/NavIcon';
 import { GrabTool } from './parts/GrabTool';
@@ -15,6 +16,7 @@ import { Wall } from './parts/Wall';
 import { usePhone } from './phone';
 import { Link } from './router';
 import { AI_SECTION, MAIN_SECTIONS, mainOf, REFERENCE_GROUPS, sectionTitle, type Section } from './sections';
+import { scenesOf } from './scenes';
 import { openWorkspaceWindow } from './workspace-window';
 
 interface ShellProps {
@@ -97,6 +99,7 @@ export function Shell({ current, view, session, version, rail, banner, children 
   }
 
   const main = current === null ? undefined : mainOf(current);
+  const [topScene, footScene] = scenesOf(main?.id ?? current?.id);
 
   if (phone) {
     return (
@@ -126,6 +129,7 @@ export function Shell({ current, view, session, version, rail, banner, children 
               Ask AI
             </Link>
           )}
+          <MenuButton class="button masthead-menu" label="Hi-Pointe menu" />
           {session !== null && (
             <p class="name-frame">
               <span class="visually-hidden">Signed in as </span>
@@ -170,6 +174,7 @@ export function Shell({ current, view, session, version, rail, banner, children 
           </div>
         </nav>
         <div class={`stage${rail === undefined ? ' is-wide' : ''}`}>
+          {main?.id !== 'home' && main?.id !== 'hi-pointe' && <span class="ghost ghost-top" data-scene={topScene} aria-hidden="true" />}
           {banner !== undefined && <header class="stage-banner">{banner}</header>}
           <main class="content" id="content">
             {children}
@@ -186,6 +191,7 @@ export function Shell({ current, view, session, version, rail, banner, children 
             </div>
           )}
           <div class="stage-foot">
+            <span class="ghost ghost-foot" data-scene={footScene} aria-hidden="true" />
             <Relief name="crest" />
             <div class="tailpiece" aria-hidden="true">
               <span class="tailpiece-pair">

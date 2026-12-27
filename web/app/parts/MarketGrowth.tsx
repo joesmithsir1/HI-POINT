@@ -29,7 +29,7 @@ export function MarketGrowth({ market, path }: { market: Market; path: string })
                 {answer.district}, {answer.fromYear} to {answer.toYear}
               </th>
               <th scope="col">Change in sales</th>
-              <th scope="col">Hi-Pointe’s menu</th>
+              <th scope="col">For Hi-Pointe’s menu</th>
             </tr>
           </thead>
           <tbody>

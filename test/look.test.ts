@@ -142,6 +142,11 @@ describe('the opening screen', () => {
     expect(splash).not.toContain('splash-letter');
     expect(splash).toMatch(/\.splash-logo \{[^}]*mix-blend-mode: lighten;/);
   });
+
+  it('sizes the logo and the crossword to the screen, with no fixed limit that leaves them small on a wide one', () => {
+    expect(splash).toMatch(/\.splash-logo \{\s*width: min\(82vw, 56vh\);/);
+    expect(splash).toMatch(/\.splash-crossword \{\s*position: relative;\s*width: min\(100%, 92vh\);/);
+  });
 });
 
 describe('the hi panel of the Hi-Pointe page', () => {
@@ -163,7 +168,7 @@ describe('the Home name panel', () => {
 
   it('puts the line on who the store is above the panel, centered, with a line on each side of it', () => {
     expect(page).toMatch(
-      /<div class="home-head">\s*<OutLinks links=\{\[MENU_LINK\]\} \/>\s*<p class="letterhead-creed">\s*<span class="letterhead-creed-line">Independent, St\. Louis made<\/span>\s*<span class="letterhead-creed-place">Hi-Pointe neighborhood, at the southwest corner of Forest Park<\/span>\s*<\/p>\s*<section class="plate plate-marked letterhead"/,
+      /<div class="home-head">\s*<p class="letterhead-creed">\s*<span class="letterhead-creed-line">Independent, St\. Louis made<\/span>\s*<span class="letterhead-creed-place">Hi-Pointe neighborhood, at the southwest corner of Forest Park<\/span>\s*<\/p>\s*<section class="plate plate-marked letterhead"/,
     );
     expect(home).toMatch(/\.letterhead-creed \{[^}]*text-align: center;/);
     expect(home).toMatch(/\.letterhead-creed-line \{\s*display: flex;\s*align-items: center;\s*justify-content: center;[^}]*white-space: nowrap;/);
@@ -173,7 +178,7 @@ describe('the Home name panel', () => {
   it('is the same on the left as on the right: the arrows logo, the larger arch logo, the arrows logo', () => {
     expect(home).toMatch(/\.letterhead \{\s*display: grid;\s*grid-template-columns: minmax\(0, 1fr\) auto minmax\(0, 1fr\);/);
     expect(page).toMatch(
-      /<span class="arrows-mark letterhead-arrows" aria-hidden="true" \/>\s*<div\s+class="crest letterhead-crest"[\s\S]*?<\/div>\s*<span class="arrows-mark letterhead-arrows" aria-hidden="true" \/>\s*<\/section>/,
+      /<span class="arrows-mark letterhead-arrows" aria-hidden="true" \/>\s*<div\s+class="crest letterhead-crest"[\s\S]*?<\/div>\s*<span class="arrows-mark letterhead-arrows" aria-hidden="true" \/>\s*<Greeting [^>]*\/>\s*<\/section>/,
     );
     expect(home).toMatch(/\.home-head \{[^}]*container-type: inline-size;/);
     expect(home).toMatch(/\.letterhead-crest \{\s*width: clamp\(150px, 50cqw, 350px\);/);
@@ -186,7 +191,7 @@ describe('the Home name panel', () => {
 
   it('sets the name inside the deco frame from their sign, at the right of the top bar, with no words before it', () => {
     expect(bar).toMatch(
-      /<div class="masthead-account">\s*\{ai && \([\s\S]*?\)\}\s*\{session !== null && \(\s*<p class="name-frame">\s*<span class="visually-hidden">Signed in as <\/span>\s*<span class="name-frame-art" aria-hidden="true" \/>\s*<span class="name-frame-name">\{session\.displayName\}<\/span>\s*<\/p>\s*\)\}\s*<\/div>\s*<\/header>/,
+      /<div class="masthead-account">\s*\{ai && \([\s\S]*?\)\}\s*<MenuButton class="button masthead-menu" label="Hi-Pointe menu" \/>\s*\{session !== null && \(\s*<p class="name-frame">\s*<span class="visually-hidden">Signed in as <\/span>\s*<span class="name-frame-art" aria-hidden="true" \/>\s*<span class="name-frame-name">\{session\.displayName\}<\/span>\s*<\/p>\s*\)\}\s*<\/div>\s*<\/header>/,
     );
     expect(bar).not.toContain('signed-in');
     expect(barStyles).not.toContain('signed-in');
@@ -203,7 +208,8 @@ describe('the Home name panel', () => {
   it('shows the date and time in Central time to the right of the neon sign on every page', () => {
     expect(bar).toMatch(/<\/Link>\s*<MastheadClock \/>\s*<div class="masthead-account">/);
     const clock = read('web/app/parts/MastheadClock.tsx');
-    expect(clock).toMatch(/\{centralWeekday\(now\)\}, \{centralDate\(now\)\}/);
+    expect(clock).toMatch(/\{centralWeekday\(now\)\}, \{day\}\s*<span class=\"masthead-year\">, \{year\}<\/span>/);
+    expect(clock).toContain("const [day, year] = centralDate(now).split(', ');");
     expect(clock).toMatch(/\{centralTime\(now\)\} <span class="masthead-zone">Central time<\/span>/);
     expect(barStyles).toMatch(/\.masthead-clock \{\s*flex: none;\s*min-width: 0;\s*margin-left: 54px;/);
     expect(barStyles).toMatch(/\.masthead-clock \{\s*display: flex;\s*flex: 1 0 100%;\s*order: 3;/);
@@ -377,7 +383,8 @@ describe('the top of the Hi-Pointe page', () => {
     expect(read('web/app/main.tsx')).toMatch(
       /banner=\{\s*route\.kind === 'section' && route\.section\.id === 'hi-pointe' \? \(\s*<>\s*<h1 class="page-wordmark">\s*<Wordmark \/>\s*<\/h1>\s*<span class="skyline" aria-hidden="true" \/>\s*<Crossword \/>\s*<\/>\s*\) : undefined\s*\}/,
     );
-    expect(read('web/app/Shell.tsx')).toMatch(/<div class=\{`stage\$\{rail === undefined \? ' is-wide' : ''\}`\}>\s*\{banner !== undefined && <header class="stage-banner">\{banner\}<\/header>\}\s*<main class="content" id="content">/);
+    expect(read('web/app/Shell.tsx')).toMatch(/<div class=\{`stage\$\{rail === undefined \? ' is-wide' : ''\}`\}>\s*\{main\?\.id !== 'home' && main\?\.id !== 'hi-pointe' && <span class=\"ghost ghost-top\" data-scene=\{topScene\} aria-hidden=\"true\" \/>\}\s*\{banner !== undefined && <header class="stage-banner">\{banner\}<\/header>\}\s*<main class="content" id="content">/);
+    expect(css).toMatch(/@media \(min-width: 700px\) \{\s*\.stage-banner:has\(\.crossword\) \{\s*display: grid;\s*grid-template-columns: minmax\(0, 0\.92fr\) minmax\(0, 1\.2fr\) minmax\(0, 1\.12fr\);/);
     expect(shell).toMatch(/\.stage-banner \{\s*order: -2;\s*display: flex;[^}]*grid-column: 1 \/ -1;/);
     expect(read('web/app/pages/SectionPage.tsx')).toContain("{section.id !== 'hi-pointe' && (");
   });
@@ -419,7 +426,7 @@ describe('the end of every tab page', () => {
   it('is the hi. in the text color with the hand pointing up beside it, centered between two rules', () => {
     const css = read('web/app/styles/art.css');
     expect(read('web/app/Shell.tsx')).toMatch(
-      /<div class="stage-foot">\s*<Relief name="crest" \/>\s*<div class="tailpiece" aria-hidden="true">\s*<span class="tailpiece-pair">\s*<span class="tailpiece-mark" \/>\s*<span class="tailpiece-hand" \/>\s*<\/span>\s*<\/div>\s*<\/div>\s*<\/div>\s*<nav class="tabs reference"/,
+      /<div class="stage-foot">\s*<span class="ghost ghost-foot" data-scene=\{footScene\} aria-hidden="true" \/>\s*<Relief name="crest" \/>\s*<div class="tailpiece" aria-hidden="true">\s*<span class="tailpiece-pair">\s*<span class="tailpiece-mark" \/>\s*<span class="tailpiece-hand" \/>\s*<\/span>\s*<\/div>\s*<\/div>\s*<\/div>\s*<nav class="tabs reference"/,
     );
     expect(css).toMatch(/\.tailpiece-mark \{[^}]*background: var\(--text\);\s*mask: url\('\.\.\/\.\.\/shared\/art\/hi-letters\.webp'\) center \/ contain no-repeat;/);
     expect(css).toMatch(/\.tailpiece-hand \{[^}]*aspect-ratio: 264 \/ 520;\s*background: url\('\.\.\/\.\.\/shared\/art\/hand-up\.webp'\) center \/ contain no-repeat;/);

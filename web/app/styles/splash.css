@@ -34,7 +34,7 @@ html[data-splash='play'] .splash.is-leaving {
 }
 
 .splash-logo {
-  width: min(64vw, 400px, 52vh);
+  width: min(82vw, 56vh);
   height: auto;
   mix-blend-mode: lighten;
   animation: splash-logo 520ms ease-out both;
@@ -42,7 +42,7 @@ html[data-splash='play'] .splash.is-leaving {
 
 .splash-crossword {
   position: relative;
-  width: min(100%, 660px, 92vh);
+  width: min(100%, 92vh);
   aspect-ratio: 1808 / 968;
 }
 

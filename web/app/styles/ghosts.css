@@ -1,0 +1,101 @@
+[data-scene='basin'] {
+  --scene: url('../../shared/art/park-basin.webp');
+}
+
+[data-scene='museum'] {
+  --scene: url('../../shared/art/park-museum.webp');
+}
+
+[data-scene='history'] {
+  --scene: url('../../shared/art/park-history.webp');
+}
+
+[data-scene='river'] {
+  --scene: url('../../shared/art/park-river.webp');
+}
+
+.stage {
+  position: relative;
+  isolation: isolate;
+}
+
+.ghost {
+  position: absolute;
+  z-index: -1;
+  background: var(--scene) center / cover no-repeat;
+  opacity: 0.34;
+  pointer-events: none;
+}
+
+:root[data-theme='light'] .ghost {
+  mix-blend-mode: multiply;
+  opacity: 0.3;
+}
+
+.ghost-top {
+  inset: 0 0 auto;
+  height: 560px;
+  opacity: 0.26;
+  mask: linear-gradient(180deg, transparent, #000000 12%, #000000 48%, transparent);
+}
+
+.ghost-foot {
+  inset: -40px 0 0;
+  mask: radial-gradient(ellipse 62% 60% at 50% 50%, #000000 30%, transparent);
+}
+
+:root:not([data-theme='light']) :is(.stage .content, .phone-content) {
+  --text-muted: #a3a3a3;
+}
+
+.stage-foot,
+.phone-end {
+  position: relative;
+}
+
+.stage-foot {
+  margin-inline: calc(-1 * max(24px, env(safe-area-inset-right)));
+}
+
+.letterhead {
+  isolation: isolate;
+}
+
+.letterhead-ghost {
+  inset: 0;
+  opacity: 0.32;
+}
+
+.stage .content .plate:not(.plate ~ .plate, .plate .plate, .letterhead) {
+  background:
+    repeating-linear-gradient(0deg, var(--hatch) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, var(--hatch) 0 1px, transparent 1px 4px),
+    linear-gradient(180deg, color-mix(in srgb, var(--surface-high) 58%, transparent), var(--surface) 340px, var(--surface-low));
+}
+
+:root:not([data-theme='light']) .letterhead .crest {
+  background: none;
+}
+
+:root:not([data-theme='light']) .letterhead .crest img {
+  mix-blend-mode: lighten;
+}
+
+@media (max-width: 699px) {
+  .phone {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .ghost-top {
+    height: 420px;
+  }
+
+  .front-head .letterhead-ghost {
+    mask: linear-gradient(180deg, #000000 62%, transparent);
+  }
+
+  .ghost-foot {
+    inset: -20px 0 0;
+  }
+}
