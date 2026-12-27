@@ -7,7 +7,7 @@ import { longDate } from '../dates';
 import type { DemographicData } from '../demographics-store';
 import { findings, percent, REACHES, ROUTE_FACTS, rounded, totals, within, type Reach, type Totals } from '../demographics/consumers';
 import { closestText, homesOf } from '../demographics/closest';
-import { showOff, verdicts } from '../menu-fit';
+import { verdicts } from '../menu-fit';
 import { Link } from '../router';
 import { Exportable } from './Exportable';
 import { PinButton } from './PinButton';
@@ -149,7 +149,6 @@ export function Consumers({ data, path, map }: { data: DemographicData; path: st
   const zips = within(data.zips, reach.miles);
   const sum = totals(zips);
   const fit = useMenuFit();
-  const reasons = fit === null ? [] : showOff(fit);
   const homes = homesOf(data);
   const closest = homes === null ? 0 : zips.reduce((total, zip) => total + zip.estimatedConsumers * (homes.closestShare[zip.zip] ?? 0), 0);
   const answer = homes === null ? '' : closestText(closest, sum.estimatedConsumers, reach.label.toLowerCase());
@@ -177,19 +176,6 @@ export function Consumers({ data, path, map }: { data: DemographicData; path: st
               </div>
             </div>
             <Reached sum={sum} reach={reach} path={path} fit={fit} />
-            {reasons.length > 0 && (
-              <>
-                <h3 class="use-bars-title">Reasons to come to Hi-Pointe</h3>
-                <ul class="fit-best">
-                  {reasons.map((item) => (
-                    <li key={item.text}>
-                      <strong>{item.figure}</strong>
-                      <span>{item.text}</span>
-                    </li>
-                  ))}
-                </ul>
-              </>
-            )}
             <p class="basis">Estimates. Survey shares of who consumes cannabis and how, applied to the adults living in each zip code. A consumer can count under more than one product. Distance is a straight line.</p>
           </section>
         </Screen>

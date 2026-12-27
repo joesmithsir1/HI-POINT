@@ -117,7 +117,7 @@ const NEEDS_IN: Record<GroupCategory, NeedId[]> = {
   Vape: ['vape', 'late'],
   'Pre-Rolls': ['preRolls', 'late'],
   Concentrates: ['hash', 'late'],
-  Edibles: ['cbn', 'small', 'drinks', 'late'],
+  Edibles: ['cbn', 'small', 'late'],
 };
 
 export interface MatchRow {

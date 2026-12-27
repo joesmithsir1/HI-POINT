@@ -617,7 +617,8 @@ export interface MenuFit {
   missing: Array<{ category: string; brand: string; stores: number; products: number; lowest: number; carried: boolean }>;
   pricedOver: Array<{ category: string; share: number }>;
   ounceDiscount: number;
-  onlyHere: number;
+  onlyHere: string[];
+  drinks: Array<{ brand: string; products: number; lowest: number; highest: number }>;
 }
 
 export interface StoreSalesMonth {

@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ROOT } from '../scripts/tools';
 import type { HeadToHead, MenuFit, NeedId } from '../src/shared/api';
 import { DATASETS } from '../src/worker/ai-context';
-import { edges, FIT_CATEGORIES, homeOf, lateHours, menuAnswer, needOf, needRows, NEEDS, needsAnswer, needText, rivalsOf, showOff, storesText, strongOn, verdicts, winAnswer, worstFirst } from '../web/app/menu-fit';
+import { drinksVerdict, edges, FIT_CATEGORIES, homeOf, lateHours, menuAnswer, needOf, needRows, NEEDS, needsAnswer, needText, rivalsOf, storesText, strongOn, verdicts, winAnswer, worstFirst } from '../web/app/menu-fit';
 import { COMPETITOR_VIEWS, MENU_VIEWS } from '../web/app/sections';
 import { clearTables, openLocalDatabase, type LocalDatabase } from './support/local-database';
 import { addAccount, createSite, sessionToken, type TestSite } from './support/site';
@@ -60,7 +60,7 @@ describe('what the menus hold', () => {
 
   it('counts strains no other store lists from every store’s own list', () => {
     const here = matches.map((match) => new Set(match.strains.onlyHiPointe.map((strain) => strain.toLowerCase())));
-    expect(fit.onlyHere).toBe([...here[0]!].filter((strain) => here.every((list) => list.has(strain))).length);
+    expect(fit.onlyHere.map((strain) => strain.toLowerCase()).sort()).toEqual([...here[0]!].filter((strain) => here.every((list) => list.has(strain))).sort());
   });
 
   it('adds up the hours after 8 PM, past midnight too', () => {
@@ -92,7 +92,7 @@ describe('the answer for the Hi-Pointe menu', () => {
     expect(proofs.Flower).toEqual(['Proper Cannabis whole flower, 28 g', 'Hi-Pointe $290', 'Kind Goods $199.99']);
     expect(proofs.Vape).toEqual(['Lowest price for a vape', 'Hi-Pointe $32', 'CODES $20']);
     expect(proofs['Pre-Rolls']).toEqual(['Pre-Rolls on the menu', 'Hi-Pointe 58', 'Fewest nearby 179', 'Most nearby 420']);
-    expect(proofs.Concentrates).toEqual(['How much of the menu they fill, and how much of sales they bring in', 'Hi-Pointe’s menu 19%', 'District 1 sales 4%']);
+    expect(proofs.Concentrates).toEqual(['Share of the menu, and share of sales', 'Hi-Pointe’s menu 19%', 'District 1 sales 4.2%']);
     for (const verdict of verdicts(fit)) expect(verdict.proof.bars.filter((bar) => bar.home)).toHaveLength(1);
     expect(verdicts(changed((copy) => (copy.gaps = []))).find((verdict) => verdict.category === 'Flower')!.proof.bars).toEqual([]);
     expect(read('web/app/parts/MenuAnswer.tsx')).not.toContain('fit-key');
@@ -108,7 +108,7 @@ describe('the answer for the Hi-Pointe menu', () => {
     for (const line of rolls.lines) {
       const { results } = await database.db.prepare("SELECT DISTINCT store_id FROM products WHERE category = 'Pre-Rolls' AND LOWER(brand) = LOWER(?1)").bind(line.what).all<{ store_id: number }>();
       expect([line.what, results.some((row) => row.store_id === homeOf(fit)!.id)]).toEqual([line.what, false]);
-      expect(line.there.startsWith(`At ${results.length === 5 ? 'all' : `${results.length} of`} 5 nearby stores`)).toBe(true);
+      expect(line.there.startsWith(`${results.length === 5 ? 'All' : `${results.length} of`} 5 stores`)).toBe(true);
     }
     const crowded = verdicts(fit).find((verdict) => verdict.category === 'Concentrates')!.lines;
     for (const line of crowded) expect(line.what).toMatch(/^[A-Z].*, [\d.]+ g$/);
@@ -136,21 +136,36 @@ describe('the answer for the Hi-Pointe menu', () => {
   it('says nothing before a menu is read', () => {
     expect(verdicts(changed((copy) => copy.stores.forEach((store) => (store.hasMenu = false))))).toEqual([]);
     expect(needRows(changed((copy) => copy.stores.forEach((store) => (store.hasMenu = store.isHiPointe))))).toEqual([]);
-    expect(showOff(changed((copy) => copy.stores.forEach((store) => (store.hasMenu = false))))).toEqual([]);
+    expect(drinksVerdict(changed((copy) => copy.stores.forEach((store) => (store.hasMenu = false))))).toBeNull();
   });
 
-  it('shows off only what Hi-Pointe has the most of, or what most stores do not have', () => {
-    for (const row of needRows(fit).filter((each) => each.standing === 'lead')) for (const rival of rivalsOf(fit)) expect(needOf(rival, row.id)).toBeLessThanOrEqual(row.own);
-    expect(showOff(fit).map((item) => item.figure)).toEqual(['20', '28', '$7', '58']);
-    expect(showOff(changed((copy) => rivalsOf(copy).forEach((store) => (store.needs.gram = 40)))).map((item) => item.figure)).not.toContain('$7');
+  it('says to carry fewer drinks when they fill far more of the menu than they are of sales, and never praises having the most', () => {
+    const verdict = drinksVerdict(fit)!;
+    expect(verdict.word).toBe('Carry fewer');
+    expect(verdict.proof.bars.map((bar) => `${bar.who} ${bar.text}`)).toEqual(['Hi-Pointe’s menu 5.6%', 'U.S. sales 1.2%']);
+    expect(verdict.products).toBe(homeOf(fit)!.needs.drinks);
+    expect(verdict.lines[0]).toEqual({ what: 'Keef', here: '6', there: '$13 to $50' });
+    expect(drinksVerdict(changed((copy) => (copy.drinks = [{ brand: 'Keef', products: 10, lowest: 13, highest: 50 }])))).toBeNull();
+    expect(NEEDS.map((need) => need.id)).not.toContain('drinks');
+    for (const page of ['parts/MenuAnswer', 'parts/Consumers', 'parts/WhoServes']) expect(read(`web/app/${page}.tsx`)).not.toMatch(/the most of any|Show these off|by the gram/);
   });
+
+  it('names the category in everything that opens under it', () => {
+    for (const verdict of verdicts(fit)) {
+      expect(`${verdict.title} ${verdict.why}`.toLowerCase(), verdict.category).toContain(verdict.category === 'Edibles' || verdict.category === 'Flower' || verdict.category === 'Vape' ? verdict.category.toLowerCase() : verdict.category.toLowerCase().replace(/s$/, ''));
+      expect(verdict.heads.every((head) => head !== '')).toBe(true);
+    }
+    expect(verdicts(fit).find((verdict) => verdict.category === 'Pre-Rolls')).toMatchObject({ title: 'Pre-Roll brands to add', heads: ['Brand', 'Its other products at Hi-Pointe', 'Its pre-rolls nearby'] });
+    expect(read('web/app/styles/menu-fit.css')).toMatch(/\.fit-row\.is-open \{[^}]*border-left: 4px solid var\(--magenta\);/);
+  });
+
 });
 
 describe('the answer against the competitors', () => {
   it('sorts each need by who serves it best', () => {
     const standing = Object.fromEntries(needRows(fit).map((row) => [row.id, row.standing]));
-    expect(standing).toEqual({ hash: 'lead', drinks: 'lead', vape: 'behind', preRolls: 'behind', strong: 'behind', late: 'behind', ounce: 'behind', cbn: 'behind', gram: 'behind', small: 'open' });
-    expect(needsAnswer(needRows(fit))).toBe('Hi-Pointe leads on hash and drinks. No store nearby leads on small-dose edibles.');
+    expect(standing).toEqual({ hash: 'lead', vape: 'behind', preRolls: 'behind', strong: 'behind', late: 'behind', ounce: 'behind', cbn: 'behind', gram: 'behind', small: 'open' });
+    expect(needsAnswer(needRows(fit))).toBe('Hi-Pointe leads on hash. No store nearby leads on small-dose edibles.');
   });
 
   it('puts a need on a side only when that store is ahead on it', () => {

@@ -2,9 +2,9 @@ import { useState } from 'preact/hooks';
 import type { StoreSummary } from '../../../src/shared/api';
 import { useMenuFit } from '../competitors-store';
 import { longDate } from '../dates';
-import { rate } from '../format';
+import { count, rate } from '../format';
 import { ratingText } from '../google-rating';
-import { menuAnswer, showOff, verdicts, worstFirst, type Verdict } from '../menu-fit';
+import { drinksVerdict, menuAnswer, verdicts, worstFirst, type Verdict } from '../menu-fit';
 import { Exportable } from './Exportable';
 import { PinButton } from './PinButton';
 
@@ -13,7 +13,7 @@ function Row({ verdict, open, choose }: { verdict: Verdict; open: boolean; choos
   const most = Math.max(...bars.map((bar) => bar.value), 1e-9);
   const id = `fit-${verdict.category.toLowerCase()}`;
   return (
-    <li class={`fit-row is-${verdict.kind}`}>
+    <li class={`fit-row is-${verdict.kind}${open ? ' is-open' : ''}`}>
       <button type="button" class="fit-head" aria-expanded={open} aria-controls={id} onClick={choose}>
         <span class="fit-name">
           {verdict.category}
@@ -31,20 +31,33 @@ function Row({ verdict, open, choose }: { verdict: Verdict; open: boolean; choos
             </span>
           ))}
         </span>
+        <span class="fit-mark" aria-hidden="true" />
       </button>
       {open && (
         <div class="fit-open" id={id}>
           <p>{verdict.why}</p>
           {verdict.lines.length > 0 && (
-            <ul class="fit-lines">
-              {verdict.lines.map((line) => (
-                <li key={line.what}>
-                  <span class="fit-what">{line.what}</span>
-                  <span class="fit-here">{line.here}</span>
-                  {line.there !== '' && <span class="fit-there">{line.there}</span>}
-                </li>
-              ))}
-            </ul>
+            <table class="fit-table">
+              <caption>{verdict.title}</caption>
+              <thead>
+                <tr>
+                  {verdict.heads.map((head) => (
+                    <th key={head} scope="col">
+                      {head}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {verdict.lines.map((line) => (
+                  <tr key={line.what}>
+                    <th scope="row">{line.what.replace(/ (m?g)$/, '\u00a0$1')}</th>
+                    <td>{line.here}</td>
+                    <td>{line.there}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           )}
           {verdict.note !== '' && <p class="fit-note">{verdict.note}</p>}
         </div>
@@ -53,15 +66,40 @@ function Row({ verdict, open, choose }: { verdict: Verdict; open: boolean; choos
   );
 }
 
+const NAMES_SHOWN = 14;
+
+function OnlyHere({ strains }: { strains: string[] }) {
+  const [all, setAll] = useState(false);
+  if (strains.length === 0) return null;
+  return (
+    <section class="plate fit-plate">
+      <h2>
+        {count(strains.length)} flower {strains.length === 1 ? 'strain' : 'strains'} no nearby store has
+      </h2>
+      <p class="only-here-why">There is no lower price nearby to match. Put {strains.length === 1 ? 'it' : 'them'} first on the menu and in ads.</p>
+      <ul class="only-here">
+        {(all ? strains : strains.slice(0, NAMES_SHOWN)).map((strain) => (
+          <li key={strain}>{strain}</li>
+        ))}
+      </ul>
+      {strains.length > NAMES_SHOWN && (
+        <button class="button button-small" type="button" data-hint={all ? 'Shows only the first strains' : 'Shows every strain no nearby store has'} aria-expanded={all} onClick={() => setAll(!all)}>
+          {all ? 'Show fewer' : `Show all ${count(strains.length)}`}
+        </button>
+      )}
+    </section>
+  );
+}
+
 export function MenuAnswer({ store, path }: { store: StoreSummary; path: string }) {
   const fit = useMenuFit();
   const [chosen, setChosen] = useState<string | null>(null);
   if (fit === null) return <p class="empty">Comparing the menu.</p>;
-  const all = verdicts(fit);
+  const drinks = drinksVerdict(fit);
+  const all = [...verdicts(fit), ...(drinks === null ? [] : [drinks])];
   if (all.length === 0) return <p class="empty">This shows after the first menus are read.</p>;
   const answer = menuAnswer(all);
   const open = chosen ?? worstFirst(all)[0]?.category ?? '';
-  const best = showOff(fit);
   const asOf = fit.capturedOn === null ? '' : longDate(fit.capturedOn);
   return (
     <div class="menu-answer">
@@ -86,19 +124,7 @@ export function MenuAnswer({ store, path }: { store: StoreSummary; path: string 
           </ul>
         </Exportable>
       </section>
-      {best.length > 0 && (
-        <section class="plate fit-plate">
-          <h2>Show these off</h2>
-          <ul class="fit-best">
-            {best.map((item) => (
-              <li key={item.text}>
-                <strong>{item.figure}</strong>
-                <span>{item.text}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <OnlyHere strains={fit.onlyHere} />
       <p class="basis">
         Menus as of {asOf}. Prices are list prices before tax. Each flower strain counts once. This shows what is on the menu, not what sells. Google rating {ratingText(store)}. Tax is {rate(store.adultUseTaxRate)} for adult-use and {rate(store.medicalTaxRate)} for medical.
       </p>

@@ -1,6 +1,6 @@
 import { spanOf } from '../../src/shared/store-hours';
 import type { MenuFit, ProjectSummary } from '../../src/shared/api';
-import { homeOf, joined, NOUN, storesText, verdicts, worstFirst, type Verdict } from './menu-fit';
+import { homeOf, joined, NOUN, storesText, verdicts, worstFirst, type CategoryVerdict } from './menu-fit';
 import type { NewProject } from './projects-store';
 import { dayRange, lateNights } from './target-moves';
 
@@ -17,20 +17,20 @@ export interface NextMove {
 
 const upper = (text: string): string => text.replace(/^./, (letter) => letter.toUpperCase());
 
-const TASKS: Record<Exclude<Verdict['kind'], 'fine'>, (verdict: Verdict) => string[]> = {
+const TASKS: Record<Exclude<CategoryVerdict['kind'], 'fine'>, (verdict: CategoryVerdict) => string[]> = {
   more: ({ category, lines }) => [...lines.map((line) => `Get a price list for ${line.what} ${NOUN[category]}`), 'Choose the first ones to bring in', 'Count units sold after four weeks'],
   fewer: ({ category }) => [`List units sold in the past 60 days for all ${NOUN[category]}`, 'Mark the slowest sellers of each type at each price', 'Keep what no nearby store has', 'Stop reordering the rest'],
   entry: ({ category, lines }) => [`Find two or three ${NOUN[category]} to sell at ${lines[0]?.there ?? 'a lower price'}`, 'Put them first in the category', 'Count units sold after four weeks'],
   price: ({ lines }) => [...lines.map((line) => `Check the cost of ${line.what}: ${line.here} here, ${line.there}`), 'Change the prices at the register and online', 'Compare units sold for two weeks before and after'],
 };
 
-function menuMove(verdict: Verdict): NextMove {
+function menuMove(verdict: CategoryVerdict): NextMove {
   return {
     id: `${verdict.kind}-${verdict.category.toLowerCase()}`,
     title: upper(verdict.does),
     why: verdict.why,
     path: '/menus',
-    notes: [...verdict.lines.map((line) => [line.what, line.here, line.there].filter((part) => part !== '').join(': ')), verdict.note],
+    notes: [...verdict.lines.map((line) => `${line.what}. ${verdict.heads[1]}: ${line.here}. ${verdict.heads[2]}: ${line.there}`), verdict.note],
     tasks: verdict.kind === 'fine' ? [] : TASKS[verdict.kind](verdict),
   };
 }

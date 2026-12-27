@@ -77,7 +77,7 @@ function missingBrands(rows: ShelfRow[], homeId: number): MenuFit['missing'] {
 }
 
 export async function readMenuFit(db: D1Database): Promise<Response> {
-  const [stores, shelves, sales, gaps, crowded, bulk, strains, over] = await db.batch([
+  const [stores, shelves, sales, gaps, crowded, bulk, strains, over, drinks] = await db.batch([
     db.prepare(
       `SELECT stores.id AS id, stores.name AS name, stores.is_hi_pointe AS isHiPointe, stores.miles_from_hi_pointe AS miles, stores.menu_captured_on AS menuCapturedOn,
          (SELECT dispensary_details.hours FROM dispensaries JOIN area_dispensaries ON area_dispensaries.license = dispensaries.license
@@ -114,15 +114,20 @@ export async function readMenuFit(db: D1Database): Promise<Response> {
        GROUP BY category_order, category, formWeight, list_cents HAVING COUNT(*) > 2 ORDER BY category_order, products DESC, formWeight, list_cents`,
     ).bind(MAIN_CATEGORIES),
     db.prepare("SELECT name, gives FROM house_promotions WHERE removed_at IS NULL AND kind = 'bulk' ORDER BY position"),
-    db.prepare('SELECT store_id AS storeId, LOWER(strain) AS strain FROM flower_strains'),
+    db.prepare('SELECT store_id AS storeId, strain FROM flower_strains ORDER BY strain COLLATE NOCASE'),
     db.prepare(`SELECT category, MAX(competitor_lower * 1.0 / shared_products) AS share FROM head_to_head_categories WHERE shared_products >= ${SHARED_ENOUGH} GROUP BY category_order, category`),
+    db.prepare(
+      `SELECT MIN(brand) AS brand, COUNT(*) AS products, MIN(list_cents) AS lowest, MAX(list_cents) AS highest FROM products
+       WHERE store_id = (SELECT id FROM stores WHERE is_hi_pointe = 1) AND category = 'Edibles' AND form = 'Drink' AND list_cents > 0 GROUP BY LOWER(brand) ORDER BY products DESC, brand`,
+    ),
   ]);
   const shelfRows = shelves!.results as unknown as ShelfRow[];
   const salesRows = sales!.results as Array<{ district: number; year: number; category: string; share: number; fromYear: number | null; change: number | null }>;
   const storeRows = stores!.results as unknown as StoreRow[];
   const homeId = storeRows.find((store) => store.isHiPointe === 1)?.id ?? 0;
+  const strainRows = strains!.results as Array<{ storeId: number; strain: string }>;
   const strainsOf = new Map<number, Set<string>>();
-  for (const { storeId, strain } of strains!.results as Array<{ storeId: number; strain: string }>) strainsOf.set(storeId, (strainsOf.get(storeId) ?? new Set()).add(strain));
+  for (const { storeId, strain } of strainRows) strainsOf.set(storeId, (strainsOf.get(storeId) ?? new Set()).add(strain.toLowerCase()));
   const fit: MenuFit = {
     capturedOn: storeRows.find((store) => store.isHiPointe === 1)?.menuCapturedOn ?? null,
     stores: storeRows.map((store): MenuFitStore => {
@@ -149,7 +154,8 @@ export async function readMenuFit(db: D1Database): Promise<Response> {
     missing: missingBrands(shelfRows, homeId),
     pricedOver: over!.results as unknown as MenuFit['pricedOver'],
     ounceDiscount: Number(/^(\d+)% off/.exec((bulk!.results as Array<{ name: string; gives: string }>).find((offer) => /^1 ounce of flower$/i.test(offer.name))?.gives ?? '')?.[1] ?? 0) / 100,
-    onlyHere: [...(strainsOf.get(homeId) ?? [])].filter((strain) => ![...strainsOf].some(([id, list]) => id !== homeId && list.has(strain))).length,
+    onlyHere: strainRows.filter((row) => row.storeId === homeId && ![...strainsOf].some(([id, list]) => id !== homeId && list.has(row.strain.toLowerCase()))).map((row) => row.strain),
+    drinks: (drinks!.results as MenuFit['drinks']).map((row) => ({ ...row, lowest: dollars(row.lowest), highest: dollars(row.highest) })),
   };
   return json(fit);
 }

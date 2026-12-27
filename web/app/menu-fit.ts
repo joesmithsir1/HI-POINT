@@ -15,6 +15,10 @@ const PRICE_GAP = 0.1;
 const LINES = 3;
 const SCARCE = 5;
 const SHOWN = 4;
+const DRINK_BRANDS = 6;
+const DRINKS_SOLD = { share: 0.012, period: 'April to June 2026', source: 'Headset' };
+const SHARES = 'Share of the menu, and share of sales';
+const CHECK_UNITS = 'Check units sold before cutting. Keep what sells.';
 
 export const NOUN: Record<FitCategory, string> = { Flower: 'flower', Vape: 'vapes', 'Pre-Rolls': 'pre-rolls', Concentrates: 'concentrates', Edibles: 'edibles' };
 
@@ -33,7 +37,6 @@ export const NEEDS: Need[] = [
   { id: 'strong', name: '25% THC or higher for $30 or less', short: 'strong flower at $30 or less', who: 'THC affects what 58% of Missouri consumers buy.', behind: 'Bring in more flower at 25% THC or higher, priced at $25 to $30 for 3.5 grams.' },
   { id: 'gram', name: 'Flower by the gram', short: 'flower by the gram', who: 'A gram lets someone try a strain before buying more of it.', behind: 'Put more strains at the deli counter.' },
   { id: 'hash', name: 'Hash', short: 'hash', who: '37% of people who buy a concentrate on a first visit come back, more than for flower.', behind: 'Add hash.' },
-  { id: 'drinks', name: 'A drink with THC', short: 'drinks', who: '52% of adults 21 to 34 have bought cannabis or THC in place of alcohol.', behind: 'Add more drinks.' },
   { id: 'cbn', name: 'Edibles with CBN', short: 'edibles with CBN', who: '69% of women who use cannabis say it is to sleep better.', behind: 'Put the edibles with CBN together so people can find them.' },
   { id: 'small', name: 'Edibles at 2.5 mg or less a piece', short: 'small-dose edibles', who: '33% of people new to cannabis would choose an edible first.', behind: 'Add more edibles at 2.5 mg a piece.' },
   { id: 'late', name: 'Hours open after 8 PM each week', short: 'evening hours', who: 'Generation Z spends more than 30% of its money after 7 PM.', behind: 'Try later hours on the nights the store closes at 8.' },
@@ -112,12 +115,14 @@ export interface Proof {
 }
 
 export interface Verdict {
-  category: FitCategory;
+  category: FitCategory | 'Drinks';
   kind: VerdictKind;
   word: string;
   proof: Proof;
   does: string;
   why: string;
+  title: string;
+  heads: [string, string, string];
   lines: Array<{ what: string; here: string; there: string }>;
   note: string;
   products: number;
@@ -133,22 +138,25 @@ const DOES: Record<Exclude<VerdictKind, 'fine'>, (category: FitCategory) => stri
   price: (category) => `lower ${category === 'Flower' ? 'flower' : category === 'Vape' ? 'vape' : NOUN[category].replace(/s$/, '')} prices`,
 };
 const WORD: Record<VerdictKind, string> = { more: 'Add more', fewer: 'Carry fewer', entry: 'Add a low price', price: 'Lower prices', fine: 'Leave it alone' };
+const percentText = (value: number): string => `${value < 0.1 ? Number((value * 100).toFixed(1)) : Math.round(value * 100)}%`;
+const menuSize = (store: MenuFitStore): number => FIT_CATEGORIES.reduce((sum, category) => sum + (store.shelf[category]?.products ?? 0), 0);
 const ONE: Record<FitCategory, string> = { Flower: 'flower', Vape: 'vape', 'Pre-Rolls': 'pre-roll', Concentrates: 'concentrate', Edibles: 'edible' };
 const US = 'Hi-Pointe';
 
 export const plainForm = (formWeight: string): string => lowerForm(formWeight).replace(/^single pre-roll/, 'pre-roll');
 
-export function verdicts(fit: MenuFit): Verdict[] {
+export type CategoryVerdict = Verdict & { category: FitCategory };
+
+export function verdicts(fit: MenuFit): CategoryVerdict[] {
   const home = homeOf(fit);
   const rivals = rivalsOf(fit);
   if (home === undefined || rivals.length === 0) return [];
   const names = rivals.map((store) => store.name);
-  const total = (store: MenuFitStore): number => FIT_CATEGORIES.reduce((sum, category) => sum + (store.shelf[category]?.products ?? 0), 0);
-  return FIT_CATEGORIES.flatMap((category): Verdict[] => {
+  return FIT_CATEGORIES.flatMap((category): CategoryVerdict[] => {
     const mine = home.shelf[category];
     const theirs = rivals.flatMap((store) => (store.shelf[category] === undefined ? [] : [{ store, ...store.shelf[category] }]));
     if (mine === undefined || mine.products === 0 || theirs.length === 0) return [];
-    const share = mine.products / total(home);
+    const share = mine.products / menuSize(home);
     const sold = fit.sales?.categories.find((row) => row.category === category)?.share ?? null;
     const change = fit.sales?.categories.find((row) => row.category === category)?.change ?? null;
     const counts = theirs.map((row) => row.products);
@@ -157,8 +165,8 @@ export function verdicts(fit: MenuFit): Verdict[] {
     const wide = fit.gaps.filter((gap) => gap.category === category && gap.lowest <= gap.price * (1 - PRICE_GAP));
     const base = { category, products: mine.products, share, sold };
     const worth = sold ?? 1 / FIT_CATEGORIES.length;
-    const made = (kind: VerdictKind, proof: Proof, why: string, lines: Verdict['lines'], note: string, size: number): Verdict[] => [
-      { ...base, kind, word: WORD[kind], proof, does: kind === 'fine' ? '' : DOES[kind](category), why, lines, note, weight: worth * size },
+    const made = (kind: VerdictKind, proof: Proof, why: string, detail: Pick<Verdict, 'title' | 'heads' | 'lines'>, note: string, size: number): CategoryVerdict[] => [
+      { ...base, kind, word: WORD[kind], proof, does: kind === 'fine' ? '' : DOES[kind](category), why, ...detail, note, weight: worth * size },
     ];
 
     if (least > mine.products * FEWER) {
@@ -173,27 +181,31 @@ export function verdicts(fit: MenuFit): Verdict[] {
             { who: 'Most nearby', value: most, text: count(most), home: false },
           ],
         },
-        `Hi-Pointe has ${count(mine.products)}. The nearby stores have ${count(least)} to ${count(most)}.${change !== null && change > 0 ? ` District ${fit.sales!.district} sales of ${NOUN[category]} rose ${Math.round(change * 100)}% from ${fit.sales!.fromYear} to ${fit.sales!.year}.` : ''}`,
-        wanted.map((row) => ({ what: row.brand, here: row.carried ? 'Already a supplier' : 'New to the menu', there: `At ${row.stores === rivals.length ? 'all' : `${row.stores} of`} ${rivals.length} nearby stores, from ${money(row.lowest)}` })),
-        'Start with the brands Hi-Pointe already buys other products from.',
+        `Hi-Pointe has ${count(mine.products)} ${NOUN[category]}. The nearby stores have ${count(least)} to ${count(most)} each.${change !== null && change > 0 ? ` District ${fit.sales!.district} sales of ${NOUN[category]} rose ${Math.round(change * 100)}% from ${fit.sales!.fromYear} to ${fit.sales!.year}.` : ''}`,
+        {
+          title: `${category === 'Flower' || category === 'Vape' ? category : category.replace(/s$/, '')} brands to add`,
+          heads: ['Brand', 'Its other products at Hi-Pointe', `Its ${NOUN[category]} nearby`],
+          lines: wanted.map((row) => ({ what: row.brand, here: row.carried ? 'Yes' : 'None', there: `${row.stores === rivals.length ? 'All' : `${row.stores} of`} ${rivals.length} stores, from ${money(row.lowest)}` })),
+        },
+        'Start with a brand Hi-Pointe already buys from.',
         least / mine.products - 1,
       );
     }
-    if (sold !== null && share >= sold * CROWDED && share > Math.max(...theirs.map((row) => row.products / total(row.store)))) {
+    if (sold !== null && share >= sold * CROWDED && share > Math.max(...theirs.map((row) => row.products / menuSize(row.store)))) {
       const kinds = new Set<string>();
       const same = fit.crowded.filter((row) => row.category === category && !kinds.has(row.formWeight) && kinds.add(row.formWeight)).slice(0, LINES);
       return made(
         'fewer',
         {
-          what: `How much of the menu they fill, and how much of sales they bring in`,
+          what: SHARES,
           bars: [
-            { who: `${US}’s menu`, value: share, text: `${Math.round(share * 100)}%`, home: true },
-            { who: `District ${fit.sales!.district} sales`, value: sold, text: `${Math.round(sold * 100)}%`, home: false },
+            { who: `${US}’s menu`, value: share, text: percentText(share), home: true },
+            { who: `District ${fit.sales!.district} sales`, value: sold, text: percentText(sold), home: false },
           ],
         },
-        `They are ${Math.round(share * 100)}% of Hi-Pointe’s products and ${Math.round(sold * 100)}% of dispensary sales in District ${fit.sales!.district}.`,
-        same.map((row) => ({ what: row.formWeight, here: `${row.products} at ${money(row.price)}`, there: '' })),
-        'Check units sold before cutting. Keep what no other store has.',
+        `${category} are ${percentText(share)} of Hi-Pointe’s products and ${percentText(sold)} of dispensary sales in District ${fit.sales!.district}.`,
+        { title: `Where ${NOUN[category]} repeat`, heads: ['Kind', 'Same price', 'How many'], lines: same.map((row) => ({ what: row.formWeight, here: money(row.price), there: count(row.products) })) },
+        CHECK_UNITS,
         share / sold - 1,
       );
     }
@@ -210,7 +222,7 @@ export function verdicts(fit: MenuFit): Verdict[] {
           ],
         },
         `The lowest price at Hi-Pointe is ${money(mine.lowest)}. ${cheaper.length} of ${theirs.length} nearby stores start lower.`,
-        steps.map((price) => ({ what: storesText(lowest.filter((row) => row.lowest === price).map((row) => row.store.name), names).replace(/^./, (letter) => letter.toUpperCase()), here: money(mine.lowest), there: money(price) })),
+        { title: `Lowest ${ONE[category]} price by store`, heads: ['Store', 'At Hi-Pointe', 'There'], lines: steps.map((price) => ({ what: storesText(lowest.filter((row) => row.lowest === price).map((row) => row.store.name), names).replace(/^./, (letter) => letter.toUpperCase()), here: money(mine.lowest), there: money(price) })) },
         'A low first price brings in the person who is comparing menus.',
         mine.lowest / lowest[0]!.lowest - 1,
       );
@@ -229,33 +241,50 @@ export function verdicts(fit: MenuFit): Verdict[] {
           ],
         },
         `The same products cost less nearby. The widest gap is ${money(lines[0]!.price - lines[0]!.lowest)}, on ${lines[0]!.brand} ${plainForm(lines[0]!.formWeight)}.`,
-        lines.map((gap) => ({ what: `${gap.brand}, ${plainForm(gap.formWeight)}`, here: money(gap.price), there: `${money(gap.lowest)} at ${storesText(gap.lowestAt, names)}` })),
+        { title: `Same ${category === 'Flower' ? 'flower' : NOUN[category]}, lower price nearby`, heads: ['Product', 'At Hi-Pointe', 'Lowest nearby'], lines: lines.map((gap) => ({ what: `${gap.brand}, ${plainForm(gap.formWeight)}`, here: money(gap.price), there: `${money(gap.lowest)} at ${storesText(gap.lowestAt, names)}` })) },
         ounces === undefined ? 'Match these first. They are the ones people can compare.' : `The Deals page takes ${Math.round(fit.ounceDiscount * 100)}% off an ounce. If that comes off this price, ${ounces.brand} is ${money(ounces.price * (1 - fit.ounceDiscount))}. Show that price on the menu.`,
         (Math.max(...lines.map((gap) => gap.price / gap.lowest)) - 1) * (fit.pricedOver.find((row) => row.category === category)?.share ?? 0),
       );
     }
-    return made('fine', { what: '', bars: [] }, `${count(mine.products)} products, from ${money(mine.lowest)}. The nearby stores have ${count(least)} to ${count(most)}.`, [], '', 0);
+    return made('fine', { what: '', bars: [] }, `${count(mine.products)} products, from ${money(mine.lowest)}. The nearby stores have ${count(least)} to ${count(most)}.`, { title: '', heads: ['', '', ''], lines: [] }, '', 0);
   });
 }
 
-export const worstFirst = (all: Verdict[]): Verdict[] => all.filter((verdict) => verdict.kind !== 'fine').sort((a, b) => b.weight - a.weight);
+export const worstFirst = <V extends Verdict>(all: V[]): V[] => all.filter((verdict) => verdict.kind !== 'fine').sort((a, b) => b.weight - a.weight);
 
 export function menuAnswer(all: Verdict[]): string {
   const said = joined(worstFirst(all).slice(0, 3).map((verdict) => verdict.does));
   return said === '' ? 'The menu holds up in every category.' : `${said.replace(/^./, (letter) => letter.toUpperCase())}.`;
 }
 
-export function showOff(fit: MenuFit): Array<{ figure: string; text: string }> {
+export function drinksVerdict(fit: MenuFit): Verdict | null {
   const home = homeOf(fit);
-  if (home === undefined) return [];
-  const rivals = rivalsOf(fit);
-  const leads = needRows(fit).filter((row) => row.standing === 'lead' && row.id !== 'late').map((row) => ({ figure: count(row.own), text: `${row.id === 'hash' ? 'hash products' : row.short}, the most of any nearby store` }));
-  const without = rivals.filter((store) => store.needs.gram <= 1).length;
-  return [
-    ...leads,
-    ...(home.needs.gram > SCARCE && without * 2 > rivals.length ? [{ figure: `${money(home.shelf.Flower!.lowest)}`, text: `for a gram of flower. ${without} of ${rivals.length} nearby stores sell flower by the gram once or not at all` }] : []),
-    ...(fit.onlyHere > 0 ? [{ figure: count(fit.onlyHere), text: 'flower strains no nearby store lists' }] : []),
-  ].slice(0, SHOWN);
+  const products = fit.drinks.reduce((sum, row) => sum + row.products, 0);
+  if (home === undefined || products === 0) return null;
+  const share = products / menuSize(home);
+  if (share < DRINKS_SOLD.share * CROWDED) return null;
+  return {
+    category: 'Drinks',
+    kind: 'fewer',
+    word: WORD.fewer,
+    does: 'trim drinks',
+    proof: {
+      what: SHARES,
+      bars: [
+        { who: `${US}’s menu`, value: share, text: percentText(share), home: true },
+        { who: 'U.S. sales', value: DRINKS_SOLD.share, text: percentText(DRINKS_SOLD.share), home: false },
+      ],
+    },
+    why: `Hi-Pointe lists ${count(products)} drinks, mixes and syrups. They were ${percentText(DRINKS_SOLD.share)} of U.S. cannabis sales in ${DRINKS_SOLD.period} (${DRINKS_SOLD.source}).`,
+    title: 'Drinks on the menu now, by brand',
+    heads: ['Brand', 'Drinks', 'Prices'],
+    lines: fit.drinks.slice(0, DRINK_BRANDS).map((row) => ({ what: row.brand, here: count(row.products), there: row.lowest === row.highest ? money(row.lowest) : `${money(row.lowest)} to ${money(row.highest)}` })),
+    note: CHECK_UNITS,
+    products,
+    share,
+    sold: DRINKS_SOLD.share,
+    weight: DRINKS_SOLD.share * (share / DRINKS_SOLD.share - 1),
+  };
 }
 
 export interface Edge {
