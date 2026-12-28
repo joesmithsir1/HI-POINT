@@ -630,6 +630,8 @@ export interface MenuFit {
   missing: Array<{ category: string; brand: string; stores: number; products: number; lowest: number; carried: boolean }>;
   pricedOver: Array<{ category: string; share: number }>;
   bulk: Array<{ grams: number; off: number }>;
+  ounces: Array<{ storeId: number; low: number; middle: number; high: number; lowest: number; highest: number }>;
+  ounceBrands: Array<{ brand: string; products: number }>;
   buying: LocalBuying | null;
   priceComplaint: string;
   onlyHere: string[];

@@ -7,6 +7,7 @@ import { bestSellerRows, bestSellers, KIND, menuKinds, SIZE, stateSales, stateSa
 
 const SMALL_DOSE_MG = 2.5;
 const LOW_OUNCE_CENTS = 20000;
+const CHEAP_OUNCE_CENTS = 15000;
 const OUNCE_OFF = String.raw`COALESCE((SELECT CAST(gives AS REAL) / 100 FROM house_promotions WHERE removed_at IS NULL AND kind = 'bulk' AND name LIKE '1 ounce of flower' AND gives LIKE '%\% off' ESCAPE '\' LIMIT 1), 0)`;
 const YEARS_BACK = 2;
 const SHARED_ENOUGH = 10;
@@ -16,6 +17,7 @@ type NeedRow = Record<Exclude<NeedId, 'late'>, number>;
 
 interface ShelfRow extends NeedRow, KindRow {
   brand: string;
+  cheapOunce: number;
 }
 
 interface StoreRow {
@@ -75,6 +77,23 @@ function byBrand(rows: ShelfRow[]): ShelfRow[] {
   return [...found.values()];
 }
 
+function ounceBands(rows: ShelfRow[]): MenuFit['ounces'] {
+  const stores = new Map<number, ShelfRow[]>();
+  for (const row of rows) if (row.kind === 'Whole flower' && row.size === '28 g') stores.set(row.storeId, [...(stores.get(row.storeId) ?? []), row]);
+  return [...stores].map(([storeId, mine]) => {
+    const total = (read: (row: ShelfRow) => number): number => mine.reduce((sum, row) => sum + read(row), 0);
+    const [low, upTo] = [total((row) => row.cheapOunce), total((row) => row.ounce)];
+    return { storeId, low, middle: upTo - low, high: total((row) => row.products) - upTo, lowest: dollars(Math.min(...mine.map((row) => row.lowestCents))), highest: dollars(Math.max(...mine.map((row) => row.highestCents))) };
+  });
+}
+
+function cheapOunces(rows: ShelfRow[], homeId: number): MenuFit['ounceBrands'] {
+  return rows
+    .filter((row) => row.storeId === homeId && row.cheapOunce > 0)
+    .map((row) => ({ brand: row.brand, products: row.cheapOunce }))
+    .sort((a, b) => b.products - a.products || a.brand.localeCompare(b.brand));
+}
+
 function missingBrands(rows: ShelfRow[], homeId: number): MenuFit['missing'] {
   const own = rows.filter((row) => row.storeId === homeId);
   const carried = new Set(own.map((row) => row.brand.toLowerCase()));
@@ -111,7 +130,8 @@ export async function readMenuFit(db: D1Database): Promise<Response> {
     db.prepare(
       `SELECT store_id AS storeId, category, category_order AS categoryOrder, ${KIND} AS kind, ${SIZE} AS size, MIN(brand) AS brand, COUNT(*) AS products, MIN(list_cents) AS lowestCents, MAX(list_cents) AS highestCents,
          TOTAL(form = 'Whole flower' AND weight_or_size = '28 g' AND list_cents * CASE WHEN store_id = (SELECT id FROM stores WHERE is_hi_pointe = 1) THEN 1 - ${OUNCE_OFF} ELSE 1 END <= ${LOW_OUNCE_CENTS}) AS ounce,
-         TOTAL(category = 'Vape' AND list_cents <= 2500) AS vape,
+         TOTAL(form = 'Whole flower' AND weight_or_size = '28 g' AND list_cents * CASE WHEN store_id = (SELECT id FROM stores WHERE is_hi_pointe = 1) THEN 1 - ${OUNCE_OFF} ELSE 1 END <= ${CHEAP_OUNCE_CENTS}) AS cheapOunce,
+         TOTAL(category = 'Vape' AND form LIKE 'Cartridges%' AND weight_or_size = '1 g' AND list_cents <= 4000) AS vape,
          TOTAL(category = 'Pre-Rolls') AS preRolls,
          TOTAL(form = 'Whole flower' AND weight_or_size = '3.5 g' AND thc_unit = '%' AND thc >= 25 AND list_cents <= 3000) AS strong,
          TOTAL(category = 'Flower' AND weight_or_size = '1 g') AS gram,
@@ -179,6 +199,8 @@ export async function readMenuFit(db: D1Database): Promise<Response> {
     missing: missingBrands(shelfRows, homeId),
     pricedOver: over!.results as unknown as MenuFit['pricedOver'],
     bulk: bulkRows,
+    ounces: ounceBands(splitRows),
+    ounceBrands: cheapOunces(splitRows, homeId),
     buying: localBuying(buying!.results),
     priceComplaint: priceComplaint(complaint!.results),
     onlyHere: strainRows.filter((row) => row.storeId === homeId && ![...strainsOf].some(([id, list]) => id !== homeId && list.has(row.strain.toLowerCase()))).map((row) => row.strain),

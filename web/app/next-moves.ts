@@ -30,7 +30,7 @@ export interface NextMove {
 const upper = (text: string): string => text.replace(/^./, (letter) => letter.toUpperCase());
 
 const TASKS: Record<Exclude<CategoryVerdict['kind'], 'fine' | 'price'>, (verdict: CategoryVerdict) => string[]> = {
-  show: ({ lines }) => ['Ring up one ounce and check that the discount comes off the listed price', ...lines.map((line) => `Show ${line.what} at ${line.here}`), 'Do the same on every menu the store lists on', 'Read the next month of reviews for what people say about price'],
+  show: () => ['Ring up one ounce and check that the discount comes off the listed price', 'Show the price after the discount on every ounce, half ounce and quarter ounce', 'Put the ounces at $150 or less first on the menu', 'Do the same on every menu the store lists on', 'Read the next month of reviews for what people say about price'],
   swap: ({ category, lines }) => [`List units sold in the past 60 days for all ${NOUN[category]}`, ...lines.map((line) => `Ask whether ${line.what} sells ${NOUN[category]} to Hi-Pointe, and at what price`), 'Bring one in for each slow seller you take out', 'Count units sold after four weeks'],
   more: ({ category, lines }) => [...lines.map((line) => `Get a price list for ${line.what} ${NOUN[category]}`), 'Choose the first ones to bring in', 'Count units sold after four weeks'],
   fewer: ({ category }) => [`List units sold in the past 60 days for all ${NOUN[category]}`, 'Mark the slowest sellers of each type at each price', 'Keep what no nearby store has', 'Stop reordering the rest'],
@@ -58,13 +58,13 @@ function leadMove(fit: MenuFit): NextMove[] {
   const strains = fit.onlyHere;
   if (strains.length === 0) return [];
   const { buying } = fit;
-  const wants = buying === null ? '' : ` The strain affects what ${Math.round(buying.strain.share * 100)}% of District ${buying.district} consumers buy, and ${Math.round(buying.strain.state * 100)}% statewide.`;
+  const wants = buying === null ? '' : ` ${Math.round(buying.strain.share * 100)}% of District ${buying.district} consumers say the strain affects what they buy.`;
   return [
     {
       id: 'lead-strains',
       rank: 'free',
       title: `Lead with the ${count(strains.length)} ${strains.length === 1 ? 'strain' : 'strains'} no nearby store has`,
-      why: `There is no lower price nearby to match.${wants}`,
+      why: `Customers cannot get ${strains.length === 1 ? 'it' : 'them'} at a nearby store at any price.${wants}`,
       path: '/menus',
       notes: [strains.join(', ')],
       tasks: ['Choose the first 10 with the team', 'Put them at the top of the menu and at the front of the case', 'Write one line about each that a budtender can say', 'Change the list when another store brings one in', 'Compare units sold for four weeks before and after'],
@@ -82,7 +82,7 @@ function brandMove(fit: MenuFit): NextMove[] {
       id: 'price-brand',
       rank: 'buy',
       title: `Get a price list from ${brand}`,
-      why: `It makes ${count(sellers.length)} of Missouri’s ${count(fit.best.length)} best sellers. ${upper(storesText(fit.stores.filter((store) => stores.includes(store.id)).map((store) => store.name), names))} ${stores.length === 1 ? 'has' : 'have'} it, and Hi-Pointe has none.`,
+      why: `${brand} makes ${count(sellers.length)} of Missouri’s ${count(fit.best.length)} best-selling products. ${upper(storesText(fit.stores.filter((store) => stores.includes(store.id)).map((store) => store.name), names))} ${stores.length === 1 ? 'carries' : 'carry'} the brand. Hi-Pointe does not.`,
       path: '/menus',
       notes: sellers.map((row) => `${row.category}, number ${row.rank}: ${[row.product, row.size].filter((part) => part !== '').join(', ')}${row.paid === 0 ? '' : `, ${money(row.paid)} on average`}`),
       tasks: ['Ask for the wholesale price list and the smallest order', 'Work out what Hi-Pointe keeps at the price people pay', 'Pick three to try and take three slow sellers out', 'Count units sold after four weeks'],

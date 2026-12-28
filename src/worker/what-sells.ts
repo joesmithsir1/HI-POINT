@@ -6,7 +6,7 @@ const named = (words: string): string => words.split(' ').map((word) => `LOWER(p
 
 export const KIND = `CASE category
   WHEN 'Vape' THEN CASE WHEN form LIKE 'Cartridges%' THEN 'Cartridges' ELSE form END || CASE WHEN extract_tier = '' THEN '' ELSE ', ' || LOWER(extract_tier) END
-  WHEN 'Pre-Rolls' THEN CASE WHEN form = 'Single pre-rolls' THEN 'Singles' ELSE form END || CASE WHEN COALESCE(infused, ${named('infused hash rosin diamond kief')}) THEN ', infused' ELSE ', not infused' END
+  WHEN 'Pre-Rolls' THEN CASE WHEN form = 'Single pre-rolls' THEN 'Singles' WHEN form = 'Blunts' AND pack_count > 1 THEN 'Blunt packs' ELSE form END || CASE WHEN COALESCE(infused, ${named('infused hash rosin diamond kief')}) THEN ', infused' ELSE ', not infused' END
   WHEN 'Concentrates' THEN CASE WHEN extract_tier = 'RSO' THEN 'RSO and FECO syringes' ELSE COALESCE(NULLIF(extract_tier, ''), form) END
   WHEN 'Edibles' THEN CASE
     WHEN form = 'Ratio' AND (${named('capsule tablet drops')}) THEN 'Capsules'
@@ -23,7 +23,9 @@ export const KIND = `CASE category
     ELSE form END
   ELSE form END`;
 
-export const SIZE = "CASE WHEN category = 'Edibles' THEN COALESCE(CAST(CAST(ROUND(thc_mg) AS INTEGER) AS TEXT) || ' mg', 'THC not listed') ELSE weight_or_size END";
+const WEIGHT = "CASE WHEN category = 'Edibles' THEN COALESCE(CAST(CAST(ROUND(thc_mg) AS INTEGER) AS TEXT) || ' mg', 'THC not listed') WHEN weight_agrees = 0 THEN 'Size not confirmed' ELSE weight_or_size END";
+
+export const SIZE = `${WEIGHT} || CASE WHEN category_order < 3 AND weight_agrees = 1 AND pack_count > 1 THEN ', ' || pack_count || '-pack' ELSE '' END`;
 
 export const typeSalesRows = (db: D1Database): D1PreparedStatement => db.prepare('SELECT category, split, label, share, change, area, period, source, url FROM type_sales ORDER BY position');
 
@@ -91,7 +93,7 @@ export async function bestSellers(db: D1Database, found: unknown[]): Promise<Bes
   if (brands.length === 0) return [];
   const { results } = await db
     .prepare(
-      `SELECT store_id AS storeId, category, LOWER(brand) AS brand, LOWER(product_name) AS name, ${SIZE} AS size, list_cents AS cents FROM products
+      `SELECT store_id AS storeId, category, LOWER(brand) AS brand, LOWER(product_name) AS name, ${WEIGHT} AS size, list_cents AS cents FROM products
        WHERE category_order < ?1 AND list_cents > 0 AND (${brands.map((_brand, index) => `LOWER(brand) LIKE ?${index + 2}`).join(' OR ')})`,
     )
     .bind(MAIN_CATEGORIES, ...brands.map((brand) => `${brand}%`))

@@ -72,7 +72,7 @@ function WhatItTakes({ option, basket, percent, goal, data, zips, groups, findin
         <Tile label="More visits a day" figure={count(Math.round(visitsADay(goal, option.visit)))} detail={`At $${Math.round(option.visit)} a visit`} measured={false} />
       </div>
       {steps === null || matches === null ? (
-        <p class="empty">Loading what to match.</p>
+        <p class="empty">Loading the nearby prices and brands.</p>
       ) : (
         <>
           <h3 class="goal-steps-title">What to do to get them</h3>

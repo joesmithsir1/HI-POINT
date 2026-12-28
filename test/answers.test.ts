@@ -56,7 +56,7 @@ describe('what to do first', () => {
     expect(moves.map((move) => move.title)).toEqual([
       'Show flower prices after the discount',
       'Lead with the 58 strains no nearby store has',
-      'Make choosing easier',
+      'Put 10 staff picks up front',
       'Give first-time customers a reason to come back',
       'Get a price list from Sinse Cannabis',
       'Change which pre-rolls you carry',
@@ -128,11 +128,12 @@ describe('the market answer', () => {
 });
 
 describe('the reviews answer', () => {
-  it('puts the complaint beside the widest price gap on the menus', () => {
-    expect(reviewAnswer(reviews, fit)!.text).toBe('Price is the complaint to fix, and the menus back it up.');
-    expect(reviewAnswer(reviews, fit)!.proof).toMatch(/^Proper Cannabis, 28 g: \$232 after 20% off \$290 here and \$199\.99 at Kind Goods\. /);
-    expect(reviewAnswer(reviews, { ...fit, gaps: [] })!.text).toBe('Price is the complaint to fix.');
-    expect(reviewAnswer(reviews, null)!.text).toBe('Price is the complaint to fix.');
+  it('sets the price complaint beside every ounce on the menu, not the most expensive one', () => {
+    expect(reviewAnswer(reviews, fit)).toEqual({
+      text: 'Price is the top complaint, but Hi-Pointe has the most low-price ounces nearby',
+      proof: 'Reviewers call Hi-Pointe the most expensive store in town, by $80 to $160 an ounce. 28 of its 77 ounces are $150 or less, from $96, after its 20% off.',
+    });
+    expect(reviewAnswer(reviews, null)!.text).toBe('Price is the top complaint.');
     expect(reviewAnswer({ ...reviews, stores: [] }, fit)).toBeNull();
   });
 

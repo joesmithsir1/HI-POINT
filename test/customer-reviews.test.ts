@@ -78,7 +78,7 @@ describe('what customers say in reviews', () => {
     ]);
     expect(counted('Key Missouri (Richmond Heights)')).toEqual([['praise', 'Staff and service', 21]]);
     expect(store('CODES (Hampton Avenue)').complaints[2]!.detail).toContain('36 reviews mention Good Day Farm taking over');
-    expect(store('Hi-Pointe Cannabis').complaints[0]!.detail).toContain('$80 to $160 per ounce');
+    expect(store('Hi-Pointe Cannabis').complaints[0]!.detail).toBe('Reviewers call Hi-Pointe the most expensive store in town, by $80 to $160 an ounce.');
   });
 
   it('gives every store praise and complaints, each with examples', () => {

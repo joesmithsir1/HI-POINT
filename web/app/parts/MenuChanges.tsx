@@ -4,7 +4,8 @@ import { useAllMenuChanges, useMenuChanges, useMenuFit } from '../competitors-st
 import { longDate } from '../dates';
 import { count, money, productTitle } from '../format';
 import { ALL_STORES, CHANGE_GROUPS, changeAnswer, changeCount, changesShown, firstGroup, totalChanges, type ChangeGroup } from '../menu-changes';
-import { bulkOff, hereText } from '../menu-fit';
+import { hereText } from '../menu-fit';
+import { bulkOff } from '../ounces';
 import { storePath } from '../sections';
 import { AnswerTitle } from './AnswerTitle';
 import { Choices } from './Choices';

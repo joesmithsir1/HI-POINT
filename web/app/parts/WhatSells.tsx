@@ -6,7 +6,7 @@ import { homeOf, NOUN, rivalsOf, type FitCategory } from '../menu-fit';
 import { usePhone } from '../phone';
 import { storeNameParts } from '../sections';
 import { money } from '../target-moves';
-import { kindGroups, mixRows, newBrand, priceRange, sellerCounts, sellersIn, shareText, soldAt } from '../what-sells';
+import { type KindGroup, kindGroups, mixRows, newBrand, nonBreaking, priceRange, productsAt, sellerCounts, sellersIn, shareText, soldAt } from '../what-sells';
 import { Choices, type Choice } from './Choices';
 
 export type SellsView = 'do' | 'kinds' | 'best';
@@ -18,7 +18,6 @@ const VIEWS: Array<Choice<SellsView>> = [
   { id: 'best', label: 'Best sellers' },
 ];
 
-const nonBreaking = (size: string): string => size.replace(/ (m?g)$/, '\u00a0$1');
 const label = (store: MenuFitStore, stores: MenuFitStore[]): string => {
   if (store.isHiPointe) return 'Hi-Pointe';
   const { name, place } = storeNameParts(store.name);
@@ -125,17 +124,20 @@ export function KindsTable({ fit, category }: { fit: MenuFit; category: FitCateg
   const phone = usePhone();
   const stores = [homeOf(fit)!, ...rivalsOf(fit)];
   const groups = kindGroups(fit, category, stores);
+  const [open, setOpen] = useState('');
+  const totals = (group: KindGroup, of: MenuFitStore[]): number => group.rows.reduce((sum, row) => sum + of.reduce((here, store) => here + productsAt(row, store.id), 0), 0);
+  const mostIn = Math.max(...groups.flatMap((group) => (phone ? [totals(group, stores.slice(1))] : stores.map((store) => totals(group, [store])))));
   const most = Math.max(...groups.flatMap((group) => group.rows.flatMap((row) => row.at.map((each) => each.products))));
   return (
     <>
       <Mix fit={fit} category={category} />
       <table class={`kinds${phone ? ' is-phone' : ''}`}>
         <caption>
-          {phone ? 'Products and lowest price. Choose a size to see each store.' : 'Products, with their lowest and highest list price before tax.'}
+          How many products each store has. Choose a type to see its sizes and list prices before tax.
         </caption>
         <thead>
           <tr>
-            <th scope="col">Size</th>
+            <th scope="col">Type</th>
             {phone ? (
               <>
                 <th scope="col">Hi-Pointe</th>
@@ -151,13 +153,20 @@ export function KindsTable({ fit, category }: { fit: MenuFit; category: FitCateg
           </tr>
         </thead>
         {groups.map((group) => (
-          <tbody key={group.kind}>
+          <tbody key={group.kind} class={open === group.kind ? 'is-open' : undefined}>
             <tr class="kinds-group">
-              <th scope="rowgroup" colSpan={phone ? 3 : stores.length + 1}>
-                {group.kind}
+              <th scope="rowgroup">
+                <button type="button" class="kinds-size" aria-expanded={open === group.kind} data-hint={open === group.kind ? 'Closes these sizes' : 'Shows each size'} onClick={() => setOpen(open === group.kind ? '' : group.kind)}>
+                  {group.kind}
+                </button>
               </th>
+              {(phone ? [totals(group, [stores[0]!]), totals(group, stores.slice(1))] : stores.map((store) => totals(group, [store]))).map((products, index) => (
+                <td key={index} class={index === 0 ? 'is-home' : undefined} style={{ '--fill': String(products === 0 ? 0 : Math.round(8 + Math.sqrt(products / mostIn) * 34)) }}>
+                  {products === 0 ? <span class="kinds-none">None</span> : <b>{count(products)}</b>}
+                </td>
+              ))}
             </tr>
-            {group.rows.map((row) =>
+            {(open === group.kind ? group.rows : []).map((row) =>
               phone ? (
                 <PhoneKind key={row.size} row={row} stores={stores} />
               ) : (

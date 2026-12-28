@@ -83,7 +83,7 @@ describe('the idea cards that come with the site', () => {
 
   it('carry menu figures that match the menus loaded for December 19, 2026', async () => {
     const basis = new Map((await deck()).cards.map((card) => [card.title, card.basis]));
-    expect(await total("SELECT COUNT(*) AS total FROM products WHERE store_id = 1 AND category = 'Pre-Rolls' AND form = 'Single pre-rolls' AND weight_or_size = '1 g'")).toBe(19);
+    expect(await total("SELECT COUNT(*) AS total FROM products WHERE store_id = 1 AND category = 'Pre-Rolls' AND form = 'Single pre-rolls' AND weight_or_size = '1 g'")).toBe(23);
     expect(await total("SELECT COUNT(*) AS total FROM products WHERE store_id = 1 AND category = 'Pre-Rolls'")).toBe(58);
     expect(basis.get('A better-selling pre-roll shelf')).toContain('Pre-rolls are 12% of the products Hi-Pointe lists');
     expect(await total("SELECT COUNT(*) AS total FROM products WHERE store_id = 1 AND category = 'Flower' AND weight_or_size = '28 g' AND is_single = 1 AND list_cents >= 25000")).toBe(34);

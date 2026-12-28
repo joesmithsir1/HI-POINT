@@ -3,7 +3,8 @@ import { useCustomerReviews, useHeadToHead, useMenuFit } from '../competitors-st
 import { longDate } from '../dates';
 import { count, money } from '../format';
 import { starsText } from '../google-rating';
-import { bulkOff, complaintsOf, edges, hereText, needText, plainForm, winAnswer, type Edge } from '../menu-fit';
+import { complaintsOf, edges, hereText, needText, plainForm, winAnswer, type Edge } from '../menu-fit';
+import { bulkOff } from '../ounces';
 import { storeNameParts } from '../sections';
 import { Exportable } from './Exportable';
 import { PinButton } from './PinButton';

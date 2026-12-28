@@ -159,8 +159,8 @@ function forEveryone(input: Inputs): Move[] {
     },
     {
       id: 'short-list',
-      title: 'Make choosing easier',
-      does: `Hi-Pointe lists ${count(products)} products. Put 10 picks at the top of the menu and on one shelf, grouped by what a person wants from it and by price.`,
+      title: 'Put 10 staff picks up front',
+      does: `Hi-Pointe lists ${count(products)} products. Pick 10 to put at the top of the menu and on one shelf.`,
       why: ['49% of shoppers feel overwhelmed by too many products.', '60% want to look on their own before staff help, and 76% say what a budtender tells them changes what they buy.'],
       steps: ['Have the team name 10 products to stand behind.', 'Print the list and put it on the menu page.', 'Change it every two weeks.'],
       path: '/menus',

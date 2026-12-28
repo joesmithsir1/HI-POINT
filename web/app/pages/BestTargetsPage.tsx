@@ -214,7 +214,7 @@ export function BestTargetsPage({ path }: { path: string }) {
         <Screen id="goal" title="Reach a sales goal" detail="Pick a goal. See who could get you there, how many it takes and what to do">
           <GoalOptions data={data} zips={zips} groups={groups} findings={found.findings} sales={sales} onGroup={choose} path={path} />
         </Screen>
-        <Screen id="beat" title="Which store to take them from" detail="Pick who and what they buy. See the store to beat and what to match">
+        <Screen id="beat" title="Which store to take them from" detail="Pick who and what they buy. See the store to beat and how it compares">
           <StoreToBeat data={data} zips={zips} groups={groups} path={path} />
         </Screen>
         <Screen id="target" title="One group" detail="Where they live, what they like, what puts them off">

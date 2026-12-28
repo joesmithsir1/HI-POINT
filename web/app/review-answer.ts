@@ -1,5 +1,6 @@
 import type { CustomerReviews, MenuFit, StoreVoice } from '../../src/shared/api';
-import { hereText, rivalsOf, storesText, widestGap } from './menu-fit';
+import { count } from './format';
+import { ounceOff, storeOunces } from './ounces';
 import { money } from './target-moves';
 
 const ANSWERS: Array<[RegExp, string]> = [
@@ -7,7 +8,7 @@ const ANSWERS: Array<[RegExp, string]> = [
   [/self-service/i, 'Put a person first. It is what Hi-Pointe is praised for most.'],
   [/order|online/i, 'Place a test order every week, then put “order ahead” first everywhere.'],
   [/weight|accuracy/i, 'Weigh deli flower in front of the customer.'],
-  [/price/i, 'Match the products both stores sell, then say so.'],
+  [/price/i, 'Show Hi-Pointe’s price after its discount.'],
   [/reception|service/i, 'Greet the ones who are only looking.'],
 ];
 
@@ -22,12 +23,13 @@ export function reviewAnswer(report: CustomerReviews, fit: MenuFit | null): Revi
   const top = report.stores.find((store) => store.isHiPointe)?.complaints[0];
   if (top === undefined) return null;
   const price = /price/i.test(top.subject);
-  const gap = price && fit !== null ? widestGap(fit) : undefined;
-  if (gap === undefined || fit === null) return { text: `${price ? 'Price' : top.subject} is the complaint to fix.`, proof: top.detail };
-  const size = gap.formWeight.split(', ').at(-1)!;
+  const ounces = price && fit !== null ? storeOunces(fit) : [];
+  const own = ounces.find((row) => row.store.isHiPointe);
+  if (own === undefined) return { text: `${price ? 'Price' : top.subject} is the top complaint.`, proof: top.detail };
+  const leads = ounces[0] === own && ounces.length > 1;
   return {
-    text: 'Price is the complaint to fix, and the menus back it up.',
-    proof: `${gap.brand}, ${size}: ${hereText(gap.price, gap.off)} here and ${money(gap.lowest)} at ${storesText(gap.lowestAt, rivalsOf(fit).map((store) => store.name))}. ${top.detail}`,
+    text: leads ? 'Price is the top complaint, but Hi-Pointe has the most low-price ounces nearby' : 'Price is the top complaint',
+    proof: `${top.detail} ${count(own.bands[0])} of its ${count(own.all)} ounces are $150 or less, from ${money(own.lowest)}, after its ${Math.round(ounceOff(fit!) * 100)}% off.`,
   };
 }
 

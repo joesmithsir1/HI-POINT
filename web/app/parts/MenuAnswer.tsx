@@ -8,7 +8,9 @@ import { ratingText } from '../google-rating';
 import { drinksVerdict, menuAnswer, menusAreOld, verdicts, worstFirst, type Verdict } from '../menu-fit';
 import { Exportable } from './Exportable';
 import { FirstLink } from './FirstLink';
+import { OunceBoard } from './OunceBoard';
 import { PinButton } from './PinButton';
+import { SideBoard } from './SideBoard';
 import { BestSellers, KindsTable, SellerBoard, SellsViews, type SellsView } from './WhatSells';
 
 function Row({ fit, verdict, open, choose }: { fit: MenuFit; verdict: Verdict; open: boolean; choose: () => void }) {
@@ -43,39 +45,49 @@ function Row({ fit, verdict, open, choose }: { fit: MenuFit; verdict: Verdict; o
           {category !== 'Drinks' && <SellsViews id={`${id}-show`} view={view} choose={setView} />}
           {view === 'kinds' && category !== 'Drinks' && <KindsTable fit={fit} category={category} />}
           {view === 'best' && category !== 'Drinks' && <BestSellers fit={fit} category={category} />}
-          {view === 'do' && <Does verdict={verdict} />}
+          {view === 'do' && <Does fit={fit} verdict={verdict} />}
         </div>
       )}
     </li>
   );
 }
 
-function Does({ verdict }: { verdict: Verdict }) {
+const SIDED = ['show', 'entry'];
+
+function Does({ fit, verdict }: { fit: MenuFit; verdict: Verdict }) {
   return (
     <>
       <p>{verdict.why}</p>
-      {verdict.lines.length > 0 && (
-        <table class="fit-table">
-          <caption>{verdict.title}</caption>
-          <thead>
-            <tr>
-              {verdict.heads.map((head) => (
-                <th key={head} scope="col">
-                  {head}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {verdict.lines.map((line) => (
-              <tr key={line.what}>
-                <th scope="row">{line.what.replace(/ (m?g)$/, '\u00a0$1')}</th>
-                <td>{line.here}</td>
-                <td>{line.there}</td>
+      {verdict.kind === 'show' && <OunceBoard fit={fit} />}
+      {verdict.category !== 'Drinks' && <SideBoard fit={fit} category={verdict.category} />}
+      {!(SIDED.includes(verdict.kind) || (verdict.kind === 'fewer' && verdict.category !== 'Drinks')) && verdict.lines.length > 0 && (
+        <details class="company-more fit-more" open={verdict.category === 'Drinks'}>
+          <summary>
+            <span class="company-more-mark" aria-hidden="true" />
+            {verdict.title}
+          </summary>
+          <table class="fit-table">
+            <caption class="visually-hidden">{verdict.title}</caption>
+            <thead>
+              <tr>
+                {verdict.heads.map((head) => (
+                  <th key={head} scope="col">
+                    {head}
+                  </th>
+                ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {verdict.lines.map((line) => (
+                <tr key={line.what}>
+                  <th scope="row">{line.what.replace(/ (m?g)$/, '\u00a0$1')}</th>
+                  <td>{line.here}</td>
+                  <td>{line.there}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </details>
       )}
       {verdict.note !== '' && <p class="fit-note">{verdict.note}</p>}
     </>
@@ -92,7 +104,7 @@ function OnlyHere({ strains }: { strains: string[] }) {
       <h2>
         {count(strains.length)} flower {strains.length === 1 ? 'strain' : 'strains'} no nearby store has
       </h2>
-      <p class="only-here-why">There is no lower price nearby to match. Put {strains.length === 1 ? 'it' : 'them'} first on the menu and in ads.</p>
+      <p class="only-here-why">Customers cannot get {strains.length === 1 ? 'it' : 'them'} at a nearby store. Put {strains.length === 1 ? 'it' : 'them'} first on the menu and in ads.</p>
       <ul class="only-here">
         {(all ? strains : strains.slice(0, NAMES_SHOWN)).map((strain) => (
           <li key={strain}>{strain}</li>
@@ -146,7 +158,7 @@ export function MenuAnswer({ store, path }: { store: StoreSummary; path: string 
       <SellerBoard fit={fit} />
       <OnlyHere strains={fit.onlyHere} />
       <p class="basis">
-        Menus as of {asOf}. Prices are list prices before tax. Each flower strain counts once. The menus show what each store lists, not how many it sells. Google rating {ratingText(store)}. Tax is {rate(store.adultUseTaxRate)} for adult-use and {rate(store.medicalTaxRate)} for medical.
+        Menus as of {asOf}. Prices are list prices before tax. District 1 is St. Louis City and north and central St. Louis County. Each flower strain counts once. The menus show what each store lists, not how many it sells. Google rating {ratingText(store)}. Tax is {rate(store.adultUseTaxRate)} for adult-use and {rate(store.medicalTaxRate)} for medical.
       </p>
     </div>
   );

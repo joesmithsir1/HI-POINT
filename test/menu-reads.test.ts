@@ -277,6 +277,26 @@ describe('the days after', () => {
     expect(await rows("SELECT id FROM lower_priced_products WHERE brand = 'Test Carts'")).toHaveLength(1);
   });
 
+  it('counts a vape that names no extract as distillate', async () => {
+    const ours = copy('hi-pointe');
+    Object.assign(ours.products[0]!, { category: 'Vape', form: 'Cartridges (including pods)', form_weight: 'Cartridges, 1 g', weight_or_size: '1 g', extract_tier: '', oil_type: null, flower_grade: '', infused: null, brand: 'Test Carts', product_name: 'Test Carts - 1g', single: true, list_price: 40, sale_price: null, on_promotion_flag: false });
+    await read('hi-pointe', ours);
+    expect(await rows("SELECT extract_tier AS extract FROM products WHERE product_name = 'Test Carts - 1g'")).toContainEqual({ extract: 'Distillate' });
+    expect(await rows("SELECT id FROM products WHERE category NOT IN ('Vape', 'Concentrates') AND extract_tier <> ''")).toEqual([]);
+  });
+
+  it('files one pre-roll as a single, whatever its product name', async () => {
+    const roll = { category: 'Pre-Rolls', form: 'Multi-packs', extract_tier: '', oil_type: null, flower_grade: '', infused: true, brand: 'Test Rolls', strain: null, single: false, sale_price: null, on_promotion_flag: false };
+    const ours = copy('hi-pointe');
+    Object.assign(ours.products[0]!, roll, { form_weight: 'Multi-pack, 1 g, infused', weight_or_size: '1 g', pack_count: null, product_name: 'Test Rolls Ice Pack 1g', list_price: 26 });
+    Object.assign(ours.products[1]!, roll, { form_weight: 'Multi-pack, 1 g, infused', weight_or_size: '1 g', pack_count: 2, product_name: 'Test Rolls 2pk', list_price: 15 });
+    await read('hi-pointe', ours);
+    expect(await rows("SELECT form, is_single AS single, form_weight AS label FROM products WHERE product_name LIKE 'Test Rolls%' ORDER BY list_cents DESC")).toEqual([
+      { form: 'Single pre-rolls', single: 1, label: 'Single pre-roll, 1 g, infused' },
+      { form: 'Multi-packs', single: 0, label: 'Multi-pack, 1 g, infused' },
+    ]);
+  });
+
   it('leaves out flower priced for another weight, and keeps every real price', async () => {
     const theirs = copy('codes-hampton');
     theirs.menu_date = '2026-12-24';

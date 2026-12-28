@@ -3,8 +3,9 @@ import { spanOf } from '../../src/shared/store-hours';
 import { addDays, monthYear } from './dates';
 import { count } from './format';
 import { lowerForm, money } from './target-moves';
+import { bulkOff, ounceOff, storeOunces } from './ounces';
 import { storeNameParts } from './sections';
-import { brandsNotHere, fullest, lowGaps, mixRows, sellersIn, shareText, shortKind, soldAt } from './what-sells';
+import { brandsNotHere, fullest, lowGaps, mixRows, sellersIn, shareText, shortKind, soldAt, startText } from './what-sells';
 
 export const FIT_CATEGORIES = ['Flower', 'Vape', 'Pre-Rolls', 'Concentrates', 'Edibles'] as const;
 export type FitCategory = (typeof FIT_CATEGORIES)[number];
@@ -13,7 +14,6 @@ const LATE_MINUTE = 20 * 60;
 const FEWER = 1.5;
 const CROWDED = 2;
 const SHORT = 1.25;
-const CLOSES = 0.5;
 const FREE = 1;
 const ENTRY = 1.25;
 const PRICE_GAP = 0.1;
@@ -37,10 +37,10 @@ export interface Need {
 }
 
 export const NEEDS: Need[] = [
-  { id: 'ounce', name: 'An ounce for $200 or less', short: 'ounces at $200 or less', who: 'Price affects what people buy more than anything else.', behind: 'Show the ounce price after the discount.' },
-  { id: 'vape', name: 'A vape for $25 or less', short: 'low-price vapes', who: 'Vape is the largest part of what Generation Z spends, 39%.', behind: 'Look at 1 gram cartridges first. Sales of 0.5 gram vapes are falling.' },
+  { id: 'ounce', name: 'An ounce of whole flower for $200 or less', short: 'ounces at $200 or less', who: 'Price affects what people buy more than anything else.', behind: 'Show the ounce price after the discount.' },
+  { id: 'vape', name: '1 g cartridges for $40 or less', short: '1 g cartridges at $40 or less', who: 'Vape is the largest part of what Generation Z spends, 39%.', behind: 'Add 1 gram cartridges at $40 or less. Sales of 0.5 gram vapes are falling.' },
   { id: 'preRolls', name: 'A wide choice of pre-rolls', short: 'pre-rolls', who: 'Pre-rolls take 16% to 19% of what men and women spend.', behind: 'Swap slow ones for the brands every nearby store carries.' },
-  { id: 'strong', name: '25% THC or higher for $30 or less', short: 'strong flower at $30 or less', who: 'THC is second to price in what people look at.', behind: 'Bring in more flower at 25% THC or higher, priced at $25 to $30 for 3.5 grams.' },
+  { id: 'strong', name: 'An eighth at 25% THC or higher for $30 or less', short: 'strong eighths at $30 or less', who: 'THC is second to price in what people look at.', behind: 'Bring in more flower at 25% THC or higher, priced at $25 to $30 for 3.5 grams.' },
   { id: 'gram', name: 'Flower by the gram', short: 'flower by the gram', who: 'A gram lets someone try a strain before buying more of it.', behind: 'Put more strains at the deli counter.' },
   { id: 'hash', name: 'Hash', short: 'hash', who: '37% of people who buy a concentrate on a first visit come back, more than for flower.', behind: 'Add hash.' },
   { id: 'cbn', name: 'Edibles with CBN', short: 'edibles with CBN', who: '69% of women who use cannabis say it is to sleep better.', behind: 'Put the edibles with CBN together so people can find them.' },
@@ -54,8 +54,8 @@ export function placeText(factor: BuyingFactor, buying: LocalBuying): string {
 
 const whoText = (need: Need, buying: LocalBuying | null): string => {
   if (buying === null || (need.id !== 'ounce' && need.id !== 'strong')) return need.who;
-  const [name, factor] = need.id === 'ounce' ? (['Price', buying.price] as const) : (['THC', buying.thc] as const);
-  return `${name} affects what ${percentText(factor.share)} of District ${buying.district} consumers buy${placeText(factor, buying)}.`;
+  const [name, factor] = need.id === 'ounce' ? (['price', buying.price] as const) : (['THC', buying.thc] as const);
+  return `${percentText(factor.share)} of District ${buying.district} consumers say ${name} affects what they buy${placeText(factor, buying)}.`;
 };
 
 export function lateHours(hours: string[] | null): number {
@@ -68,12 +68,6 @@ export function lateHours(hours: string[] | null): number {
 
 export const needOf = (store: MenuFitStore, need: NeedId): number => (need === 'late' ? lateHours(store.hours) : store.needs[need]);
 export const needText = (value: number): string => count(Math.round(value));
-export function widestGap(fit: Pick<MenuFit, 'gaps' | 'bulk'>): (MenuFit['gaps'][number] & { off: number; paid: number }) | undefined {
-  return fit.gaps.map((gap) => {
-    const off = bulkOff(fit.bulk, gap.formWeight);
-    return { ...gap, off, paid: gap.price * (1 - off) };
-  }).sort((a, b) => b.paid - b.lowest - (a.paid - a.lowest))[0];
-}
 
 export const menusAreOld = (capturedOn: string | null, today: string): boolean => capturedOn !== null && capturedOn < addDays(today, -MENU_DAYS);
 
@@ -121,8 +115,8 @@ export function needRows(fit: MenuFit): NeedRow[] {
 
 export function needsAnswer(rows: NeedRow[]): string {
   const [leads, open] = [rows.filter((row) => row.standing === 'lead'), rows.filter((row) => row.standing === 'open')];
-  const first = leads.length === 0 ? 'Every need here is served better by a competitor.' : `Hi-Pointe leads on ${joined(leads.map((row) => row.short))}.`;
-  return open.length === 0 ? first : `${first} No store nearby leads on ${joined(open.map((row) => row.short))}.`;
+  const first = leads.length === 0 ? 'Competitors have more of everything compared here.' : `Hi-Pointe leads on ${joined(leads.map((row) => row.short))}.`;
+  return open.length === 0 ? first : `${first} No nearby store has many ${joined(open.map((row) => row.short))}.`;
 }
 
 export type VerdictKind = 'show' | 'more' | 'fewer' | 'entry' | 'swap' | 'price' | 'fine';
@@ -164,19 +158,13 @@ const DOES: Record<Exclude<VerdictKind, 'fine'>, (category: FitCategory) => stri
   entry: (category) => `add low-price ${NOUN[category]}`,
   price: (category) => `lower ${category === 'Flower' ? 'flower' : category === 'Vape' ? 'vape' : NOUN[category].replace(/s$/, '')} prices`,
 };
-const WORD: Record<VerdictKind, string> = { show: 'Show the real price', swap: 'Change which ones', more: 'Add more', fewer: 'Carry fewer', entry: 'Add a low price', price: 'Lower prices', fine: 'Leave it alone' };
+const WORD: Record<VerdictKind, string> = { show: 'Show the discount', swap: 'Swap the brands', more: 'Add more', fewer: 'Carry fewer', entry: 'Add a cheaper one', price: 'Lower prices', fine: 'Leave it alone' };
 const percentText = shareText;
 const menuSize = (store: MenuFitStore): number => FIT_CATEGORIES.reduce((sum, category) => sum + (store.shelf[category]?.products ?? 0), 0);
 const ONE: Record<FitCategory, string> = { Flower: 'flower', Vape: 'vape', 'Pre-Rolls': 'pre-roll', Concentrates: 'concentrate', Edibles: 'edible' };
 const US = 'Hi-Pointe';
-const roundMoney = (value: number): string => `$${Math.round(value)}`;
 
 export const plainForm = (formWeight: string): string => lowerForm(formWeight).replace(/^single pre-roll/, 'pre-roll');
-
-export function bulkOff(bulk: MenuFit['bulk'], formWeight: string): number {
-  const grams = Number(/, ([\d.]+) g$/.exec(formWeight)?.[1] ?? 0);
-  return formWeight.startsWith('Whole flower') ? (bulk.find((offer) => offer.grams === grams)?.off ?? 0) : 0;
-}
 
 export const hereText = (price: number, off: number): string => (off === 0 ? money(price) : `${money(price * (1 - off))} after ${Math.round(off * 100)}% off ${money(price)}`);
 
@@ -204,19 +192,18 @@ export function verdicts(fit: MenuFit): CategoryVerdict[] {
       return { ...gap, off, paid: gap.price * (1 - off) };
     });
     const wide = gaps.filter((gap) => gap.lowest <= gap.paid * (1 - PRICE_GAP));
-    const shown = [...gaps].sort((a, b) => b.price - b.lowest - (a.price - a.lowest))[0];
     const base = { category, products: mine.products, share, sold };
     const worth = sold ?? 1 / FIT_CATEGORIES.length;
     const now = fit.state?.categories.find((row) => row.category === category)?.change ?? null;
-    const grew = now !== null ? ` Missouri sales of ${NOUN[category]} ${now < 0 ? 'fell' : 'rose'} ${percentText(Math.abs(now))} in the year to ${monthYear(fit.state!.month)}.` : change !== null && change > 0 ? ` District ${fit.sales!.district} sales of ${NOUN[category]} rose ${Math.round(change * 100)}% from ${fit.sales!.fromYear} to ${fit.sales!.year}.` : '';
+    const grew = now !== null ? ` Across Missouri, ${ONE[category]} sales ${now < 0 ? 'fell' : 'rose'} ${percentText(Math.abs(now))} in the past year.` : change !== null && change > 0 ? ` ${ONE[category].replace(/^./, (letter) => letter.toUpperCase())} sales in District ${fit.sales!.district} rose ${Math.round(change * 100)}% from ${fit.sales!.fromYear} to ${fit.sales!.year}.` : '';
     const growing = (now ?? change ?? 0) > 0;
     const sellers = sellersIn(fit, category);
     const have = sellers.filter((row) => soldAt(row, home.id) !== null).length;
-    const carries = sellers.length === 0 ? '' : ` Hi-Pointe has ${have === 0 ? 'none' : count(have)} of Missouri’s ${count(sellers.length)} best-selling ${category === 'Flower' ? 'flowers' : NOUN[category]}.`;
+    const carries = sellers.length === 0 ? '' : ` Hi-Pointe carries ${have === 0 ? 'none' : count(have)} of Missouri’s ${count(sellers.length)} best-selling ${category === 'Flower' ? 'flowers' : NOUN[category]}.`;
     const far = mixRows(fit, category).filter((row) => row.far !== null && !(row.split === 'Type' && row.label === 'Drinks'));
-    const mixed = far.map((row) => ` ${row.label} are ${percentText(row.own)} of Hi-Pointe’s ${NOUN[category]} and ${percentText(row.share!)} of ${row.area} sales.`).join('');
+    const mixed = far.map((row) => ` ${row.label} are ${percentText(row.own)} of the ${NOUN[category]} on Hi-Pointe’s menu, and ${percentText(row.share!)} of ${ONE[category]} sales in ${row.area}.`).join('');
     const short = shortKind(fit, category);
-    const kindGap = short === null ? '' : ` ${count(short.sold)} of the ${count(sellers.length)} are ${short.kind}. Hi-Pointe has ${count(short.products)} of those among its ${count(mine.products)}.`;
+    const kindGap = short === null ? '' : ` ${count(short.sold)} of those ${count(sellers.length)} are ${short.kind}, but only ${count(short.products)} of Hi-Pointe’s ${count(mine.products)} ${NOUN[category]} are.`;
     const wanted = fit.missing.filter((row) => row.category === category).slice(0, SHOWN);
     const wantedRows = wanted.map((row) => ({ what: row.brand, here: row.carried ? 'Yes' : 'None', there: `${row.stores === rivals.length ? 'All' : `${row.stores} of`} ${rivals.length} stores, from ${money(row.lowest)}` }));
     const leaders = brandsNotHere(fit, sellers).slice(0, SHOWN);
@@ -243,36 +230,36 @@ export function verdicts(fit: MenuFit): CategoryVerdict[] {
     ];
 
     if (sold !== null && share * SHORT < sold && least > mine.products * FEWER) {
-      return made('more', shares(sold), `${category} are ${percentText(share)} of Hi-Pointe’s products and ${percentText(sold)} of dispensary sales in District ${fit.sales!.district}.${grew}`, { title: `${brandsOf} brands to add`, heads: wantedHeads, lines: wantedRows }, 'Start with a brand Hi-Pointe already buys from.', sold - share);
+      return made('more', shares(sold), `${category} are ${percentText(share)} of Hi-Pointe’s menu, but ${percentText(sold)} of what dispensaries sell in District ${fit.sales!.district}.${grew}`, { title: `${brandsOf} brands to add`, heads: wantedHeads, lines: wantedRows }, 'Start with a brand Hi-Pointe already buys from.', sold - share);
     }
     if (sold !== null && share >= sold * CROWDED && share > Math.max(...theirs.map((row) => row.products / menuSize(row.store)))) {
       return made(
         'fewer',
         shares(sold),
-        `${category} are ${percentText(share)} of Hi-Pointe’s products and ${percentText(sold)} of dispensary sales in District ${fit.sales!.district}.${grew}${mixed}${carries}${kindGap}`,
-        { title: `Where Hi-Pointe has the most ${NOUN[category]}`, heads: ['Type and size', 'At Hi-Pointe', 'Each nearby store'], lines: fullest(fit, category).slice(0, SHOWN) },
+        `${category} are ${percentText(share)} of Hi-Pointe’s menu, but ${percentText(sold)} of what dispensaries sell in District ${fit.sales!.district}.${grew}${mixed}${carries}${kindGap}`,
+        { title: `The ${NOUN[category]} Hi-Pointe has the most of`, heads: ['Type and size', 'Products at Hi-Pointe', 'Products at a nearby store'], lines: fullest(fit, category).slice(0, SHOWN) },
         CHECK_UNITS,
         share - sold,
       );
     }
-    if (shown !== undefined && shown.off > 0 && shown.price - shown.paid >= (shown.price - shown.lowest) * CLOSES) {
-      const seen = new Set<string>();
-      const lines = gaps.filter((gap) => gap.off === shown.off).sort((a, b) => b.price - b.lowest - (a.price - a.lowest)).filter((gap) => !seen.has(gap.brand) && seen.add(gap.brand)).slice(0, SHOWN);
-      const there = storeNameParts(shown.lowestAt[0]!).name;
-      const left = shown.paid - shown.lowest;
+    const ounces = category === 'Flower' && ounceOff(fit) > 0 ? storeOunces(fit) : [];
+    const own = ounces.find((row) => row.store.isHiPointe);
+    const others = ounces.filter((row) => !row.store.isHiPointe);
+    if (own !== undefined && others.length > 0) {
+      const next = others[0]!;
+      const leads = own.bands[0] > next.bands[0];
+      const low = fit.ounceBrands[0];
+      const off = `${Math.round(ounceOff(fit) * 100)}%`;
+      const listed = fit.ounces.find((row) => row.storeId === home.id)!;
       return made(
         'show',
         {
-          what: `${shown.brand} ${plainForm(shown.formWeight)}`,
-          bars: [
-            { who: 'On the menu', value: shown.price, text: money(shown.price), home: true },
-            { who: `After ${Math.round(shown.off * 100)}% off`, value: shown.paid, text: money(shown.paid), home: true },
-            { who: there, value: shown.lowest, text: money(shown.lowest), home: false },
-          ],
+          what: `Ounces at $150 or less, after Hi-Pointe’s ${off} off`,
+          bars: [own, next].map((row) => ({ who: row.store.isHiPointe ? US : storesText([row.store.name], names), value: row.bands[0], text: count(row.bands[0]), home: row.store.isHiPointe })),
         },
-        `The menu says ${money(shown.price)}. Hi-Pointe’s own discount makes it ${money(shown.paid)}${left > 0 ? `, so ${there} is ${roundMoney(left)} lower, not ${roundMoney(shown.price - shown.lowest)}` : `, which is lower than ${there}`}.${fit.priceComplaint === '' ? '' : ` ${fit.priceComplaint}`}${carries}`,
-        { title: 'Flower prices to show after the discount', heads: ['Product', 'At Hi-Pointe', 'Lowest nearby'], lines: lines.map((gap) => ({ what: `${gap.brand}, ${plainForm(gap.formWeight)}`, here: hereText(gap.price, gap.off), there: `${money(gap.lowest)} at ${storesText(gap.lowestAt, names)}` })) },
-        `Check at the register that the ${Math.round(shown.off * 100)}% comes off this price. If it does, showing it on the menu costs nothing.`,
+        `Hi-Pointe has ${count(own.all)} ounces of whole flower, from ${money(own.lowest)} to ${money(own.highest)} after ${off} off. ${count(own.bands[0])} are $150 or less${leads ? ', more than any nearby store' : `. ${storesText([next.store.name], names)} has ${count(next.bands[0])}`}.${low === undefined ? '' : ` ${count(low.products)} of those ${count(own.bands[0])} are ${low.brand}.`} The menu shows them before the discount, from ${money(listed.lowest)} to ${money(listed.highest)}.`,
+        { title: 'Ounces of whole flower at each store', heads: ['Store', '$150 or less', 'Price range'], lines: ounces.map((row) => ({ what: row.store.name, here: `${count(row.bands[0])} of ${count(row.all)}`, there: `${money(row.lowest)} to ${money(row.highest)}` })) },
+        `Put the ounces at $150 or less first. Ring one up to make sure the ${off} comes off.`,
         FREE + worth,
       );
     }
@@ -280,9 +267,9 @@ export function verdicts(fit: MenuFit): CategoryVerdict[] {
       return made(
         'swap',
         shares(sold),
-        `The number of ${NOUN[category]} is about right. The question is which ones.${grew}${carries}${mixed}`,
+        `${carries.trim()}${grew}${mixed}${startText(fit, category)} Keep about the same number of ${NOUN[category]}, and swap slow brands for the ones below.`.trim(),
         leaderRows.length > 0
-          ? { title: 'Brands behind the best sellers Hi-Pointe does not have', heads: ['Brand', 'In the top 10, and price paid', 'Nearby stores with the brand'], lines: leaderRows }
+          ? { title: `Brands that make the best-selling ${NOUN[category]}`, heads: ['Brand', 'Its best sellers, and average price', 'Nearby stores that carry it'], lines: leaderRows }
           : { title: `${brandsOf} brands most nearby stores carry and Hi-Pointe does not`, heads: wantedHeads, lines: wantedRows },
         'Bring one in for each slow seller you take out.',
         worth * Math.min(1, now ?? change ?? 0),
@@ -298,9 +285,9 @@ export function verdicts(fit: MenuFit): CategoryVerdict[] {
             { who: storeNameParts(nameOf(low.lower[0]!.storeId)).name, value: low.lower[0]!.lowest, text: money(low.lower[0]!.lowest), home: false },
           ],
         },
-        `Hi-Pointe’s lowest is ${money(low.own)}. ${low.lower.length} of ${theirs.length} nearby stores start lower on the same type and size.${mixed}${carries}`,
-        { title: 'Same type and size, lower start nearby', heads: ['Type and size', 'Lowest at Hi-Pointe', 'Lowest nearby'], lines: lows.slice(0, SHOWN).map((gap) => ({ what: gap.what, here: money(gap.own), there: `${money(gap.lower[0]!.lowest)} at ${storeNameParts(nameOf(gap.lower[0]!.storeId)).name}` })) },
-        'A low first price brings in the person who is comparing menus.',
+        `On ${low.what.replace(/^./, (letter) => letter.toLowerCase())}, Hi-Pointe starts at ${money(low.own)}, and ${low.lower.length} of ${theirs.length} nearby stores start lower.${mixed}${carries}`,
+        { title: 'Same type and size, cheaper nearby', heads: ['Type and size', 'Lowest at Hi-Pointe', 'Lowest nearby'], lines: lows.slice(0, SHOWN).map((gap) => ({ what: gap.what, here: money(gap.own), there: `${money(gap.lower[0]!.lowest)} at ${storeNameParts(nameOf(gap.lower[0]!.storeId)).name}` })) },
+        'People comparing menus look at the lowest price first.',
         worth * (low.own / low.lower[0]!.lowest - 1),
       );
     }
@@ -356,7 +343,7 @@ export function drinksVerdict(fit: MenuFit): Verdict | null {
         { who: 'Missouri sales', value: sold, text: percentText(sold), home: false },
       ],
     },
-    why: `Hi-Pointe lists ${count(products)} drinks, mixes and syrups, counted in edibles too. They were ${percentText(sold)} of Missouri cannabis sales in ${monthYear(fit.state!.month)} (${fit.state!.source}).`,
+    why: `Hi-Pointe’s menu has ${count(products)} drinks, mixes and syrups. Drinks were only ${percentText(sold)} of Missouri cannabis sales in ${monthYear(fit.state!.month)} (${fit.state!.source}).`,
     title: 'Drinks on the menu now, by brand',
     heads: ['Brand', 'Drinks', 'Prices'],
     lines: fit.drinks.slice(0, DRINK_BRANDS).map((row) => ({ what: row.brand, here: count(row.products), there: row.lowest === row.highest ? money(row.lowest) : `${money(row.lowest)} to ${money(row.highest)}` })),
@@ -387,8 +374,8 @@ export function edges(fit: MenuFit, storeId: number): { ours: Edge[]; theirs: Ed
 
 export function winAnswer(name: string, found: { ours: Edge[]; theirs: Edge[] }, match: Pick<HeadToHead, 'sharedProducts' | 'competitorLower'> | undefined): string {
   const short = storeNameParts(name).name;
-  const said = found.ours.length === 0 ? `${short} is stronger on everything counted here.` : `Beat ${short} on ${joined(found.ours.map((edge) => edge.need.short))}.`;
-  return match !== undefined && match.competitorLower * 2 > match.sharedProducts ? `${said} Its menu prices are lower on most of what both sell.` : said;
+  const said = found.ours.length === 0 ? `${short} has more of everything compared here.` : `Beat ${short} on ${joined(found.ours.map((edge) => edge.need.short))}.`;
+  return match !== undefined && match.competitorLower * 2 > match.sharedProducts ? `${said} ${short} charges less for most products both stores sell.` : said;
 }
 
 export const complaintsOf = (voice: Pick<StoreVoice, 'complaints'> | undefined): StoreVoice['complaints'] => (voice?.complaints ?? []).slice(0, 2);

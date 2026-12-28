@@ -34,8 +34,9 @@ const cents = (name: string): string => `CAST(ROUND(${field(name)} * 100) AS INT
 const withTax = (price: string, rate: string): string => `CAST(ROUND(${price} * (1 + stores.${rate})) AS INTEGER)`;
 
 const ITEMS = `menu_incoming, json_each(menu_incoming.body, '$.products') AS item`;
-const EXTRACT = `COALESCE(NULLIF(${text('oil_type')}, ''), ${text('extract_tier')})`;
-const FORM_WEIGHT = `CASE WHEN ${text('oil_type')} <> '' AND ${text('extract_tier')} <> '' THEN REPLACE(${text('form_weight')}, ${text('extract_tier')}, ${text('oil_type')}) ELSE ${text('form_weight')} END`;
+const EXTRACT = `COALESCE(NULLIF(${text('oil_type')}, ''), NULLIF(${text('extract_tier')}, ''), CASE ${text('category')} WHEN 'Vape' THEN 'Distillate' ELSE '' END)`;
+const ONE_ROLL = `${text('form')} = 'Multi-packs' AND COALESCE(${field('pack_count')}, 0) < 2 AND CAST(${text('weight_or_size')} AS REAL) <= 2`;
+const FORM_WEIGHT = `CASE WHEN ${ONE_ROLL} THEN REPLACE(${text('form_weight')}, 'Multi-pack', 'Single pre-roll') WHEN ${text('oil_type')} <> '' AND ${text('extract_tier')} <> '' THEN REPLACE(${text('form_weight')}, ${text('extract_tier')}, ${text('oil_type')}) ELSE ${text('form_weight')} END`;
 
 const STRAIN = `${text('category')} = 'Flower' AND ${text('strain')} <> '' AND LOWER(${text('strain')}) <> LOWER(${text('brand')})`;
 
@@ -201,8 +202,8 @@ function menuStatements(db: D1Database, storeId: number, date: string, strains: 
          promo_out_the_door_medical_cents, listing_key, form_weight, infused, on_promotion, weight_agrees)
        SELECT stores.id, ?2, ${text('category')},
          CASE ${text('category')} ${CATEGORIES.map((name, order) => `WHEN '${name}' THEN ${order}`).join(' ')} ELSE ${OTHER_ORDER} END,
-         ${text('form')}, ${text('weight_or_size')}, ${EXTRACT}, ${text('flower_grade')}, ${text('brand')}, ${text('product_name')}, ${text('strain_type')},
-         CAST(${field('thc')} AS REAL), ${text('thc_unit')}, ${field('single')}, ${field('pack_count')}, ${cents('list_price')}, ${cents('sale_price')},
+         CASE WHEN ${ONE_ROLL} THEN 'Single pre-rolls' ELSE ${text('form')} END, ${text('weight_or_size')}, ${EXTRACT}, ${text('flower_grade')}, ${text('brand')}, ${text('product_name')}, ${text('strain_type')},
+         CAST(${field('thc')} AS REAL), ${text('thc_unit')}, CASE WHEN ${ONE_ROLL} THEN 1 ELSE ${field('single')} END, ${field('pack_count')}, ${cents('list_price')}, ${cents('sale_price')},
          ${withTax(cents('list_price'), 'adult_use_tax_rate')}, ${withTax(cents('list_price'), 'medical_tax_rate')},
          ${withTax(cents('sale_price'), 'adult_use_tax_rate')}, ${withTax(cents('sale_price'), 'medical_tax_rate')},
          ${text('listing_id')}, ${FORM_WEIGHT}, ${field('infused')},

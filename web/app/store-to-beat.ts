@@ -174,7 +174,7 @@ export function beatProject(pick: BuyerPick, rival: Rival, name: string, match: 
     kind: 'project',
     eventDate: '',
     title: `Take ${buyerWords(pick)} from ${name}`,
-    goal: `Give them what ${name} has, close enough in price that the drive is worth it. Most of the spending comes from ${joined(rival.zips.slice(0, 3).map((zip) => zip.zip))}.`,
+    goal: `Give them a reason to choose Hi-Pointe over ${name}. Most of the spending comes from ${joined(rival.zips.slice(0, 3).map((zip) => zip.zip))}.`,
     sections,
     tasks: [
       ...(match === null ? [`Visit ${name} and write down its ${noun}, brands and prices`] : []),

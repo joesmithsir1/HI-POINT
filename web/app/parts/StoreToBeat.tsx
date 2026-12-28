@@ -217,7 +217,7 @@ function Matching({ match, name, noun, capturedOn }: { match: Match; name: strin
           </table>
         </Exportable>
       </Part>
-      <Part title="Prices to match" note="The same brand, type and size, on both menus. Prices before tax, without promotions.">
+      <Part title="Lower prices there" note="The same brand, type and size, on both menus. Prices before tax, without promotions.">
         {match.prices.length === 0 ? (
           <p class="empty">Nothing on both menus costs less there.</p>
         ) : (
@@ -330,7 +330,7 @@ export function StoreToBeat({ data, zips, groups, path }: { data: DemographicDat
         <Part title="Where to advertise" measured={false} note={`The parts of these ZIP codes that are closest to ${name} and within reach of Hi-Pointe, and what ${peopleWords(choice)} there spend a month on ${noun}.`}>
           <AdMap data={data} zips={zips} pick={choice} rival={rival} name={name} farther={choice.farther} />
         </Part>
-        <Part title="Whose customers to go after" measured={false} note={`What the homes to win near each store spend a month on ${noun}. ${phone ? 'Tap' : 'Press'} a store to see how to match it.`}>
+        <Part title="Whose customers to go after" measured={false} note={`What the homes to win near each store spend a month on ${noun}. ${phone ? 'Tap' : 'Press'} a store to compare it with Hi-Pointe.`}>
           <Exportable
             title={`Stores to take ${buyerWords(choice)} from`}
             note={`Homes closest to each store and no more than ${milesText(choice.farther)} farther from Hi-Pointe. Estimated.`}
@@ -339,7 +339,7 @@ export function StoreToBeat({ data, zips, groups, path }: { data: DemographicDat
             <ol class="target-ranks win-ranks">
               {rivals.map((each) => (
                 <li key={each.place.key}>
-                  <button type="button" class="target-rank" aria-pressed={each === rival} data-hint={`Shows how to match ${nameOf(each)}`} onClick={() => setKey(each.place.key)}>
+                  <button type="button" class="target-rank" aria-pressed={each === rival} data-hint={`Compares ${nameOf(each)} with Hi-Pointe`} onClick={() => setKey(each.place.key)}>
                     <span class="target-rank-name">{nameOf(each)}</span>
                     <strong>{dollars(each.spend)}</strong>
                     <span class="target-rank-track">
@@ -356,7 +356,7 @@ export function StoreToBeat({ data, zips, groups, path }: { data: DemographicDat
         </Part>
       </div>
       <div class="win-foot">
-        <h3>What it takes to match {name}</h3>
+        <h3>{name} next to Hi-Pointe</h3>
         <button type="button" class="button button-solid" disabled={busy} data-hint="Starts a project in the workspace with these prices, brands, neighborhoods and streets" onClick={() => void start()}>
           Put this in the workspace
         </button>

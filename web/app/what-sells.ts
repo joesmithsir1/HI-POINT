@@ -1,5 +1,6 @@
 import type { BestSeller, MenuFit, MenuFitStore, MenuKind, TypeSales } from '../../src/shared/api';
 import { count } from './format';
+import { bulkOff } from './ounces';
 import { money } from './target-moves';
 
 export const OVER = 1.5;
@@ -8,6 +9,7 @@ export const SELLERS = 10;
 
 type Sold = Pick<MenuFit, 'kinds' | 'selling' | 'best' | 'stores'>;
 
+export const nonBreaking = (size: string): string => size.replace(/ (m?g)(?=$|,)/, '\u00a0$1');
 export const shareText = (value: number): string => `${value < 0.1 ? Number((value * 100).toFixed(1)) : Math.round(value * 100)}%`;
 export const productsAt = (row: MenuKind, storeId: number): number => row.at.find((each) => each.storeId === storeId)?.products ?? 0;
 const total = (rows: MenuKind[], storeId: number): number => rows.reduce((sum, row) => sum + productsAt(row, storeId), 0);
@@ -15,7 +17,7 @@ export const homeId = (fit: Pick<MenuFit, 'stores'>): number => fit.stores.find(
 
 function holds({ split, label }: TypeSales, row: MenuKind): boolean {
   if (split === 'Size') return row.size === label;
-  if (split === 'Pack') return row.kind.startsWith('Multi-packs') === (label === 'Multi-packs');
+  if (split === 'Pack') return /^(Multi-|Blunt )packs/.test(row.kind) === (label === 'Multi-packs');
   if (split === 'Infused') return row.kind.endsWith(', infused') === (label === 'Infused');
   return row.kind === label || row.kind.startsWith(`${label},`);
 }
@@ -131,4 +133,74 @@ export function fullest(fit: Sold, category: string): Array<{ what: string; here
       const [least, most] = [Math.min(...counts), Math.max(...counts)];
       return { what: `${row.kind}, ${row.size}`, here: `${count(own.products)}, ${priceRange(own.lowest, own.highest)}`, there: least === most ? count(least) : `${count(least)} to ${count(most)}` };
     });
+}
+
+export interface SideRow {
+  type: string;
+  detail: string;
+  size: string;
+  own: MenuKind['at'][number] | null;
+  near: MenuKind['at'];
+  lowest: number;
+  products: number;
+  leads: boolean;
+}
+
+const SHOWN_IN: Record<string, number> = { Flower: 24, Vape: 20, 'Pre-Rolls': 24 };
+const SHOWN_ELSE = 10;
+const MOST_STORES = 3;
+const UNSURE = / not (listed|confirmed)$/;
+
+export function sideBySide(fit: Sold & Pick<MenuFit, 'bulk'>, category: string): SideRow[] {
+  const id = homeId(fit);
+  const stores = fit.stores.filter((store) => store.hasMenu).map((store) => store.id);
+  const onMenus = (row: MenuKind): MenuKind['at'] =>
+    row.at
+      .filter((each) => stores.includes(each.storeId))
+      .map((each) => {
+        const kept = each.storeId === id ? 1 - bulkOff(fit.bulk, `${row.kind}, ${row.size}`) : 1;
+        return { ...each, lowest: each.lowest * kept, highest: each.highest * kept };
+      });
+  const all = (row: MenuKind): number => row.at.reduce((sum, each) => sum + each.products, 0);
+  const rows = fit.kinds
+    .filter((row) => row.category === category && !UNSURE.test(row.size) && (category === 'Flower' || productsAt(row, id) > 0 || onMenus(row).length >= MOST_STORES))
+    .sort((a, b) => all(b) - all(a))
+    .slice(0, SHOWN_IN[category] ?? SHOWN_ELSE);
+  const parts = (row: MenuKind): [string, string] => {
+    const [type = '', ...detail] = row.kind.split(', ');
+    return [type, detail.join(', ')];
+  };
+  const types = [...new Set(rows.map((row) => parts(row)[0]))];
+  const kinds = [...new Set(rows.map((row) => row.kind))];
+  return rows
+    .sort((a, b) => types.indexOf(parts(a)[0]) - types.indexOf(parts(b)[0]) || kinds.indexOf(a.kind) - kinds.indexOf(b.kind) || a.size.localeCompare(b.size, 'en', { numeric: true }))
+    .map((row): SideRow => {
+      const own = onMenus(row).find((each) => each.storeId === id) ?? null;
+      const near = onMenus(row).filter((each) => each.storeId !== id);
+      const lowest = Math.min(...near.map((each) => each.lowest));
+      const [type, detail] = parts(row);
+      return { type, detail, size: row.size, own, near, lowest, products: all(row), leads: own !== null && near.length > 0 && own.lowest < lowest };
+    });
+}
+
+export function startText(fit: Sold & Pick<MenuFit, 'bulk'>, category: string): string {
+  const best = sideBySide(fit, category)
+    .filter((row) => row.leads && row.own!.products >= MOST_STORES)
+    .sort((a, b) => b.own!.products - a.own!.products)[0];
+  if (best === undefined) return '';
+  const what = category === 'Vape' ? `${best.size} ${best.detail} ${best.type.toLowerCase()}` : `${best.size} ${best.type.toLowerCase()}${best.detail === '' ? '' : `, ${best.detail}`}`;
+  return ` On ${what}, Hi-Pointe starts lower than any nearby store, at ${money(best.own!.lowest)}.`;
+}
+
+export interface SideGroup {
+  type: string;
+  rows: SideRow[];
+}
+
+export const sideGroups = (rows: SideRow[]): SideGroup[] => [...new Set(rows.map((row) => row.type))].map((type) => ({ type, rows: rows.filter((row) => row.type === type) }));
+
+export function standingOf(row: SideRow): 'lower' | 'higher' | 'same' | 'none' {
+  if (row.own === null) return 'none';
+  if (row.leads) return 'lower';
+  return row.near.length > 0 && row.own.lowest > row.lowest ? 'higher' : 'same';
 }

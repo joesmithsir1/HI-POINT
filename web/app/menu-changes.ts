@@ -1,5 +1,5 @@
 import type { MenuChange, MenuChangeKind, MenuChanges, MenuFit } from '../../src/shared/api';
-import { bulkOff } from './menu-fit';
+import { bulkOff } from './ounces';
 
 export type ChangeGroup = 'lower' | 'higher' | 'sale-started' | 'sale-changed' | 'sale-ended' | 'new' | 'gone';
 

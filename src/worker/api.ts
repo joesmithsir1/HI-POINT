@@ -89,7 +89,7 @@ export async function apiRoute(request: Request, env: Env, session: Session, now
     if (path === '/api/menu-fit') return savedAnswer(db, version, path, readMenuFit);
     if (path === '/api/reviews') return readReviews(db);
     if (path === '/api/customer-reviews') return readCustomerReviews(db);
-    if (path === '/api/demographics') return readDemographics(db);
+    if (path === '/api/demographics') return savedAnswer(db, version, path, readDemographics);
     if (path === '/api/customer-groups') return savedAnswer(db, version, path, readCustomerGroups);
     if (path === '/api/teams') return readTeams(db);
     if (path === '/api/deadlines') return readDeadlines(db, session);
