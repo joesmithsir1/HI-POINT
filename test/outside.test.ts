@@ -294,11 +294,13 @@ describe('links, shopping and pictures on the server', () => {
 });
 
 describe('where they show', () => {
-  it('saves links beside the pinned items, with a project and a desk button on every pinned item', () => {
+  it('saves links on the Saved shelf beside the pictures, with a project and a desk button on everything there', () => {
     const page = read('web/app/parts/WorkspaceDrawers.tsx');
-    expect(page).toMatch(/<h2>Pinned items and links<\/h2>\s*<SaveLink \/>/);
-    expect(page).toContain("run: (projectId) => putOnBoard(projectId, item) },");
-    expect(read('web/app/pages/DeskPage.tsx')).toMatch(/case 'pictures':\s*return <Pictures \/>;/);
+    expect(page).toMatch(/<h2>Words and links<\/h2>\s*<SaveLink \/>/);
+    expect(page).toContain('<PutInProject ask={{ title: pin.title, item, drawing: null }} />');
+    expect(page).toMatch(/<PinsDrawer \/>\s*<Pictures \/>/);
+    expect(read('web/app/pages/DeskPage.tsx')).toMatch(/case 'pins':\s*return <SavedDrawer \/>;/);
+    expect(read('web/app/parts/Pictures.tsx')).toContain('pictureId: picture.id }} />');
     const form = read('web/app/parts/SaveLink.tsx');
     expect(form).toContain('const pin = linkPin(address, title);');
     expect(form).toContain("if (findPin(pins, pin.itemKey) !== undefined) return setStatus('That link is already saved below.');");
@@ -325,7 +327,6 @@ describe('where they show', () => {
     expect(shrink).not.toContain('createObjectURL');
     const part = read('web/app/parts/Pictures.tsx');
     expect(part).toContain('accept="image/*" multiple');
-    expect(part).toContain("run: (projectId) => changeProject(projectId, 'POST', '/panels', { kind: 'picture', refKey: PICTURE_REF(picture.id), title: picture.title.slice(0, LIMITS.panelTitle) }),");
     expect(`${part}${read('web/app/parts/Shopping.tsx')}${read('web/app/parts/SaveLink.tsx')}`.match(/\busers?\b/gi)).toBeNull();
   });
 });

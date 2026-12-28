@@ -9,11 +9,11 @@ import { sceneOf } from '../scenes';
 import { AI_SECTION, MAIN_SECTIONS } from '../sections';
 import { withTrail } from '../trail';
 import { GrabTool } from './GrabTool';
+import { SaveWindow } from './SaveWindow';
 import { MastheadClock } from './MastheadClock';
 import { MenuButton } from './MenuButton';
 import { MusicPlayer } from './MusicPlayer';
 import { NavIcon } from './NavIcon';
-import { PinDialog } from './PinDialog';
 import { Relief } from './Relief';
 import { Wall } from './Wall';
 
@@ -71,7 +71,7 @@ function TitleBar({ title, back, grabbing, setGrabbing, ai }: { title: string; b
       )}
       <p class="app-bar-title">{title}</p>
       {ai && <AskAi small={back} />}
-      <button class="bar-button bar-grab" type="button" aria-pressed={grabbing} aria-label="Grab: then tap any row, figure, card or chart to save it" onClick={() => setGrabbing(!grabbing)}>
+      <button class="bar-button bar-grab" type="button" aria-pressed={grabbing} aria-label="Save: then tap anything on the page" onClick={() => setGrabbing(!grabbing)}>
         <span class="grab-mark" aria-hidden="true" />
       </button>
     </header>
@@ -130,7 +130,7 @@ export function PhonePage({ tab, title, root, session, holdsMain, children }: Ph
         </Link>
       </nav>
       {grabbing && <GrabTool on={grabbing} setOn={setGrabbing} />}
-      <PinDialog />
+      <SaveWindow />
       <MusicPlayer />
     </div>
   );

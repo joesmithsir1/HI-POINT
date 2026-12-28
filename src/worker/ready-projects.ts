@@ -2,6 +2,7 @@ import { LIMITS, type ReadyProject } from '../shared/api';
 import { json } from './http';
 import { limitReached, notFound } from './input';
 import { layOutDesk } from './project-desk';
+import { laySpots } from './project-space';
 import { readProject } from './projects';
 import type { Session } from './sessions';
 
@@ -76,6 +77,7 @@ export async function readyProjectsRoute(request: Request, db: D1Database, sessi
         .prepare("INSERT INTO project_materials (project_id, item_key, title, detail, path, note, added_by, created_at) VALUES (?1, ?2, ?3, ?4, ?5, '', ?6, ?7)")
         .bind(projectId, material.itemKey, material.title, material.detail, material.path, session.displayName, now),
     ),
+    laySpots(db, projectId),
     layOutDesk(db, projectId, now),
   ]);
   return readProject(db, session, projectId, 201);

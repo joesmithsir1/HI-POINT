@@ -7,10 +7,10 @@ import { Calendar } from './Calendar';
 import { CalendarItemForm } from './CalendarItemForm';
 import { CalendarItemRow } from './CalendarItemRow';
 import { ConfirmButton } from './ConfirmButton';
+import { Pictures } from './Pictures';
+import { PutInProject } from './PutInProject';
 import { PutOnDesk } from './PutOnDesk';
 import { SaveLink } from './SaveLink';
-import { UseInProject } from './UseInProject';
-import { addMaterial, putOnBoard } from '../projects-store';
 import {
   addJournalEntry,
   addTodo,
@@ -57,7 +57,7 @@ function PinItem({ pin }: { pin: Pin }) {
         </p>
       )}
       <p class="item-meta">
-        Pinned {centralDate(pin.createdAt)}
+        Saved {centralDate(pin.createdAt)}
         {pin.doneAt !== null && `, done ${centralDate(pin.doneAt)}`}
       </p>
       <div class="field">
@@ -68,7 +68,7 @@ function PinItem({ pin }: { pin: Pin }) {
         {status}
       </p>
       <div class="item-actions">
-        <button data-hint="Saves the note on this pin" class="button button-small" type="button" disabled={note === pin.note} onClick={() => void saveNote()}>
+        <button data-hint="Saves this note" class="button button-small" type="button" disabled={note === pin.note} onClick={() => void saveNote()}>
           Save note
         </button>
         {pin.path.startsWith('/') ? (
@@ -83,13 +83,7 @@ function PinItem({ pin }: { pin: Pin }) {
         <ConfirmButton label="Remove" confirmLabel="Confirm remove" describes={pin.title} onConfirm={() => void removePin(pin.id)} />
       </div>
       <PutOnDesk offer={{ kind: 'pin', refKey: String(pin.id), title: pin.title, pin: item }} />
-      <UseInProject
-        id={`pin-project-${pin.id}`}
-        uses={[
-          { label: 'Add to project', hint: 'Adds this to the project chosen', board: false, done: (project) => `Added to ${project}.`, run: (projectId) => addMaterial(projectId, item) },
-          { label: 'Lay out on its desk', hint: 'Adds this to the project chosen and puts it on that project’s desk', board: true, done: (project) => `On the desk of ${project}.`, run: (projectId) => putOnBoard(projectId, item) },
-        ]}
-      />
+      <PutInProject ask={{ title: pin.title, item, drawing: null }} />
     </li>
   );
 }
@@ -221,16 +215,25 @@ export function PinsDrawer() {
   const { loaded, pins } = useWorkspace();
   return (
     <section id="workspace-pins" class="plate workspace-plate">
-      <h2>Pinned items and links</h2>
+      <h2>Words and links</h2>
       <SaveLink />
       {pins.length > 0 && <Progress done={pins.filter((pin) => pin.doneAt !== null).length} total={pins.length} />}
-      {loaded && pins.length === 0 && <p class="empty">Nothing is pinned yet. Use Grab or a Pin button in the site, or paste a link here.</p>}
+      {loaded && pins.length === 0 && <p class="empty">Nothing is saved here yet. Press Save anywhere in the site and choose Keep it for any project, or paste a link here.</p>}
       <ul class="items">
         {pins.map((pin) => (
           <PinItem key={pin.id} pin={pin} />
         ))}
       </ul>
     </section>
+  );
+}
+
+export function SavedDrawer() {
+  return (
+    <>
+      <PinsDrawer />
+      <Pictures />
+    </>
   );
 }
 

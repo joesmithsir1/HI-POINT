@@ -117,7 +117,7 @@ function IdeasPanel({ panel, project, change }: { panel: ProjectPanel; project: 
 
 function MaterialsPanel({ project, change }: { project: Project; change: Change }) {
   const onBoard = new Set(project.panels.filter((panel) => panel.kind === 'material').map((panel) => panel.refKey));
-  if (project.materialList.length === 0) return <p class="empty">Nothing has been saved to this project yet. Pin an item anywhere in the site and choose this project.</p>;
+  if (project.materialList.length === 0) return <p class="empty">Nothing has been saved to this project yet. Press Save anywhere in the site and choose this project.</p>;
   return (
     <ul class="items">
       {project.materialList.map((item) => (

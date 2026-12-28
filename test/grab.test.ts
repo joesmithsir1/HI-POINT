@@ -3,7 +3,9 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ROOT } from '../scripts/tools';
 import { LIMITS, type Pin, type Project } from '../src/shared/api';
-import { clean, clip, GRAB_AREA, GRAB_DRAWING, GRAB_PROJECT_KEY, GRAB_SELECTOR, GRAB_SKIP, grabbed, grabText, hash, isFigure, isItem, TITLE_WITHIN, titleLine, type GrabLine } from '../web/app/grab';
+import type { ProjectSummary } from '../src/shared/api';
+import { CURRENT_PROJECT_KEY, lastOpenedFirst } from '../web/app/current-project';
+import { clean, clip, GRAB_AREA, GRAB_DRAWING, GRAB_SELECTOR, GRAB_SKIP, grabbed, grabText, hash, isFigure, isItem, TITLE_WITHIN, titleLine, type GrabLine } from '../web/app/grab';
 import { clearTables, openLocalDatabase, type LocalDatabase } from './support/local-database';
 import { addAccount, createSite, sessionToken, write, type TestSite } from './support/site';
 
@@ -149,15 +151,16 @@ describe('the grab tool on the page', () => {
   });
 
   it('is on every page of the main window, saves what is clicked instead of following it, and turns off with Escape', () => {
-    expect(read('web/app/Shell.tsx')).toMatch(/<GrabTool on=\{grabbing\} setOn=\{setGrabbing\} \/>\s*<PinDialog \/>/);
-    expect(read('web/app/Shell.tsx')).toMatch(/<button class="tab tab-grab" type="button" aria-pressed=\{grabbing\} data-hint="Turns on grabbing[^"]*" onClick=\{\(\) => setGrabbing\(!grabbing\)\}>/);
+    expect(read('web/app/Shell.tsx')).toMatch(/<GrabTool on=\{grabbing\} setOn=\{setGrabbing\} \/>\s*<SaveWindow \/>/);
+    expect(read('web/app/Shell.tsx')).toMatch(/<button class="tab tab-grab" type="button" aria-pressed=\{grabbing\} data-hint="Press this, then click anything[^"]*" onClick=\{\(\) => setGrabbing\(!grabbing\)\}>/);
     const tool = read('web/app/parts/GrabTool.tsx');
     expect(tool).toContain("document.addEventListener('click', press, true);");
     expect(tool).toContain("document.removeEventListener('click', press, true);");
     expect(tool).toMatch(/event\.preventDefault\(\);\s*event\.stopPropagation\(\);/);
     expect(tool).toContain('for (let from: Element | null = target; from !== null && item === null; from = grabOuter(from)) item = grabbed(grabSource(from), location.pathname + location.hash);');
     expect(tool).toContain("if (event.key === 'Escape' && document.querySelector('dialog[open]') === null) setOn(false);");
-    expect(tool).toContain('if (saved !== null) showPinDialog(item.itemKey);');
+    expect(tool).toContain('askWhere({ title: item?.title ?? titleAt(target), item, drawing });');
+    expect(tool).not.toMatch(/savePin|keepPicture/);
     expect(tool).toContain("document.documentElement.removeAttribute('data-grabbing');");
     expect(tool.match(/\busers?\b/gi)).toBeNull();
     const dom = read('web/app/grab-dom.ts');
@@ -178,23 +181,26 @@ describe('the grab tool on the page', () => {
 
   it('saves charts, maps, tables and cards as pictures, drawn on this device and kept as a small file', () => {
     expect(GRAB_DRAWING.split(', ')).toEqual(expect.arrayContaining(['.exportable', 'table', 'svg']));
-    const tool = read('web/app/parts/GrabTool.tsx');
-    expect(tool).toContain("const targetOf = way === 'picture' ? pictureTarget : grabTarget;");
-    expect(tool).toContain('const small = blob === null ? null : await shrinkPicture(blob);');
-    expect(tool).toContain("if (way === 'picture') void saveDrawing(target);");
+    expect(read('web/app/parts/GrabTool.tsx')).toContain('const drawing = pictureTarget(event.target);');
+    expect(read('web/app/save-store.ts')).toContain('const small = blob === null ? null : await shrinkPicture(blob);');
     const drawing = read('web/app/grab-picture.ts');
     expect(drawing).toContain("if (ground !== 'none' && !ground.includes('url('))");
     expect(drawing).not.toMatch(/https?:\/\/(?!www\.w3\.org)/);
     expect(read('web/app/pictures-store.ts')).toContain("return result.status === 409 ? 'full' : null;");
   });
 
-  it('puts a pin on a project desk in one press and remembers the project for the next one', () => {
-    const dialog = read('web/app/parts/PinDialog.tsx');
-    expect(dialog).toContain('const placed = await putOnBoard(chosen.id, { itemKey: pin.itemKey, title: pin.title, detail: pin.detail, path: pin.path });');
-    expect(dialog).toContain('localStorage.setItem(GRAB_PROJECT_KEY, value);');
-    expect(dialog).toContain('useState(rememberedProject)');
-    expect(dialog).toContain('onClick={() => openBoardWindow(BOARD_PATH(boardOf))}');
-    expect(GRAB_PROJECT_KEY).toBe('hp-grab-project');
+  it('asks where a saved thing goes, saves nothing until a place is chosen, and can be undone', () => {
+    const pin = read('web/app/parts/PinButton.tsx');
+    expect(pin).toContain('onClick={() => askWhere({ title: item.title, item, drawing: null })}');
+    expect(pin).not.toMatch(/savePin|addMaterial/);
+    const page = read('web/app/parts/SaveWindow.tsx');
+    for (const words of ['Where does this go?', 'You had this open last', 'Start a new project with it', 'Keep it for any project', 'Undo', 'Cancel']) expect(page, words).toContain(words);
+    expect(page).toContain("{asked.item !== null && asked.drawing !== null && (");
+    const app = read('web/app/main.tsx') + read('web/app/pages/DeskPage.tsx') + read('web/app/Shell.tsx') + read('web/app/parts/PhonePage.tsx');
+    expect(app.match(/<SaveWindow \/>/g)).toHaveLength(4);
+    expect(CURRENT_PROJECT_KEY).toBe('hp-grab-project');
+    const project = (id: number, archived = false) => ({ id, archived }) as ProjectSummary;
+    expect(lastOpenedFirst([project(1), project(2, true), project(3)], 3).map((entry) => entry.id)).toEqual([3, 1]);
     const store = read('web/app/projects-store.ts');
     expect(store).toMatch(/export async function putOnBoard\(projectId: number, item: PinInput, view\?: \{ x: number; y: number; w: number \}\): Promise<boolean> \{\s*if \(!\(await addMaterial\(projectId, item\)\)\) return false;\s*return changeProject\(projectId, 'POST', '\/panels', \{ kind: 'material', refKey: item\.itemKey, title: item\.title\.slice\(0, LIMITS\.panelTitle\), view \}\);/);
   });

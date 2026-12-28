@@ -317,7 +317,7 @@ describe('sending a copy of the workspace', () => {
     expect(sent.status).toBe(201);
     const result = (await sent.json()) as WorkspaceCopy;
     expect(result).toEqual({ to: 'Name of owner', projects: 1, lists: 2, pins: 1, todos: 0, reminders: 0, events: 0, journal: 0, contacts: 0 });
-    expect(sentText(result)).toBe('Name of owner received 1 project, 2 lists and 1 pinned item.');
+    expect(sentText(result)).toBe('Name of owner received 1 project, 2 lists and 1 saved item.');
 
     expect((await projects(owner)).map((entry) => [entry.title, entry.copiedFrom, entry.archived])).toEqual([['In use', 'Name of gm', false]]);
     expect((await lists(owner)).map((list) => [list.kind, list.title, list.copiedFrom, list.items.length])).toEqual([
@@ -354,7 +354,7 @@ describe('sending a copy of the workspace', () => {
 
     const all = (await (await send(gm, 'POST', '/api/workspace/send', { accountId: idOf('Name of owner'), include: ['journal', 'events', 'todos'] })).json()) as WorkspaceCopy;
     expect([all.pins, all.todos, all.reminders, all.events, all.journal]).toEqual([0, 2, 0, 1, 1]);
-    expect(sentText(all)).toBe(`Name of owner received ${all.projects} project, ${all.lists} lists, 0 pinned items, 2 to-dos, 1 schedule event and 1 journal entry.`);
+    expect(sentText(all)).toBe(`Name of owner received ${all.projects} project, ${all.lists} lists, 0 saved items, 2 to-dos, 1 schedule event and 1 journal entry.`);
     received = (await (await site.signedIn(owner, '/api/workspace')).json()) as Workspace;
     expect(received.todos.map((todo) => [todo.text, todo.doneAt !== null, todo.copiedFrom, todo.createdAt])).toEqual([
       ['A to-do that is not sent', true, 'Name of gm', site.now],
@@ -420,11 +420,11 @@ describe('list wording', () => {
 
   it('words what a workspace copy sent, leaving out extra parts that sent nothing', () => {
     const sent = { to: 'Name', projects: 2, lists: 1, pins: 0, todos: 0, reminders: 0, events: 0, journal: 0, contacts: 0 };
-    expect(sentText(sent)).toBe('Name received 2 projects, 1 list and 0 pinned items.');
+    expect(sentText(sent)).toBe('Name received 2 projects, 1 list and 0 saved items.');
     expect(sentText({ ...sent, todos: 1, reminders: 2, events: 3, journal: 2 })).toBe(
-      'Name received 2 projects, 1 list, 0 pinned items, 1 to-do, 2 reminders, 3 schedule events and 2 journal entries.',
+      'Name received 2 projects, 1 list, 0 saved items, 1 to-do, 2 reminders, 3 schedule events and 2 journal entries.',
     );
-    expect(sentText({ ...sent, contacts: 1 })).toBe('Name received 2 projects, 1 list, 0 pinned items and 1 contact.');
+    expect(sentText({ ...sent, contacts: 1 })).toBe('Name received 2 projects, 1 list, 0 saved items and 1 contact.');
   });
 
   it('has the two kinds the database accepts', () => {

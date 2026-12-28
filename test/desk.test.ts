@@ -266,11 +266,11 @@ describe('the desk page', () => {
   it('is the workspace, and lays a project out on the desk at the project desk address', () => {
     expect(read('web/app/main.tsx')).toContain("if (route.kind === 'workspace') return <DeskPage name={name} />;");
     expect(read('web/app/main.tsx')).toContain("if (route.kind === 'board') return <DeskPage key={route.id} name={name} projectId={route.id} />;");
-    expect(page).toContain("navigate(value === 'mine' ? '/workspace' : `/workspace/projects/${value}/board`);");
+    expect(page).toContain("navigate(value === 'mine' ? '/workspace' : projectId === null ? `/workspace/projects/${value}` : `/workspace/projects/${value}/board`);");
   });
 
   it('keeps every tool at the edges, each opening a drawer that folds back', () => {
-    for (const tool of ['search', 'pins', 'ideas', 'pictures', 'contacts', 'promotions', 'scenarios', 'projects', 'lists', 'todos', 'calendar', 'journal', 'alerts', 'send']) {
+    for (const tool of ['search', 'pins', 'ideas', 'space', 'mine', 'contacts', 'promotions', 'scenarios', 'projects', 'lists', 'todos', 'calendar', 'journal', 'alerts', 'send']) {
       expect(page, tool).toContain(`id: '${tool}'`);
     }
     expect(page).toContain("if (event.key === 'Escape') close();");
@@ -315,8 +315,8 @@ describe('the desk page', () => {
     expect(surface).toContain('const phone = usePhone();');
     expect(surface).toContain('onClick={() => step(item.id, -1)}');
     const page = readFileSync(join(ROOT, 'web/app/pages/DeskPage.tsx'), 'utf8');
-    expect(page).toMatch(/\{tools\.map\(\(tool\) => \(\s*<button key=\{tool\.id\} class="front-app" type="button" onClick=\{\(\) => \(tool\.id === 'plans' \? navigate\(PLANS_PATH\) : show\(tool\.id\)\)\}>/);
-    expect(page).toMatch(/\{all\.filter\(\(tool\) => tool\.id !== 'plans'\)\.map\(\(tool\) => \(\s*<Screen key=\{tool\.id\} id=\{tool\.id\} title=\{TOOL_TITLES\[tool\.id\]\}>/);
+    expect(page).toMatch(/\{tools\.map\(\(tool\) => \(\s*<button key=\{tool\.id\} class="front-app" type="button" onClick=\{\(\) => \(tool\.id === 'plans' \|\| tool\.id === 'space' \? toggle\(tool\.id\) : show\(tool\.id\)\)\}>/);
+    expect(page).toMatch(/\{all\.filter\(\(tool\) => !\['plans', 'space', 'mine'\]\.includes\(tool\.id\)\)\.map\(\(tool\) => \(\s*<Screen key=\{tool\.id\} id=\{tool\.id\} title=\{TOOL_TITLES\[tool\.id\]\}>/);
   });
 
   it('loads its stylesheet and replaces the old board and long page', () => {

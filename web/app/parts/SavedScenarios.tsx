@@ -32,7 +32,7 @@ export function SavedScenarios() {
                 ))}
               </ul>
               <div class="item-actions">
-                <PutOnDesk offer={{ kind: 'scenario', refKey: String(saved.id), title: saved.title }} />
+                <PutOnDesk offer={{ kind: 'scenario', refKey: String(saved.id), title: saved.title, pin: { itemKey: `scenario:${saved.id}`, title: saved.title, detail: scenarioTitle(scenarioOf(saved)) || 'Scenario', path: SAVED_PATH(saved.id) } }} />
                 <ConfirmButton label="Delete" confirmLabel="Delete for good. This cannot be undone" describes={saved.title} onConfirm={() => void changeScenarios('DELETE', `/${saved.id}`)} />
               </div>
             </li>

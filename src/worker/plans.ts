@@ -3,6 +3,7 @@ import { isIsoDate } from '../shared/dates';
 import { json, readJsonObject } from './http';
 import { badRequest, limitReached, notFound, text } from './input';
 import { layOutDesk } from './project-desk';
+import { laySpots } from './project-space';
 import { readShape, shapeStatements } from './project-shape';
 import type { Session } from './sessions';
 
@@ -96,7 +97,7 @@ async function build(db: D1Database, session: Session, body: Body, now: number):
   const from = `FROM plan_items AS item JOIN plan_steps ON plan_steps.id = item.step_id JOIN plans ON plans.id = plan_steps.plan_id WHERE plans.owner_id = ?1 AND item.idea_id IN (${marks})`;
   const bound = [session.accountId, projectId, ...ideas.map((idea) => idea.id)];
   await db.batch([
-    ...(known === undefined ? [db.prepare('INSERT INTO project_members (project_id, account_id, added_at) VALUES (?1, ?2, ?3)').bind(projectId, session.accountId, now)] : []),
+    ...(known === undefined ? [db.prepare('INSERT INTO project_members (project_id, account_id, added_at) VALUES (?1, ?2, ?3)').bind(projectId, session.accountId, now), laySpots(db, projectId, shape)] : []),
     ...(fresh === '[]'
       ? []
       : [

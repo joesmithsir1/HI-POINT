@@ -136,7 +136,7 @@ const matching = (value: string, pattern: RegExp): string => (pattern.test(value
 const records = (value: unknown): Raw[] => (Array.isArray(value) ? value.filter((entry): entry is Raw => typeof entry === 'object' && entry !== null && !Array.isArray(entry)) : []);
 
 const PIECES: Partial<Record<DeskKind, { label: string; sql: string }>> = {
-  pin: { label: 'Pinned item', sql: 'SELECT title FROM pins WHERE id = ?1 AND account_id = ?2' },
+  pin: { label: 'Saved item', sql: 'SELECT title FROM pins WHERE id = ?1 AND account_id = ?2' },
   contact: { label: 'Contact', sql: 'SELECT name AS title FROM contacts WHERE id = ?1 AND owner_id = ?2' },
   idea: { label: 'Idea card', sql: 'SELECT title FROM idea_cards WHERE id = ?1 AND ?2 > 0' },
   picture: { label: 'Picture', sql: 'SELECT title FROM pictures WHERE id = ?1 AND owner_id = ?2' },

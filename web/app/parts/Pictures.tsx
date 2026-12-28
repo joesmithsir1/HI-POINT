@@ -1,12 +1,11 @@
 import { useState } from 'preact/hooks';
+import { PutInProject } from './PutInProject';
 import { PutOnDesk } from './PutOnDesk';
-import { LIMITS, PICTURE_PATH, PICTURE_REF, type Picture } from '../../../src/shared/api';
+import { LIMITS, PICTURE_PATH, type Picture } from '../../../src/shared/api';
 import { pictureTitle, sizeText } from '../outside';
 import { shrinkPicture } from '../picture-shrink';
 import { addPicture, removePicture, savePicture, usePictures } from '../pictures-store';
-import { changeProject } from '../projects-store';
 import { ConfirmButton } from './ConfirmButton';
-import { UseInProject } from './UseInProject';
 
 export function PictureCard({ picture }: { picture: Picture }) {
   const [title, setTitle] = useState(picture.title);
@@ -29,18 +28,7 @@ export function PictureCard({ picture }: { picture: Picture }) {
       <p class="item-meta item-meta-flush">
         {picture.width.toLocaleString('en-US')} × {picture.height.toLocaleString('en-US')}, {sizeText(picture.size)}
       </p>
-      <UseInProject
-        id={`picture-project-${picture.id}`}
-        uses={[
-          {
-            label: 'Lay out on its desk',
-            hint: 'Puts this picture on the desk of the project chosen',
-            board: true,
-            done: (project) => `On the desk of ${project}.`,
-            run: (projectId) => changeProject(projectId, 'POST', '/panels', { kind: 'picture', refKey: PICTURE_REF(picture.id), title: picture.title.slice(0, LIMITS.panelTitle) }),
-          },
-        ]}
-      />
+      <PutInProject ask={{ title: picture.title, item: null, drawing: null, pictureId: picture.id }} />
       <PutOnDesk offer={{ kind: 'picture', refKey: String(picture.id), title: picture.title }} />
       <ConfirmButton label="Remove" confirmLabel="Confirm remove" describes={picture.title} onConfirm={() => void removePicture(picture.id)} />
       <p class="form-status" role="status">
@@ -97,7 +85,7 @@ export function Pictures() {
       </header>
       <p class="basis">
         Each picture is made smaller on this device, to at most {LIMITS.pictureSide.toLocaleString('en-US')} pixels on its long side and {sizeText(LIMITS.pictureBytes)}, then saved. Up to {LIMITS.picturesPerAccount} are kept. They are yours;
-        a picture put on a board is seen by the people on that project.
+        a picture put in a project is seen by the people on that project.
       </p>
       <p class="form-status" role="status">
         {status}

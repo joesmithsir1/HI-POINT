@@ -12,6 +12,7 @@ import { StartProjectPage } from './pages/StartProjectPage';
 import { Crossword } from './parts/Crossword';
 import { CultivationStrains } from './parts/CultivationStrains';
 import { PhonePage } from './parts/PhonePage';
+import { SaveWindow } from './parts/SaveWindow';
 import { Wordmark } from './parts/Wordmark';
 import { SectionPage } from './pages/SectionPage';
 import { DeskPage } from './pages/DeskPage';
@@ -53,7 +54,12 @@ function App() {
   if (route.kind === 'workspace') return <DeskPage name={name} />;
   if (route.kind === 'library' || route.kind === 'plans' || route.kind === 'start' || route.kind === 'project') {
     const page = route.kind === 'library' ? <LibraryPage /> : route.kind === 'plans' ? <PlansPage /> : route.kind === 'start' ? <StartProjectPage /> : <ProjectPage key={route.id} id={route.id} />;
-    if (!phone) return page;
+    if (!phone) return (
+      <>
+        {page}
+        <SaveWindow />
+      </>
+    );
     return (
       <PhonePage tab="workspace" title={route.kind === 'library' ? 'Library' : route.kind === 'plans' ? 'Plans' : route.kind === 'start' ? 'Start a project' : 'Project'} root={false} holdsMain>
         {page}

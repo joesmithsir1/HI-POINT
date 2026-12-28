@@ -315,14 +315,6 @@
   overflow-wrap: anywhere;
 }
 
-.pin-project {
-  margin-top: 4px;
-}
-
-.pin-project .add-row {
-  margin: 0;
-}
-
 .project-preview {
   padding: clamp(26px, 6vw, 56px) clamp(22px, 7vw, 64px);
 }

@@ -24,11 +24,11 @@ describe('the left panel', () => {
     );
   });
 
-  it('has Grab and then Settings as its last buttons, held at the bottom, Settings opening and closing the settings panel', () => {
+  it('has Save and then Settings as its last buttons, held at the bottom, Settings opening and closing the settings panel', () => {
     expect(shell).toMatch(
       /<button class="tab tab-settings" type="button" data-hint="Appearance, AI mode, your account and your password" aria-expanded=\{panel\} aria-controls="side-panel" onClick=\{\(\) => setPanel\(!panel\)\}>\s*<NavIcon id="settings" \/>\s*<span class="tab-label">Settings<\/span>\s*<\/button>\s*<\/div>\s*<\/nav>\s*<div class=\{`stage/,
     );
-    expect(shell).toMatch(/<span class=\"tab-label\">Grab<\/span>\s*<\/button>\s*<button class=\"tab tab-settings\"/);
+    expect(shell).toMatch(/<span class=\"tab-label\">Save<\/span>\s*<\/button>\s*<button class=\"tab tab-settings\"/);
     expect(css).toMatch(/\.tab-grab \{\s*margin-top: auto;/);
     expect(css).toMatch(/\.tabs:not\(\.reference\) \.tab-list \{\s*min-height: calc\(100dvh - var\(--bar-height\)\);/);
     expect(css).toMatch(/button\.tab \{\s*width: 100%;\s*font-family: inherit;\s*cursor: pointer;/);
@@ -64,7 +64,7 @@ describe('the AI button', () => {
     expect(shell).toMatch(/const ai = aiOn\(useAiSettings\(\)\);/);
     expect(shell).toMatch(/\{ai && \(\s*<Link class="button masthead-ai" href=\{AI_SECTION\.path\}/);
     expect(phone).toMatch(/if \(!aiOn\(settings\)\) return null;/);
-    expect(read('web/app/pages/DeskPage.tsx')).toContain("const left = ai ? GATHER : GATHER.filter((tool) => tool.id !== 'ai');");
+    expect(read('web/app/pages/DeskPage.tsx')).toContain("const left = GATHER.filter((tool) => (ai || tool.id !== 'ai') && (projectId === null || !PERSONAL.includes(tool.id)));");
   });
 });
 

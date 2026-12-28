@@ -31,25 +31,6 @@ dialog.sheet::backdrop {
   margin-top: 6px;
 }
 
-.pin-summary {
-  margin-bottom: 18px;
-  padding: 12px 14px;
-  border: 1px solid var(--rule);
-  border-left: 3px solid var(--violet);
-  background: var(--well);
-}
-
-.pin-summary-title {
-  font-weight: 600;
-  line-height: 1.4;
-}
-
-.pin-summary-detail {
-  margin-top: 4px;
-  color: var(--text-muted);
-  font-size: var(--size-2);
-}
-
 @media (max-width: 699px) {
   dialog.sheet {
     width: 100%;
@@ -72,4 +53,3 @@ dialog.sheet::backdrop {
     flex: 1 1 auto;
   }
 }
-

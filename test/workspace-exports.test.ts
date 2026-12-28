@@ -48,7 +48,7 @@ describe('board pictures in the finished files', () => {
   const project = {
     id: 1, kind: 'project', title: 'Patio', goal: '', stage: 'plan', eventDate: '', copiedFrom: '', copyUnseen: false, ownerName: 'A', isOwner: true, archived: false,
     createdAt: 1, updatedAt: 1, ideas: 0, materials: 0, tasksDone: 0, tasksTotal: 0, budgetCents: null, memberNames: ['A'], panels: [],
-    members: [{ accountId: 1, name: 'A', isOwner: true, isSelf: true }], partners: [], ideaList: [], materialList: [], sections: [], tasks: [], shopping: [], milestones: [], costs: [], shape: null, shapeChanges: [],
+    members: [{ accountId: 1, name: 'A', isOwner: true, isSelf: true }], partners: [], ideaList: [], materialList: [], sections: [], tasks: [], shopping: [], milestones: [], costs: [], spots: [], things: [], shape: null, shapeChanges: [],
   } as Project;
   const pictures: OutlinePicture[] = [
     { title: 'Front window', width: 1600, height: 1200, data: jpeg(1600, 1200) },

@@ -228,6 +228,8 @@ describe('due dates in the alerts and on the calendar', () => {
 
 describe('planning in the finished files', () => {
   const project = {
+    spots: [],
+    things: [],
     shape: null,
     shapeChanges: [],
     ...plan({

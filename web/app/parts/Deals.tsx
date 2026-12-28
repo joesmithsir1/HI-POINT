@@ -136,7 +136,7 @@ function Carried({ report }: { report: DealsReport }) {
               <th scope="col">Hi-Pointe list price, same brand, form and weight</th>
               <th scope="col">Hi-Pointe sale price</th>
               <th scope="col">
-                <span class="visually-hidden">Pin</span>
+                <span class="visually-hidden">Save</span>
               </th>
             </tr>
           </thead>
@@ -190,7 +190,7 @@ function Largest({ report }: { report: DealsReport }) {
               <th scope="col">Out the door, adult-use</th>
               <th scope="col">Out the door, medical</th>
               <th scope="col">
-                <span class="visually-hidden">Pin</span>
+                <span class="visually-hidden">Save</span>
               </th>
             </tr>
           </thead>
@@ -241,7 +241,7 @@ function StoreDealsTable({ store, capturedOn }: { store: StoreDeals; capturedOn:
               <th scope="col">Out the door, medical</th>
               <th scope="col">Tax gap, adult-use over medical</th>
               <th scope="col">
-                <span class="visually-hidden">Pin</span>
+                <span class="visually-hidden">Save</span>
               </th>
             </tr>
           </thead>

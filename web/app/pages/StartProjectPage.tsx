@@ -2,13 +2,19 @@ import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { LIMITS, type ProjectShape } from '../../../src/shared/api';
 import { EVENT_TYPE, isShaped, YEARS_SCALE } from '../../../src/shared/project-shape';
-import { BOARD_PATH } from '../board';
 import { withTransition } from '../motion';
 import { clearProjectStart, keepProjectStart, projectStart, startProject, usePlans, type ProjectStart } from '../plans-store';
 import { KindField, LengthField, PartsField, PurposeField, ReachField, ShapeSummary } from '../parts/ShapeFields';
 import { Link, navigate } from '../router';
+import { keepBrought, pictureToProject, readBrought, wordsToProject, type Brought } from '../save-store';
 
 const QUESTIONS = ['What it is', 'Kind', 'Length', 'Reach', 'Purpose', 'Why', 'What goes into it', 'Saved ideas'] as const;
+
+async function putBrought(projectId: number, brought: Brought): Promise<void> {
+  if (brought.pictureId !== null) await pictureToProject(projectId, brought.pictureId, brought.title);
+  else if (brought.item !== null) await wordsToProject(projectId, brought.item);
+  keepBrought(null);
+}
 
 export function StartProjectPage() {
   const { plans } = usePlans();
@@ -16,6 +22,7 @@ export function StartProjectPage() {
   const [step, setStep] = useState(0);
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
+  const [brought, setBrought] = useState(readBrought);
   const ideas = plans?.ideas ?? [];
   const chosen = ideas.filter((idea) => draft.ideaIds.includes(idea.id));
   const title = draft.title.trim() !== '' ? draft.title : (chosen[0]?.title ?? '').slice(0, LIMITS.projectTitle);
@@ -40,8 +47,9 @@ export function StartProjectPage() {
     const id = await startProject({ title, goal: draft.goal, eventDate: draft.eventDate, ideaIds: chosen.map((idea) => idea.id), shape: draft.shape, longTerm: years && draft.longTerm });
     setBusy(false);
     if (id === null) return setStatus('The project was not started. Try again.');
+    if (brought !== null) await putBrought(id, brought);
     clearProjectStart();
-    navigate(BOARD_PATH(id));
+    navigate(`/workspace/projects/${id}`);
   }
 
   const pages: ComponentChildren[] = [
@@ -119,7 +127,7 @@ export function StartProjectPage() {
   const last = pages.length - 1;
   const begun = title !== '' || draft.goal.trim() !== '' || isShaped(draft.shape);
   const starter = (solid: boolean) => (
-    <button data-hint="Starts the project with what is here and opens it on the desk" class={`button${solid ? ' button-solid' : ''}`} type="button" disabled={busy} onClick={() => void start()}>
+    <button data-hint="Starts the project with what is here and opens it" class={`button${solid ? ' button-solid' : ''}`} type="button" disabled={busy} onClick={() => void start()}>
       Start it
     </button>
   );
@@ -161,6 +169,22 @@ export function StartProjectPage() {
           <p class="form-status" role="status">
             {status}
           </p>
+          {brought !== null && (
+            <p class="shape-line start-brought">
+              Goes in it: {brought.title}
+              <button
+                class="button button-small"
+                type="button"
+                data-hint="Starts the project without it"
+                onClick={() => {
+                  keepBrought(null);
+                  setBrought(null);
+                }}
+              >
+                Leave it out
+              </button>
+            </p>
+          )}
         </section>
         {step > 0 && begun && (
           <aside class="plate workspace-plate start-so-far" aria-label="The project so far">

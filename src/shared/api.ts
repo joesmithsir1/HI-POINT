@@ -491,7 +491,28 @@ export interface ProjectShapeChange {
   changedAt: number;
 }
 
+export type SpotKind = 'who' | 'where' | 'do' | 'promotion' | 'hear' | 'cost' | 'other';
+
+export interface ProjectSpot {
+  spot: number;
+  kind: SpotKind;
+  name: string;
+}
+
+export type ThingKind = 'material' | 'picture' | 'words';
+
+export interface ProjectThing {
+  id: number;
+  spot: number | null;
+  kind: ThingKind;
+  refKey: string;
+  title: string;
+  detail: string;
+}
+
 export interface Project extends ProjectSummary {
+  spots: ProjectSpot[];
+  things: ProjectThing[];
   shape: ProjectShape | null;
   shapeChanges: ProjectShapeChange[];
   panels: ProjectPanel[];
@@ -1057,6 +1078,8 @@ export const LIMITS = {
   planPeriod: 60,
   shapeLabel: 60,
   shapeChoices: 20,
+  spotsPerProject: 20,
+  thingsPerProject: 300,
   stepsPerPlan: 12,
   itemsPerStep: 40,
   materialsPerProject: 300,

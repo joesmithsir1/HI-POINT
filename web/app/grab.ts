@@ -51,8 +51,6 @@ export function isItem(lines: string[]): boolean {
   return lines.length >= 2 && lines.join('').length <= ITEM_LONGEST;
 }
 
-export const GRAB_PROJECT_KEY = 'hp-grab-project';
-
 export function clean(text: string): string {
   return text.replace(/\s+/g, ' ').trim();
 }

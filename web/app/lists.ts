@@ -95,7 +95,7 @@ export const WORKSPACE_EXTRAS: Array<[WorkspaceExtra, string]> = [
 
 export function sentText(sent: WorkspaceCopy): string {
   const count = (total: number, word: string, plural = `${word}s`): string => `${total} ${total === 1 ? word : plural}`;
-  const parts = [count(sent.projects, 'project'), count(sent.lists, 'list'), count(sent.pins, 'pinned item')];
+  const parts = [count(sent.projects, 'project'), count(sent.lists, 'list'), count(sent.pins, 'saved item')];
   if (sent.todos > 0) parts.push(count(sent.todos, 'to-do'));
   if (sent.reminders > 0) parts.push(count(sent.reminders, 'reminder'));
   if (sent.events > 0) parts.push(count(sent.events, 'schedule event'));

@@ -14,6 +14,7 @@ import {
 import { centralDate, centralIsoDate } from '../../shared/central-time';
 import { BOARD_PATH } from '../board';
 import { useBarTitle } from '../bar-store';
+import { useAsCurrent } from '../current-project';
 import { longDate } from '../dates';
 import { downloadProject, type ExportKind } from '../export/download';
 import { withTransition } from '../motion';
@@ -21,6 +22,7 @@ import { isStatus, STATUS_LABEL } from '../planning';
 import { sendCopy } from '../lists-store';
 import { ConfirmButton } from '../parts/ConfirmButton';
 import { Budget, StatusBar, Timeline } from '../parts/Planning';
+import { ProjectSpace } from '../parts/ProjectSpace';
 import { ProjectShapePanel } from '../parts/ProjectShapePanel';
 import { ShoppingList } from '../parts/Shopping';
 import { SendCopy } from '../parts/SendCopy';
@@ -177,8 +179,8 @@ function Material({ project, change }: { project: Project; change: Change }) {
     <section class="plate workspace-plate">
       <h2>Material</h2>
       <p class="basis">
-        Facts, numbers and tables copied from the site for use in this project. Each keeps the wording it had on the day it was added. To add one, pin it
-        anywhere in the site and choose this project, or add one of your pinned items here.
+        Facts, numbers and tables copied from the site for use in this project. Each keeps the wording it had on the day it was added. To add one, press Save
+        anywhere in the site and choose this project, or add one from your Saved shelf here.
       </p>
       {project.materialList.length === 0 ? <p class="empty">Nothing has been added yet.</p> : (
         <ul class="items">
@@ -202,7 +204,7 @@ function Material({ project, change }: { project: Project; change: Change }) {
       )}
       <div class="project-group">
         <h3>
-          Your pinned items not in this project <span class="project-count">{available.length}</span>
+          On your Saved shelf, not in this project <span class="project-count">{available.length}</span>
         </h3>
         {available.length === 0 ? <p class="empty">None.</p> : (
           <ul class="items">
@@ -212,7 +214,7 @@ function Material({ project, change }: { project: Project; change: Change }) {
                   <p class="item-title">{pin.title}</p>
                   {pin.detail !== '' && <p class="item-detail">{pin.detail}</p>}
                 </div>
-                <button data-hint="Adds this pin to the project"
+                <button data-hint="Adds this to the project"
                   class="button button-small"
                   type="button"
                   aria-label={`Add to this project: ${pin.title}`}
@@ -733,6 +735,7 @@ export function ProjectPage({ id }: { id: number }) {
   const [editing, setEditing] = useState(false);
   const unseen = project?.copyUnseen === true;
   useBarTitle(project?.title ?? null, 0);
+  useAsCurrent(project?.id ?? null);
 
   useEffect(() => {
     if (unseen) void changeProject(id, 'POST', '/seen', {});
@@ -764,10 +767,11 @@ export function ProjectPage({ id }: { id: number }) {
   const stageIndex = STAGES.findIndex(([stage]) => stage === project.stage);
 
   return (
-    <div class="workspace">
+    <div class="workspace project-page">
       <ProjectHead project={project} onEdit={() => setEditing(!editing)} />
       <main class="workspace-grid project-grid" id="content">
         {editing && <Details project={project} change={change} onDone={() => setEditing(false)} />}
+        <ProjectSpace project={project} change={change} />
         <ProjectShapePanel project={project} change={change} />
         <ol class="stage-track" aria-label="Stage of this project">
           {STAGES.map(([stage, label, hint], index) => (

@@ -7,9 +7,11 @@ export interface DeskOffer {
   refKey: string;
   title: string;
   pin?: PinInput;
+  partner?: { name: string; organization: string; role: string; contact: string };
 }
 
 export interface DeskHands {
+  inProject: boolean;
   can: (offer: DeskOffer) => boolean;
   placed: (offer: DeskOffer) => boolean;
   place: (offer: DeskOffer) => Promise<boolean>;

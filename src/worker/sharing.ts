@@ -73,6 +73,13 @@ function projectCopy(db: D1Database, projectId: number, toAccountId: number, cop
          SELECT ${NEW_PROJECT}, kind, ref_key, title, body, col, row, width, height, x, y, w, h, z, created_at FROM project_panels WHERE project_id = ?1 ORDER BY id`,
       )
       .bind(projectId),
+    db.prepare(`INSERT INTO project_spots (project_id, spot, kind, name, position) SELECT ${NEW_PROJECT}, spot, kind, name, position FROM project_spots WHERE project_id = ?1`).bind(projectId),
+    db
+      .prepare(
+        `INSERT INTO project_things (project_id, spot, kind, ref_key, title, detail, added_by, created_at)
+         SELECT ${NEW_PROJECT}, spot, kind, ref_key, title, detail, added_by, created_at FROM project_things WHERE project_id = ?1 ORDER BY id`,
+      )
+      .bind(projectId),
     db.prepare(`INSERT INTO project_shapes (project_id, type, scale, reach, purposes, parts) SELECT ${NEW_PROJECT}, type, scale, reach, purposes, parts FROM project_shapes WHERE project_id = ?1`).bind(projectId),
     db
       .prepare(

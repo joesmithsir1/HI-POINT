@@ -52,7 +52,7 @@ function Changes({ rows, total, label, dated }: { rows: MenuChange[]; total: num
               <th scope="col">Now</th>
               <th scope="col">Hi-Pointe’s lowest list price</th>
               <th scope="col">
-                <span class="visually-hidden">Pin</span>
+                <span class="visually-hidden">Save</span>
               </th>
             </tr>
           </thead>

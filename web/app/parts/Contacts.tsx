@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks';
+import { useDeskHands } from '../desk-context';
 import { PutOnDesk } from './PutOnDesk';
 import type { Contact } from '../../../src/shared/api';
 import { ALPHABET, headline, kindsInUse, lettersUsed, partnerInput, phoneHref, pinInput, search } from '../contacts';
@@ -15,6 +16,7 @@ function Use({ contact }: { contact: Contact }) {
   const projects = useProjects();
   const deck = useIdeaDeck();
   const [project, setProject] = useState('');
+  const inProject = useDeskHands()?.inProject === true;
   const [idea, setIdea] = useState('');
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
@@ -42,22 +44,24 @@ function Use({ contact }: { contact: Contact }) {
 
   return (
     <div class="contact-use">
-      <div class="add-row">
-        <label class="visually-hidden" for={`contact-project-${contact.id}`}>
-          A project for {contact.name}
-        </label>
-        <select id={`contact-project-${contact.id}`} value={project} onChange={(event) => setProject(event.currentTarget.value)}>
-          <option value="">{open.length === 0 ? 'No project yet' : 'Choose a project'}</option>
-          {open.map((candidate) => (
-            <option key={candidate.id} value={candidate.id}>
-              {candidate.title}
-            </option>
-          ))}
-        </select>
-        <button data-hint="Adds this contact to the project’s partners, which also show on its desk" class="button button-small" type="button" disabled={busy || open.length === 0} onClick={() => void toProject()}>
-          Add to the project
-        </button>
-      </div>
+      {!inProject && (
+        <div class="add-row">
+          <label class="visually-hidden" for={`contact-project-${contact.id}`}>
+            A project for {contact.name}
+          </label>
+          <select id={`contact-project-${contact.id}`} value={project} onChange={(event) => setProject(event.currentTarget.value)}>
+            <option value="">{open.length === 0 ? 'No project yet' : 'Choose a project'}</option>
+            {open.map((candidate) => (
+              <option key={candidate.id} value={candidate.id}>
+                {candidate.title}
+              </option>
+            ))}
+          </select>
+          <button data-hint="Adds this contact to the project’s partners, which also show on its desk" class="button button-small" type="button" disabled={busy || open.length === 0} onClick={() => void toProject()}>
+            Add to the project
+          </button>
+        </div>
+      )}
       <div class="add-row">
         <label class="visually-hidden" for={`contact-idea-${contact.id}`}>
           An idea for {contact.name}
@@ -105,7 +109,7 @@ function Card({ contact, onEdit }: { contact: Contact; onEdit: () => void }) {
         </div>
         <PinButton item={pinInput(contact, PATH)} />
       </header>
-      <PutOnDesk offer={{ kind: 'contact', refKey: String(contact.id), title: contact.name, pin: pinInput(contact, PATH) }} />
+      <PutOnDesk offer={{ kind: 'contact', refKey: String(contact.id), title: contact.name, pin: pinInput(contact, PATH), partner: partnerInput(contact) }} />
       {contact.kinds.length > 0 && (
         <ul class="contact-kinds">
           {contact.kinds.map((kind) => (

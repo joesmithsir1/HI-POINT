@@ -79,7 +79,7 @@ export function RuleTable({ area, topic, rows, words }: RuleTableProps) {
             </th>
           ))}
           <th scope="col" data-no-export>
-            <span class="visually-hidden">Pin</span>
+            <span class="visually-hidden">Save</span>
           </th>
         </tr>
       </thead>

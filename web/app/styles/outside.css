@@ -8,20 +8,6 @@
   margin-bottom: 0;
 }
 
-.use-in-project {
-  margin-top: 10px;
-}
-
-.use-in-project .add-row {
-  flex-wrap: wrap;
-  margin: 0 0 6px;
-}
-
-.use-in-project .add-row select {
-  flex: 1 1 180px;
-  min-width: 0;
-}
-
 .shopping-totals {
   margin-bottom: 14px;
 }
@@ -35,7 +21,6 @@
   flex: 1 1 100%;
 }
 
-.use-in-project .form-status:empty,
 .picture-card > .form-status:empty {
   display: none;
 }

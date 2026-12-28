@@ -1,6 +1,6 @@
 import type { JSX } from 'preact';
 
-export type DeskTool = 'first' | 'ai' | 'search' | 'pins' | 'ideas' | 'pictures' | 'contacts' | 'promotions' | 'scenarios' | 'panels' | 'plans' | 'projects' | 'lists' | 'todos' | 'calendar' | 'journal' | 'alerts' | 'send';
+export type DeskTool = 'first' | 'ai' | 'search' | 'pins' | 'ideas' | 'contacts' | 'promotions' | 'scenarios' | 'panels' | 'space' | 'mine' | 'plans' | 'projects' | 'lists' | 'todos' | 'calendar' | 'journal' | 'alerts' | 'send';
 
 const ICONS: Record<DeskTool, JSX.Element> = {
   first: (
@@ -33,11 +33,16 @@ const ICONS: Record<DeskTool, JSX.Element> = {
       <path d="M3 10h18M8 6V4M16 6V4M7 14h6" />
     </>
   ),
-  pictures: (
+  space: (
     <>
-      <rect x="3" y="5" width="18" height="14" rx="1" />
-      <path d="M3 16l5-5 4 4 3-3 6 6" />
-      <circle cx="16" cy="9" r="1.5" />
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2 2M16.7 16.7l2 2M18.7 5.3l-2 2M7.3 16.7l-2 2" />
+    </>
+  ),
+  mine: (
+    <>
+      <path d="M4 20V9l8-5 8 5v11z" />
+      <path d="M9.5 20v-6h5v6" />
     </>
   ),
   contacts: (

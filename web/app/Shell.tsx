@@ -7,8 +7,8 @@ import { MenuButton } from './parts/MenuButton';
 import { MusicPlayer } from './parts/MusicPlayer';
 import { NavIcon } from './parts/NavIcon';
 import { GrabTool } from './parts/GrabTool';
+import { SaveWindow } from './parts/SaveWindow';
 import { PhonePage, type PhoneTab } from './parts/PhonePage';
-import { PinDialog } from './parts/PinDialog';
 import { Relief } from './parts/Relief';
 import { MastheadClock } from './parts/MastheadClock';
 import { SidePanel } from './parts/SidePanel';
@@ -163,9 +163,9 @@ export function Shell({ current, view, session, version, rail, banner, children 
               <NavIcon id="workspace" />
               <span class="tab-label">Workspace</span>
             </button>
-            <button class="tab tab-grab" type="button" aria-pressed={grabbing} data-hint="Turns on grabbing: then click anything on the page to save its words or a picture of it to your workspace" onClick={() => setGrabbing(!grabbing)}>
+            <button class="tab tab-grab" type="button" aria-pressed={grabbing} data-hint="Press this, then click anything on the page to save it. It asks where it goes" onClick={() => setGrabbing(!grabbing)}>
               <span class="grab-mark" aria-hidden="true" />
-              <span class="tab-label">Grab</span>
+              <span class="tab-label">Save</span>
             </button>
             <button class="tab tab-settings" type="button" data-hint="Appearance, AI mode, your account and your password" aria-expanded={panel} aria-controls="side-panel" onClick={() => setPanel(!panel)}>
               <NavIcon id="settings" />
@@ -228,7 +228,7 @@ export function Shell({ current, view, session, version, rail, banner, children 
       </div>
       <SidePanel open={panel} onClose={() => setPanel(false)} session={session} version={version} />
       <GrabTool on={grabbing} setOn={setGrabbing} />
-      <PinDialog />
+      <SaveWindow />
       <MusicPlayer />
     </div>
   );

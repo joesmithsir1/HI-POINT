@@ -42,6 +42,8 @@ export function useWorkspace(): WorkspaceState {
   return current;
 }
 
+export const workspaceNow = (): WorkspaceState => state;
+
 export function findPin(pins: Pin[], itemKey: string): Pin | undefined {
   return pins.find((pin) => pin.itemKey === itemKey);
 }

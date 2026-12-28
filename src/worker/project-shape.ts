@@ -1,6 +1,7 @@
 import { LIMITS, type ProjectShape } from '../shared/api';
 import { blankSection, EMPTY_SHAPE, EVENT_TYPE, partOf, shapeChanges } from '../shared/project-shape';
 import { text } from './input';
+import { followParts } from './project-space';
 import type { Session } from './sessions';
 
 interface ShapeRow {
@@ -56,6 +57,7 @@ export async function shapeStatements(db: D1Database, session: Session, projectI
          FROM json_each(?2) AS part WHERE part.value ->> 'heading' NOT IN (SELECT heading FROM project_sections WHERE project_id = ?1)`,
       )
       .bind(projectId, JSON.stringify(added.map((part) => ({ heading: part, body: blankSection(part) }))), now),
+    ...followParts(db, projectId, added, gone),
     db
       .prepare(
         `INSERT INTO project_materials (project_id, item_key, title, detail, path, note, added_by, created_at)

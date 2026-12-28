@@ -49,18 +49,6 @@
   outline-offset: 3px;
 }
 
-.grab-ways {
-  flex: none;
-  grid-template-columns: repeat(2, 76px);
-}
-
-.grab-picture .picture-list {
-  display: block;
-  margin: 0 0 18px;
-  padding: 0;
-  list-style: none;
-}
-
 @media (max-width: 699px) {
   .grab-bar {
     bottom: calc(76px + env(safe-area-inset-bottom));
@@ -79,12 +67,4 @@
   .grab-bar {
     display: none;
   }
-}
-
-.pin-project .add-row {
-  flex-wrap: wrap;
-}
-
-.pin-project .add-row select {
-  flex: 1 1 100%;
 }

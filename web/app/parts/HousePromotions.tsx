@@ -67,7 +67,7 @@ function Offer({ promotion, today, onEdit }: { promotion: HousePromotion; today:
       <h4 class="offer-name">{promotion.name}</h4>
       {schedule !== '' && <p class="offer-when">{schedule}</p>}
       {promotion.who !== '' && <p class="offer-who">For: {promotion.who}</p>}
-      <PutOnDesk offer={{ kind: 'promotion', refKey: String(promotion.id), title: promotion.name }} />
+      <PutOnDesk offer={{ kind: 'promotion', refKey: String(promotion.id), title: promotion.name, pin: pinInput(promotion) }} />
       {(promotion.rules !== '' || promotion.source !== '' || promotion.updatedAt !== null) && (
         <details class="company-more">
           <summary>
@@ -202,7 +202,7 @@ export function HousePromotions({ compact }: { compact?: boolean }) {
           <div>
             <h2 id="offer-groups-title">{compact ? 'Hi-Pointe promotions' : 'Every standing promotion'}</h2>
             <p class="basis">
-              Pin one to use it in a project, or put it on the calendar.
+              Save one to use it in a project, or put it on the calendar.
             </p>
           </div>
           {compact ? (

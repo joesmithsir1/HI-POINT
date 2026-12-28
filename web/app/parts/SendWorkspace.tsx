@@ -11,7 +11,7 @@ export function SendWorkspace() {
     <section class="plate workspace-plate send-workspace">
       <h2>Send a copy of this workspace</h2>
       <p class="basis">
-        The other person gets their own copy of every project and event in this workspace, every list and every pinned item. Changes they make stay in their copy. This workspace stays as it
+        The other person gets their own copy of every project and event in this workspace, every list and every saved item. Changes they make stay in their copy. This workspace stays as it
         is. Projects saved to the library are not sent. Sending again makes another copy.
       </p>
       <fieldset class="send-extras">
@@ -32,7 +32,7 @@ export function SendWorkspace() {
       </fieldset>
       <SendCopy
         id="workspace-send"
-        hint="Sends a separate copy of the projects, lists, pinned items and anything ticked to that person"
+        hint="Sends a separate copy of the projects, lists, saved items and anything ticked to that person"
         onSend={async (accountId) => {
           const sent = await sendWorkspace(accountId, include);
           return sent === null ? null : sentText(sent);

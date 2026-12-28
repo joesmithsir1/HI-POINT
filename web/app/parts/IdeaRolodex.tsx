@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
+import { PinButton } from './PinButton';
 import { PutOnDesk } from './PutOnDesk';
 import { LIMITS, OWN_IDEAS_THEME, PICTURE_PATH, type Contact, type IdeaCard, type IdeaDeck, type PinInput } from '../../../src/shared/api';
 import { contactsOfIdea, partnerInput } from '../contacts';
@@ -19,21 +20,7 @@ function pinOf(card: IdeaCard): PinInput {
 }
 
 function CardActions({ card, linked, onStatus }: { card: IdeaCard; linked: Contact[]; onStatus: (status: string) => void }) {
-  const { pins } = useWorkspace();
-  const projects = (useProjects() ?? []).filter((project) => !project.archived);
-  const [projectId, setProjectId] = useState(0);
-  const chosen = projects.find((project) => project.id === projectId) ?? projects[0];
-  const pinned = findPin(pins, pinOf(card).itemKey) !== undefined;
   const own = usePictures().pictures ?? [];
-
-  async function pin(): Promise<void> {
-    onStatus((await savePin(pinOf(card))) === null ? 'This was not pinned. Try again.' : 'Pinned. It is in Pinned items below.');
-  }
-
-  async function addToProject(): Promise<void> {
-    if (chosen === undefined) return;
-    onStatus((await addMaterial(chosen.id, pinOf(card))) ? `Added to ${chosen.title}, under Material.` : 'This was not added. Try again.');
-  }
 
   async function startProject(): Promise<void> {
     const created = await createProject({ kind: 'project', title: card.title.slice(0, LIMITS.projectTitle), goal: card.idea.slice(0, LIMITS.projectGoal), eventDate: '' });
@@ -54,27 +41,7 @@ function CardActions({ card, linked, onStatus }: { card: IdeaCard; linked: Conta
   return (
     <div class="idea-card-actions">
       <PutOnDesk offer={{ kind: 'idea', refKey: String(card.id), title: card.title, pin: pinOf(card) }} />
-      <button data-hint={pinned ? 'This idea is in your workspace' : 'Saves this idea to your workspace'} class={`pin-button${pinned ? ' is-pinned' : ''}`} type="button" disabled={pinned} onClick={() => void pin()}>
-        <span class="pin-mark" aria-hidden="true" />
-        {pinned ? 'Pinned' : 'Pin'}
-      </button>
-      {chosen !== undefined && (
-        <div class="idea-card-project">
-          <label class="visually-hidden" for={`idea-project-${card.id}`}>
-            Project to add this card to
-          </label>
-          <select id={`idea-project-${card.id}`} value={chosen.id} onChange={(event) => setProjectId(Number(event.currentTarget.value))}>
-            {projects.map((project) => (
-              <option key={project.id} value={project.id}>
-                {project.title}
-              </option>
-            ))}
-          </select>
-          <button data-hint="Adds this idea to the project chosen" class="button button-small" type="button" onClick={() => void addToProject()}>
-            Add to project
-          </button>
-        </div>
-      )}
+      <PinButton item={pinOf(card)} />
       <button
         data-hint="Starts a project named for this idea, with the idea as its goal, this card as material and its linked contacts as partners"
         class="button button-small"
@@ -257,7 +224,7 @@ export function IdeaRolodex() {
       <h2>Idea rolodex</h2>
       <p class="basis">
         {ideasOnHand(deck)} ideas, each with the figures or the rule it rests on. They come from the menus, the census figures, the state studies, the state rules and
-        the shelved ideas list. A card is an idea, not a plan. Pin one, add it to a project, set it aside, or add your own.
+        the shelved ideas list. A card is an idea, not a plan. Save one to a project, set it aside, or add your own.
       </p>
       <form class="search-row rolodex-search" role="search" onSubmit={(event) => event.preventDefault()}>
         <label class="visually-hidden" for="rolodex-search">

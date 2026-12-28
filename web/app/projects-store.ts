@@ -153,6 +153,12 @@ export async function changeProject(id: number, method: 'POST' | 'PATCH' | 'DELE
   return true;
 }
 
+export function announceProjects(project: Project): void {
+  if (current?.id === project.id) current = project;
+  void loadProjects();
+  announce(true);
+}
+
 export function addMaterial(projectId: number, item: PinInput): Promise<boolean> {
   return changeProject(projectId, 'POST', '/materials', item);
 }

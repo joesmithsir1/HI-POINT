@@ -2,6 +2,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { PICTURE_REF, pictureIdOf, type PanelKind, type Project, type ProjectPanel } from '../../../src/shared/api';
 import { ADDABLE, canAdd, PANEL_TITLES, projectParts } from '../board';
+import { useAsCurrent } from '../current-project';
 import { currentView, type Placed } from '../desk';
 import { DESK_OPEN_EVENT, DeskContext, type DeskHands, type DeskOffer } from '../desk-context';
 import { addDeskPiece, arrangeDesk, removeDeskPiece, useDesk } from '../desk-store';
@@ -21,9 +22,9 @@ import { HousePromotions } from '../parts/HousePromotions';
 import { IdeaRolodex } from '../parts/IdeaRolodex';
 import { NavIcon } from '../parts/NavIcon';
 import { PhonePage } from '../parts/PhonePage';
-import { Pictures } from '../parts/Pictures';
 import { NextMoves } from '../parts/NextMoves';
 import { PanelBody, PanelTitle } from '../parts/ProjectPanels';
+import { SaveWindow } from '../parts/SaveWindow';
 import { ProjectList } from '../parts/ProjectList';
 import { ProjectShapePanel } from '../parts/ProjectShapePanel';
 import { SavedScenarios } from '../parts/SavedScenarios';
@@ -32,7 +33,7 @@ import { openScreen, Screen, Screens } from '../parts/Screens';
 import { SendWorkspace } from '../parts/SendWorkspace';
 import { WorkLists } from '../parts/WorkLists';
 import { WorkspaceSearch } from '../parts/WorkspaceSearch';
-import { CalendarDrawer, JournalDrawer, PinsDrawer, TodosDrawer } from '../parts/WorkspaceDrawers';
+import { CalendarDrawer, JournalDrawer, SavedDrawer, TodosDrawer } from '../parts/WorkspaceDrawers';
 import { WorkspaceName } from '../parts/WorkspaceName';
 import { useWorkspace } from '../workspace-store';
 import { MAIN_WINDOW } from '../window-names';
@@ -48,9 +49,8 @@ const GATHER: ToolSpec[] = [
   { id: 'first', label: 'Do first', hint: 'What to do first, in order', sections: ['workspace-first'] },
   { id: 'ai', label: 'AI', hint: 'Helps with what is on the desk, using everything in the site', sections: [] },
   { id: 'search', label: 'Search', hint: 'Searches everything in the workspace', sections: ['workspace-search'] },
-  { id: 'pins', label: 'Pinned', hint: 'Pinned items and saved links', sections: ['workspace-pins'] },
+  { id: 'pins', label: 'Saved', hint: 'Words, links and pictures you kept for any project', sections: ['workspace-pins', 'workspace-pictures'] },
   { id: 'ideas', label: 'Idea cards', hint: 'The idea cards', sections: ['workspace-ideas'] },
-  { id: 'pictures', label: 'Pictures', hint: 'Your pictures', sections: ['workspace-pictures'] },
   { id: 'contacts', label: 'Contacts', hint: 'Your contacts', sections: ['workspace-contacts'] },
   { id: 'promotions', label: 'Promotions', hint: 'Hi-Pointe promotions', sections: [] },
   { id: 'scenarios', label: 'Scenarios', hint: 'Scenarios saved from the regulations tab', sections: ['workspace-scenarios'] },
@@ -67,15 +67,20 @@ const PLAN: ToolSpec[] = [
   { id: 'send', label: 'Send', hint: 'Sends a copy of your workspace to someone', sections: ['workspace-send'] },
 ];
 
-const PANELS: ToolSpec = { id: 'panels', label: 'Project', hint: 'Adds pieces of this project to the desk', sections: [] };
+const SPACE: ToolSpec = { id: 'space', label: 'Project', hint: 'Opens the project, with its picture and its spots', sections: [] };
+const MINE: ToolSpec = { id: 'mine', label: 'Yours', hint: 'Your lists, to-dos, calendar and the rest, which are not part of this project', sections: [] };
+const PERSONAL: DeskTool[] = ['first', 'search'];
+
+const PANELS: ToolSpec = { id: 'panels', label: 'Pieces', hint: 'Puts the plan, the tasks, the budget and the other pieces of this project on the desk', sections: [] };
 
 const TOOL_TITLES: Record<DeskTool, string> = {
   first: 'What to do first',
   ai: 'AI',
   search: 'Search the workspace',
-  pins: 'Pinned items and links',
+  pins: 'Saved',
   ideas: 'Idea cards',
-  pictures: 'Pictures',
+  space: 'The project',
+  mine: 'Yours, not this project’s',
   contacts: 'Contacts',
   promotions: 'Hi-Pointe promotions',
   scenarios: 'Scenarios',
@@ -90,7 +95,7 @@ const TOOL_TITLES: Record<DeskTool, string> = {
   send: 'Send a copy',
 };
 
-function DrawerBody({ tool, project }: { tool: DeskTool; project: Project | null }) {
+function DrawerBody({ tool, project, onOpen }: { tool: DeskTool; project: Project | null; onOpen: (tool: DeskTool) => void }) {
   switch (tool) {
     case 'first':
       return <NextMoves />;
@@ -99,11 +104,9 @@ function DrawerBody({ tool, project }: { tool: DeskTool; project: Project | null
     case 'search':
       return <WorkspaceSearch />;
     case 'pins':
-      return <PinsDrawer />;
+      return <SavedDrawer />;
     case 'ideas':
       return <IdeaRolodex />;
-    case 'pictures':
-      return <Pictures />;
     case 'contacts':
       return <Contacts />;
     case 'promotions':
@@ -113,7 +116,10 @@ function DrawerBody({ tool, project }: { tool: DeskTool; project: Project | null
     case 'panels':
       return project === null ? null : <ProjectTools project={project} />;
     case 'plans':
+    case 'space':
       return null;
+    case 'mine':
+      return <Yours onOpen={onOpen} />;
     case 'projects':
       return <ProjectList />;
     case 'lists':
@@ -131,6 +137,21 @@ function DrawerBody({ tool, project }: { tool: DeskTool; project: Project | null
   }
 }
 
+const YOURS: ToolSpec[] = [...GATHER.filter((tool) => PERSONAL.includes(tool.id)), ...PLAN];
+
+function Yours({ onOpen }: { onOpen: (tool: DeskTool) => void }) {
+  return (
+    <div class="front-reference desk-yours">
+      {YOURS.map((tool) => (
+        <button key={tool.id} class="front-app" type="button" data-hint={tool.hint} onClick={() => onOpen(tool.id)}>
+          <DeskIcon tool={tool.id} />
+          <span>{tool.label}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function ProjectTools({ project }: { project: Project }) {
   const [status, setStatus] = useState('');
   function add(kind: (typeof ADDABLE)[number]): void {
@@ -141,7 +162,7 @@ function ProjectTools({ project }: { project: Project }) {
     <ProjectShapePanel project={project} change={(method, path, body) => changeProject(project.id, method, path, body)} />
     <section class="plate workspace-plate desk-project-tools">
       <h2>Put on the desk</h2>
-      <p class="basis">Each part of the project can sit on the desk once. Notes can be added as often as needed. Items from the other tools go on with their own Put on the desk button.</p>
+      <p class="basis">Each part of the project can sit on the desk once. Notes can be added as often as needed. Everything in the tools on the left has its own Add to this project button.</p>
       <div class="desk-add-grid" role="group" aria-label="Parts of the project">
         {ADDABLE.map((kind) => (
           <button key={kind} data-hint={`Puts this part of the project on the desk: ${PANEL_TITLES[kind]}`} class="button" type="button" disabled={!canAdd(kind, project.panels)} onClick={() => add(kind)}>
@@ -222,9 +243,10 @@ function DeskFrame({ name, title, projectId, project, hands, noteReady, pieces, 
   const ai = aiOn(useAiSettings());
   const phone = usePhone();
   const trail = useTrail();
-  const left = ai ? GATHER : GATHER.filter((tool) => tool.id !== 'ai');
-  const right = projectId === null ? PLAN : [PANELS, ...PLAN];
-  const all = [...left, ...right];
+  const left = GATHER.filter((tool) => (ai || tool.id !== 'ai') && (projectId === null || !PERSONAL.includes(tool.id)));
+  const right = projectId === null ? PLAN : [SPACE, PANELS, MINE];
+  const yours = projectId === null ? [] : YOURS;
+  const all = [...left, ...right, ...yours];
   const parts = project === null ? [] : projectParts(project);
   const side: 'left' | 'right' = open !== null && left.some((tool) => tool.id === open) ? 'left' : 'right';
 
@@ -236,6 +258,7 @@ function DeskFrame({ name, title, projectId, project, hands, noteReady, pieces, 
 
   function toggle(tool: DeskTool): void {
     if (tool === 'plans') return navigate(PLANS_PATH);
+    if (tool === 'space') return navigate(`/workspace/projects/${projectId}`);
     setOpen((current) => (current === tool ? null : tool));
   }
 
@@ -268,6 +291,16 @@ function DeskFrame({ name, title, projectId, project, hands, noteReady, pieces, 
     };
   });
 
+  const groups =
+    projectId === null
+      ? [
+          { title: 'Gather', tools: left },
+          { title: 'Plan', tools: right },
+        ]
+      : [
+          { title: 'For this project', tools: [SPACE, PANELS, ...left] },
+          { title: 'Yours, not this project’s', tools: yours },
+        ];
   const current = projectId === null ? 'mine' : String(projectId);
   const choices = (projects ?? []).filter((entry) => !entry.archived);
 
@@ -282,7 +315,7 @@ function DeskFrame({ name, title, projectId, project, hands, noteReady, pieces, 
         value={current}
         onChange={(event) => {
           const value = event.currentTarget.value;
-          navigate(value === 'mine' ? '/workspace' : `/workspace/projects/${value}/board`);
+          navigate(value === 'mine' ? '/workspace' : projectId === null ? `/workspace/projects/${value}` : `/workspace/projects/${value}/board`);
         }}
       >
         <option value="mine">My desk</option>
@@ -342,12 +375,12 @@ function DeskFrame({ name, title, projectId, project, hands, noteReady, pieces, 
                   <span class="today-tile-figure">{pieces}</span>
                   <span class="today-tile-detail">{pieces === 1 ? 'piece' : 'pieces'} gathered. Open to read, move and add notes</span>
                 </button>
-                {[left, right].map((tools, index) => (
-                  <section key={index} aria-label={index === 0 ? 'Gather' : 'Plan'}>
-                    <h2 class="phone-heading">{index === 0 ? 'Gather' : 'Plan'}</h2>
+                {groups.map(({ title: heading, tools }) => (
+                  <section key={heading} aria-label={heading}>
+                    <h2 class="phone-heading">{heading}</h2>
                     <div class="front-reference">
                       {tools.map((tool) => (
-                        <button key={tool.id} class="front-app" type="button" onClick={() => (tool.id === 'plans' ? navigate(PLANS_PATH) : show(tool.id))}>
+                        <button key={tool.id} class="front-app" type="button" onClick={() => (tool.id === 'plans' || tool.id === 'space' ? toggle(tool.id) : show(tool.id))}>
                           <DeskIcon tool={tool.id} />
                           <span>{tool.label}</span>
                         </button>
@@ -373,10 +406,10 @@ function DeskFrame({ name, title, projectId, project, hands, noteReady, pieces, 
                   </section>
                 </Screen>
               ))}
-            {all.filter((tool) => tool.id !== 'plans').map((tool) => (
+            {all.filter((tool) => !['plans', 'space', 'mine'].includes(tool.id)).map((tool) => (
               <Screen key={tool.id} id={tool.id} title={TOOL_TITLES[tool.id]}>
                 <div class="phone-tool">
-                  <DrawerBody tool={tool.id} project={project} />
+                  <DrawerBody tool={tool.id} project={project} onOpen={toggle} />
                 </div>
               </Screen>
             ))}
@@ -412,11 +445,12 @@ function DeskFrame({ name, title, projectId, project, hands, noteReady, pieces, 
           {children}
           {open !== null && (
             <Drawer tool={open} side={side} onClose={close}>
-              <DrawerBody tool={open} project={project} />
+              <DrawerBody tool={open} project={project} onOpen={toggle} />
             </Drawer>
           )}
         </main>
         <Rail side="right" tools={right} open={open} onOpen={toggle} />
+        <SaveWindow />
       </div>
     </DeskContext.Provider>
   );
@@ -426,6 +460,7 @@ function MyDesk({ name }: { name: string }) {
   const desk = useDesk();
   const { failed, loaded } = useWorkspace();
   const hands: DeskHands = {
+    inProject: false,
     can: () => true,
     placed: (offer) => desk?.pieces.some((piece) => piece.kind === offer.kind && piece.refKey === offer.refKey) === true,
     place: (offer) => addDeskPiece({ kind: offer.kind, refKey: offer.refKey, title: offer.title }),
@@ -467,18 +502,35 @@ function ProjectDesk({ name, projectId }: { name: string; projectId: number }) {
     if (unseen) void changeProject(projectId, 'POST', '/seen', {});
   }, [unseen]);
 
+  useAsCurrent(project?.id ?? null);
+
   const change = (method: 'POST' | 'PATCH' | 'DELETE', path: string, body?: unknown): Promise<boolean> => changeProject(projectId, method, path, body);
   const hands: DeskHands | null =
     project === null
       ? null
       : {
+          inProject: true,
           can: (offer) => offer.kind === 'picture' || offer.pin !== undefined,
           placed: (offer: DeskOffer) =>
             offer.kind === 'picture'
               ? project.panels.some((panel) => panel.kind === 'picture' && pictureIdOf(panel.refKey) === Number(offer.refKey))
-              : project.panels.some((panel) => panel.kind === 'material' && panel.refKey === offer.pin?.itemKey),
-          place: (offer: DeskOffer) =>
-            offer.kind === 'picture' ? change('POST', '/panels', { kind: 'picture', refKey: PICTURE_REF(Number(offer.refKey)), title: offer.title, view: currentView() }) : putOnBoard(projectId, offer.pin!, currentView()),
+              : offer.kind === 'contact'
+                ? project.partners.some((partner) => partner.name === offer.title)
+                : project.panels.some((panel) => panel.kind === 'material' && panel.refKey === offer.pin?.itemKey),
+          place: async (offer: DeskOffer) => {
+            if (offer.kind === 'contact') {
+              if (offer.partner === undefined || !(await change('POST', '/partners', offer.partner))) return false;
+              return project.panels.some((panel) => panel.kind === 'partners') || change('POST', '/panels', { kind: 'partners', view: currentView() });
+            }
+            if (offer.kind === 'picture') {
+              const picture = { kind: 'picture', refKey: PICTURE_REF(Number(offer.refKey)), title: offer.title };
+              return (await change('POST', '/things', { ...picture, spot: null })) && change('POST', '/panels', { ...picture, view: currentView() });
+            }
+            const worked = await putOnBoard(projectId, offer.pin!, currentView());
+            const spot = offer.kind === 'promotion' ? project.spots.find((entry) => entry.kind === 'promotion') : undefined;
+            if (worked && spot !== undefined) await change('POST', '/things', { kind: 'material', refKey: offer.pin!.itemKey, title: offer.pin!.title, detail: offer.pin!.detail, spot: spot.spot });
+            return worked;
+          },
         };
 
   let surface: ComponentChildren;

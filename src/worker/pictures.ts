@@ -1,6 +1,7 @@
 import { LIMITS, PICTURE_REF, type Picture } from '../shared/api';
 import { json, readJsonObject } from './http';
 import { badRequest, limitReached, notFound, text } from './input';
+import { forgetThing } from './project-space';
 import type { Session } from './sessions';
 
 const MAX_BODY_CHARACTERS = Math.ceil((LIMITS.pictureBytes * 4) / 3) + 4096;
@@ -34,6 +35,9 @@ async function readImage(db: D1Database, session: Session, id: number): Promise<
       `SELECT data FROM pictures WHERE id = ?1 AND (owner_id = ?2 OR EXISTS (
          SELECT 1 FROM project_panels JOIN project_members ON project_members.project_id = project_panels.project_id
          WHERE project_panels.kind = 'picture' AND project_panels.ref_key = ?3 AND project_members.account_id = ?2)
+       OR EXISTS (
+         SELECT 1 FROM project_things JOIN project_members ON project_members.project_id = project_things.project_id
+         WHERE project_things.kind = 'picture' AND project_things.ref_key = ?3 AND project_members.account_id = ?2)
        OR EXISTS (SELECT 1 FROM idea_cards WHERE idea_cards.picture_id = pictures.id))`,
     )
     .bind(id, session.accountId, PICTURE_REF(id))
@@ -76,6 +80,7 @@ export async function picturesRoute(request: Request, db: D1Database, session: S
   if (method === 'DELETE') {
     await db.batch([
       db.prepare(`DELETE FROM project_panels WHERE kind = 'picture' AND ref_key = ?1`).bind(PICTURE_REF(id)),
+      forgetThing(db, 'picture', PICTURE_REF(id), null),
       db.prepare('DELETE FROM pictures WHERE id = ?1').bind(id),
     ]);
     return readPictures(db, session);

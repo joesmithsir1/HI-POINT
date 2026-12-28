@@ -212,26 +212,6 @@
   margin-top: 16px;
 }
 
-.idea-card-project {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  min-width: 0;
-}
-
-.idea-card-project select {
-  min-width: 0;
-  max-width: 220px;
-  height: 36px;
-  padding: 0 10px;
-  border: 1px solid var(--rule);
-  border-radius: 2px;
-  background: var(--well);
-  color: var(--text);
-  font: inherit;
-  font-size: var(--size-2);
-}
-
 .idea-card .form-status {
   min-height: 1.4em;
   margin: 10px 0 0;
@@ -278,14 +258,6 @@
     padding-left: 8px;
   }
 
-  .idea-card-project {
-    flex: 1 1 100%;
-  }
-
-  .idea-card-project select {
-    flex: 1;
-    max-width: none;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

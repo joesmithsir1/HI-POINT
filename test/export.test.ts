@@ -33,6 +33,8 @@ const project: Project = {
   shopping: [],
   milestones: [],
   costs: [],
+  spots: [],
+  things: [],
   shape: null,
   shapeChanges: [],
   budgetCents: null,

@@ -310,7 +310,7 @@ export function DeskPieceBody({ piece }: { piece: DeskPiece }) {
 
 export const KIND_LABELS: Record<DeskPiece['kind'], string> = {
   note: 'Note',
-  pin: 'Pinned item',
+  pin: 'Saved item',
   contact: 'Contact',
   idea: 'Idea card',
   picture: 'Picture',
