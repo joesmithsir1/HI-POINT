@@ -21,6 +21,7 @@ import { isStatus, STATUS_LABEL } from '../planning';
 import { sendCopy } from '../lists-store';
 import { ConfirmButton } from '../parts/ConfirmButton';
 import { Budget, StatusBar, Timeline } from '../parts/Planning';
+import { ProjectShapePanel } from '../parts/ProjectShapePanel';
 import { ShoppingList } from '../parts/Shopping';
 import { SendCopy } from '../parts/SendCopy';
 import { changeProject, useAccounts, useProject, useProjectSummary } from '../projects-store';
@@ -767,6 +768,7 @@ export function ProjectPage({ id }: { id: number }) {
       <ProjectHead project={project} onEdit={() => setEditing(!editing)} />
       <main class="workspace-grid project-grid" id="content">
         {editing && <Details project={project} change={change} onDone={() => setEditing(false)} />}
+        <ProjectShapePanel project={project} change={change} />
         <ol class="stage-track" aria-label="Stage of this project">
           {STAGES.map(([stage, label, hint], index) => (
             <li key={stage} class={index < stageIndex ? 'is-past' : ''}>

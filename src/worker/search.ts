@@ -107,6 +107,8 @@ function statements(): Array<[SearchKind, string]> {
       `SELECT 'idea' AS kind, id, title, ${JOINED(['title', 'idea', 'theme', 'basis'])} AS fields, theme AS "where", '${SECTION.idea}' AS open, set_aside_at IS NOT NULL AS done, NULL AS projectId
         FROM idea_cards WHERE ${ANY(['title', 'idea', 'theme', 'basis'])} AND ?1 IS NOT NULL`,
     ],
+    ['idea', personal('idea', 'own_ideas', 'owner_id', 'title', ['title', 'note'], '', '0', "'/workspace/plans'").replace(`'' AS "where"`, `'Your ideas' AS "where"`)],
+    ['project', personal('idea', 'plans', 'owner_id', 'title', ['title', 'goal'], '', '0', "'/workspace/plans'").replace("SELECT 'idea'", "SELECT 'project'").replace(`'' AS "where"`, `'Long-term plan' AS "where"`)],
     ['picture', personal('picture', 'pictures', 'owner_id', 'title', ['title', 'note'], '', '0')],
     ['todo', personal('todo', 'todos', 'account_id', 'text', ['text'])],
     ['reminder', personal('reminder', 'calendar_items', 'account_id', 'title', ['title', 'note'], "AND kind = 'reminder'").replace(`'' AS "where"`, 'on_date AS "where"')],

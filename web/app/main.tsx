@@ -6,7 +6,9 @@ import { startHints } from './hints';
 import { CrosswordEndlessWall, CrosswordWall } from './pages/CrosswordWall';
 import { Home } from './pages/Home';
 import { LibraryPage } from './pages/LibraryPage';
+import { PlansPage } from './pages/PlansPage';
 import { ProjectPage } from './pages/ProjectPage';
+import { StartProjectPage } from './pages/StartProjectPage';
 import { Crossword } from './parts/Crossword';
 import { CultivationStrains } from './parts/CultivationStrains';
 import { PhonePage } from './parts/PhonePage';
@@ -38,9 +40,9 @@ function App() {
   }, []);
 
   useEffect(() => {
-    if (route.kind !== 'workspace' && route.kind !== 'project' && route.kind !== 'library' && route.kind !== 'board' && route.kind !== 'wall') window.name = MAIN_WINDOW;
+    if (route.kind !== 'workspace' && route.kind !== 'project' && route.kind !== 'library' && route.kind !== 'plans' && route.kind !== 'start' && route.kind !== 'board' && route.kind !== 'wall') window.name = MAIN_WINDOW;
     const title =
-      route.kind === 'workspace' ? 'Workspace' : route.kind === 'library' ? 'Library' : route.kind === 'project' ? 'Project' : route.kind === 'board' ? 'Project desk' : route.kind === 'wall' ? 'Crossword wall' : route.kind === 'section' ? sectionTitle(route.section) : 'Page not found';
+      route.kind === 'workspace' ? 'Workspace' : route.kind === 'library' ? 'Library' : route.kind === 'plans' ? 'Plans' : route.kind === 'start' ? 'Start a project' : route.kind === 'project' ? 'Project' : route.kind === 'board' ? 'Project desk' : route.kind === 'wall' ? 'Crossword wall' : route.kind === 'section' ? sectionTitle(route.section) : 'Page not found';
     document.title = `${title} | Hi-Pointe Cannabis`;
   }, [route.kind, route.kind === 'section' ? route.section.id : '']);
 
@@ -49,11 +51,11 @@ function App() {
 
   const name = session?.displayName ?? '';
   if (route.kind === 'workspace') return <DeskPage name={name} />;
-  if (route.kind === 'library' || route.kind === 'project') {
-    const page = route.kind === 'library' ? <LibraryPage /> : <ProjectPage key={route.id} id={route.id} />;
+  if (route.kind === 'library' || route.kind === 'plans' || route.kind === 'start' || route.kind === 'project') {
+    const page = route.kind === 'library' ? <LibraryPage /> : route.kind === 'plans' ? <PlansPage /> : route.kind === 'start' ? <StartProjectPage /> : <ProjectPage key={route.id} id={route.id} />;
     if (!phone) return page;
     return (
-      <PhonePage tab="workspace" title={route.kind === 'library' ? 'Library' : 'Project'} root={false} holdsMain>
+      <PhonePage tab="workspace" title={route.kind === 'library' ? 'Library' : route.kind === 'plans' ? 'Plans' : route.kind === 'start' ? 'Start a project' : 'Project'} root={false} holdsMain>
         {page}
       </PhonePage>
     );

@@ -33,6 +33,8 @@ const project: Project = {
   shopping: [],
   milestones: [],
   costs: [],
+  shape: null,
+  shapeChanges: [],
   budgetCents: null,
   createdAt: NOON_CENTRAL_DECEMBER_20_2026,
   updatedAt: NOON_CENTRAL_DECEMBER_20_2026,

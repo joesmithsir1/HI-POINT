@@ -1,6 +1,6 @@
 import type { JSX } from 'preact';
 
-export type DeskTool = 'first' | 'ai' | 'search' | 'pins' | 'ideas' | 'pictures' | 'contacts' | 'promotions' | 'scenarios' | 'panels' | 'projects' | 'lists' | 'todos' | 'calendar' | 'journal' | 'alerts' | 'send';
+export type DeskTool = 'first' | 'ai' | 'search' | 'pins' | 'ideas' | 'pictures' | 'contacts' | 'promotions' | 'scenarios' | 'panels' | 'plans' | 'projects' | 'lists' | 'todos' | 'calendar' | 'journal' | 'alerts' | 'send';
 
 const ICONS: Record<DeskTool, JSX.Element> = {
   first: (
@@ -70,6 +70,12 @@ const ICONS: Record<DeskTool, JSX.Element> = {
     <>
       <path d="M3 7h7l2 2h9v11H3z" />
       <path d="M3 7V5h6l2 2" />
+    </>
+  ),
+  plans: (
+    <>
+      <path d="M3 20h5v-5h5v-5h5V5h3" />
+      <path d="M16 3h5v5" />
     </>
   ),
   lists: (

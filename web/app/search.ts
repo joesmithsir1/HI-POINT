@@ -1,6 +1,7 @@
 import { LIMITS, SEARCH_KINDS, type SearchHit, type SearchKind } from '../../src/shared/api';
 import { isIsoDate } from '../../src/shared/dates';
 import { longDate } from './dates';
+import { PLANS_PATH } from './plans';
 
 export const KIND_TITLES: Record<SearchKind, string> = {
   project: 'Projects and events',
@@ -8,7 +9,7 @@ export const KIND_TITLES: Record<SearchKind, string> = {
   pin: 'Pinned items and links',
   list: 'Lists',
   contact: 'Contacts',
-  idea: 'Idea cards',
+  idea: 'Ideas',
   picture: 'Pictures',
   todo: 'To-dos',
   reminder: 'Reminders',
@@ -59,7 +60,7 @@ export type OpenWay = 'page' | 'section' | 'site' | 'web';
 export function openWay(hit: SearchHit): OpenWay {
   if (hit.open.startsWith('#')) return 'section';
   if (hit.open.startsWith('https://')) return 'web';
-  return hit.kind === 'project' ? 'page' : 'site';
+  return hit.kind === 'project' || hit.open === PLANS_PATH ? 'page' : 'site';
 }
 
 export interface Piece {

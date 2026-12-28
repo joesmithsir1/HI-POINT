@@ -19,6 +19,7 @@ import {
   type ProjectPanel,
   type ProjectPartner,
   type ProjectSection,
+  type ProjectShapeChange,
   type ProjectStage,
   type ProjectSummary,
   type ProjectTask,
@@ -27,6 +28,7 @@ import {
 import { DEFAULT_VIEW, firstFree, freeSpot, gridPlace } from '../shared/board';
 import { arrange, readView } from './desk';
 import { layOutDesk } from './project-desk';
+import { readShape, shapeOf, shapeStatements, SHAPE_COLUMNS } from './project-shape';
 import { isIsoDate } from '../shared/dates';
 import { json, readJsonObject } from './http';
 import { badRequest, limitReached, notFound, text } from './input';
@@ -35,7 +37,7 @@ import { copyProject, findRecipient } from './sharing';
 import { linkTarget } from './workspace';
 
 const MAX_BODY_CHARACTERS = 32768;
-const PATH = /^\/api\/projects(?:\/([1-9][0-9]{0,9})(?:\/(ideas|materials|sections|tasks|partners|panels|shopping|milestones|costs|members|send|copy|layout|seen)(?:\/([1-9][0-9]{0,9}))?)?)?$/;
+const PATH = /^\/api\/projects(?:\/([1-9][0-9]{0,9})(?:\/(ideas|materials|sections|tasks|partners|panels|shopping|milestones|costs|members|send|copy|layout|seen|shape)(?:\/([1-9][0-9]{0,9}))?)?)?$/;
 const KINDS: ProjectKind[] = ['event', 'project'];
 const STAGES: ProjectStage[] = ['brainstorm', 'plan', 'final'];
 const IDEA_STATUSES: IdeaStatus[] = ['open', 'kept', 'set_aside'];
@@ -149,7 +151,7 @@ async function findSummary(db: D1Database, session: Session, id: number): Promis
 export async function readProject(db: D1Database, session: Session, id: number, status = 200): Promise<Response> {
   const summary = await findSummary(db, session, id);
   if (summary === null) return notFound();
-  const [members, partners, ideas, materials, sections, tasks, panels, shopping, milestones, costs] = await db.batch([
+  const [members, partners, ideas, materials, sections, tasks, panels, shopping, milestones, costs, shape, shapeChanges] = await db.batch([
     db.prepare(`${MEMBERS} WHERE project_members.project_id = ?1 ${MEMBER_ORDER}`).bind(id),
     db.prepare('SELECT id, name, organization, role, contact FROM project_partners WHERE project_id = ?1 ORDER BY name COLLATE NOCASE, id').bind(id),
     db.prepare('SELECT id, text, status, created_by AS createdBy, created_at AS createdAt FROM project_ideas WHERE project_id = ?1 ORDER BY created_at, id').bind(id),
@@ -177,6 +179,8 @@ export async function readProject(db: D1Database, session: Session, id: number, 
     db
       .prepare('SELECT id, name, amount_cents AS amountCents, paid_at AS paidAt, note, added_by AS addedBy, created_at AS createdAt FROM project_costs WHERE project_id = ?1 ORDER BY created_at, id')
       .bind(id),
+    db.prepare(`SELECT ${SHAPE_COLUMNS} FROM project_shapes WHERE project_id = ?1`).bind(id),
+    db.prepare('SELECT id, text, changed_by AS changedBy, changed_at AS changedAt FROM project_shape_changes WHERE project_id = ?1 ORDER BY changed_at DESC, id DESC').bind(id),
   ]);
   const people = ((members?.results ?? []) as Array<{ accountId: number; name: string }>).map(
     (row): ProjectMember => ({ accountId: row.accountId, name: row.name, isOwner: row.accountId === summary.ownerId, isSelf: row.accountId === session.accountId }),
@@ -187,6 +191,8 @@ export async function readProject(db: D1Database, session: Session, id: number, 
       session,
       people.map((person) => person.name),
     ),
+    shape: shapeOf((shape?.results ?? [])[0] as Parameters<typeof shapeOf>[0]),
+    shapeChanges: (shapeChanges?.results ?? []) as ProjectShapeChange[],
     panels: (panels?.results ?? []) as ProjectPanel[],
     members: people,
     partners: (partners?.results ?? []) as ProjectPartner[],
@@ -545,7 +551,7 @@ export async function projectsRoute(request: Request, db: D1Database, session: S
   if (match === null) return notFound();
   const method = request.method;
   const projectId = match[1] === undefined ? null : Number(match[1]);
-  const collection = match[2] as Collection | 'members' | 'send' | 'copy' | 'layout' | 'seen' | undefined;
+  const collection = match[2] as Collection | 'members' | 'send' | 'copy' | 'layout' | 'seen' | 'shape' | undefined;
   const itemId = match[3] === undefined ? null : Number(match[3]);
   const reading = method === 'GET' || method === 'HEAD';
 
@@ -559,7 +565,7 @@ export async function projectsRoute(request: Request, db: D1Database, session: S
   const project = await findSummary(db, session, projectId);
   if (project === null) return notFound();
   if (reading) return collection === undefined ? readProject(db, session, projectId) : notFound();
-  if ((collection === 'send' || collection === 'copy' || collection === 'layout' || collection === 'seen') && itemId !== null) return notFound();
+  if ((collection === 'send' || collection === 'copy' || collection === 'layout' || collection === 'seen' || collection === 'shape') && itemId !== null) return notFound();
 
   const allowed = collection === undefined ? ['PATCH', 'DELETE'] : itemId === null ? ['POST'] : collection === 'members' ? ['DELETE'] : ['PATCH', 'DELETE'];
   if (!allowed.includes(method)) return json({ error: 'method_not_allowed' }, 405, { Allow: allowed.join(', ') });
@@ -577,6 +583,13 @@ export async function projectsRoute(request: Request, db: D1Database, session: S
   }
   if (collection === 'seen') {
     await db.prepare('UPDATE projects SET copy_seen_at = ?3 WHERE id = ?1 AND owner_id = ?2 AND copy_seen_at IS NULL').bind(projectId, session.accountId, now).run();
+    return readProject(db, session, projectId);
+  }
+  if (collection === 'shape') {
+    const shape = readShape(body);
+    if (shape === null) return badRequest();
+    const statements = await shapeStatements(db, session, projectId, shape, now);
+    if (statements.length > 0) await db.batch([...statements, db.prepare('UPDATE projects SET updated_at = ?2 WHERE id = ?1').bind(projectId, now)]);
     return readProject(db, session, projectId);
   }
   if (collection === 'layout') {

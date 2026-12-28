@@ -103,6 +103,8 @@ export type Route =
   | { kind: 'section'; section: Section; view: View | null; trail: string[] }
   | { kind: 'workspace' }
   | { kind: 'library' }
+  | { kind: 'plans' }
+  | { kind: 'start' }
   | { kind: 'project'; id: number }
   | { kind: 'board'; id: number }
   | { kind: 'wall'; id: number }
@@ -114,6 +116,8 @@ export function matchRoute(path: string): Route {
   const clean = MOVED_PATHS[asked] ?? asked;
   if (clean === '/workspace') return { kind: 'workspace' };
   if (clean === '/workspace/library') return { kind: 'library' };
+  if (clean === '/workspace/plans') return { kind: 'plans' };
+  if (clean === '/workspace/start') return { kind: 'start' };
   const project = /^\/workspace\/projects\/([1-9][0-9]{0,9})$/.exec(clean);
   if (project !== null) return { kind: 'project', id: Number(project[1]) };
   const board = /^\/workspace\/projects\/([1-9][0-9]{0,9})\/board$/.exec(clean);

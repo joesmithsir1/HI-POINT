@@ -1,4 +1,5 @@
 import type { Project } from '../../../src/shared/api';
+import { blankSection } from '../../../src/shared/project-shape';
 import { centralDate, centralIsoDate } from '../../shared/central-time';
 import { longDate } from '../dates';
 import { lineCents, priceText, shoppingSummary, shoppingTotals } from '../outside';
@@ -155,7 +156,7 @@ export function projectOutline(project: Project, now: number, pictures: OutlineP
     goal: paragraphsOf(project.goal),
     preparedBy: project.members.map((member) => member.name).join(', '),
     preparedOn: centralDate(now),
-    sections: project.sections.map((section) => ({ heading: section.heading, paragraphs: paragraphsOf(section.body) })).filter((section) => section.paragraphs.length > 0),
+    sections: project.sections.filter((section) => section.body.trim() !== blankSection(section.heading)).map((section) => ({ heading: section.heading, paragraphs: paragraphsOf(section.body) })).filter((section) => section.paragraphs.length > 0),
     facts: project.materialList.map((item) => ({ title: item.title, detail: item.detail, note: item.note.trim() })),
     tasks: [...open, ...done].map((task) => ({
       text: task.text,

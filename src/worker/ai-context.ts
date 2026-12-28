@@ -25,6 +25,7 @@ import { readMarket } from './market';
 import { readNews } from './news';
 import { readOrganizations } from './organizations';
 import { picturesRoute } from './pictures';
+import { readPlans } from './plans';
 import { projectsRoute } from './projects';
 import { readyProjectsRoute } from './ready-projects';
 import { readRegulations } from './regulations';
@@ -244,6 +245,7 @@ export const DATASETS: Dataset[] = [
     about: 'Everything inside every project and event the person is on: goal, tasks with owner, due date and status, ideas, written sections, timeline, budget and costs, shopping, people, saved items and notes',
     read: async ({ db, session }) => JSON.stringify(projectsWithin(await projectContents(db, session.accountId, null), PROJECTS_BUDGET)),
   },
+  { name: 'my-plans', label: 'Your ideas and long-term plans', about: "The person's own ideas with their notes and the projects built from each, and their long-term plans: the steps in order, with the ideas and projects by number on each step", read: async ({ db, session }) => JSON.stringify(await readPlans(db, session)) },
   { name: 'my-desk', label: 'Your desk', about: "What is laid out on the person's own desk, with the text of the notes on it", read: async ({ db, session }) => JSON.stringify(await readMyDesk(db, session.accountId)) },
   { name: 'my-journal', label: 'Your journal', about: "The person's own journal entries, newest first", read: async ({ db, session }) => JSON.stringify(await readJournal(db, session.accountId, JOURNAL_BUDGET)) },
   { name: 'my-scenarios', label: 'Your saved scenarios', about: "The person's saved regulation scenarios and the three lists kept with each", read: ({ db, session, now }) => text(scenariosRoute(get('/api/scenarios'), db, session, now, '/api/scenarios')) },

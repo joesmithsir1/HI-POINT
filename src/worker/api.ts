@@ -37,6 +37,7 @@ import { savedAnswer } from './saved-answers';
 import { markWelcomePlayed, type Session } from './sessions';
 import { peopleRoute } from './people';
 import { priceHistoryRoute } from './price-history';
+import { plansRoute } from './plans';
 import { listAccountNames, projectsRoute, readDeadlines } from './projects';
 import { copyWorkspace, findRecipient, readExtras } from './sharing';
 import { readCompanyDirectory, readStLouisMarket, writeDispensaryDetails } from './st-louis';
@@ -112,6 +113,7 @@ export async function apiRoute(request: Request, env: Env, session: Session, now
     if (path === '/api/scenarios') return scenariosRoute(request, db, session, now, path);
     if (path === '/api/crossword' || path.startsWith('/api/crossword/')) return crosswordRoute(request, db, session, now, path);
     if (path === '/api/ready-projects') return readyProjectsRoute(request, db, session, now, path);
+    if (path === '/api/plans') return plansRoute(request, db, session, now, path);
     if (path === '/api/pictures' || path.startsWith('/api/pictures/')) return picturesRoute(request, db, session, now, path);
     if (path === '/api/idea-cards') return ideaCardsRoute(request, db, session, now, path);
     if (path === '/api/projects' || path.startsWith('/api/projects/')) return projectsRoute(request, db, session, now, path);
@@ -139,6 +141,7 @@ export async function apiRoute(request: Request, env: Env, session: Session, now
   if (path === '/api/crossword' || path.startsWith('/api/crossword/')) return crosswordRoute(request, db, session, now, path);
   if (path === '/api/ready-projects' || path.startsWith('/api/ready-projects/')) return readyProjectsRoute(request, db, session, now, path);
   if (path === '/api/pictures' || path.startsWith('/api/pictures/')) return picturesRoute(request, db, session, now, path);
+  if (path === '/api/plans' || path.startsWith('/api/plans/')) return plansRoute(request, db, session, now, path);
 
   const item = ITEM_PATH.exec(path);
   if (item !== null) {

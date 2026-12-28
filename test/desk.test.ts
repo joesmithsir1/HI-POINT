@@ -315,8 +315,8 @@ describe('the desk page', () => {
     expect(surface).toContain('const phone = usePhone();');
     expect(surface).toContain('onClick={() => step(item.id, -1)}');
     const page = readFileSync(join(ROOT, 'web/app/pages/DeskPage.tsx'), 'utf8');
-    expect(page).toMatch(/\{tools\.map\(\(tool\) => \(\s*<button key=\{tool\.id\} class="front-app" type="button" onClick=\{\(\) => show\(tool\.id\)\}>/);
-    expect(page).toMatch(/\{all\.map\(\(tool\) => \(\s*<Screen key=\{tool\.id\} id=\{tool\.id\} title=\{TOOL_TITLES\[tool\.id\]\}>/);
+    expect(page).toMatch(/\{tools\.map\(\(tool\) => \(\s*<button key=\{tool\.id\} class="front-app" type="button" onClick=\{\(\) => \(tool\.id === 'plans' \? navigate\(PLANS_PATH\) : show\(tool\.id\)\)\}>/);
+    expect(page).toMatch(/\{all\.filter\(\(tool\) => tool\.id !== 'plans'\)\.map\(\(tool\) => \(\s*<Screen key=\{tool\.id\} id=\{tool\.id\} title=\{TOOL_TITLES\[tool\.id\]\}>/);
   });
 
   it('loads its stylesheet and replaces the old board and long page', () => {

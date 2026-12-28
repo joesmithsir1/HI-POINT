@@ -1,19 +1,15 @@
 import { useState } from 'preact/hooks';
 import { useDeskHands } from '../desk-context';
 import { PutOnDesk } from './PutOnDesk';
-import { LIMITS, type ProjectKind, type ProjectStage, type ProjectSummary } from '../../../src/shared/api';
+import type { ProjectStage, ProjectSummary } from '../../../src/shared/api';
 import { centralDate } from '../../shared/central-time';
 import { progress } from '../cycle';
 import { longDate } from '../dates';
-import { addReadyProject, createProject, useProjects, useReadyProjects } from '../projects-store';
+import { PLANS_PATH, START_PATH } from '../plans';
+import { addReadyProject, useProjects, useReadyProjects } from '../projects-store';
 import { Link, navigate } from '../router';
 
 const STAGE_LABEL: Record<ProjectStage, string> = { brainstorm: 'Brainstorm', plan: 'Plan', final: 'Finished' };
-const KINDS: Array<[ProjectKind, string]> = [
-  ['event', 'Event'],
-  ['project', 'Project'],
-];
-
 export function ProjectCard({ project }: { project: ProjectSummary }) {
   const hands = useDeskHands();
   const tally = progress(project.tasksDone, project.tasksTotal);
@@ -100,59 +96,22 @@ function ReadyProjects() {
 
 export function ProjectList() {
   const projects = useProjects();
-  const [title, setTitle] = useState('');
-  const [kind, setKind] = useState<ProjectKind>('event');
-  const [eventDate, setEventDate] = useState('');
-  const [status, setStatus] = useState('');
   const active = (projects ?? []).filter((project) => !project.archived);
   const saved = (projects ?? []).filter((project) => project.archived).length;
-
-  async function start(event: Event): Promise<void> {
-    event.preventDefault();
-    if (title.trim() === '') return setStatus('Enter a title.');
-    const created = await createProject({ kind, title, goal: '', eventDate });
-    if (created === null) return setStatus('This was not started. Try again.');
-    navigate(`/workspace/projects/${created.id}`);
-  }
-
-  const form = (
-    <form class="calendar-form" onSubmit={(event) => void start(event)}>
-      <div class="field">
-        <label for="new-project-title">Title</label>
-        <input id="new-project-title" type="text" maxLength={LIMITS.projectTitle} value={title} onInput={(event) => setTitle(event.currentTarget.value)} />
-      </div>
-      <div class="field-row">
-        <div class="field">
-          <span class="field-label" id="new-project-kind">
-            Type
-          </span>
-          <div class="segmented" role="group" aria-labelledby="new-project-kind">
-            {KINDS.map(([value, label]) => (
-              <button key={value} type="button" class="segment" aria-pressed={kind === value} onClick={() => setKind(value)}>
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div class="field">
-          <label for="new-project-date">Date (optional)</label>
-          <input id="new-project-date" type="date" value={eventDate} onInput={(event) => setEventDate(event.currentTarget.value)} />
-        </div>
-      </div>
-      <p class="form-status" role="status">
-        {status}
-      </p>
-      <button data-hint="Starts a project or event with this title" class="button button-solid" type="submit">
-        Start
-      </button>
-    </form>
-  );
 
   return (
     <section id="workspace-projects" class="plate workspace-plate project-list">
       <h2>Projects and events</h2>
       <p class="basis">Plan an event or a project from first ideas to a finished plan. Open one to work on it.</p>
-      {projects !== null && active.length === 0 && <p class="empty">No projects or events yet. Start the first one below.</p>}
+      <div class="item-actions">
+        <Link class="button button-solid" href={START_PATH} hint="Helps you decide what kind of project it is, how big, why, and what goes into it">
+          Start a project
+        </Link>
+        <Link class="button" href={PLANS_PATH} hint="Opens your ideas and long-term plans">
+          Ideas and long-term plans
+        </Link>
+      </div>
+      {projects !== null && active.length === 0 && <p class="empty">No projects or events yet.</p>}
       <ul class="items">
         {active.map((project) => (
           <ProjectCard key={project.id} project={project} />
@@ -162,20 +121,6 @@ export function ProjectList() {
       <Link class="button library-link" href="/workspace/library" hint="Opens the projects and events saved to the library">
         Library: {saved} saved
       </Link>
-      {active.length === 0 ? (
-        <>
-          <h3 class="workspace-add">Start a project or event</h3>
-          {form}
-        </>
-      ) : (
-        <details class="company-more project-start">
-          <summary>
-            <span class="company-more-mark" aria-hidden="true" />
-            Start a project or event
-          </summary>
-          {form}
-        </details>
-      )}
     </section>
   );
 }

@@ -5,6 +5,7 @@ import { ADDABLE, canAdd, PANEL_TITLES, projectParts } from '../board';
 import { currentView, type Placed } from '../desk';
 import { DESK_OPEN_EVENT, DeskContext, type DeskHands, type DeskOffer } from '../desk-context';
 import { addDeskPiece, arrangeDesk, removeDeskPiece, useDesk } from '../desk-store';
+import { PLANS_PATH, START_PATH } from '../plans';
 import { changeProject, putOnBoard, useProject, useProjects } from '../projects-store';
 import { aiOn, useAiSettings } from '../ai-store';
 import { usePhone } from '../phone';
@@ -24,6 +25,7 @@ import { Pictures } from '../parts/Pictures';
 import { NextMoves } from '../parts/NextMoves';
 import { PanelBody, PanelTitle } from '../parts/ProjectPanels';
 import { ProjectList } from '../parts/ProjectList';
+import { ProjectShapePanel } from '../parts/ProjectShapePanel';
 import { SavedScenarios } from '../parts/SavedScenarios';
 import { SaveMark } from '../parts/SaveMark';
 import { openScreen, Screen, Screens } from '../parts/Screens';
@@ -47,7 +49,7 @@ const GATHER: ToolSpec[] = [
   { id: 'ai', label: 'AI', hint: 'Helps with what is on the desk, using everything in the site', sections: [] },
   { id: 'search', label: 'Search', hint: 'Searches everything in the workspace', sections: ['workspace-search'] },
   { id: 'pins', label: 'Pinned', hint: 'Pinned items and saved links', sections: ['workspace-pins'] },
-  { id: 'ideas', label: 'Ideas', hint: 'The idea cards', sections: ['workspace-ideas'] },
+  { id: 'ideas', label: 'Idea cards', hint: 'The idea cards', sections: ['workspace-ideas'] },
   { id: 'pictures', label: 'Pictures', hint: 'Your pictures', sections: ['workspace-pictures'] },
   { id: 'contacts', label: 'Contacts', hint: 'Your contacts', sections: ['workspace-contacts'] },
   { id: 'promotions', label: 'Promotions', hint: 'Hi-Pointe promotions', sections: [] },
@@ -55,6 +57,7 @@ const GATHER: ToolSpec[] = [
 ];
 
 const PLAN: ToolSpec[] = [
+  { id: 'plans', label: 'Plans', hint: 'Opens your ideas and long-term plans', sections: [] },
   { id: 'projects', label: 'Projects', hint: 'Projects and events', sections: ['workspace-projects'] },
   { id: 'lists', label: 'Lists', hint: 'Your work lists', sections: ['workspace-lists'] },
   { id: 'todos', label: 'To-dos', hint: 'Your to-do list', sections: ['workspace-todos'] },
@@ -77,6 +80,7 @@ const TOOL_TITLES: Record<DeskTool, string> = {
   promotions: 'Hi-Pointe promotions',
   scenarios: 'Scenarios',
   panels: 'This project',
+  plans: 'Ideas and long-term plans',
   projects: 'Projects and events',
   lists: 'Lists',
   todos: 'To-do list',
@@ -108,6 +112,8 @@ function DrawerBody({ tool, project }: { tool: DeskTool; project: Project | null
       return <SavedScenarios />;
     case 'panels':
       return project === null ? null : <ProjectTools project={project} />;
+    case 'plans':
+      return null;
     case 'projects':
       return <ProjectList />;
     case 'lists':
@@ -131,6 +137,8 @@ function ProjectTools({ project }: { project: Project }) {
     void changeProject(project.id, 'POST', '/panels', { kind, view: currentView() }).then((ok) => setStatus(ok ? `${PANEL_TITLES[kind]} is on the desk.` : 'This was not added. Try again.'));
   }
   return (
+    <>
+    <ProjectShapePanel project={project} change={(method, path, body) => changeProject(project.id, method, path, body)} />
     <section class="plate workspace-plate desk-project-tools">
       <h2>Put on the desk</h2>
       <p class="basis">Each part of the project can sit on the desk once. Notes can be added as often as needed. Items from the other tools go on with their own Put on the desk button.</p>
@@ -148,6 +156,7 @@ function ProjectTools({ project }: { project: Project }) {
         Open the project page
       </a>
     </section>
+    </>
   );
 }
 
@@ -226,6 +235,7 @@ function DeskFrame({ name, title, projectId, project, hands, noteReady, pieces, 
   }
 
   function toggle(tool: DeskTool): void {
+    if (tool === 'plans') return navigate(PLANS_PATH);
     setOpen((current) => (current === tool ? null : tool));
   }
 
@@ -287,6 +297,9 @@ function DeskFrame({ name, title, projectId, project, hands, noteReady, pieces, 
   );
   const newNote = (
     <>
+      <button data-hint="Helps you decide what kind of project it is, how big, why, and what goes into it" class="button" type="button" onClick={() => navigate(START_PATH)}>
+        Start a project
+      </button>
       <button data-hint="Puts a blank note on the desk" class="button button-solid" type="button" disabled={!noteReady} onClick={() => void onNewNote().then((ok) => setStatus(ok ? '' : 'The note was not added. Try again.'))}>
         New note
       </button>
@@ -306,6 +319,9 @@ function DeskFrame({ name, title, projectId, project, hands, noteReady, pieces, 
               <div class="phone-desk">
                 <CopyNotices onOpen={navigate} />
                 <div class="phone-desk-top">{picker}</div>
+                <button data-hint="Helps you decide what kind of project it is, how big, why, and what goes into it" class="button button-solid phone-start" type="button" onClick={() => navigate(START_PATH)}>
+                  Start a project
+                </button>
                 {parts.length > 0 && (
                   <ul class="screen-menu is-rows" aria-label="Parts of this project">
                     {parts.map(({ kind, detail }) => (
@@ -331,7 +347,7 @@ function DeskFrame({ name, title, projectId, project, hands, noteReady, pieces, 
                     <h2 class="phone-heading">{index === 0 ? 'Gather' : 'Plan'}</h2>
                     <div class="front-reference">
                       {tools.map((tool) => (
-                        <button key={tool.id} class="front-app" type="button" onClick={() => show(tool.id)}>
+                        <button key={tool.id} class="front-app" type="button" onClick={() => (tool.id === 'plans' ? navigate(PLANS_PATH) : show(tool.id))}>
                           <DeskIcon tool={tool.id} />
                           <span>{tool.label}</span>
                         </button>
@@ -357,7 +373,7 @@ function DeskFrame({ name, title, projectId, project, hands, noteReady, pieces, 
                   </section>
                 </Screen>
               ))}
-            {all.map((tool) => (
+            {all.filter((tool) => tool.id !== 'plans').map((tool) => (
               <Screen key={tool.id} id={tool.id} title={TOOL_TITLES[tool.id]}>
                 <div class="phone-tool">
                   <DrawerBody tool={tool.id} project={project} />

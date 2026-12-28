@@ -476,7 +476,24 @@ export interface Desk {
   pieces: DeskPiece[];
 }
 
+export interface ProjectShape {
+  type: string;
+  scale: string;
+  reach: string;
+  purposes: string[];
+  parts: string[];
+}
+
+export interface ProjectShapeChange {
+  id: number;
+  text: string;
+  changedBy: string;
+  changedAt: number;
+}
+
 export interface Project extends ProjectSummary {
+  shape: ProjectShape | null;
+  shapeChanges: ProjectShapeChange[];
   panels: ProjectPanel[];
   members: ProjectMember[];
   partners: ProjectPartner[];
@@ -1033,6 +1050,15 @@ export const LIMITS = {
   listText: 300,
   listNote: 1000,
   ideasPerProject: 500,
+  ownIdeaTitle: 200,
+  ownIdeasPerAccount: 500,
+  ideasPerBuild: 20,
+  plansPerAccount: 50,
+  planPeriod: 60,
+  shapeLabel: 60,
+  shapeChoices: 20,
+  stepsPerPlan: 12,
+  itemsPerStep: 40,
   materialsPerProject: 300,
   sectionsPerProject: 60,
   startingItems: 20,
@@ -1815,6 +1841,39 @@ export interface CrosswordGames {
 export interface CrosswordGameDetail {
   game: CrosswordGame;
   boards: CrosswordBoard[];
+}
+
+export interface OwnIdea {
+  id: number;
+  title: string;
+  note: string;
+  projectIds: number[];
+  createdAt: number;
+}
+
+export interface PlanItem {
+  id: number;
+  ideaId: number | null;
+  projectId: number | null;
+}
+
+export interface PlanStep {
+  id: number;
+  title: string;
+  period: string;
+  items: PlanItem[];
+}
+
+export interface LongPlan {
+  id: number;
+  title: string;
+  goal: string;
+  steps: PlanStep[];
+}
+
+export interface Plans {
+  ideas: OwnIdea[];
+  plans: LongPlan[];
 }
 
 export interface ReadyProject {

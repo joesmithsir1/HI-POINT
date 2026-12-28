@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ROOT } from '../scripts/tools';
-import type { Project } from '../src/shared/api';
+import type { Plans, Project } from '../src/shared/api';
 import { projectParts } from '../web/app/board';
 import { matchRoute } from '../web/app/sections';
 import { clearTables, openLocalDatabase, type LocalDatabase } from './support/local-database';
@@ -179,5 +179,29 @@ describe('the charity project', () => {
     expect([at('ideas').x, at('ideas').w, at('tasks').x]).toEqual([24, 480, 900]);
     const kept = project.sections.filter((section) => !section.heading.startsWith('Other candidates'));
     expect(JSON.stringify([kept, project.ideaList, project.materialList, project.partners])).not.toMatch(/clock|flower|Highlands/i);
+  });
+
+  it('gives his ideas back to stand on their own, with his edits, and leaves the charity its rules, worksheet and homework', async () => {
+    const { id } = (await database.db.prepare("SELECT id FROM projects WHERE title = 'Our own charity'").first<{ id: number }>())!;
+    await database.db.prepare("UPDATE project_sections SET body = body || ' My street.' WHERE heading = 'Snow'").run();
+    await database.db.prepare("UPDATE project_tasks SET state = 'in_progress' WHERE text LIKE 'Pianos: call%'").run();
+    await database.db.batch(statementsOf('0093_paint_louis_project.sql').map((statement) => database.db.prepare(statement)));
+    await database.db.batch(statementsOf('0107_own_ideas_and_first_plan.sql').map((statement) => database.db.prepare(statement)));
+    const own = sessionToken(await site.signIn('tim kosuge', 'correct-horse-battery'));
+    const other = sessionToken(await site.signIn('gm', 'correct-horse-battery'));
+    const project = (await (await site.signedIn(own, `/api/projects/${id}`)).json()) as Project;
+    expect(project.sections.map((section) => section.heading).sort()).toEqual(['Homework: how to set it up', 'Homework: what it can and cannot do, and the taxes', 'Other candidates, and how to judge them', 'Rules so far', 'Worksheet: copy this for each idea']);
+    expect(project.ideaList.map((idea) => idea.text).sort()).toEqual(['My own idea', 'Our own charity. We publicize how much came in, and our people and customers go out and do the work.']);
+    expect(project.tasks.filter((task) => /^(Pianos|Snow|Make a list|Go through)/.test(task.text)).map((task) => task.status)).toEqual(['in_progress']);
+    expect(project.partners.map((partner) => partner.name)).toEqual(['A nonprofit lawyer', 'An accountant who knows marijuana', 'An outside bookkeeper']);
+    expect(project.materialList).toHaveLength(5);
+    const plans = (await (await site.signedIn(own, '/api/plans')).json()) as Plans;
+    expect(plans.ideas).toHaveLength(16);
+    const note = (title: string) => plans.ideas.find((idea) => idea.title.startsWith(title))!.note;
+    expect(note('Clear the snow')).toContain('My street.');
+    expect(note('Pianos')).toContain('Joe Jackson and Morgan Cameron, Jackson Pianos, 4354 Olive Street, 314-371-4527');
+    expect(note('Do what the newspaper')).toContain('About 6,000 children gave $2,384.');
+    expect(plans.plans.map((plan) => plan.steps.map((step) => [step.title, step.items.length]))).toEqual([[['Get involved', 2], ['Get more involved', 2], ['The sneaker show', 1], ['Keep it going', 0]]]);
+    expect(((await (await site.signedIn(other, '/api/plans')).json()) as Plans)).toEqual({ ideas: [], plans: [] });
   });
 });

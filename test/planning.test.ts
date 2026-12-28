@@ -228,6 +228,8 @@ describe('due dates in the alerts and on the calendar', () => {
 
 describe('planning in the finished files', () => {
   const project = {
+    shape: null,
+    shapeChanges: [],
     ...plan({
       budgetCents: 200000,
       costs: [cost(1, 40000, true), cost(2, 65000)],

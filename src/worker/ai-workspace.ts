@@ -10,6 +10,7 @@ export interface ProjectContents {
 
 const PARTS: Array<[string, string]> = [
   ['people', 'SELECT part.project_id AS projectId, accounts.display_name AS name FROM project_members AS part JOIN accounts ON accounts.id = part.account_id'],
+  ['shape', 'SELECT part.project_id AS projectId, part.type AS kind, part.scale AS length, part.reach, part.purposes, part.parts AS includes FROM project_shapes AS part'],
   ['partners', 'SELECT part.project_id AS projectId, part.name, part.organization, part.role, part.contact FROM project_partners AS part'],
   ['tasks', "SELECT part.project_id AS projectId, part.id, part.text, part.owner_name AS owner, part.due_on AS due, CASE WHEN part.done_at IS NULL THEN part.state ELSE 'done' END AS status FROM project_tasks AS part"],
   ['ideas', 'SELECT part.project_id AS projectId, part.text, part.status, part.created_by AS addedBy FROM project_ideas AS part'],
