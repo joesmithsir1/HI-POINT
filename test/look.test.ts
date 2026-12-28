@@ -14,7 +14,6 @@ describe('the Hi-Pointe name as a header', () => {
   });
 
   it('is set in capital lettering where it sits inside a longer header', () => {
-    expect(read('web/app/parts/SideBySide.tsx')).toContain('<HiPointeName /> Cannabis and {store.name}');
     expect(read('web/app/styles/art.css')).toMatch(/\.hi-pointe-name \{[^}]*font-weight: 800;[^}]*text-transform: uppercase;/);
   });
 });
@@ -286,7 +285,7 @@ describe('the top of every page', () => {
     const sections = read('web/app/sections.ts');
     const main = sections.slice(sections.indexOf('export const MAIN_SECTIONS'), sections.indexOf('export const REFERENCE_GROUPS'));
     expect(main).not.toContain('organizations');
-    expect(sections.slice(sections.indexOf('export const REFERENCE_GROUPS'))).toContain("{ id: 'organizations', path: '/organizations', label: 'Organizations', title: 'Business and community organizations' }");
+    expect(sections.slice(sections.indexOf('export const REFERENCE_GROUPS'))).toContain("{ id: 'organizations', path: '/organizations', label: 'Organizations', title: 'Organizations and offices' }");
     for (const kind of ['Nonprofits, charities and community organizations', 'Cannabis-friendly businesses', 'Local publications', 'Cannabis organizations', 'Government offices and authorities']) {
       expect(read('web/app/organizations.ts')).toContain(`'${kind}'`);
     }
@@ -309,7 +308,7 @@ describe('the top of every page', () => {
   it('draws an icon for every tab, for Workspace, Settings and Reference, as lines with one accent part', () => {
     const icons = read('web/app/parts/NavIcon.tsx');
     const ids = [...read('web/app/sections.ts').matchAll(/\{ id: '([a-z-]+)', path: '/g)].map((match) => match[1]!);
-    expect(ids).toHaveLength(16);
+    expect(ids).toHaveLength(15);
     for (const id of [...ids, 'workspace', 'settings', 'reference']) {
       const drawn = new RegExp(`\\n  '?${id}'?: \\(\\s*<>([\\s\\S]*?)<\\/>\\s*\\),`).exec(icons);
       expect([id, drawn !== null]).toEqual([id, true]);
@@ -493,9 +492,9 @@ describe('choosing a competitor view', () => {
   const css = read('web/app/styles/pages.css');
 
   it('shows all of them together first, then each competitor by name and place, and the views under the choice', () => {
-    expect(page).toMatch(/<nav class="competitor-stores" aria-label="Competitors, nearest first">\s*<Link class="store-link is-all" href="\/competitors" current=\{!isStorePage\}>/);
+    expect(page).toMatch(/<nav class="competitor-stores" aria-label="Competitors, nearest first">\s*<Link class="store-link is-all" href="\/competitors" current>/);
     expect(page).toMatch(/<span class="store-link-name">\{name\}<\/span>\s*<span class="store-link-place">\{place\}<\/span>/);
-    expect(page).toMatch(/<\/nav>\s*\{!isStorePage && <Tabs label="Hi-Pointe and all of them" tabs=\{COMPETITOR_VIEWS\.map/);
+    expect(page).toMatch(/<\/nav>\s*\)\}\s*\{!isStorePage && <Tabs label="Hi-Pointe and all of them" tabs=\{COMPETITOR_VIEWS\.map/);
   });
 
   it('makes each a raised button that presses down, with the chosen one pressed and marked in color', () => {
@@ -514,7 +513,7 @@ describe('the Missouri market data page', () => {
     expect(page).toMatch(/if \(open !== 'all' && open !== id\) return null;/);
     expect(page).toMatch(/<nav class="market-index" aria-label="Sections of Missouri market data">\s*\{sectionIndex\(market\)\.map\(\(entry, position\) => \(\s*<button key=\{entry\.id\} type="button" class="market-index-entry" aria-pressed=\{open === entry\.id\} onClick=\{\(\) => choose\(entry\.id\)\}>/);
     expect(page).toMatch(/class="market-index-entry market-index-all" aria-pressed=\{open === 'all'\} onClick=\{\(\) => choose\('all'\)\}/);
-    expect([...page.matchAll(/<Plate\s+id="([a-z]+)"\s+open=\{open\}/g)].map((match) => match[1])).toEqual(['sales', 'districts', 'categories', 'consumers', 'supply', 'groups', 'economy']);
+    expect([...page.matchAll(/<Plate\s+id="([a-z]+)"\s+open=\{open\}/g)].map((match) => match[1])).toEqual(['sales', 'districts', 'categories', 'consumers', 'groups']);
   });
 });
 

@@ -41,15 +41,7 @@
   line-height: 1.25;
 }
 
-.reference-page .organization-offices {
-  padding-top: 12px;
-}
-
 .reference-directory {
   padding: 22px;
-}
-
-.reference-page .organization-offices .directory-entry:first-child {
-  border-top: 0;
 }
 

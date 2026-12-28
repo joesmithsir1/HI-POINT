@@ -5,7 +5,7 @@ import { ROOT } from '../scripts/tools';
 import type { HousePromotion, HousePromotions, TodaysPromotions } from '../src/shared/api';
 import { doorNow } from '../web/app/door';
 import { FIT_CATEGORIES } from '../web/app/menu-fit';
-import { offersToday, promotedCategories, promotionGroups } from '../web/app/todays-promotions';
+import { largestCuts, offersToday, promotedCategories, promotionGroups } from '../web/app/todays-promotions';
 import { centralMinute } from '../web/shared/central-time';
 import { clearTables, openLocalDatabase, type LocalDatabase } from './support/local-database';
 import { addAccount, createSite, sessionToken } from './support/site';
@@ -45,6 +45,18 @@ describe('today’s promotions', () => {
     const categories = promotedCategories(report, FIT_CATEGORIES);
     expect(categories.slice(0, 5)).toEqual([...FIT_CATEGORIES]);
     for (const group of promotionGroups(report.products, 4, 'Flower')) expect(group.category).toBe('Flower');
+  });
+
+  it('names the store with the largest discount in each category, beside Hi-Pointe’s own largest', async () => {
+    const { results } = await database.db.prepare('SELECT category, MAX(percent_off) AS most, MAX(CASE WHEN store_id = 1 THEN percent_off END) AS own FROM promotions WHERE on_promotion = 1 AND list_cents > promo_cents GROUP BY category').all<{ category: string; most: number; own: number | null }>();
+    const cuts = largestCuts(report.products, 1, FIT_CATEGORIES);
+    expect(cuts.map((cut) => cut.category)).toEqual([...FIT_CATEGORIES]);
+    for (const cut of cuts) {
+      const row = results.find((each) => each.category === cut.category)!;
+      expect([cut.best.percent, cut.ours?.percent ?? null]).toEqual([row.most, row.own]);
+      expect(cut.best.products).toBe(report.products.filter((product) => product.category === cut.category && product.storeId === cut.best.storeId && product.percent === row.most).length);
+    }
+    expect(largestCuts(report.products.filter((product) => product.storeId !== 1), 1, ['Flower'])[0]!.ours).toBeNull();
   });
 
   it('says which of Hi-Pointe’s own offers are on, still to come and over', () => {

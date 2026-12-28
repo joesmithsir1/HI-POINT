@@ -8,31 +8,30 @@ describe('sections', () => {
     expect(REFERENCE_GROUPS.map((group) => [group.title, group.sections.map((section) => section.label)])).toEqual([
       ['St. Louis', ['St. Louis events', 'Cannabis companies']],
       ['Rules', ['Missouri regulations']],
-      ['Groups and offices', ['Organizations', 'Government offices']],
+      ['Groups and offices', ['Organizations']],
     ]);
-    expect(CUSTOMER_SECTIONS.map((section) => section.label)).toEqual(['Best targets', 'Customer groups', 'Local demographics', 'St. Louis map', 'Missouri market data']);
+    expect(CUSTOMER_SECTIONS.map((section) => section.label)).toEqual(['Best targets', 'Customer groups', 'Neighborhood and traffic', 'St. Louis map', 'Missouri market data']);
     expect(SECTIONS).toEqual([...MAIN_SECTIONS, ...CUSTOMER_SECTIONS, ...REFERENCE_SECTIONS, AI_SECTION]);
     expect(AI_SECTION).toEqual({ id: 'ai-chat', path: '/ai-chat', label: 'AI chat', tile: 'Ask AI' });
     expect(matchRoute('/ai-chat')).toMatchObject({ kind: 'section', section: AI_SECTION });
-    expect(new Set(SECTIONS.map((section) => section.id)).size).toBe(16);
-    expect(new Set(SECTIONS.map((section) => section.path)).size).toBe(16);
+    expect(new Set(SECTIONS.map((section) => section.id)).size).toBe(15);
+    expect(new Set(SECTIONS.map((section) => section.path)).size).toBe(15);
   });
 
   it('gives a reference page its full name as the page title where the button name is shorter', () => {
     const title = (id: string): string => sectionTitle(SECTIONS.find((section) => section.id === id)!);
-    expect(title('organizations')).toBe('Business and community organizations');
-    expect(title('government-offices')).toBe('Government offices and authorities');
+    expect(title('organizations')).toBe('Organizations and offices');
     expect(title('st-louis-cannabis-companies')).toBe('St. Louis cannabis companies');
     expect(title('st-louis-events')).toBe('St. Louis events');
     expect(title('home')).toBe('Home');
   });
 
-  it('opens each of the four new reference pages at its own address', () => {
+  it('opens each reference page at its own address', () => {
     for (const [path, id] of [
       ['/st-louis-events', 'st-louis-events'],
       ['/st-louis-cannabis-companies', 'st-louis-cannabis-companies'],
       ['/organizations', 'organizations'],
-      ['/government-offices/', 'government-offices'],
+      ['/government-offices/', 'organizations'],
     ] as const) {
       const route = matchRoute(path);
       expect(route.kind === 'section' ? [route.section.id, route.view, route.trail] : route.kind).toEqual([id, null, []]);

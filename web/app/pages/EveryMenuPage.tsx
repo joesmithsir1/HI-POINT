@@ -50,9 +50,8 @@ export function EveryMenuPage({ path }: { path: string }) {
             ))}
           </div>
         </div>
-        <h2>
-          {store.name}: {count(store.productsListed)} products
-        </h2>
+        <h2>{store.name}</h2>
+        {look === 'menu' && <p class="basis">Each product is listed once, with every size beside it. {count(store.productsListed)} prices in all.</p>}
         {look === 'menu' ? <MenuBrowser key={store.id} store={store} /> : <PricePoints key={store.id} store={store} path={path} />}
       </section>
     </div>

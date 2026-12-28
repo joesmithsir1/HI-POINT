@@ -29,7 +29,7 @@ export const MAIN_SECTIONS: Section[] = [
 export const CUSTOMER_SECTIONS: Section[] = [
   { id: 'best-targets', path: '/best-targets', label: 'Best targets' },
   { id: 'customer-groups', path: '/customer-groups', label: 'Customer groups' },
-  { id: 'local-demographics', path: '/local-demographics', label: 'Local demographics' },
+  { id: 'local-demographics', path: '/local-demographics', label: 'Neighborhood and traffic' },
   { id: 'map', path: '/map', label: 'St. Louis map' },
   { id: 'missouri-market-data', path: '/missouri-market-data', label: 'Missouri market data' },
 ];
@@ -49,8 +49,7 @@ export const REFERENCE_GROUPS: SectionGroup[] = [
   {
     title: 'Groups and offices',
     sections: [
-      { id: 'organizations', path: '/organizations', label: 'Organizations', title: 'Business and community organizations' },
-      { id: 'government-offices', path: '/government-offices', label: 'Government offices', title: 'Government offices and authorities', tile: 'Offices' },
+      { id: 'organizations', path: '/organizations', label: 'Organizations', title: 'Organizations and offices' },
     ],
   },
 ];
@@ -82,6 +81,7 @@ export const MENU_VIEWS: View[] = [
 ];
 
 export const HOME_STORE = 'Hi-Pointe Cannabis';
+const MOVED_PATHS: Record<string, string> = { '/government-offices': '/organizations' };
 const MOVED_VIEWS: Record<string, string> = { 'edibles-by-thc': 'overview', 'head-to-head': 'overview' };
 const STORE_VIEW = /^[a-z0-9-]{1,80}$/;
 
@@ -110,7 +110,8 @@ export type Route =
   | { kind: 'not-found' };
 
 export function matchRoute(path: string): Route {
-  const clean = path.length > 1 && path.endsWith('/') ? path.slice(0, -1) : path;
+  const asked = path.length > 1 && path.endsWith('/') ? path.slice(0, -1) : path;
+  const clean = MOVED_PATHS[asked] ?? asked;
   if (clean === '/workspace') return { kind: 'workspace' };
   if (clean === '/workspace/library') return { kind: 'library' };
   const project = /^\/workspace\/projects\/([1-9][0-9]{0,9})$/.exec(clean);
@@ -125,8 +126,8 @@ export function matchRoute(path: string): Route {
   if (menuView !== undefined) return { kind: 'section', section: SECTIONS.find((candidate) => candidate.id === 'menus')!, view: menuView, trail: [] };
   if (clean === '/competitors' || clean.startsWith('/competitors/')) {
     const section = SECTIONS.find((candidate) => candidate.id === 'competitors')!;
-    const asked = clean === '/competitors' ? 'overview' : clean.slice('/competitors/'.length);
-    const viewId = MOVED_VIEWS[asked] ?? asked;
+    const wanted = clean === '/competitors' ? 'overview' : clean.slice('/competitors/'.length);
+    const viewId = MOVED_VIEWS[wanted] ?? wanted;
     const view = COMPETITOR_VIEWS.find((candidate) => candidate.id === viewId) ?? (STORE_VIEW.test(viewId) ? { id: viewId, label: '' } : undefined);
     return view === undefined ? { kind: 'not-found' } : { kind: 'section', section, view, trail: [] };
   }

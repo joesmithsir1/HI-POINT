@@ -530,3 +530,13 @@ dialog.sheet.company-list {
     border-top: 0;
   }
 }
+
+.company-lead .fact-tiles.company-headlines {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.company-lead .fact-tiles.company-headlines > div {
+  flex: 1 1 30%;
+  min-width: 150px;
+}

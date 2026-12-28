@@ -115,6 +115,8 @@ function Timeline({ chapter, path, onShowRows, onEdit }: ItemsProps) {
   );
 }
 
+const HOURS = 'Hours';
+
 export function CompanyProfile({ path }: { path: string }) {
   const chapters = useCompany();
   const phone = usePhone();
@@ -158,7 +160,7 @@ export function CompanyProfile({ path }: { path: string }) {
   if (chapters.length === 0) return <p class="empty">No company profile has been loaded yet.</p>;
 
   const chapter = chapters.find((candidate) => candidate.slug === open);
-  const headlines = chapters.flatMap((candidate) => candidate.items.filter((item) => item.headline));
+  const headlines = chapters.flatMap((candidate) => candidate.items.filter((item) => item.headline && item.label !== HOURS));
 
   const lead = (
     <section class="plate plate-marked company-lead">

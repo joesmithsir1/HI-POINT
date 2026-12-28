@@ -1,7 +1,7 @@
 import type { CustomerGroups, RivalHours, StoreMatches } from '../../src/shared/api';
 import { spanOf } from '../../src/shared/store-hours';
 import { milesBetween, TARGET_GROUPS, type ZipDemand } from './best-targets';
-import { GROUP_CATEGORIES, type GroupCategory } from './customer-groups';
+import type { GroupCategory } from './customer-groups';
 import { consumersOf, rivalsToBeat, type BuyerPick, type HomeSpot } from './store-to-beat';
 import { lowerForm, standingDiscount } from './target-moves';
 
@@ -69,6 +69,3 @@ export function pricesFor(matches: StoreMatches, groups: CustomerGroups, zips: Z
   }
   return [...found.values()].sort((a, b) => b.spend - a.spend || b.price - b.lowest - (a.price - a.lowest));
 }
-
-export const firstPrices = (matches: StoreMatches, groups: CustomerGroups, zips: ZipDemand[], spots: Record<string, HomeSpot[]>, farther: number): FirstPrice[] =>
-  GROUP_CATEGORIES.flatMap((category) => pricesFor(matches, groups, zips, spots, { who: 'all', age: 'all', category }, farther).slice(0, 1));

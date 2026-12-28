@@ -30,12 +30,6 @@
   margin-bottom: 14px;
 }
 
-.store-address {
-  margin-top: 4px;
-  color: var(--text-muted);
-  font-size: var(--size-2);
-}
-
 .fact-tiles {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));

@@ -144,6 +144,15 @@ function RuleLinks({ rules }: { rules: RuleSummary[] }) {
 function Landing({ regulations }: { regulations: Regulations }) {
   return (
     <Screens label="Missouri regulations">
+      <Screen id="scenario" href={SCENARIO_PATH} title="Scenario mode" detail="Describe a situation and get every rule it touches">
+        <section class="plate scenario-invite" aria-labelledby="scenario-invite-title">
+          <h2 id="scenario-invite-title">Scenario mode</h2>
+          <p class="basis">Describe a situation, such as an event, a promotion, a vendor request or an incident, and get one sheet of every rule it touches, the deadlines, and the questions the rules leave open.</p>
+          <Link class="button button-solid" href={SCENARIO_PATH}>
+            Start a scenario
+          </Link>
+        </section>
+      </Screen>
       <Screen id="areas" title="Areas of the business" detail="Promotions, deadlines, packaging and the rest, with every rule in each">
         <section class="rule-areas" aria-labelledby="rule-areas-title">
           <h2 id="rule-areas-title">Areas of the business</h2>
@@ -166,15 +175,6 @@ function Landing({ regulations }: { regulations: Regulations }) {
       </Screen>
       <Screen id="state-now" title="What the state has now" detail="The rules in effect, draft and proposed rules, read every day">
         <StateRulesNow />
-      </Screen>
-      <Screen id="scenario" href={SCENARIO_PATH} title="Scenario mode" detail="Describe a situation and get every rule it touches">
-        <section class="plate scenario-invite" aria-labelledby="scenario-invite-title">
-          <h2 id="scenario-invite-title">Scenario mode</h2>
-          <p class="basis">Describe a situation, such as an event, a promotion, a vendor request or an incident, and get one sheet of every rule it touches, the deadlines, and the questions the rules leave open.</p>
-          <Link class="button button-solid" href={SCENARIO_PATH}>
-            Start a scenario
-          </Link>
-        </section>
       </Screen>
       {regulations.rules.some((rule) => isConstitution(rule.number)) && (
         <Screen id="constitution" title="The constitution" detail="Article XIV, both sections, in full">

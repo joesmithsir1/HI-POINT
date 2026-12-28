@@ -1,5 +1,5 @@
 import type { Market } from '../../../src/shared/api';
-import { joined, NOUN, type FitCategory, type Verdict } from '../menu-fit';
+import { joined, NOUN, type FitCategory } from '../menu-fit';
 import { districtName, inYear, yearsOf } from './figures';
 
 export interface Growth {
@@ -7,7 +7,6 @@ export interface Growth {
   from: number;
   to: number;
   change: number;
-  word: string;
 }
 
 export interface MarketAnswer {
@@ -21,7 +20,7 @@ export interface MarketAnswer {
 
 const moved = (change: number): string => `${change < 0 ? 'fell' : 'grew'} ${Math.abs(Math.round(change * 100))}%`;
 
-export function marketAnswer(market: Market, found: Verdict[]): MarketAnswer | null {
+export function marketAnswer(market: Market): MarketAnswer | null {
   const home = market.districts.find((district) => district.holdsHiPointe);
   const years = yearsOf(market);
   const [fromYear, toYear] = [years[0], years.at(-1)];
@@ -30,7 +29,7 @@ export function marketAnswer(market: Market, found: Verdict[]): MarketAnswer | n
   const growth = (Object.keys(NOUN) as FitCategory[])
     .map((category): Growth => {
       const [from, to] = [sold(category, fromYear), sold(category, toYear)];
-      return { category, from, to, change: from === 0 ? 0 : to / from - 1, word: found.find((verdict) => verdict.category === category)?.word ?? '' };
+      return { category, from, to, change: from === 0 ? 0 : to / from - 1 };
     })
     .filter((row) => row.from > 0);
   const dispensaries = inYear(home, toYear)?.dispensaries ?? 0;

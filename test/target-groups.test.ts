@@ -395,7 +395,8 @@ describe('the maps of where people live', () => {
     expect(page).toContain('counted.peopleIn(zip.zip)');
     expect(page).toContain('<TopZipOutlines top={counted.top}');
     expect(page).toContain('<TopZipList top={counted.top}');
-    for (const choice of ['setSex', 'setAge', 'setUse']) expect(page).toContain(`pick(() => ${choice}(id))`);
+    expect(page).toContain('pick(() => setUse(id))');
+    expect(readFileSync(join(ROOT, 'web/app/pages/CustomerGroupsPage.tsx'), 'utf8')).toContain('<ConsumerMap data={data} sex={who} age={choice.age} reach={reach} path={path} />');
     expect(small).toContain('named.flatMap(');
     expect(small).toContain('<TopZipOutlines top={top}');
     const styles = (name: string): string => readFileSync(join(ROOT, 'web/app/styles', name), 'utf8');

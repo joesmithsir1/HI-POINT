@@ -1,6 +1,6 @@
 import type { Demographics, Traffic, TrafficCount } from '../../src/shared/api';
-import { elsewhereIn, gainIn, milesBetween, shareOf, spentIn, TARGET_GROUPS, MIDDLE, type ZipDemand } from './best-targets';
-import { dollars, roughly, sumOf } from './customer-groups';
+import { elsewhereIn, milesBetween, shareOf, spentIn, TARGET_GROUPS, MIDDLE, type ZipDemand } from './best-targets';
+import { dollars, sumOf } from './customer-groups';
 import { rounded } from './demographics/consumers';
 import type { Camera } from './map3d/camera';
 import type { GroundIndex, Point } from './map3d/ground';
@@ -8,10 +8,9 @@ import { toMeters } from './map3d/ground';
 import type { MapMark } from './map3d/labels';
 import type { TrafficLine } from './map3d/scene';
 
-export type MapValue = 'gain' | 'elsewhere' | 'consumers' | 'income' | 'none';
+export type MapValue = 'elsewhere' | 'consumers' | 'income' | 'none';
 
 export const MAP_VALUES: Array<{ id: MapValue; label: string; about: string }> = [
-  { id: 'gain', label: 'Sales Hi-Pointe could gain', about: 'Added sales a month at Hi-Pointe if its prices were 10% lower, after the lower price.' },
   { id: 'elsewhere', label: 'Spent at other dispensaries', about: 'What the people who live there spend on cannabis each month at stores other than Hi-Pointe.' },
   { id: 'consumers', label: 'Cannabis consumers', about: 'Estimated adults 21 and older who live there and consumed cannabis in the past month.' },
   { id: 'income', label: 'Household income', about: 'Median household income, from the U.S. Census Bureau.' },
@@ -25,13 +24,12 @@ export const idsOf = (pick: string): string[] => (pick === EVERYONE ? TARGET_GRO
 
 export function valueOf(zip: ZipDemand, value: MapValue, pick: string): number {
   const ids = idsOf(pick);
-  if (value === 'gain') return gainIn(zip, ids);
   if (value === 'elsewhere') return elsewhereIn(zip, ids);
   if (value === 'consumers') return sumOf(ids.map((id) => zip.consumers[id]!));
   return value === 'income' ? (zip.zip.medianHouseholdIncome ?? 0) : 0;
 }
 
-export const amountText = (value: MapValue, amount: number): string => (value === 'consumers' ? rounded(amount) : value === 'none' ? '' : value === 'gain' ? roughly(amount) : dollars(amount));
+export const amountText = (value: MapValue, amount: number): string => (value === 'consumers' ? rounded(amount) : value === 'none' ? '' : dollars(amount));
 export const valueText = (value: MapValue, zip: ZipDemand, pick: string): string => amountText(value, valueOf(zip, value, pick));
 export const estimatedSales = (zips: ZipDemand[]): number => sumOf(zips.map((zip) => spentIn(zip, idsOf(EVERYONE)) * shareOf(zip, MIDDLE)));
 
@@ -43,28 +41,28 @@ export interface ZipFacts {
   consumers: number;
   spent: number;
   share: number;
-  gain: number;
+  elsewhere: number;
   income: number | null;
-  groups: Array<{ name: string; gain: number }>;
+  groups: Array<{ name: string; elsewhere: number }>;
 }
 
 export function zipFacts(zips: ZipDemand[], zip: string): ZipFacts | null {
   const found = zips.find((each) => each.zip.zip === zip);
   if (found === undefined) return null;
   const all = idsOf(EVERYONE);
-  const gain = gainIn(found, all);
+  const elsewhere = elsewhereIn(found, all);
   return {
     zip,
     miles: found.ours,
     nearest: Math.min(...found.others),
-    rank: zips.filter((each) => gainIn(each, all) > gain).length + 1,
+    rank: zips.filter((each) => elsewhereIn(each, all) > elsewhere).length + 1,
     consumers: sumOf(all.map((id) => found.consumers[id]!)),
     spent: spentIn(found, all),
     share: shareOf(found, MIDDLE),
-    gain,
+    elsewhere,
     income: found.zip.medianHouseholdIncome,
-    groups: TARGET_GROUPS.map((group) => ({ name: group.name, gain: gainIn(found, [group.id]) }))
-      .sort((a, b) => b.gain - a.gain)
+    groups: TARGET_GROUPS.map((group) => ({ name: group.name, elsewhere: elsewhereIn(found, [group.id]) }))
+      .sort((a, b) => b.elsewhere - a.elsewhere)
       .slice(0, 3),
   };
 }

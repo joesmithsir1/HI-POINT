@@ -2,10 +2,10 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import context from '../web/app/data/map-context.json';
 import shapes from '../web/app/data/zip-shapes.json';
 import type { BestTargetsData, CustomerGroups, Demographics, Market, Project, StoreMatches } from '../src/shared/api';
-import { demandByZip, spentIn, TARGET_GROUPS, type ZipDemand } from '../web/app/best-targets';
+import { demandByZip, NEARBY, spentIn, TARGET_GROUPS, type ZipDemand } from '../web/app/best-targets';
 import { GROUP_CATEGORIES } from '../web/app/customer-groups';
 import type { ClosestData } from '../web/app/demographics/closest';
-import { bestByCategory, goalOptions, goalProject, IN_REACH, NEARBY, oneIn, splitPart, stepsFor, visitsADay, type Basket, type GoalOption } from '../web/app/goal-options';
+import { bestByCategory, goalOptions, goalProject, IN_REACH, matchCost, moreToSell, oneIn, splitPart, stepsFor, visitsADay, type Basket, type GoalOption } from '../web/app/goal-options';
 import { homeSpots, type HomeSpot } from '../web/app/store-to-beat';
 import { findingFor } from '../web/app/target-moves';
 import { adAreas } from '../web/app/win-area';
@@ -97,6 +97,14 @@ describe('the options for a sales goal', () => {
 });
 
 describe('what it takes to get them', () => {
+  it('says what matching a lower price costs instead of telling anyone to match it', () => {
+    expect(moreToSell(39, 32.99)!).toBeCloseTo(0.4456, 3);
+    const [price, lowest] = [39, 32.99];
+    expect((lowest - price * 0.5) * (1 + moreToSell(price, lowest)!)).toBeCloseTo(price * 0.5, 6);
+    expect(matchCost({ price: 39, lowest: 32.99 })).toBe('Matching it takes 45% more sales to keep the same dollars');
+    expect(matchCost({ price: 40, lowest: 20 })).toBe('Matching it would leave nothing to keep');
+  });
+
   it('gives their stores, prices that are lower there and brands Hi-Pointe does not carry, all in the category', () => {
     const steps = stepsFor(optionOf('Women aged 35 to 54', 'Edibles'), zips, spots, groups, matches);
     expect(steps.rivals[0]!.place.name).toBe('SWADE (Delmar)');

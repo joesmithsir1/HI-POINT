@@ -48,15 +48,7 @@ export function CompaniesPage() {
 export function OrganizationsPage() {
   return (
     <div class="reference-page">
-      <Organizations show="groups" />
-    </div>
-  );
-}
-
-export function OfficesPage() {
-  return (
-    <div class="reference-page">
-      <Organizations show="offices" />
+      <Organizations />
     </div>
   );
 }

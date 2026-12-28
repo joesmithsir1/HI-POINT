@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { DemographicArea, ZipArea } from '../../../src/shared/api';
 import { useDemographics, type DemographicData } from '../demographics-store';
-import { bandUse, percent, rounded, roundedCount } from '../demographics/consumers';
-import { AGE_CHOICES, consumersIn, groupHomes, groupWords, leaders, SEX_CHOICES, USE_CHOICES, type AgeChoice, type GroupHome, type Point, type SexChoice, type UseChoice } from '../demographics/dots';
+import { bandUse, percent, rounded, roundedCount, within, type Reach } from '../demographics/consumers';
+import { consumersIn, groupHomes, groupWords, leaders, USE_CHOICES, type AgeChoice, type GroupHome, type Point, type SexChoice, type UseChoice } from '../demographics/dots';
 import { classBreaks, classOf, legendSteps, MEASURE_GROUPS, MEASURES, measureAnswer, measureText, shadeOf, type Measure } from '../demographics/measures';
 import { eased, shownLabels, viewBoxAt, type MapLabel, type MapView } from '../demographics/context';
 import { sexUses } from '../target-groups';
@@ -18,7 +18,6 @@ import { Choices } from '../parts/Choices';
 import { covers, labelSpots, nameBox, type Box } from '../demographics/label-spots';
 import { TopZipLabels, TopZipList, TopZipOutlines, type TopZip } from '../parts/TopZips';
 import { DistrictCompare, STATE_STUDIES } from '../parts/DistrictCompare';
-import { Consumers } from '../parts/Consumers';
 import { AreaLocator, MapGround, MapNames, MapRoads } from '../parts/MapReference';
 import { Link } from '../router';
 import { Exportable } from '../parts/Exportable';
@@ -595,20 +594,20 @@ function ConsumerZip({ group, words, path }: { group: GroupHome; words: string; 
   );
 }
 
-function ConsumerMap({ data, path }: { data: DemographicData; path: string }) {
-  const [age, setAge] = useState<AgeChoice>('all');
+export function ConsumerMap({ data, sex, age, reach, path }: { data: DemographicData; sex: SexChoice; age: AgeChoice; reach: Reach; path: string }) {
   const [use, setUse] = useState<UseChoice>('all');
   const { chosen, setChosen, view, setView, layers, toggle } = useMapControls();
   const { groups: customers } = useCustomerGroups();
-  const [sex, setSex] = useState<SexChoice>('all');
   const uses = useMemo(() => (customers === null ? bandUse(data.useRates) : sexUses(customers, data.useRates, sex)), [customers, data.useRates, sex]);
   const homes = homesOf(data);
   if (homes === null || uses.length === 0) return null;
-  const groups = groupHomes(data.zips, homes, (zip) => consumersIn(zip, uses, age, use));
+  const every = groupHomes(data.zips, homes, (zip) => consumersIn(zip, uses, age, use));
+  const reached = new Set(within(data.zips, reach.miles).map((zip) => zip.zip));
+  const groups = every.filter((row) => reached.has(row.zip.zip));
   const words = groupWords(age, use, sex);
   const all = groups.reduce((sum, group) => sum + group.consumers, 0);
   const closest = groups.reduce((sum, group) => sum + group.closest, 0);
-  const group = groups.find((candidate) => candidate.zip.zip === chosen) ?? groups[0]!;
+  const group = every.find((candidate) => candidate.zip.zip === chosen) ?? groups[0]!;
   const most = groups[0]!.consumers;
   const top = leaders(groups).map((row): TopZip => ({ zip: row.zip, count: roundedCount(row.consumers) }));
   const pick = (change: () => void): void => {
@@ -620,28 +619,26 @@ function ConsumerMap({ data, path }: { data: DemographicData; path: string }) {
     top,
     closest: homes.closest,
     words,
-    peopleIn: (zip) => groups.find((candidate) => candidate.zip.zip === zip)!.consumers,
+    peopleIn: (zip) => every.find((candidate) => candidate.zip.zip === zip)!.consumers,
   };
 
   return (
     <Screens label="Map and zip codes">
-      <Screen id="map" title="The map" detail="Choose an age and a product, and see where they live">
+      <Screen id="map" title="The map" detail="By product, with the five zip codes that have the most">
         <section class="plate plate-marked">
           <header class="section-plate-head">
             <div>
-              <h2>Where consumers live</h2>
-              <p class="basis">Choose who you want to reach. The five zip codes with the most of them are outlined and numbered on the map.</p>
+              <h2>Where {words} live</h2>
+              <p class="basis">The {top.length} zip codes with the most of them are outlined and numbered on the map.</p>
             </div>
           </header>
           <div class="map-controls">
-            {customers !== null && <Choices label="Who" id="map-sex" choices={SEX_CHOICES} chosen={sex} onChoose={(id) => pick(() => setSex(id))} />}
-            <Choices label="Age" id="map-age" choices={AGE_CHOICES} chosen={age} onChoose={(id) => pick(() => setAge(id))} />
             <Choices label="What they consume" id="map-use" choices={USE_CHOICES} chosen={use} onChoose={(id) => pick(() => setUse(id))} />
           </div>
           <dl class="map-answer" aria-live="polite">
             <div>
               <dd>{roundedCount(all)}</dd>
-              <dt>{words} live in the {data.zips.length} zip codes around the store</dt>
+              <dt>{words} live in the {groups.length} zip codes {reach.label.toLowerCase()} of the store</dt>
             </div>
             <div class="map-answer-closest">
               <dd>{roundedCount(closest)}</dd>
@@ -753,11 +750,10 @@ function PeopleMap({ data, path }: { data: DemographicData; path: string }) {
   );
 }
 
-function Loaded({ path, part }: { path: string; part: 'consumers' | 'people' }) {
+function People({ path }: { path: string }) {
   const { data, failed } = useDemographics();
   if (failed) return <p class="notice">The demographics did not load. Reload this page.</p>;
   if (data === null) return <p class="empty">Loading the demographics.</p>;
-  if (part === 'consumers') return <Consumers data={data} path={path} map={<ConsumerMap data={data} path={path} />} />;
   return (
     <div class="demographics">
       <Screens label="People who live here">
@@ -775,23 +771,22 @@ function Loaded({ path, part }: { path: string; part: 'consumers' | 'people' }) 
   );
 }
 
-type Part = 'consumers' | 'people' | 'traffic';
+type Part = 'people' | 'traffic';
 
 const PARTS: Array<[Part, string, string]> = [
-  ['consumers', 'Who consumes what', 'Flower, vape, edibles and concentrates, by age and by zip code'],
   ['people', 'People who live here', 'Income, age, renting and the seven areas around the store'],
   ['traffic', 'Traffic past the store', 'Vehicles a day on Highway 40 and the streets, and the busiest hours'],
 ];
 
 export function DemographicsPage({ path }: { path: string }) {
-  const [part, setPart] = useState<Part>('consumers');
+  const [part, setPart] = useState<Part>('people');
   const phone = usePhone();
   if (phone) {
     return (
-      <Screens label="Local demographics">
+      <Screens label="Neighborhood and traffic">
         {PARTS.map(([value, label, detail]) => (
           <Screen key={value} id={value} title={label} detail={detail}>
-            {value === 'traffic' ? <Traffic path={path} /> : <Loaded path={path} part={value} />}
+            {value === 'traffic' ? <Traffic path={path} /> : <People path={path} />}
           </Screen>
         ))}
         <Screen id="map" title="St. Louis map" detail="In three dimensions, with traffic and every dispensary" href="/map">
@@ -802,14 +797,14 @@ export function DemographicsPage({ path }: { path: string }) {
   }
   return (
     <div class="demographics-parts">
-      <div class="segmented demographics-switch" role="group" aria-label="Local demographics views">
+      <div class="segmented demographics-switch" role="group" aria-label="Neighborhood and traffic views">
         {PARTS.map(([value, label]) => (
           <button key={value} type="button" class="segment" aria-pressed={part === value} onClick={() => void withTransition(() => setPart(value))}>
             {label}
           </button>
         ))}
       </div>
-      {part === 'traffic' ? <Traffic path={path} /> : <Loaded key={part} path={path} part={part} />}
+      {part === 'traffic' ? <Traffic path={path} /> : <People path={path} />}
     </div>
   );
 }

@@ -66,8 +66,18 @@ export function StorePage({ store, path }: { store: StoreSummary; path: string }
           <BeatThem store={store} path={path} />
         </Screen>
         {read && (
-          <Screen id="side-by-side" title="Beside Hi-Pointe" detail="Same products, prices and strains">
-            <SideBySide store={store} path={path} />
+          <Screen id="same-products" title="Same products" detail="What both stores carry, and who charges less">
+            <SideBySide store={store} part="products" path={path} />
+          </Screen>
+        )}
+        {read && (
+          <Screen id="lower-prices" title="Lower prices there" detail="Largest gap first in each category">
+            <SideBySide store={store} part="lower" path={path} />
+          </Screen>
+        )}
+        {read && (
+          <Screen id="strains" title="Strains" detail="At both stores, and only at one">
+            <SideBySide store={store} part="strains" path={path} />
           </Screen>
         )}
         {read && (

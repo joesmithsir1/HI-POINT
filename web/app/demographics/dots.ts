@@ -10,8 +10,6 @@ const TRIES = 60;
 export type AgeChoice = 'all' | BandKey;
 export type UseChoice = 'all' | Route | 'daily';
 
-export const AGE_CHOICES: Array<{ id: AgeChoice; label: string }> = [{ id: 'all', label: 'All ages' }, ...AGE_BANDS.map((band) => ({ id: band.key, label: band.label }))];
-
 export const USE_CHOICES: Array<{ id: UseChoice; label: string }> = [
   { id: 'all', label: 'Anything' },
   ...ROUTES.map((route) => ({ id: route, label: ROUTE_FACTS[route].products })),

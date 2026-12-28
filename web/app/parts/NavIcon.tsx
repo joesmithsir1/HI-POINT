@@ -136,12 +136,6 @@ const ICONS: Record<string, ComponentChildren> = {
       <path class="nav-icon-accent" d="M16 17.5l3.7 3.7-3.7 3.7-3.7-3.7z" />
     </>
   ),
-  'government-offices': (
-    <>
-      <path d="M3 27h26M5 23h22M16 4l12 7H4zM8 11v12M13 11v12M19 11v12M24 11v12" />
-      <path class="nav-icon-accent" d="M16 6.6l1.6 1.6-1.6 1.6-1.6-1.6z" />
-    </>
-  ),
   reference: (
     <>
       <path d="M5 6h9c1.2 0 2 .8 2 2v18c0-1.2-.8-2-2-2H5zM27 6h-9c-1.2 0-2 .8-2 2v18c0-1.2.8-2 2-2h9z" />

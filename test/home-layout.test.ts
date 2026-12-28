@@ -136,7 +136,7 @@ describe('one part of a long page at a time', () => {
     const screens = read('web/app/parts/Screens.tsx');
     expect(screens).toContain('if (!phone && parts !== true) return <>{children}</>;');
     expect(screens).toContain('const shown = screens.find((screen) => screen.props.id === part) ?? screens[0];');
-    for (const page of ['pages/StorePage', 'pages/BestTargetsPage', 'pages/CustomerGroupsPage', 'parts/SideBySide']) expect(read(`web/app/${page}.tsx`), page).toMatch(/<Screens parts\b/);
+    for (const page of ['pages/StorePage', 'pages/BestTargetsPage', 'pages/CustomerGroupsPage']) expect(read(`web/app/${page}.tsx`), page).toMatch(/<Screens parts\b/);
   });
 });
 

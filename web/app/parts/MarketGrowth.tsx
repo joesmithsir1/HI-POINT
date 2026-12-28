@@ -1,9 +1,6 @@
 import type { Market } from '../../../src/shared/api';
-import { useMenuFit } from '../competitors-store';
 import { dollars } from '../customer-groups';
 import { marketAnswer } from '../market/answer';
-import { verdicts } from '../menu-fit';
-import { Link } from '../router';
 import { Exportable } from './Exportable';
 import { PinButton } from './PinButton';
 
@@ -11,8 +8,7 @@ const signed = (change: number): string => `${change > 0 ? '+' : ''}${Math.round
 const millions = (value: number): string => `$${value.toFixed(1)} million`;
 
 export function MarketGrowth({ market, path }: { market: Market; path: string }) {
-  const fit = useMenuFit();
-  const answer = marketAnswer(market, fit === null ? [] : verdicts(fit));
+  const answer = marketAnswer(market);
   if (answer === null) return null;
   const most = Math.max(...answer.growth.map((row) => Math.abs(row.change)));
   return (
@@ -29,7 +25,6 @@ export function MarketGrowth({ market, path }: { market: Market; path: string })
                 {answer.district}, {answer.fromYear} to {answer.toYear}
               </th>
               <th scope="col">Change in sales</th>
-              <th scope="col">For Hi-Pointe’s menu</th>
             </tr>
           </thead>
           <tbody>
@@ -46,7 +41,6 @@ export function MarketGrowth({ market, path }: { market: Market; path: string })
                     {answer.dispensaries > 0 && `. ${dollars((row.to * 1_000_000) / answer.dispensaries / 12)} a month for the average dispensary`}
                   </span>
                 </td>
-                <td>{row.word === '' ? '' : <Link href="/menus">{row.word}</Link>}</td>
               </tr>
             ))}
           </tbody>

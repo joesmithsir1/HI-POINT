@@ -4,7 +4,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ROOT } from '../scripts/tools';
 import { LIMITS, type AreaDispensary, type Company, type Organization, type OrganizationInput, type WorkList } from '../src/shared/api';
 import { companyPin, dispensaryPin } from '../web/app/company-directory';
-import { COLLABORATOR_KINDS, KIND_TITLES, contactText, emails, grouped, linked, listEntry, offices, phoneHref, pinInput, search } from '../web/app/organizations';
+import { COLLABORATOR_KINDS, KIND_TITLES, contactText, emails, grouped, linked, listEntry, phoneHref, pinInput, search } from '../web/app/organizations';
+import { matchRoute } from '../web/app/sections';
 import { clearTables, openLocalDatabase, type LocalDatabase } from './support/local-database';
 import { addAccount, createSite, sessionToken, write, type TestSite } from './support/site';
 
@@ -97,15 +98,16 @@ describe('business and community organizations', () => {
     }
   });
 
-  it('keeps government offices out of the groups that could be collaborators', () => {
+  it('shows the offices last, and keeps them out of the groups that could be collaborators', () => {
     expect(COLLABORATOR_KINDS).toEqual(['community', 'business', 'publication', 'cannabis']);
     expect(grouped(seeded).map((group) => [group.title, group.organizations.length])).toEqual([
       ['Nonprofits, charities and community organizations', 10],
       ['Cannabis-friendly businesses', 13],
       ['Local publications', 5],
       ['Cannabis organizations', 3],
+      ['Government offices and authorities', 7],
     ]);
-    expect(offices(seeded).map((organization) => organization.name)).toEqual([
+    expect(grouped(seeded).at(-1)!.organizations.map((organization) => organization.name)).toEqual([
       'Emergencies',
       'St. Louis Metropolitan Police Department, South Patrol Division',
       'St. Louis Fire Department, headquarters',
@@ -263,12 +265,11 @@ describe('the organizations and offices reference pages', () => {
   const store = read('web/app/lists-store.ts');
   const directory = read('web/app/parts/CompanyDirectory.tsx');
 
-  it('are two pages, one for the groups and one for the offices', () => {
-    const pages = read('web/app/pages/ReferencePages.tsx');
-    expect(pages).toContain('<Organizations show="groups" />');
-    expect(pages).toContain('<Organizations show="offices" />');
+  it('are one page, and the old address of the offices opens it', () => {
+    expect(read('web/app/pages/ReferencePages.tsx')).toContain('<Organizations />');
     expect(read('web/app/pages/SectionPage.tsx')).toContain("{section.id === 'organizations' && <OrganizationsPage />}");
-    expect(read('web/app/pages/SectionPage.tsx')).toContain("{section.id === 'government-offices' && <OfficesPage />}");
+    expect(matchRoute('/government-offices')).toMatchObject({ kind: 'section', section: { id: 'organizations' } });
+    expect(view).toMatch(/\{!drill && <div class="reference-grid">\{groups\.map\(plate\)\}<\/div>\}/);
     expect(panel).not.toContain('Organizations');
   });
 
@@ -279,14 +280,6 @@ describe('the organizations and offices reference pages', () => {
     expect(store).toMatch(/changeLists\('POST', '', \{ kind, title \}\)/);
     expect(view).toMatch(/\{organization\.kind !== 'government' && \(\s*<button[^>]*?onClick=\{\(\) => void toList\(\)\}/s);
     expect(view).toContain('addToPotentialCollaborators(listEntry(organization))');
-  });
-
-  it('shows only the groups on one page and only the government offices on the other', () => {
-    expect(view).toContain("const shown = show === 'offices' ? offices(organizations) : organizations.filter((organization) => organization.kind !== 'government');");
-    expect(view).toMatch(/\{show === 'groups' && !drill && <div class="reference-grid">\{groups\.map\(plate\)\}<\/div>\}/);
-    expect(view).toMatch(/\{show === 'offices' && found\.length > 0 && \(\s*<section class="plate panel-kind organization-offices"/);
-    expect(view).toContain('These are offices to deal with, kept apart from the groups to work with.');
-    expect(view).toContain("setEdit({ kind: 'new', section: show === 'offices' ? 'government' : 'community' })");
   });
 
   it('shows the phone and the email as lines whose numbers and addresses can be pressed', () => {

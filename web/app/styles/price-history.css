@@ -181,18 +181,6 @@
   }
 }
 
-.history-link {
-  display: block;
-  margin-top: 4px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--cerulean);
-  font-size: var(--size-1);
-  text-align: left;
-  cursor: pointer;
-}
-
 .history-basis {
   flex: 0 1 620px;
 }

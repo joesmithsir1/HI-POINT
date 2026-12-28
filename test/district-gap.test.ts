@@ -3,7 +3,7 @@ import context from '../web/app/data/map-context.json';
 import shapes from '../web/app/data/zip-shapes.json';
 import type { BestTargetsData, CustomerGroups, Demographics, Market, RivalHours, StoreMatches, StoreSalesMonth } from '../src/shared/api';
 import { demandByZip, type ZipDemand } from '../web/app/best-targets';
-import { closestByHour, firstPrices, homePoints } from '../web/app/closest-open';
+import { closestByHour, homePoints, pricesFor } from '../web/app/closest-open';
 import type { ClosestData } from '../web/app/demographics/closest';
 import { districtGap, positionOf } from '../web/app/district-gap';
 import { homeSpots, type HomeSpot } from '../web/app/store-to-beat';
@@ -125,21 +125,11 @@ describe('the closest open store by hour', () => {
   });
 });
 
-describe('the first price to change', () => {
-  it('is one product a category, the one that matches the stores with the most money near them', () => {
-    const rows = firstPrices(matches, groups, zips, spots, 2);
-    expect(rows.map((row) => row.category)).toEqual(['Flower', 'Vape', 'Pre-Rolls', 'Concentrates', 'Edibles']);
-    for (const row of rows) {
-      expect(row.price - row.lowest).toBeGreaterThan(1);
-      expect(new Set(row.stores).size).toBe(row.stores.length);
-      expect(row.spend).toBeGreaterThan(0);
-    }
-    expect(rows[0]!.stores.length).toBeGreaterThan(2);
-  });
-
-  it('takes the standing discount off and leaves out a price that is not lower after it', () => {
+describe('a lower price nearby', () => {
+  it('takes the standing discount off first, and leaves out a price that is not lower after it', () => {
+    const pick = { who: 'all', age: 'all', category: 'Flower' } as const;
     const line = { storeId: matches.lower.find((row) => row.category === 'Flower')!.storeId, category: 'Flower', brand: 'Test', formWeight: 'Whole flower, 28 g', price: 100, theirs: 85 };
-    expect(firstPrices({ ...matches, lower: [line] }, groups, zips, spots, 3)).toEqual([]);
-    expect(firstPrices({ ...matches, lower: [{ ...line, theirs: 70 }] }, groups, zips, spots, 3)[0]).toMatchObject({ product: 'Test, whole flower, 28 g', price: 80, lowest: 70 });
+    expect(pricesFor({ ...matches, lower: [line] }, groups, zips, spots, pick, 3)).toEqual([]);
+    expect(pricesFor({ ...matches, lower: [{ ...line, theirs: 70 }] }, groups, zips, spots, pick, 3)[0]).toMatchObject({ product: 'Test, whole flower, 28 g', price: 80, lowest: 70 });
   });
 });

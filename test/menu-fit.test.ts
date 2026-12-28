@@ -191,7 +191,7 @@ describe('the pages that carry the answers', () => {
     expect([MENU_VIEWS[0]!.id, COMPETITOR_VIEWS[0]!.id]).toEqual(['what-to-change', 'overview']);
     expect(read('web/app/pages/SectionPage.tsx')).toMatch(/default:\s*return home === undefined \? [^:]+ : <MenuAnswer store=\{home\} path=\{path\} \/>;/);
     const store = read('web/app/pages/StorePage.tsx');
-    expect(store.indexOf('title="How to beat them"')).toBeLessThan(store.indexOf('title="Beside Hi-Pointe"'));
+    expect(store.indexOf('title="How to beat them"')).toBeLessThan(store.indexOf('title="Same products"'));
     expect(store).not.toMatch(/fact-tiles|Products by category/);
     expect(read('web/app/pages/CompetitorsOverview.tsx')).not.toMatch(/CompareTable|PriceSplit/);
     for (const part of ['MenuAnswer', 'WhoServes', 'BeatThem']) {

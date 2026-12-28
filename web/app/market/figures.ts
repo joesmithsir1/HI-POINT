@@ -135,9 +135,9 @@ export function zipSplit(market: Market): { zips: number; whole: Array<{ distric
   };
 }
 
-export type MarketSection = 'sales' | 'districts' | 'categories' | 'consumers' | 'supply' | 'groups' | 'economy';
+export type MarketSection = 'sales' | 'districts' | 'categories' | 'consumers' | 'groups';
 
-export const MARKET_SECTIONS: MarketSection[] = ['sales', 'districts', 'categories', 'consumers', 'supply', 'groups', 'economy'];
+export const MARKET_SECTIONS: MarketSection[] = ['sales', 'districts', 'categories', 'consumers', 'groups'];
 
 export function sectionOfHash(hash: string): MarketSection | 'all' | null {
   const id = hash.replace(/^#market-/, '');
@@ -157,7 +157,6 @@ export interface SectionEntry {
 }
 
 export function sectionIndex(market: Market): SectionEntry[] {
-  const latest = market.years.at(-1);
   const year = yearsOf(market).at(-1);
   const home = market.districts.find((district) => district.holdsHiPointe) ?? market.districts[0];
   const homeYear = home === undefined || year === undefined ? undefined : inYear(home, year);
@@ -198,22 +197,10 @@ export function sectionIndex(market: Market): SectionEntry[] {
       label: topFactor === undefined ? '' : `${topFactor.factor}: say it affects what they buy`,
     },
     {
-      id: 'supply',
-      title: 'Growers, makers and delivery',
-      figure: latest?.deliverySales == null ? none : largeMoney(latest.deliverySales),
-      label: latest === undefined ? '' : `Delivery sales, ${latest.year}`,
-    },
-    {
       id: 'groups',
       title: 'What dispensary groups told the state',
       figure: cuts === null ? none : `${cuts[1]} of ${Number(cuts[1]) + Number(cuts[2]) + Number(cuts[3])}`,
       label: 'Ownership groups that cut prices in the past 12 months',
-    },
-    {
-      id: 'economy',
-      title: 'Jobs and tax by district',
-      figure: home === undefined ? none : home.allJobs.toLocaleString('en-US'),
-      label: home === undefined ? '' : `Jobs supported, ${districtName(home)}`,
     },
   ];
 }

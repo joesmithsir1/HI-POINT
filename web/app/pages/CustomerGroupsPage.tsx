@@ -1,29 +1,29 @@
 import { useMemo, useState } from 'preact/hooks';
 import type { CustomerGroups, Market, ZipArea } from '../../../src/shared/api';
 import { AGE_BANDS, ROUTES } from '../../../src/shared/consumers';
-import { deciders, dollars, everyone, GROUP_CATEGORIES, leansOf, localGroups, menuFor, reachouts, reasonsApply, TARGET_SOURCES, totalOf, visitOf, whole, type ByCategory, type LocalGroup } from '../customer-groups';
+import { deciders, dollars, everyone, GROUP_CATEGORIES, leansOf, localGroups, reachouts, reasonsApply, TARGET_SOURCES, totalOf, visitOf, whole, type ByCategory, type LocalGroup } from '../customer-groups';
 import { useCustomerGroups } from '../customer-groups-store';
 import { longDate } from '../dates';
 import { useDemographics, type DemographicData } from '../demographics-store';
-import { REACHES, ROUTE_FACTS, rounded, roundedCount, within, type Reach } from '../demographics/consumers';
+import { REACHES, ROUTE_FACTS, rounded, within, type Reach } from '../demographics/consumers';
 import { consumersIn } from '../demographics/dots';
 import { count } from '../format';
 import { useMarket } from '../market-store';
 import { usePhone } from '../phone';
 import { Choices } from '../parts/Choices';
+import { SurveyShares } from '../parts/Consumers';
 import { Exportable } from '../parts/Exportable';
 import { AnswerBars, Kind, Part, Tile } from '../parts/GroupParts';
 import { GroupPlans } from '../parts/GroupPlans';
-import { HomesMap } from '../parts/HomesMap';
 import { CountThem, NewConsumers } from '../parts/NewConsumers';
 import { PatientSpending } from '../parts/PatientSpending';
 import { PinButton } from '../parts/PinButton';
 import { OpenHours } from '../parts/OpenHours';
 import { Screen, Screens, WhenClosed } from '../parts/Screens';
 import { Standing } from '../parts/Standing';
-import { Link } from '../router';
 import { slugOf } from '../trail';
-import { answersFor, categoriesFor, newConsumers, newPlans, offersForTarget, plansFor, SEXES, sexRows, sexUses, targetName, targetOf, WHO_CHOICES, type AgePick, type Sex, type SexRow, type Target, type Who } from '../target-groups';
+import { ConsumerMap } from './DemographicsPage';
+import { answersFor, newConsumers, newPlans, plansFor, SEXES, sexRows, sexUses, targetName, targetOf, WHO_CHOICES, type AgePick, type Sex, type SexRow, type Target, type Who } from '../target-groups';
 
 const HOMES = 5;
 const SEX_NAMES: Record<Sex, string> = { women: 'Women', men: 'Men' };
@@ -108,15 +108,10 @@ function visitTile(groups: CustomerGroups, target: Target): { figure: string; de
   return { figure: `$${Math.round(groups.figures[`${target.who}VisitDollars`]!)}`, detail: `${SEX_NAMES[target.who]} of all ages, ${items} items${byAge === null ? '' : `. ${target.band!.label}, everyone: ${byAge.figure}`}` };
 }
 
-function Profile({ target, all, groups, data, zips, homes, reach, path }: { target: Target; all: ByCategory; groups: CustomerGroups; data: DemographicData; zips: ZipArea[]; homes: Array<{ zip: ZipArea; consumers: number }>; reach: Reach; path: string }) {
+function Profile({ target, all, groups, reach, path }: { target: Target; all: ByCategory; groups: CustomerGroups; reach: Reach; path: string }) {
   const phone = usePhone();
-  const uses = useMemo(() => sexUses(groups, data.useRates, target.who), [groups, data.useRates, target.who]);
-  const countOf = (zip: ZipArea): number => consumersIn(zip, uses, target.band === null ? 'all' : target.band.key, 'all');
   const visit = visitTile(groups, target);
   const leaning = leansOf(target.mix, all).map((lean) => lean.category);
-  const categories = categoriesFor(target, all);
-  const shown = categories.slice(0, Math.max(2, leaning.length));
-  const offers = offersForTarget(groups.offers, shown, target.band);
   const widest = Math.max(...GROUP_CATEGORIES.map((category) => Math.max(target.mix[category], all[category])));
   const everybody = target.who === 'all' && target.band === null;
   const buy = (
@@ -153,21 +148,6 @@ function Profile({ target, all, groups, data, zips, homes, reach, path }: { targ
       <AnswerBars answers={months} />
     </Part>
   );
-  const live = (
-    <Part title="Where they live" measured={false} note={homes.length < zips.length ? `The ${homes.length} zip codes with the most are highlighted on the map.` : 'The zip codes are numbered from the most.'}>
-      <HomesMap data={data} zips={zips} countOf={countOf} words={target.words} named={homes.map((entry) => entry.zip.zip)} />
-      <ol class="homes-list">
-        {homes.map((entry, index) => (
-          <li key={entry.zip.zip}>
-            <span class={`top-zip-rank top-${index + 1}`}>{index + 1}</span>
-            <strong>{entry.zip.zip}</strong>
-            <span>{roundedCount(entry.consumers)}</span>
-            <span>{everybody ? `of ${count(entry.zip.adults21Plus)} adults 21 and older` : `${whole(entry.zip.estimatedConsumers === 0 ? 0 : entry.consumers / entry.zip.estimatedConsumers)} of consumers there`}</span>
-          </li>
-        ))}
-      </ol>
-    </Part>
-  );
   const use = (
     <Part title="How they use it" measured={target.who === 'all'} note={`Share of ${target.words}, 22 states. One person can do more than one.`}>
       <AnswerBars answers={ROUTES.map((route) => ({ answer: ROUTE_FACTS[route].verb.replace(' it', '').replace(/^./, (letter) => letter.toUpperCase()), share: target.routes[route], compared: null }))} />
@@ -191,35 +171,6 @@ function Profile({ target, all, groups, data, zips, homes, reach, path }: { targ
   const choice = choices.length === 0 ? null : (
     <Part title="What makes them choose a product" measured note="Women of all ages who use cannabis, national.">
       <AnswerBars answers={choices} />
-    </Part>
-  );
-  const has = (
-    <Part title="What Hi-Pointe has for them" note={groups.menuAsOf === null ? undefined : `Menu as of ${longDate(groups.menuAsOf)}.`}>
-      {shown.map((category) => {
-        const menu = menuFor(groups.menu, category);
-        return (
-          <div class="group-menu" key={category}>
-            <p class="group-menu-head">
-              <strong>{count(menu.products)}</strong> {category}
-            </p>
-            <p class="group-menu-forms">{menu.forms.map((form) => `${form.form} ${count(form.products)}`).join(', ')}</p>
-          </div>
-        );
-      })}
-      {offers.length > 0 && (
-        <ul class="group-offers">
-          {offers.map((offer) => (
-            <li key={offer.name}>
-              <strong>{offer.gives}</strong>
-              <span>{offer.name}</span>
-              <span class="basis">{offer.who}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-      <Link class="button button-small" href="/menus">
-        Open Hi-Pointe’s menu
-      </Link>
     </Part>
   );
   const buying = leaning.length > 0 ? `More ${leaning.map((category) => category.toLowerCase()).join(' and ')} than consumers overall` : 'Close to the mix for all consumers';
@@ -262,9 +213,6 @@ function Profile({ target, all, groups, data, zips, homes, reach, path }: { targ
             {buy}
             {month}
           </Screen>
-          <Screen id="live" title="Where they live" detail={`Most in ${homes.slice(0, 3).map((entry) => entry.zip.zip).join(', ')}`}>
-            {live}
-          </Screen>
           <Screen id="use" title="How they use it" detail="Smoke, vape, dab or eat">
             {use}
           </Screen>
@@ -272,22 +220,17 @@ function Profile({ target, all, groups, data, zips, homes, reach, path }: { targ
             {why}
             {choice}
           </Screen>
-          <Screen id="for-them" title="What Hi-Pointe has for them" detail={shown.map((category) => `${count(menuFor(groups.menu, category).products)} ${category}`).join(', ')}>
-            {has}
-          </Screen>
         </Screens>
       ) : (
         <div class="group-parts">
           <div>
             {buy}
-            {use}
             {month}
           </div>
           <div>
-            {live}
-            {has}
+            {use}
+            {why}
           </div>
-          <div>{why}</div>
           {choice !== null && <div>{choice}</div>}
         </div>
       )}
@@ -495,7 +438,7 @@ function Basis({ groups }: { groups: CustomerGroups }) {
           </li>
         ))}
         <li>
-          <strong>Missouri Division of Cannabis Regulation, Cannabis Market Study, Phase 1, October 2026.</strong> What decides a purchase, medical and adult-use spending, and sales by district. The survey of use by age is described under <Link href="/local-demographics">Local demographics</Link>.
+          <strong>Missouri Division of Cannabis Regulation, Cannabis Market Study, Phase 1, October 2026.</strong> What decides a purchase, medical and adult-use spending, and sales by district.
         </li>
       </ul>
     </section>
@@ -546,7 +489,12 @@ function Loaded({ data, groups, market, path }: { data: DemographicData; groups:
           </Screen>
         ) : (
           <Screen id="group" title={target.name} figure={rounded(target.consumers)} detail={`Consumers. ${dollars(target.monthly)} a month, ${dollars(target.perConsumer)} each`}>
-            <Profile target={target} all={all} groups={groups} data={data} zips={zips} homes={homes} reach={reach} path={path} />
+            <Profile target={target} all={all} groups={groups} reach={reach} path={path} />
+          </Screen>
+        )}
+        {!isNew && (
+          <Screen id="live" title="Where they live" detail={`Most in ${nearest.join(', ')}`}>
+            <ConsumerMap data={data} sex={who} age={choice.age} reach={reach} path={path} />
           </Screen>
         )}
         <Screen id="promotions" title={isNew ? 'Promotions for new consumers' : `Promotions for ${target.words}`} detail="Built from everything on this page">
@@ -593,6 +541,7 @@ function Loaded({ data, groups, market, path }: { data: DemographicData; groups:
         )}
         <Screen id="how-figured" title="How these figures are made" detail="What is measured, what is estimated, and the sources">
           <Basis groups={groups} />
+          <SurveyShares data={data} />
         </Screen>
       </Screens>
     </div>

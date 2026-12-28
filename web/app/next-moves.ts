@@ -1,15 +1,25 @@
 import { spanOf } from '../../src/shared/store-hours';
 import type { MenuFit, ProjectSummary } from '../../src/shared/api';
 import { count } from './format';
-import { homeOf, joined, NOUN, storesText, verdicts, worstFirst, type CategoryVerdict } from './menu-fit';
+import { homeOf, NOUN, storesText, verdicts, worstFirst, type CategoryVerdict } from './menu-fit';
 import type { NewProject } from './projects-store';
-import { dayRange, lateNights, money } from './target-moves';
+import { dayRange, lateNights, money, type Move } from './target-moves';
 import { newBrand } from './what-sells';
 
-const SHOWN = 3;
+export type Rank = 'free' | 'return' | 'buy' | 'trim' | 'hours' | 'more';
+
+export const RANKS: Array<{ id: Rank; label: string }> = [
+  { id: 'free', label: 'Costs nothing' },
+  { id: 'return', label: 'Brings people back' },
+  { id: 'buy', label: 'What to buy' },
+  { id: 'trim', label: 'What to stop buying' },
+  { id: 'hours', label: 'Costs staff hours' },
+  { id: 'more', label: 'Worth trying' },
+];
 
 export interface NextMove {
   id: string;
+  rank: Rank;
   title: string;
   why: string;
   path: string;
@@ -19,24 +29,29 @@ export interface NextMove {
 
 const upper = (text: string): string => text.replace(/^./, (letter) => letter.toUpperCase());
 
-const TASKS: Record<Exclude<CategoryVerdict['kind'], 'fine'>, (verdict: CategoryVerdict) => string[]> = {
+const TASKS: Record<Exclude<CategoryVerdict['kind'], 'fine' | 'price'>, (verdict: CategoryVerdict) => string[]> = {
   show: ({ lines }) => ['Ring up one ounce and check that the discount comes off the listed price', ...lines.map((line) => `Show ${line.what} at ${line.here}`), 'Do the same on every menu the store lists on', 'Read the next month of reviews for what people say about price'],
   swap: ({ category, lines }) => [`List units sold in the past 60 days for all ${NOUN[category]}`, ...lines.map((line) => `Ask whether ${line.what} sells ${NOUN[category]} to Hi-Pointe, and at what price`), 'Bring one in for each slow seller you take out', 'Count units sold after four weeks'],
   more: ({ category, lines }) => [...lines.map((line) => `Get a price list for ${line.what} ${NOUN[category]}`), 'Choose the first ones to bring in', 'Count units sold after four weeks'],
   fewer: ({ category }) => [`List units sold in the past 60 days for all ${NOUN[category]}`, 'Mark the slowest sellers of each type at each price', 'Keep what no nearby store has', 'Stop reordering the rest'],
   entry: ({ category, lines }) => [`Find two or three ${NOUN[category]} to sell at ${lines[0]?.there ?? 'a lower price'}`, 'Put them first in the category', 'Count units sold after four weeks'],
-  price: ({ lines }) => [...lines.map((line) => `Check the cost of ${line.what}: ${line.here} here, ${line.there}`), 'Change the prices at the register and online', 'Compare units sold for two weeks before and after'],
 };
 
-function menuMove(verdict: CategoryVerdict): NextMove {
-  return {
-    id: `${verdict.kind}-${verdict.category.toLowerCase()}`,
-    title: upper(verdict.does),
-    why: verdict.why,
-    path: '/menus',
-    notes: [...verdict.lines.map((line) => `${line.what}. ${verdict.heads[1]}: ${line.here}. ${verdict.heads[2]}: ${line.there}`), verdict.note],
-    tasks: verdict.kind === 'fine' ? [] : TASKS[verdict.kind](verdict),
-  };
+const RANK_OF: Record<Exclude<CategoryVerdict['kind'], 'fine' | 'price'>, Rank> = { show: 'free', swap: 'buy', more: 'buy', entry: 'buy', fewer: 'trim' };
+
+function menuMove(verdict: CategoryVerdict): NextMove[] {
+  if (verdict.kind === 'fine' || verdict.kind === 'price') return [];
+  return [
+    {
+      id: `${verdict.kind}-${verdict.category.toLowerCase()}`,
+      rank: RANK_OF[verdict.kind],
+      title: upper(verdict.does),
+      why: verdict.why,
+      path: '/menus',
+      notes: [...verdict.lines.map((line) => `${line.what}. ${verdict.heads[1]}: ${line.here}. ${verdict.heads[2]}: ${line.there}`), verdict.note],
+      tasks: TASKS[verdict.kind](verdict),
+    },
+  ];
 }
 
 function leadMove(fit: MenuFit): NextMove[] {
@@ -47,6 +62,7 @@ function leadMove(fit: MenuFit): NextMove[] {
   return [
     {
       id: 'lead-strains',
+      rank: 'free',
       title: `Lead with the ${count(strains.length)} ${strains.length === 1 ? 'strain' : 'strains'} no nearby store has`,
       why: `There is no lower price nearby to match.${wants}`,
       path: '/menus',
@@ -64,6 +80,7 @@ function brandMove(fit: MenuFit): NextMove[] {
   return [
     {
       id: 'price-brand',
+      rank: 'buy',
       title: `Get a price list from ${brand}`,
       why: `It makes ${count(sellers.length)} of Missouri’s ${count(fit.best.length)} best sellers. ${upper(storesText(fit.stores.filter((store) => stores.includes(store.id)).map((store) => store.name), names))} ${stores.length === 1 ? 'has' : 'have'} it, and Hi-Pointe has none.`,
       path: '/menus',
@@ -90,6 +107,7 @@ function hoursMove(fit: MenuFit): NextMove[] {
   return [
     {
       id: 'later-hours',
+      rank: 'hours',
       title: `Try later hours, ${dayRange(nights)}`,
       why: `Hi-Pointe closes by 8 PM on ${nights.length === 1 ? 'that night' : `those ${nights.length} nights`}. ${upper(names)} ${later.length === 1 ? 'stays' : 'stay'} open later.`,
       path: '/competitors',
@@ -99,9 +117,18 @@ function hoursMove(fit: MenuFit): NextMove[] {
   ];
 }
 
-export function nextMoves(fit: MenuFit): NextMove[] {
-  const worst = worstFirst(verdicts(fit));
-  return [...worst.slice(0, 1).map(menuMove), ...brandMove(fit), ...leadMove(fit), ...worst.slice(1, 2).map(menuMove), ...hoursMove(fit), ...worst.slice(2).map(menuMove)];
+const EVERYDAY_RANKS: Record<string, Rank> = { 'second-visit': 'return', 'game-days': 'return', 'strong-flower': 'buy', 'short-list': 'free' };
+
+export function nextMoves(fit: MenuFit, everyday: Move[]): NextMove[] {
+  const moves = [
+    ...worstFirst(verdicts(fit)).flatMap(menuMove),
+    ...brandMove(fit),
+    ...leadMove(fit),
+    ...hoursMove(fit),
+    ...everyday.map((move): NextMove => ({ id: move.id, rank: EVERYDAY_RANKS[move.id] ?? 'more', title: move.title, why: move.does, path: move.path, notes: move.why, tasks: move.steps })),
+  ];
+  const first = (move: NextMove): number => Number(!['price-brand', 'second-visit'].includes(move.id));
+  return RANKS.flatMap((rank) => moves.filter((move) => move.rank === rank.id).sort((a, b) => first(a) - first(b)));
 }
 
 export interface OpenMove {
@@ -113,7 +140,6 @@ export function openMoves(moves: NextMove[], projects: ProjectSummary[]): OpenMo
   return moves
     .map((move) => ({ move, mine: projects.filter((project) => project.title === move.title) }))
     .filter(({ mine }) => mine.length === 0 || mine.some((project) => !project.archived))
-    .slice(0, SHOWN)
     .map(({ move, mine }) => ({ move, project: mine.find((project) => !project.archived) ?? null }));
 }
 
@@ -121,5 +147,3 @@ export function moveProject(move: NextMove): NewProject {
   const body = [move.why, ...move.notes].filter((line) => line !== '').join('\n');
   return { kind: 'project', eventDate: '', title: move.title, goal: move.why, sections: [{ heading: 'Why', body }], tasks: move.tasks };
 }
-
-export const movesText = (open: OpenMove[]): string => joined(open.map(({ move }, each) => (each === 0 ? move.title : move.title.replace(/^./, (letter) => letter.toLowerCase()))));

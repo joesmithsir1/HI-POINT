@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ROOT } from '../scripts/tools';
 import type { Demographics, UseRate, ZipArea } from '../src/shared/api';
 import { AGE_BANDS, bandRate, consumerFields, NO_CONSUMER_FIELDS, ROUTES } from '../src/shared/consumers';
-import { bandUse, consumerShare, findings, percent, REACHES, ROUTE_FACTS, rounded, topByShare, topZips, totals, within } from '../web/app/demographics/consumers';
+import { bandUse, percent, REACHES, ROUTE_FACTS, rounded, totals, within } from '../web/app/demographics/consumers';
 import { USE_CHOICES } from '../web/app/demographics/dots';
 import { MEASURES } from '../web/app/demographics/measures';
 import { clearTables, openLocalDatabase, type LocalDatabase } from './support/local-database';
@@ -151,51 +151,12 @@ describe('the consumer view', () => {
     expect(bandUse(data.useRates.filter((entry) => entry.label !== '55 to 64'))).toEqual([]);
   });
 
-  it('ranks zip codes by count and by share of their consumers', () => {
-    const top = topZips(data.zips, 'consumersVape', 3);
-    expect(top[0]!.consumersVape!).toBeGreaterThanOrEqual(top[1]!.consumersVape!);
-    expect(top[2]!.consumersVape!).toBeGreaterThanOrEqual(Math.max(...data.zips.filter((zip) => !top.includes(zip)).map((zip) => zip.consumersVape!)));
-    const young = topByShare(data.zips, ['consumers2134'], 28);
-    expect(consumerShare(young[0]!, ['consumers2134'])).toBeGreaterThan(consumerShare(young[27]!, ['consumers2134']));
-    expect(young[0]!.zip).toBe([...data.zips].sort((a, b) => b.consumers2134! / b.estimatedConsumers - a.consumers2134! / a.estimatedConsumers)[0]!.zip);
-    near(consumerShare(young[0]!, ['consumers2134', 'consumers3554', 'consumers5564', 'consumers65Plus']), 1);
-  });
-
-  it('writes its findings from the figures', () => {
-    const reach = REACHES[2]!;
-    const zips = within(data.zips, reach.miles);
-    const sum = totals(zips);
-    const found = findings(zips, data.useRates, reach);
-    expect(found.map((finding) => finding.id)).toEqual(['products', 'daily', 'age', 'leads:consumers2134', 'leads:consumers3554', 'where', 'youngest']);
-    expect(found[0]!.title).toBe('Most consumers smoke it');
-    expect(found[0]!.text).toContain(`${rounded(sum.estimatedConsumers)} adults`);
-    expect(found[0]!.text).toContain(`${rounded(sum.consumersSmoke)} smoke it, ${rounded(sum.consumersEat)} eat it, ${rounded(sum.consumersVape)} vape it and ${rounded(sum.consumersDab)} dab it`);
-    expect(found[1]!.title).toBe(`${percent(sum.consumersDaily, sum.estimatedConsumers)} of consumers use on 20 or more days a month`);
-    expect(found[3]!.title).toBe('Flower and Pre-Rolls, Vape and Concentrates: highest among consumers aged 21 to 34');
-    expect(found[4]!.title).toBe('Edibles: highest among consumers aged 35 to 54');
-    expect(found[4]!.text).toContain('47% eat it, against 35% of those aged 55 to 64');
-    expect(found[5]!.text).toContain(`Vape: ${topZips(zips, 'consumersVape', 1)[0]!.zip} (`);
-    expect(found[6]!.text).toContain(`in ${topByShare(zips, ['consumers2134'], 1)[0]!.zip} (`);
-    expect(findings(within(data.zips, 1), data.useRates, REACHES[0]!)[0]!.text).toContain('the 7 zip codes within 1 mile of the store');
-    expect(findings(zips, [], reach)).toEqual([]);
-    expect(findings([], data.useRates, reach)).toEqual([]);
-  });
-
-  it('follows changed survey shares instead of fixed wording', () => {
-    const changed = data.useRates.map((entry) => (entry.kind === 'age' ? { ...entry, eat: 99, smoke: 10 } : entry));
-    const zips = data.zips.map((zip) => ({ ...zip, ...consumerFields(zip, changed) }));
-    expect(findings(zips, changed, REACHES[2]!)[0]!.title).toBe('Most consumers eat it');
-  });
-
-  it('opens on the consumer view, calls people consumers and names where the shares come from', () => {
-    const page = read('web/app/pages/DemographicsPage.tsx');
-    expect(page).toMatch(/useState<Part>\('consumers'\)/);
-    expect(page).toMatch(/\['consumers', 'Who consumes what', '[^']+'\],\n\s+\['people'/);
+  it('names where the shares come from, with the customer groups', () => {
     const part = read('web/app/parts/Consumers.tsx');
     expect(`${part}${read('web/app/demographics/consumers.ts')}`.match(/\busers?\b/gi)).toBeNull();
     expect(part).toContain('Only age is applied.');
     expect(part).toContain('longDate(source.publishedOn)');
-    expect(part).toContain('href="/customer-groups"');
+    expect(read('web/app/pages/CustomerGroupsPage.tsx')).toContain('<SurveyShares data={data} />');
     expect(read('web/app/styles/index.css')).toContain("@import './consumers.css';");
   });
 });

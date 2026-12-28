@@ -2,57 +2,10 @@
   container-type: inline-size;
 }
 
-.reach-switch {
-  max-width: 560px;
-  margin: 0 0 24px;
-}
-
-.reach-switch .segmented {
-  grid-template-columns: repeat(3, 1fr);
-}
-
 .reach {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 26px;
-}
-
-.reach-number {
-  color: var(--cerulean);
-  font-family: var(--font-display);
-  font-size: clamp(2.6rem, 7cqw, 4.2rem);
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-}
-
-.reach-label {
-  margin-top: 10px;
-  font-size: var(--size-4);
-  font-weight: 600;
-  line-height: 1.25;
-}
-
-.reach-count .basis {
-  margin: 8px 0 16px;
-}
-
-.use-bars {
-  display: grid;
-  gap: 12px;
-  align-content: start;
-}
-
-.use-bars-title {
-  color: var(--text-secondary);
-  font-size: var(--size-2);
-  font-weight: 600;
-}
-
-.use-bars-title:not(:first-child) {
-  margin-top: 10px;
-  padding-top: 14px;
-  border-top: 1px solid var(--rule-faint);
 }
 
 .use-bar {

@@ -1,11 +1,11 @@
 import { useMemo, useRef, useState } from 'preact/hooks';
 import type { CustomerGroups, TargetFinding } from '../../../src/shared/api';
-import { TARGET_GROUPS, type ZipDemand } from '../best-targets';
+import { NEARBY, TARGET_GROUPS, type ZipDemand } from '../best-targets';
 import { dollars, GROUP_CATEGORIES, roughly, whole } from '../customer-groups';
 import type { DemographicData } from '../demographics-store';
 import { rounded } from '../demographics/consumers';
 import { count } from '../format';
-import { basketWords, bestByCategory, exactly, GOALS, goalOptions, goalProject, NEARBY, oneIn, optionId, optionName, splitPart, stepsFor, topZipsOf, visitsADay, type Basket, type GoalOption } from '../goal-options';
+import { basketWords, bestByCategory, exactly, GOALS, goalOptions, goalProject, KEPT, matchCost, oneIn, optionId, optionName, splitPart, stepsFor, topZipsOf, visitsADay, type Basket, type GoalOption } from '../goal-options';
 import { joined, NOUN } from '../menu-fit';
 import { usePhone } from '../phone';
 import { createProject } from '../projects-store';
@@ -89,17 +89,20 @@ function WhatItTakes({ option, basket, percent, goal, data, zips, groups, findin
               </ul>
             </li>
             <li>
-              <h4>Match these prices</h4>
+              <h4>What they pay less for nearby</h4>
               {steps.prices.length === 0 ? (
                 <p>Nothing on both menus costs less at the stores near them.</p>
               ) : (
-                <ul>
-                  {steps.prices.map((row) => (
-                    <li key={`${row.product}${row.price}`}>
-                      {row.product}: <s>{money(row.price)}</s> <strong>{money(row.lowest)}</strong>
-                    </li>
-                  ))}
-                </ul>
+                <>
+                  <ul>
+                    {steps.prices.map((row) => (
+                      <li key={`${row.product}${row.price}`}>
+                        {row.product}: {money(row.price)} here, {money(row.lowest)} there. {matchCost(row)}.
+                      </li>
+                    ))}
+                  </ul>
+                  <p>That is if Hi-Pointe keeps {whole(KEPT)} of the price now, after paying for the product.</p>
+                </>
               )}
             </li>
             <li>
@@ -137,7 +140,7 @@ function WhatItTakes({ option, basket, percent, goal, data, zips, groups, findin
             </li>
           </ol>
           <div class="goal-actions">
-            <button type="button" class="button button-solid" disabled={busy} data-hint="Starts a project in the workspace with these numbers, prices, brands and ZIP codes" onClick={() => void start()}>
+            <button type="button" class="button button-solid" disabled={busy} data-hint="Starts a project in the workspace with these numbers, brands and ZIP codes" onClick={() => void start()}>
               Put this in the workspace
             </button>
             <button type="button" class="button" data-hint={`Shows where ${option.group.name.toLowerCase()} live and what they like`} onClick={() => onGroup(option.group.id)}>
@@ -151,7 +154,7 @@ function WhatItTakes({ option, basket, percent, goal, data, zips, groups, findin
   );
 }
 
-export function GoalOptions({ data, zips, groups, findings, sales, planned, onGroup, path }: { data: DemographicData; zips: ZipDemand[]; groups: CustomerGroups; findings: TargetFinding[]; sales: number; planned: number; onGroup: (id: string) => void; path: string }) {
+export function GoalOptions({ data, zips, groups, findings, sales, onGroup, path }: { data: DemographicData; zips: ZipDemand[]; groups: CustomerGroups; findings: TargetFinding[]; sales: number; onGroup: (id: string) => void; path: string }) {
   const phone = usePhone();
   const takes = useRef<HTMLDivElement>(null);
   const [choice, setChoice] = useState({ ...picked });
@@ -176,7 +179,7 @@ export function GoalOptions({ data, zips, groups, findings, sales, planned, onGr
             {percent}% more is {exactly(goal)} a month. Start with {top.group.name.toLowerCase()} who buy {NOUN[top.category]}
           </h2>
           <p class="basis">
-            From {dollars(sales)} a month now. The moves in The plan add about {roughly(planned)} a month, {whole(planned / goal)} of it. Each option below reaches the whole goal alone.
+            From {dollars(sales)} a month now. Each option below reaches the whole goal alone.
           </p>
         </div>
       </header>

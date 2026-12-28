@@ -2,7 +2,7 @@ import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import type { AreaEvent } from '../../../src/shared/api';
 import { centralDate, centralIsoDate } from '../../shared/central-time';
-import { calendarInput, countdown, daysUntil, facts, listEntry, monthsAhead, pinInput, split } from '../area-events';
+import { byMonth, calendarInput, countdown, daysUntil, facts, listEntry, pinInput, split } from '../area-events';
 import { useAreaEvents } from '../area-events-store';
 import { addToEventsOfInterest, listAddText } from '../lists-store';
 import { usePhone } from '../phone';
@@ -40,7 +40,10 @@ function EventCard({ event, today, onEdit }: { event: AreaEvent; today: string; 
         <summary>
           <span class="company-more-mark" aria-hidden="true" />
           <span class="area-event-head">
-            <span class="area-event-name">{event.name}</span>
+            <span class="area-event-name">
+              {event.name}
+              {event.cannabis && <span class="area-event-cannabis">Cannabis</span>}
+            </span>
             <span class="area-event-held">{event.held}</span>
             {days !== null && days >= 0 && <span class="area-event-count">{countdown(days)}</span>}
           </span>
@@ -98,63 +101,38 @@ export function AreaEvents({ after }: { after?: ComponentChildren }) {
   const today = centralIsoDate(Math.floor(Date.now() / 1000));
   if (failed) return <p class="notice">The events did not load. Reload this page.</p>;
   if (events === null) return <p class="empty">Loading the events.</p>;
-  const { upcoming, undated, past } = split(
-    events.filter((event) => !event.cannabis),
-    today,
+  const { upcoming, undated, past } = split(events, today);
+  const cannabisFirst = [...undated.filter((event) => event.cannabis), ...undated.filter((event) => !event.cannabis)];
+  const list = (shown: AreaEvent[]): ComponentChildren => (
+    <ul class="area-event-list">
+      {shown.map((event) => (
+        <EventCard key={event.id} event={event} today={today} onEdit={(chosen) => setEdit({ kind: 'edit', event: chosen })} />
+      ))}
+    </ul>
   );
-  const cannabis = split(
-    events.filter((event) => event.cannabis),
-    today,
+  const comingUp = (
+    <section class="plate panel-kind area-events-coming" aria-label="Coming up">
+      <h2>Coming up</h2>
+      {byMonth(upcoming, today).map((month) => (
+        <div class="event-month" key={month.label}>
+          <h3>{month.label}</h3>
+          {list(month.events)}
+        </div>
+      ))}
+    </section>
   );
-  const groups: Array<[string, AreaEvent[]]> = [
-    ['Cannabis events', [...cannabis.upcoming, ...cannabis.undated, ...cannabis.past]],
-    ['With a date, soonest first', upcoming],
-    ['Held each year, date not yet published', undated],
+  const waiting: Array<[string, AreaEvent[]]> = [
+    ['No date announced yet', cannabisFirst],
     ['Already held', past],
   ];
-  const dated = upcoming.length + cannabis.upcoming.length > 0;
-  const withoutDate = undated.length + cannabis.undated.length;
-  const monthsPlate = (
-    <section class="plate plate-marked events-ahead" aria-labelledby="events-ahead-title">
-      <h2 id="events-ahead-title">Dated events, the next 12 months</h2>
-      <ol class="events-months">
-        {monthsAhead(events, today, 12).map((entry) => (
-          <li key={entry.month} class={entry.events.length > 0 ? 'has-events' : undefined}>
-            <span class="events-month-name">{entry.label}</span>
-            {entry.events.length === 0 ? (
-              <span class="events-month-none">No dated events</span>
-            ) : (
-              entry.events.map((event) => (
-                <span class="events-month-event" key={event.id}>
-                  <span class="events-month-day">{event.day}</span> {event.name}
-                </span>
-              ))
-            )}
-          </li>
-        ))}
-      </ol>
-      <p class="basis">Events with a published date, by the month they start. {withoutDate} more are not on it until their next dates are published.</p>
-    </section>
-  );
-  const plate = (title: string, list: AreaEvent[]): ComponentChildren => (
-    <section class="plate panel-kind" key={title} aria-label={title}>
-      <h2>
-        {title} <span class="area-event-total">{list.length}</span>
-      </h2>
-      <ul class="area-event-list">
-        {list.map((event) => (
-          <EventCard key={event.id} event={event} today={today} onEdit={(chosen) => setEdit({ kind: 'edit', event: chosen })} />
-        ))}
-      </ul>
-    </section>
-  );
+  const later = waiting.filter(([, shown]) => shown.length > 0);
 
   return (
     <div class="area-events">
       <WhenClosed>
         <div class="reference-tools">
           <p class="basis">
-            Cannabis events are included. The day-by-day list of what is on updates itself. Add any event to your workspace list or your calendar in one press.
+            Cannabis events are marked. Open one to put it on your calendar or your list.
           </p>
           <button data-hint="Adds an event to this list" class="button button-small" type="button" onClick={() => setEdit({ kind: 'new' })}>
             Add an event
@@ -162,33 +140,40 @@ export function AreaEvents({ after }: { after?: ComponentChildren }) {
         </div>
       </WhenClosed>
       {!phone && <CityEvents today={today} />}
-      {!phone && upcoming.length > 0 && monthsPlate}
       {events.length === 0 && <p class="empty">No events are listed yet.</p>}
       {phone ? (
         <Screens label="St. Louis events">
           <Screen id="what-is-on" title="What is on" detail="Day by day, updated daily">
             <CityEvents today={today} />
           </Screen>
-          {dated && (
-            <Screen id="months" title="Dated events" detail="The next 12 months">
-              {monthsPlate}
+          {upcoming.length > 0 && (
+            <Screen id="coming-up" title="Coming up" detail={upcoming[0]!.name}>
+              {comingUp}
             </Screen>
           )}
-          {groups
-            .filter(([, list]) => list.length > 0)
-            .map(([title, list]) => (
-              <Screen key={title} id={slugOf(title)} title={title} detail={list[0]!.name}>
-                {plate(title, list)}
-              </Screen>
-            ))}
+          {later.map(([title, shown]) => (
+            <Screen key={title} id={slugOf(title)} title={title} detail={`${shown.length} events`}>
+              <section class="plate panel-kind" aria-label={title}>
+                <h2>{title}</h2>
+                {list(shown)}
+              </section>
+            </Screen>
+          ))}
           {after}
         </Screens>
       ) : (
-        <div class="reference-grid">
-          {groups
-            .filter(([, list]) => list.length > 0)
-            .map(([title, list]) => plate(title, list))}
-        </div>
+        <>
+          {upcoming.length > 0 && comingUp}
+          {later.map(([title, shown]) => (
+            <details class="plate company-more area-events-later" key={title}>
+              <summary>
+                <span class="company-more-mark" aria-hidden="true" />
+                {title}: {shown.length}
+              </summary>
+              {list(shown)}
+            </details>
+          ))}
+        </>
       )}
       <AreaEventEditor edit={edit} onClose={() => setEdit(null)} />
     </div>

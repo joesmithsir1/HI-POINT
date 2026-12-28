@@ -72,21 +72,6 @@ function monthFigures(market: Market): Figures {
   };
 }
 
-function supplyFigures(market: Market): Figures {
-  return {
-    headers: ['Year', 'Grams moved from cultivators, in millions', 'Cultivation licenses', 'Manufacturing sales, in millions of dollars', 'Manufacturing licenses', 'Delivery sales, in millions of dollars', 'Dispensaries delivering'],
-    rows: market.years.map((entry) => [
-      String(entry.year),
-      inMillions(entry.cultivationGrams),
-      String(entry.cultivationLicenses),
-      inMillions(entry.manufacturingSales),
-      String(entry.manufacturingLicenses),
-      entry.deliverySales === null ? 'Not reported' : inMillions(entry.deliverySales),
-      entry.deliveryLicenses === null ? 'Not reported' : String(entry.deliveryLicenses),
-    ]),
-  };
-}
-
 function factorFigures(market: Market, districts: District[]): Figures {
   return {
     headers: ['What affects the purchase', 'Missouri, say it affects what they buy', 'Missouri, named the most important', ...districts.map((district) => `${districtName(district)}, say it affects what they buy`)],
@@ -103,22 +88,6 @@ function spendingFigures(market: Market): Figures {
   return {
     headers: ['Category', 'All consumers', 'Adult-use consumers', 'Medical patients'],
     rows: market.spending.map((entry) => [entry.category, money(entry.allConsumers), entry.adultUse === null ? 'Not reported' : money(entry.adultUse), entry.patients === null ? 'Not reported' : money(entry.patients)]),
-  };
-}
-
-function economyFigures(market: Market): Figures {
-  return {
-    headers: ['District', 'Direct jobs at licensed businesses', 'Jobs at suppliers', 'Jobs from household spending', 'All jobs supported', 'Tax revenue, fiscal year 2023, in millions of dollars', 'Fiscal year 2024', 'Fiscal year 2025'],
-    rows: market.districts.map((district) => [
-      districtName(district),
-      count(district.directJobs),
-      count(district.supplierJobs),
-      count(district.householdSpendingJobs),
-      count(district.allJobs),
-      district.tax2023Millions.toFixed(1),
-      district.tax2024Millions.toFixed(1),
-      district.tax2025Millions.toFixed(1),
-    ]),
   };
 }
 
@@ -214,7 +183,7 @@ export function MarketPage({ path }: { path: string }) {
           {!phone && (
             <button type="button" class="market-index-entry market-index-all" aria-pressed={open === 'all'} onClick={() => choose('all')}>
               <span class="market-index-title">Every section on one page</span>
-              <span class="market-index-label">All seven, one after another</span>
+              <span class="market-index-label">All five, one after another</span>
             </button>
           )}
         </nav>
@@ -287,12 +256,6 @@ export function MarketPage({ path }: { path: string }) {
         </Exportable>
       </Plate>
 
-      <Plate id="supply" open={open} title="Growers, makers and delivery" basis={`${PHASE_1}, from the state's track-and-trace records.`}>
-        <Exportable title="Missouri cultivation, manufacturing and delivery by year" note={PHASE_1}>
-          <FigureTable figures={supplyFigures(market)} wide />
-        </Exportable>
-      </Plate>
-
       <Plate id="groups" open={open} title="What dispensary groups told the state" basis={`Answers from the dispensary ownership groups that took the state's survey, April 27 to May 29, 2026. Not every group answered every question. ${PHASE_2}.`}>
         <Exportable title="Dispensary ownership groups' answers to the state survey" note={PHASE_2}>
           <dl class="survey-answers">
@@ -303,12 +266,6 @@ export function MarketPage({ path }: { path: string }) {
               </div>
             ))}
           </dl>
-        </Exportable>
-      </Plate>
-
-      <Plate id="economy" open={open} title="Jobs and tax by district" basis={`${PHASE_2}. Statewide the study counts 10,398 direct jobs and 43,359 jobs in all; district figures are rounded and add to one more.`}>
-        <Exportable title="Cannabis jobs and tax revenue by Missouri district" note={PHASE_2}>
-          <FigureTable figures={economyFigures(market)} wide />
         </Exportable>
       </Plate>
     </div>

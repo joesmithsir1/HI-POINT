@@ -22,10 +22,3 @@ export function homesOf(data: ClosestData): Homes | null {
   if (!known.has(data)) known.set(data, find(data));
   return known.get(data)!;
 }
-
-export function closestText(closest: number, all: number, where: string): string {
-  if (all <= 0) return '';
-  const share = Math.round((closest / all) * 100);
-  const many = share < 1 ? 'Fewer than 1 in 100 consumers' : `${share < 50 ? 'Only about' : 'About'} ${share} in 100 consumers`;
-  return `${many} ${where} live closer to Hi-Pointe than to any other dispensary.${share < 50 ? ' The rest need a reason to come.' : ''}`;
-}

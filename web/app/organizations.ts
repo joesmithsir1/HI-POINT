@@ -11,6 +11,8 @@ export const KIND_TITLES: Record<OrganizationKind, string> = {
 
 export const COLLABORATOR_KINDS: OrganizationKind[] = ['community', 'business', 'publication', 'cannabis'];
 
+const PAGE_KINDS: OrganizationKind[] = [...COLLABORATOR_KINDS, 'government'];
+
 export interface OrganizationGroup {
   kind: OrganizationKind;
   title: string;
@@ -27,13 +29,9 @@ export function search(organizations: Organization[], typed: string): Organizati
 }
 
 export function grouped(organizations: Organization[]): OrganizationGroup[] {
-  return COLLABORATOR_KINDS.map((kind) => ({ kind, title: KIND_TITLES[kind], organizations: organizations.filter((organization) => organization.kind === kind) })).filter(
+  return PAGE_KINDS.map((kind) => ({ kind, title: KIND_TITLES[kind], organizations: organizations.filter((organization) => organization.kind === kind) })).filter(
     (group) => group.organizations.length > 0,
   );
-}
-
-export function offices(organizations: Organization[]): Organization[] {
-  return organizations.filter((organization) => organization.kind === 'government');
 }
 
 export function emails(text: string): string[] {

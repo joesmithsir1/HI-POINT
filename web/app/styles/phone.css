@@ -543,15 +543,7 @@
   }
 
   .front .front-reference {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-
-  .front .front-app {
-    grid-column: span 2;
-  }
-
-  .front .front-app:nth-child(n + 4) {
-    grid-column: span 3;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .front-app .nav-icon {

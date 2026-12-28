@@ -10,7 +10,6 @@ const SCENES: Record<string, Scene> = {
   'st-louis-cannabis-companies': 'history',
   'missouri-regulations': 'museum',
   organizations: 'basin',
-  'government-offices': 'history',
 };
 
 export const sceneOf = (section: string | undefined): Scene => SCENES[section ?? ''] ?? HOME_SCENE;

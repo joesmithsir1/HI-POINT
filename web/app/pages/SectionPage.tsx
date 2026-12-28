@@ -16,12 +16,12 @@ import { BestTargetsPage } from './BestTargetsPage';
 import { CustomerGroupsPage } from './CustomerGroupsPage';
 import { DemographicsPage } from './DemographicsPage';
 import { MarketPage } from './MarketPage';
-import { CompaniesPage, EventsPage, OfficesPage, OrganizationsPage } from './ReferencePages';
+import { CompaniesPage, EventsPage, OrganizationsPage } from './ReferencePages';
 import { RegulationsPage } from './RegulationsPage';
 import { ReviewsPage } from './ReviewsPage';
 import { StLouisMarketPage } from './StLouisMarketPage';
 import { StorePage } from './StorePage';
-import { Link } from '../router';
+import { Link, navigate } from '../router';
 import { COMPETITOR_VIEWS, CUSTOMER_SECTIONS, isStoreView, MENU_VIEWS, menuPath, sectionTitle, storeNameParts, storeViews, viewPath, type Section, type View } from '../sections';
 
 interface Tab {
@@ -98,20 +98,40 @@ export function SectionPage({ section, view, trail }: { section: Section; view: 
       {inMenus && view !== null && !phone && <Tabs label="Menus" tabs={MENU_VIEWS.map((each) => ({ ...each, href: menuPath(each) }))} current={view.id} />}
       {section.id === 'competitors' && view !== null && !phone && (
         <>
-          <nav class="competitor-stores" aria-label="Competitors, nearest first">
-            <Link class="store-link is-all" href="/competitors" current={!isStorePage}>
-              <span class="store-link-name">Hi-Pointe and all of them</span>
-            </Link>
-            {competitors.map((candidate) => {
-              const { name, place } = storeNameParts(candidate.label);
-              return (
-                <Link key={candidate.id} class="store-link" href={viewPath(candidate)} current={candidate.id === view.id}>
-                  <span class="store-link-name">{name}</span>
-                  <span class="store-link-place">{place}</span>
-                </Link>
-              );
-            })}
-          </nav>
+          {isStorePage ? (
+            <nav class="store-switch" aria-label="Competitors">
+              <Link class="button button-small" href="/competitors">
+                All competitors
+              </Link>
+              <div class="field">
+                <label class="visually-hidden" for="competitor-store">
+                  Competitor
+                </label>
+                <select id="competitor-store" value={view.id} onChange={(event) => navigate(viewPath({ id: event.currentTarget.value, label: '' }))}>
+                  {competitors.map((candidate) => (
+                    <option key={candidate.id} value={candidate.id}>
+                      {candidate.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </nav>
+          ) : (
+            <nav class="competitor-stores" aria-label="Competitors, nearest first">
+              <Link class="store-link is-all" href="/competitors" current>
+                <span class="store-link-name">Hi-Pointe and all of them</span>
+              </Link>
+              {competitors.map((candidate) => {
+                const { name, place } = storeNameParts(candidate.label);
+                return (
+                  <Link key={candidate.id} class="store-link" href={viewPath(candidate)} current={candidate.id === view.id}>
+                    <span class="store-link-name">{name}</span>
+                    <span class="store-link-place">{place}</span>
+                  </Link>
+                );
+              })}
+            </nav>
+          )}
           {!isStorePage && <Tabs label="Hi-Pointe and all of them" tabs={COMPETITOR_VIEWS.map((each) => ({ ...each, href: viewPath(each) }))} current={view.id} />}
         </>
       )}
@@ -133,7 +153,6 @@ export function SectionPage({ section, view, trail }: { section: Section; view: 
       {section.id === 'st-louis-events' && <EventsPage path={path} />}
       {section.id === 'st-louis-cannabis-companies' && <CompaniesPage />}
       {section.id === 'organizations' && <OrganizationsPage />}
-      {section.id === 'government-offices' && <OfficesPage />}
       {section.id === 'ai-chat' && <AiChatPage />}
     </div>
   );

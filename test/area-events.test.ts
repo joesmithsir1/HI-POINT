@@ -266,9 +266,9 @@ describe('the events reference page', () => {
     expect(view).toMatch(/class="area-event-status" role="status"/);
   });
 
-  it('groups the events under three titles, each on its own plate, and loads the stylesheet', () => {
-    expect(view).toMatch(/<section class="plate panel-kind" key=\{title\} aria-label=\{title\}>[\s\S]*?<div class="reference-grid">[\s\S]*?plate\(title, list\)/);
-    for (const title of ['With a date, soonest first', 'Held each year, date not yet published', 'Already held']) expect(view).toContain(`'${title}'`);
+  it('lists what has a date by month, and folds the rest away', () => {
+    expect(view.indexOf('byMonth(upcoming, today)')).toBeLessThan(view.indexOf('<details class="plate company-more area-events-later"'));
+    for (const title of ['No date announced yet', 'Already held']) expect(view).toContain(`'${title}'`);
     expect(read('web/app/styles/index.css')).toContain("@import './area-events.css';");
   });
 });

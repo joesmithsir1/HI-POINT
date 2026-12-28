@@ -488,3 +488,151 @@ button.home-row-title {
     padding: 14px 12px 16px;
   }
 }
+
+.promo-largest {
+  margin: 20px 0;
+}
+
+.promo-largest h3 {
+  font-family: var(--font-display);
+  font-size: var(--size-4);
+  font-weight: 500;
+}
+
+.promo-largest ul {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.promo-largest button {
+  display: grid;
+  grid-template-columns: 116px minmax(0, 1fr);
+  gap: 4px 14px;
+  width: 100%;
+  padding: 10px 0;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.promo-largest button:hover .promo-cut-category {
+  color: var(--cerulean);
+}
+
+.promo-cut-category {
+  grid-row: 1 / span 2;
+  font-weight: 600;
+}
+
+.promo-cut {
+  display: grid;
+  grid-column: 2;
+  grid-template-columns: minmax(0, 220px) minmax(60px, 1fr) 72px minmax(0, 150px);
+  align-items: center;
+  gap: 10px;
+  font-size: var(--size-2);
+}
+
+.promo-cut-track {
+  height: 9px;
+  background: var(--page);
+}
+
+.promo-cut-track > span {
+  display: block;
+  height: 100%;
+  background: var(--text-muted);
+}
+
+.promo-cut.is-own .promo-cut-track > span {
+  background: var(--magenta);
+}
+
+.promo-cut small {
+  color: var(--text-secondary);
+}
+
+.store-switch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.store-switch .field {
+  margin: 0;
+}
+
+.area-events-later {
+  padding: 16px 20px;
+}
+
+.area-events-later[open] summary {
+  margin-bottom: 10px;
+}
+
+.area-event-cannabis {
+  margin-left: 8px;
+  color: var(--magenta);
+  font-size: var(--size-1);
+  font-weight: 500;
+}
+
+.event-month {
+  display: grid;
+  grid-template-columns: 132px minmax(0, 1fr);
+  gap: 0 20px;
+  padding: 14px 0;
+  border-top: 1px solid var(--rule);
+}
+
+.event-month h3 {
+  padding-top: 8px;
+  font-family: var(--font-display);
+  font-size: var(--size-4);
+  font-weight: 500;
+}
+
+@media (min-width: 900px) {
+  .event-month .area-event-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 24px;
+  }
+}
+
+@media (max-width: 699px) {
+  .event-month {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 699px) {
+  .promo-largest button {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .promo-cut-category {
+    grid-row: auto;
+  }
+
+  .promo-cut {
+    grid-column: 1;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 3px 10px;
+  }
+
+  .promo-cut-track {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .promo-cut small {
+    display: none;
+  }
+}

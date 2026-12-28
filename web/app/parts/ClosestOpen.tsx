@@ -2,22 +2,17 @@ import { useMemo, useState } from 'preact/hooks';
 import type { BestTargetsData, CustomerGroups } from '../../../src/shared/api';
 import { WEEK } from '../../../src/shared/store-hours';
 import type { ZipDemand } from '../best-targets';
-import { closestByHour, firstPrices, homePoints, type OpenHour } from '../closest-open';
-import { roughly } from '../customer-groups';
+import { closestByHour, homePoints, type OpenHour } from '../closest-open';
 import type { DemographicData } from '../demographics-store';
 import { rounded } from '../demographics/consumers';
 import { count } from '../format';
-import { joined } from '../menu-fit';
 import { timeOf } from '../open-hours';
-import { useStoreMatches } from '../store-matches-store';
 import { homeSpots } from '../store-to-beat';
-import { money } from '../target-moves';
 import { Choices } from './Choices';
 import { Exportable } from './Exportable';
 import { PinButton } from './PinButton';
 
 const NOON = 12;
-const FARTHER = 2;
 const hourName = (hour: number): string => timeOf(hour * 60).replace(/^./, (letter) => letter.toUpperCase());
 
 function hoursText(hours: OpenHour[], day: string): { title: string; text: string } | null {
@@ -79,43 +74,6 @@ export function ClosestOpen({ data, zips, groups, found, path }: { data: Demogra
         </li>
       </ul>
       <p class="basis">These are people, not sales. Fewer people shop late, and there are no sales figures here for those hours. A store with no hours on file counts as closed. Check what the city and the lease allow before changing hours.</p>
-    </section>
-  );
-}
-
-export function FirstPrices({ data, zips, groups }: { data: DemographicData; zips: ZipDemand[]; groups: CustomerGroups }) {
-  const { matches } = useStoreMatches();
-  const rows = useMemo(() => (matches === null ? [] : firstPrices(matches, groups, zips, homeSpots(data), FARTHER)), [matches, groups, zips, data]);
-  if (rows.length === 0) return null;
-  const nameOf = (id: number): string => data.stores.find((store) => store.id === id)?.name ?? '';
-  return (
-    <section class="plate">
-      <header class="section-plate-head">
-        <div>
-          <h2>The first price to change in each category</h2>
-          <p class="basis">The one product where a lower price would match the competitors with the most money around them. Prices before tax, without promotions. Hi-Pointe’s standing flower discounts are already taken off.</p>
-        </div>
-      </header>
-      <Exportable
-        title="The first price to change in each category"
-        note="Prices before tax, without promotions."
-        rows={async () => ({ headers: ['Category', 'Product', 'Hi-Pointe', 'Lowest nearby', 'Stores that sell it for less', 'Spent a month on the category by the homes to win near them'], rows: rows.map((row) => [row.category, row.product, money(row.price), money(row.lowest), row.stores.map(nameOf).join(', '), roughly(row.spend)]) })}
-      >
-        <ul class="first-prices">
-          {rows.map((row) => (
-            <li key={row.category}>
-              <span class="first-category">{row.category}</span>
-              <h3>{row.product}</h3>
-              <p class="first-change">
-                <span>{money(row.price)}</span> <strong>{money(row.lowest)}</strong>
-              </p>
-              <p class="first-why">
-                Sold for less at {joined(row.stores.map(nameOf))}. The homes to win near {row.stores.length === 1 ? 'it' : 'them'} spend an estimated {roughly(row.spend)} a month on {row.category.toLowerCase()}.
-              </p>
-            </li>
-          ))}
-        </ul>
-      </Exportable>
     </section>
   );
 }

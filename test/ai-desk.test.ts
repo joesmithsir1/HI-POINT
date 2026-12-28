@@ -419,9 +419,9 @@ describe('the AI tool on the desk', () => {
     expect(['00:05', '09:00', '12:00', '23:45'].map(clockTime)).toEqual(['12:05 AM', '9:00 AM', '12:00 PM', '11:45 PM']);
   });
 
-  it('is the first tool at the edge of the desk, on the project in front of the person', () => {
+  it('is a tool at the edge of the desk, after what to do first, on the project in front of the person', () => {
     const page = read('web/app/pages/DeskPage.tsx');
-    expect(page).toMatch(/const GATHER: ToolSpec\[\] = \[\s*\{ id: 'ai', label: 'AI'/);
+    expect(page).toMatch(/const GATHER: ToolSpec\[\] = \[\s*\{ id: 'first', [^\n]*\s*\{ id: 'ai', label: 'AI'/);
     expect(page).toMatch(/case 'ai':\s*return <DeskAi project=\{project\} \/>;/);
   });
 

@@ -48,3 +48,29 @@ export function offersToday(promotions: HousePromotion[], weekday: number, minut
     .sort((a, b) => Number(b.on) - Number(a.on));
   return { timed, always: promotions.filter((offer) => offer.days === '') };
 }
+
+export interface LargestCut {
+  category: string;
+  best: { storeId: number; percent: number; brand: string; products: number };
+  ours: { percent: number; products: number } | null;
+}
+
+export function largestCuts(products: PromotedProduct[], homeId: number, order: readonly string[]): LargestCut[] {
+  return order.flatMap((category): LargestCut[] => {
+    const rows = products.filter((product) => product.category === category);
+    if (rows.length === 0) return [];
+    const percent = Math.max(...rows.map((row) => row.percent));
+    const deepest = rows.filter((row) => row.percent === percent);
+    const counted = (storeId: number): number => deepest.filter((row) => row.storeId === storeId).length;
+    const storeId = [...new Set(deepest.map((row) => row.storeId))].sort((a, b) => counted(b) - counted(a) || a - b)[0]!;
+    const mine = rows.filter((row) => row.storeId === homeId);
+    const own = mine.length === 0 ? 0 : Math.max(...mine.map((row) => row.percent));
+    return [
+      {
+        category,
+        best: { storeId, percent, brand: deepest.find((row) => row.storeId === storeId)!.brand, products: counted(storeId) },
+        ours: mine.length === 0 ? null : { percent: own, products: mine.filter((row) => row.percent === own).length },
+      },
+    ];
+  });
+}

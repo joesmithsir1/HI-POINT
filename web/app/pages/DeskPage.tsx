@@ -43,6 +43,7 @@ interface ToolSpec {
 }
 
 const GATHER: ToolSpec[] = [
+  { id: 'first', label: 'Do first', hint: 'What to do first, in order', sections: ['workspace-first'] },
   { id: 'ai', label: 'AI', hint: 'Helps with what is on the desk, using everything in the site', sections: [] },
   { id: 'search', label: 'Search', hint: 'Searches everything in the workspace', sections: ['workspace-search'] },
   { id: 'pins', label: 'Pinned', hint: 'Pinned items and saved links', sections: ['workspace-pins'] },
@@ -66,6 +67,7 @@ const PLAN: ToolSpec[] = [
 const PANELS: ToolSpec = { id: 'panels', label: 'Project', hint: 'Adds pieces of this project to the desk', sections: [] };
 
 const TOOL_TITLES: Record<DeskTool, string> = {
+  first: 'What to do first',
   ai: 'AI',
   search: 'Search the workspace',
   pins: 'Pinned items and links',
@@ -86,6 +88,8 @@ const TOOL_TITLES: Record<DeskTool, string> = {
 
 function DrawerBody({ tool, project }: { tool: DeskTool; project: Project | null }) {
   switch (tool) {
+    case 'first':
+      return <NextMoves />;
     case 'ai':
       return <DeskAi project={project} />;
     case 'search':
@@ -105,12 +109,7 @@ function DrawerBody({ tool, project }: { tool: DeskTool; project: Project | null
     case 'panels':
       return project === null ? null : <ProjectTools project={project} />;
     case 'projects':
-      return (
-        <>
-          <NextMoves />
-          <ProjectList />
-        </>
-      );
+      return <ProjectList />;
     case 'lists':
       return <WorkLists />;
     case 'todos':

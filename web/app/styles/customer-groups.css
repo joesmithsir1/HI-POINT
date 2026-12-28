@@ -355,21 +355,6 @@
   color: var(--text-secondary);
 }
 
-.group-menu {
-  margin-bottom: 14px;
-}
-
-.group-menu-head strong {
-  font-family: var(--font-display);
-  font-size: var(--size-5);
-  font-weight: 500;
-}
-
-.group-menu-forms {
-  color: var(--text-secondary);
-  font-size: var(--size-2);
-}
-
 .group-offers {
   display: grid;
   margin: 0 0 18px;
@@ -800,14 +785,6 @@
 
 .run-findings {
   margin-bottom: 14px;
-}
-
-.groups-link {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px 30px;
 }
 
 @container (min-width: 620px) {

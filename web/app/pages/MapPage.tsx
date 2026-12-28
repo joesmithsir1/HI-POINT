@@ -317,7 +317,7 @@ export function MapPage() {
   const [broken, setBroken] = useState(false);
   const [facing, setFacing] = useState('north');
   const [panel, setPanel] = useState<Panel>(phone ? null : 'show');
-  const [value, setValue] = useState<MapValue>('gain');
+  const [value, setValue] = useState<MapValue>('elsewhere');
   const [pick, setPick] = useState(() => groupAsked(location.search));
   const [shows, setShows] = useState({ traffic: true, stores: true, names: true, buildings: true });
   const [picked, setPicked] = useState<Picked | null>(null);
@@ -483,12 +483,12 @@ export function MapPage() {
       <>
         <h2>ZIP code {zip.zip}</h2>
         <p class="map-detail-lead">
-          Number {zip.rank} of {zips.length} for sales Hi-Pointe could gain.
+          Number {zip.rank} of {zips.length} for what people spend at other dispensaries.
         </p>
         <dl class="map-facts">
           <div>
-            <dt>Added sales a month with 10% lower prices</dt>
-            <dd>{roughly(zip.gain)}</dd>
+            <dt>Spent at other dispensaries a month</dt>
+            <dd>{dollars(zip.elsewhere)}</dd>
           </div>
           <div>
             <dt>Spent on cannabis a month, by people who live there</dt>
@@ -515,16 +515,16 @@ export function MapPage() {
             <dd>{zip.nearest.toFixed(1)}</dd>
           </div>
         </dl>
-        <h3>Groups worth the most there</h3>
+        <h3>Who spends the most at other dispensaries</h3>
         <ol class="map-top-groups">
           {zip.groups.map((group) => (
             <li key={group.name}>
               <span>{group.name}</span>
-              <strong>{roughly(group.gain)}</strong>
+              <strong>{dollars(group.elsewhere)}</strong>
             </li>
           ))}
         </ol>
-        <PinButton item={{ itemKey: `map:zip:${zip.zip}`, title: `ZIP code ${zip.zip}: ${roughly(zip.gain)} a month to gain`, detail: `${dollars(zip.spent)} a month is spent on cannabis by people who live there. Hi-Pointe’s estimated part is ${(zip.share * 100).toFixed(1)}%. Worth the most: ${zip.groups[0]!.name}.`, path: '/map' }} />
+        <PinButton item={{ itemKey: `map:zip:${zip.zip}`, title: `ZIP code ${zip.zip}: ${dollars(zip.elsewhere)} a month spent at other dispensaries`, detail: `${dollars(zip.spent)} a month is spent on cannabis by people who live there. Hi-Pointe’s estimated part is ${(zip.share * 100).toFixed(1)}%. Most of it from: ${zip.groups[0]!.name}.`, path: '/map' }} />
       </>
     );
   if (picked?.kind === 'store') {

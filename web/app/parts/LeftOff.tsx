@@ -2,6 +2,7 @@ import { recentProjects } from '../ahead';
 import { dayName, dayOf } from '../greeting';
 import { useProjects } from '../projects-store';
 import { openWorkspaceWindow } from '../workspace-window';
+import { FirstLink } from './FirstLink';
 
 export function LeftOff({ today }: { today: string }) {
   const projects = useProjects();
@@ -9,7 +10,12 @@ export function LeftOff({ today }: { today: string }) {
   return (
     <section class="plate home-card" aria-labelledby="left-off-title">
       <h2 id="left-off-title">Where you left off</h2>
-      {projects !== null && recent.length === 0 && <p class="home-card-empty">Your workspace is empty, and ready when you are.</p>}
+      {projects !== null && recent.length === 0 && (
+        <>
+          <p class="home-card-empty">Your workspace is empty, and ready when you are.</p>
+          <FirstLink />
+        </>
+      )}
       <ul class="home-rows">
         {recent.map((project) => (
           <li key={project.id}>

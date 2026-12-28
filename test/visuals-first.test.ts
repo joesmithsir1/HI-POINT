@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ROOT } from '../scripts/tools';
 import type { AreaEvent, IdeaDeck } from '../src/shared/api';
-import { monthsAhead } from '../web/app/area-events';
+import { byMonth } from '../web/app/area-events';
 import { priceSplitSvg, splitHeight, SPLIT_WIDE } from '../web/app/export/price-split-svg';
 import { wrapLines } from '../web/app/export/wrap';
 import { MARKET_SECTIONS, sectionHash, sectionOfHash } from '../web/app/market/figures';
@@ -25,10 +25,9 @@ describe('pictures first', () => {
     expect(read('web/app/parts/GrabTool.tsx')).toContain('grabbed(grabSource(from), location.pathname + location.hash)');
   });
 
-  it('lays the next 12 months out from this month, across the new year, with only events still to come', () => {
-    const months = monthsAhead([event(1, '2027-02-06'), event(2, '2027-03-17'), event(3, '2026-12-01'), event(4, '2026-12-20', '2026-12-30'), event(5, ''), event(6, '2027-12-01'), event(7, '2027-02-01')], '2026-12-21', 12);
-    expect(months.map((month) => month.label)).toEqual(['Dec 2026', 'Jan 2027', 'Feb 2027', 'Mar 2027', 'Apr 2027', 'May 2027', 'Jun 2027', 'Jul 2027', 'Aug 2027', 'Sep 2027', 'Oct 2027', 'Nov 2027']);
-    expect(months.map((month) => month.events.map((entry) => `${entry.id}:${entry.day}`))).toEqual([['4:20'], [], ['7:1', '1:6'], ['2:17'], [], [], [], [], [], [], [], []]);
+  it('puts each dated event under its month, once, with one already under way in this month', () => {
+    const months = byMonth([event(4, '2026-11-20', '2026-12-30'), event(7, '2027-02-01'), event(1, '2027-02-06'), event(2, '2027-03-17')], '2026-12-21');
+    expect(months.map((month) => [month.label, month.events.map((entry) => entry.id)])).toEqual([['December 2026', [4]], ['February 2027', [7, 1]], ['March 2027', [2]]]);
   });
 
   it('draws the three-part price comparison to scale as a picture', () => {
@@ -49,9 +48,7 @@ describe('pictures first', () => {
     expect(priceSplitSvg(long, 'n', [{ label: 'a', value: 1, color: '#000' }]).match(/font-size="30"/g)).toHaveLength(wrapLines(long, 64).length);
   });
 
-  it('leads the events and the market data with a picture', () => {
-    const events = read('web/app/parts/AreaEvents.tsx');
-    expect(events.indexOf('events-ahead')).toBeLessThan(events.indexOf('<div class="reference-grid">'));
+  it('leads the market data with a picture', () => {
     const market = read('web/app/pages/MarketPage.tsx');
     expect(market.indexOf('<MarketGrowth market={market}')).toBeLessThan(market.indexOf('<SalesByYear market={market} />'));
     expect(read('web/app/pages/DemographicsPage.tsx')).toContain('picture={() => pictureOfSvg(svg.current!, pictureTitle, counted === undefined ? measure.basis : COUNTED_NOTE, mapKey(svg.current!))}');
@@ -63,10 +60,7 @@ describe('figures that say something about the business', () => {
 
   it('never counts the site’s own entries, facts, cards or sections in a figure', () => {
     const counted = pages.flatMap((page) => [...read(page).matchAll(/figure=\{(?:String|count)\([^{}]*\.length[^{}]*\)\}/g)].map((found) => `${page}: ${found[0]}`));
-    expect(counted).toEqual([
-      'web/app/parts/SideBySide.tsx: figure={String(match.lowerPriced.length)}',
-      'web/app/parts/SideBySide.tsx: figure={String(match.strains.shared.length)}',
-    ]);
+    expect(counted).toEqual([]);
   });
 
   it('draws no chart of how many rules sit under each topic, on the regulations page or in scenario mode', () => {

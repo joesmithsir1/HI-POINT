@@ -1,6 +1,6 @@
 import type { CustomerGroups, StoreMatches, UseRate } from '../../src/shared/api';
 import type { Route } from '../../src/shared/consumers';
-import { spentIn, TARGET_GROUPS, type GroupKey, type ZipDemand } from './best-targets';
+import { NEARBY, spentIn, TARGET_GROUPS, type GroupKey, type ZipDemand } from './best-targets';
 import { pricesFor, type FirstPrice } from './closest-open';
 import { dollars, GROUP_CATEGORIES, roughly, sumOf, whole, type GroupCategory } from './customer-groups';
 import { rounded } from './demographics/consumers';
@@ -11,7 +11,6 @@ import { sexUses, type Sex } from './target-groups';
 import { money } from './target-moves';
 
 export const GOALS = [5, 10, 15, 20, 25, 30] as const;
-export const NEARBY = 2;
 const DAYS = 365 / 12;
 export const IN_REACH = 0.1;
 const BRAND_STORES = 3;
@@ -94,6 +93,18 @@ export function stepsFor(option: GoalOption, zips: ZipDemand[], spots: Record<st
   };
 }
 
+export const KEPT = 0.5;
+
+export function moreToSell(price: number, lowest: number): number | null {
+  const left = KEPT - (1 - lowest / price);
+  return left <= 0 ? null : KEPT / left - 1;
+}
+
+export function matchCost(row: Pick<FirstPrice, 'price' | 'lowest'>): string {
+  const more = moreToSell(row.price, row.lowest);
+  return more === null ? 'Matching it would leave nothing to keep' : `Matching it takes ${whole(more)} more sales to keep the same dollars`;
+}
+
 const lower = (name: string): string => name.replace(/^./, (letter) => letter.toLowerCase());
 export const optionName = (option: GoalOption): string => `${option.group.name} who buy ${NOUN[option.category]}`;
 export const basketWords = (option: GoalOption, basket: Basket): string => (basket === 'all' ? 'everything they buy' : NOUN[option.category]);
@@ -111,12 +122,12 @@ export function goalProject(option: GoalOption, steps: Steps, about: { percent: 
       { heading: 'Who it is for', body: `About ${rounded(option.nearby)} ${lower(optionName(option))} live no more than ${NEARBY} miles farther from Hi-Pointe than from their closest dispensary. The goal takes ${oneIn(option.part).toLowerCase()} of them.` },
       { heading: 'How many first visits it takes', body: `About ${rounded(option.firstVisits)}. ${whole(option.needed / option.firstVisits)} of first-time customers come back to the same store within six months.` },
       { heading: 'The stores they live closest to', body: steps.rivals.map((rival, index) => `${stores[index]}: ${roughly(rival.spend)} a month on ${noun}, estimated. ${about.places[index]!.join(', ')}`).join('\n') },
-      ...(steps.prices.length === 0 ? [] : [{ heading: 'Prices to match', body: steps.prices.map((row) => `${row.product}: ${money(row.price)} at Hi-Pointe, ${money(row.lowest)} at the lowest. Lower at ${joined(row.stores.map(about.nameOf))}`).join('\n') }]),
+      ...(steps.prices.length === 0 ? [] : [{ heading: 'What they pay less for nearby', body: steps.prices.map((row) => `${row.product}: ${money(row.price)} at Hi-Pointe, ${money(row.lowest)} at ${joined(row.stores.map(about.nameOf))}. ${matchCost(row)}`).join('\n') }]),
       ...(steps.brands.length === 0 ? [] : [{ heading: 'Brands to add', body: steps.brands.map((row) => `${row.brand}: at ${row.stores} nearby competitors, from ${money(row.lowest)}`).join('\n') }]),
       { heading: 'What to know about them', body: about.findings.join('\n') },
     ],
     tasks: [
-      ...steps.prices.map((row) => `Decide on a price for ${row.product}. It is ${money(row.price)} here and ${money(row.lowest)} at the lowest`),
+      ...(steps.prices.length === 0 ? [] : ['Decide what to say when someone brings up a lower price nearby: what Hi-Pointe has that the other store does not']),
       ...(steps.brands.length === 0 ? [] : [`Ask for prices from ${joined(steps.brands.map((row) => row.brand))}`]),
       `Put the advertising first in ${zips}`,
       ...about.firstVisit.slice(0, 1).map((offer) => `Check that the first-visit offer works at the register and online: ${lower(offer.gives)}`),

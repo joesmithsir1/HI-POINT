@@ -7,6 +7,7 @@ import { count, rate } from '../format';
 import { ratingText } from '../google-rating';
 import { drinksVerdict, menuAnswer, menusAreOld, verdicts, worstFirst, type Verdict } from '../menu-fit';
 import { Exportable } from './Exportable';
+import { FirstLink } from './FirstLink';
 import { PinButton } from './PinButton';
 import { BestSellers, KindsTable, SellerBoard, SellsViews, type SellsView } from './WhatSells';
 
@@ -124,6 +125,7 @@ export function MenuAnswer({ store, path }: { store: StoreSummary; path: string 
           <h2>{answer}</h2>
           <PinButton item={{ itemKey: 'menu-answer', title: 'What to change on the menu', detail: worstFirst(all).map((verdict) => `${verdict.category}: ${verdict.why}`).join(' '), path }} />
         </header>
+        <FirstLink />
         {old && <p class="notice menu-old">These menus are from {asOf}. No newer ones have come in, so prices may have changed.</p>}
         <Exportable
           title={`Hi-Pointe Cannabis: what to change on the menu, ${asOf}`}

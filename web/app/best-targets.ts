@@ -7,15 +7,10 @@ import { sexRows, SEXES, targetName, type Sex } from './target-groups';
 export interface Assumptions {
   distancePower: number;
   nearMiles: number;
-  priceResponse: number;
 }
 
-export const MIDDLE: Assumptions = { distancePower: 1.75, nearMiles: 0.5, priceResponse: 2.71 };
-const DISTANCE_POWERS = [1.5, 1.75, 2];
-const NEAR_MILES = [0.25, 0.5, 1];
-const PRICE_RESPONSES = [2.51, 2.71, 3.63];
-
-export const TESTED: Assumptions[] = DISTANCE_POWERS.flatMap((distancePower) => NEAR_MILES.flatMap((nearMiles) => PRICE_RESPONSES.map((priceResponse) => ({ distancePower, nearMiles, priceResponse }))));
+export const MIDDLE: Assumptions = { distancePower: 1.75, nearMiles: 0.5 };
+export const NEARBY = 2;
 
 export interface GroupKey {
   id: string;
@@ -103,16 +98,8 @@ export function sharesFrom(zip: Placed, at: Assumptions): (pull?: number) => num
   return (pull = 1) => (pull * ours) / (pull * ours + others);
 }
 
-export const shareOf = (zip: Placed, assumptions: Assumptions, pull = 1): number => sharesFrom(zip, assumptions)(pull);
-
-export const pullOfPrice = (cut: number, priceResponse: number): number => (1 - cut) ** (1 - priceResponse);
-
-export const PRICE_CUT = 0.1;
+export const shareOf = (zip: Placed, assumptions: Assumptions): number => sharesFrom(zip, assumptions)();
 
 export const spentIn = (zip: ZipDemand, ids: string[]): number => sumOf(ids.map((id) => totalOf(zip.spend[id]!)));
-
-export function gainIn(zip: ZipDemand, ids: string[], assumptions: Assumptions = MIDDLE): number {
-  return spentIn(zip, ids) * (shareOf(zip, assumptions, pullOfPrice(PRICE_CUT, assumptions.priceResponse)) - shareOf(zip, assumptions));
-}
 
 export const elsewhereIn = (zip: ZipDemand, ids: string[], assumptions: Assumptions = MIDDLE): number => spentIn(zip, ids) * (1 - shareOf(zip, assumptions));
