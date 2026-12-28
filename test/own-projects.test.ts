@@ -153,4 +153,31 @@ describe('the charity project', () => {
     expect((others + 0.02 * (store + others)) / (store + others)).toBeGreaterThanOrEqual(1 / 3);
     expect(225_000 * 0.01 * 12).toBe(store);
   });
+
+  it('is cleared down to his ideas, blank worksheets, the facts and the homework, and keeps what was added or started', async () => {
+    const { id } = (await database.db.prepare('SELECT id FROM projects').first<{ id: number }>())!;
+    await database.db.batch([
+      database.db.prepare("INSERT INTO project_ideas (project_id, text, status, created_by, created_at) SELECT id, 'My own idea', 'open', 'Tim', created_at + 60 FROM projects"),
+      database.db.prepare("UPDATE project_tasks SET state = 'in_progress' WHERE text LIKE 'Neighbor crew: get prices%'"),
+      database.db.prepare("UPDATE project_sections SET body = body || ' My words.' WHERE heading LIKE 'Other candidates%'"),
+      database.db.prepare("UPDATE project_panels SET x = 900 WHERE kind = 'tasks'"),
+    ]);
+    await database.db.batch(statementsOf('0105_charity_project_ready_to_fill.sql').map((statement) => database.db.prepare(statement)));
+    const own = sessionToken(await site.signIn('tim kosuge', 'correct-horse-battery'));
+    const project = (await (await site.signedIn(own, `/api/projects/${id}`)).json()) as Project;
+    expect(project.title).toBe('Our own charity');
+    expect(project.sections.map((section) => section.heading)).toEqual(
+      expect.arrayContaining(['Rules so far', 'Worksheet: copy this for each idea', 'Pianos anyone can play', 'What people are already doing', 'Who needs what', 'Snow', 'Homework: how to set it up', 'Other candidates, and how to judge them']),
+    );
+    expect(project.sections).toHaveLength(10);
+    expect(project.ideaList).toHaveLength(9);
+    expect(project.ideaList.map((idea) => idea.text)).toEqual(expect.arrayContaining(['My own idea', 'Pianos anyone can play.']));
+    expect(project.tasks).toHaveLength(18);
+    expect(project.tasks.filter((task) => task.dueOn !== '').length).toBe(2);
+    expect([project.milestones, project.partners, project.materialList].map((each) => each.length)).toEqual([1, 14, 19]);
+    const at = (kind: string) => project.panels.find((panel) => panel.kind === kind)!;
+    expect([at('ideas').x, at('ideas').w, at('tasks').x]).toEqual([24, 480, 900]);
+    const kept = project.sections.filter((section) => !section.heading.startsWith('Other candidates'));
+    expect(JSON.stringify([kept, project.ideaList, project.materialList, project.partners])).not.toMatch(/clock|flower|Highlands/i);
+  });
 });
