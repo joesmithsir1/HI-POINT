@@ -1,19 +1,21 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { LIMITS, ORGANIZATION_KINDS, type Organization, type OrganizationInput, type OrganizationKind } from '../../../src/shared/api';
-import { KIND_TITLES } from '../organizations';
+import { CANNABIS_TIES, LIMITS, ORGANIZATION_KINDS, type Organization, type OrganizationInput, type OrganizationKind } from '../../../src/shared/api';
+import { KIND_TITLES, TIE_TITLES } from '../organizations';
 import { addOrganization, removeOrganization, saveOrganization } from '../organizations-store';
 import { ConfirmButton } from './ConfirmButton';
 
 export type OrganizationEdit = { kind: 'new'; section?: OrganizationKind } | { kind: 'edit'; organization: Organization };
 
-const BLANK: OrganizationInput = { kind: 'community', name: '', about: '', place: '', phone: '', email: '', link: '', source: '' };
+const BLANK: OrganizationInput = { kind: 'community', name: '', about: '', place: '', phone: '', email: '', link: '', source: '', tie: 'unknown', tieText: '', wayIn: '' };
 
-const TEXT_FIELDS: Array<[Exclude<keyof OrganizationInput, 'kind' | 'name'>, string]> = [
+const TEXT_FIELDS: Array<[Exclude<keyof OrganizationInput, 'kind' | 'name' | 'tie'>, string]> = [
   ['about', 'What it is and does'],
   ['place', 'Address'],
   ['phone', 'Phone'],
   ['email', 'Email'],
   ['link', 'Website, starting with https://'],
+  ['tieText', 'Its connection to cannabis'],
+  ['wayIn', 'How to start'],
   ['source', 'Source'],
 ];
 
@@ -30,6 +32,9 @@ function Form({ organization, section, onClose }: { organization?: Organization;
           email: organization.email,
           link: organization.link,
           source: organization.source,
+          tie: organization.tie,
+          tieText: organization.tieText,
+          wayIn: organization.wayIn,
         },
   );
   const [status, setStatus] = useState('');
@@ -68,6 +73,18 @@ function Form({ organization, section, onClose }: { organization?: Organization;
           ))}
         </select>
       </div>
+      {input.kind !== 'government' && (
+        <div class="field">
+          <label for="organization-tie">Cannabis</label>
+          <select id="organization-tie" value={input.tie === '' ? 'unknown' : input.tie} onChange={(chosen) => change('tie', chosen.currentTarget.value)}>
+            {CANNABIS_TIES.map((tie) => (
+              <option key={tie} value={tie}>
+                {TIE_TITLES[tie]}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
       <div class="field">
         <label for="organization-name">Name</label>
         <input id="organization-name" type="text" maxLength={LIMITS.listText} value={input.name} onInput={(typed) => change('name', typed.currentTarget.value)} />
@@ -108,7 +125,7 @@ export function OrganizationEditor({ edit, onClose }: { edit: OrganizationEdit |
     <dialog class="sheet company-editor" ref={dialog} aria-labelledby="organization-editor-title" onClose={onClose}>
       {edit !== null && (
         <div class="sheet-body">
-          <h2 id="organization-editor-title">{edit.kind === 'new' ? 'Add an organization or office' : 'Edit this entry'}</h2>
+          <h2 id="organization-editor-title">{edit.kind === 'new' ? 'Add an ally or office' : 'Edit this entry'}</h2>
           <p class="basis">The wording you replace or remove is kept on record, with your name and the date.</p>
           <Form key={edit.kind === 'edit' ? edit.organization.id : 'new'} organization={edit.kind === 'edit' ? edit.organization : undefined} section={edit.kind === 'new' ? edit.section : undefined} onClose={onClose} />
         </div>

@@ -195,7 +195,7 @@ export function Contacts() {
         </button>
       </header>
       {failed && contacts === null && <p class="notice">The contacts did not load. Reload this page.</p>}
-      {contacts !== null && all.length === 0 && <p class="empty">No contacts yet. Add a person, or save one from Organizations.</p>}
+      {contacts !== null && all.length === 0 && <p class="empty">No contacts yet. Add a person, or save one from Allies.</p>}
       {all.length > 0 && (
         <>
           <div class="contact-index" role="group" aria-label="Contacts by first letter">

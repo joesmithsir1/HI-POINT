@@ -318,7 +318,7 @@ describe('where contacts show', () => {
     expect(part).toContain("changeProject(chosen.id, 'POST', '/partners', partnerInput(contact))");
     expect(part).toContain('linkIdea(contact.id, Number(idea))');
     expect(part).toContain('sendContact(contact.id, accountId)');
-    expect(part).toContain('No contacts yet. Add a person, or save one from Organizations.');
+    expect(part).toContain('No contacts yet. Add a person, or save one from Allies.');
     expect(`${part}${read('web/app/parts/ContactEditor.tsx')}`.match(/\busers?\b/gi)).toBeNull();
     expect(read('web/app/styles/index.css')).toContain("@import './contacts.css';");
   });

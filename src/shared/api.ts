@@ -1761,8 +1761,11 @@ export interface AreaEvent extends AreaEventInput {
   updatedBy: string;
 }
 
-export const ORGANIZATION_KINDS = ['community', 'business', 'publication', 'cannabis', 'government'] as const;
+export const ORGANIZATION_KINDS = ['business', 'person', 'community', 'school', 'culture', 'cannabis', 'publication', 'government'] as const;
 export type OrganizationKind = (typeof ORGANIZATION_KINDS)[number];
+
+export const CANNABIS_TIES = ['worked', 'tied', 'unknown'] as const;
+export type CannabisTie = (typeof CANNABIS_TIES)[number] | '';
 
 export interface OrganizationInput {
   kind: OrganizationKind;
@@ -1773,6 +1776,9 @@ export interface OrganizationInput {
   email: string;
   link: string;
   source: string;
+  tie: CannabisTie;
+  tieText: string;
+  wayIn: string;
 }
 
 export interface Organization extends OrganizationInput {

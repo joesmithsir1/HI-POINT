@@ -47,9 +47,9 @@ export const REFERENCE_GROUPS: SectionGroup[] = [
     sections: [{ id: 'missouri-regulations', path: '/missouri-regulations', label: 'Missouri regulations', tile: 'Regulations' }],
   },
   {
-    title: 'Groups and offices',
+    title: 'Allies and offices',
     sections: [
-      { id: 'organizations', path: '/organizations', label: 'Organizations', title: 'Organizations and offices' },
+      { id: 'organizations', path: '/organizations', label: 'Allies', title: 'Allies and offices' },
     ],
   },
 ];
@@ -81,7 +81,7 @@ export const MENU_VIEWS: View[] = [
 ];
 
 export const HOME_STORE = 'Hi-Pointe Cannabis';
-const MOVED_PATHS: Record<string, string> = { '/government-offices': '/organizations' };
+const MOVED_PATHS: Record<string, string> = { '/government-offices': '/organizations', '/allies': '/organizations' };
 const MOVED_VIEWS: Record<string, string> = { 'edibles-by-thc': 'overview', 'head-to-head': 'overview' };
 const STORE_VIEW = /^[a-z0-9-]{1,80}$/;
 

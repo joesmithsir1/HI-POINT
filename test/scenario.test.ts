@@ -157,13 +157,13 @@ describe('filing the rules on the server', () => {
     await database.close();
   });
 
-  it('files every one of the 222 rules under at least one of 24 factors, and uses every factor', async () => {
+  it('files every one of the 258 rules under at least one of 24 factors, and uses every factor', async () => {
     const data = await loaded();
     const rows = data.areas.flatMap((entry) => entry.topics.flatMap((item) => item.rows));
-    expect(rows).toHaveLength(222);
+    expect(rows).toHaveLength(258);
     expect(data.factors).toHaveLength(24);
     expect(rows.filter((entry) => entry.factors.length === 0)).toEqual([]);
-    expect(rows.reduce((sum, entry) => sum + entry.factors.length, 0)).toBe(478);
+    expect(rows.reduce((sum, entry) => sum + entry.factors.length, 0)).toBe(555);
     for (const factor of data.factors) expect(filedCount(data, factor.slug), factor.slug).toBeGreaterThan(0);
     expect(rowOf(data, 115).factors).toEqual(['event', 'offsite', 'alcohol', 'consumption', 'outside']);
     expect(rowOf(data, 168)).toMatchObject({ factors: ['product', 'incident', 'dcr'], filedBy: '', filedAt: null });

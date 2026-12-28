@@ -285,8 +285,8 @@ describe('the top of every page', () => {
     const sections = read('web/app/sections.ts');
     const main = sections.slice(sections.indexOf('export const MAIN_SECTIONS'), sections.indexOf('export const REFERENCE_GROUPS'));
     expect(main).not.toContain('organizations');
-    expect(sections.slice(sections.indexOf('export const REFERENCE_GROUPS'))).toContain("{ id: 'organizations', path: '/organizations', label: 'Organizations', title: 'Organizations and offices' }");
-    for (const kind of ['Nonprofits, charities and community organizations', 'Cannabis-friendly businesses', 'Local publications', 'Cannabis organizations', 'Government offices and authorities']) {
+    expect(sections.slice(sections.indexOf('export const REFERENCE_GROUPS'))).toContain("{ id: 'organizations', path: '/organizations', label: 'Allies', title: 'Allies and offices' }");
+    for (const kind of ['Charities and community groups', 'Cannabis-friendly businesses', 'People', 'Colleges', 'Arts, science and parks', 'Local publications', 'Cannabis organizations', 'Government offices and authorities']) {
       expect(read('web/app/organizations.ts')).toContain(`'${kind}'`);
     }
   });

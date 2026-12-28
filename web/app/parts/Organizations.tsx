@@ -1,17 +1,13 @@
-import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
-import type { Organization } from '../../../src/shared/api';
+import type { CannabisTie, Organization } from '../../../src/shared/api';
 import { centralDate } from '../../shared/central-time';
 import { addToPotentialCollaborators, listAddText } from '../lists-store';
-import { grouped, linked, listEntry, pinInput, search } from '../organizations';
+import { TIE_TITLES, grouped, linked, listEntry, pinInput, search, tieCounts, type OrganizationGroup } from '../organizations';
 import { useOrganizations } from '../organizations-store';
 import { OrganizationEditor, type OrganizationEdit } from './OrganizationEditor';
 import { alreadySaved, fromOrganization } from '../contacts';
 import { addContact, useContacts } from '../contacts-store';
-import { usePhone } from '../phone';
-import { slugOf } from '../trail';
 import { PinButton } from './PinButton';
-import { Screen, Screens, WhenClosed } from './Screens';
 
 function Linked({ text }: { text: string }) {
   return (
@@ -54,7 +50,7 @@ function Entry({ organization, onEdit }: { organization: Organization; onEdit: (
   return (
     <details class="company-more directory-entry">
       <summary>
-        <span class="company-more-mark" aria-hidden="true" />
+        <span class={`ally-square is-${organization.tie === '' ? 'office' : organization.tie}`} aria-hidden="true" />
         <span class="directory-name">
           {organization.name}
           {organization.place !== '' && <span class="directory-group">{organization.place}</span>}
@@ -63,6 +59,14 @@ function Entry({ organization, onEdit }: { organization: Organization; onEdit: (
       <div class="organization-body">
         {organization.about !== '' && <p>{organization.about}</p>}
         <dl class="panel-facts directory-facts organization-facts">
+          {organization.tie !== '' && [
+            <dt key="tie-label">Cannabis</dt>,
+            <dd key="tie">{organization.tieText === '' ? TIE_TITLES[organization.tie] : organization.tieText}</dd>,
+          ]}
+          {organization.wayIn !== '' && [
+            <dt key="way-label">How to start</dt>,
+            <dd key="way">{organization.wayIn}</dd>,
+          ]}
           {organization.phone !== '' && [
             <dt key="phone-label">Phone</dt>,
             <dd key="phone">
@@ -125,56 +129,80 @@ function Entry({ organization, onEdit }: { organization: Organization; onEdit: (
   );
 }
 
+function Group({ group, open, choose, onEdit }: { group: OrganizationGroup; open: boolean; choose: () => void; onEdit: (organization: Organization) => void }) {
+  const id = `allies-${group.kind}`;
+  return (
+    <li class={open ? 'is-open' : undefined}>
+      <h2>
+        <button type="button" class="price-group" aria-expanded={open} aria-controls={id} data-hint={open ? 'Closes this list' : 'Shows each one, with its contact and how to start'} onClick={choose}>
+          <span class="price-type">{group.title}</span>
+          <span class="price-squares" aria-hidden="true">
+            {group.kind !== 'government' && group.organizations.map((organization) => <span key={organization.id} class={`ally-square is-${organization.tie === '' ? 'unknown' : organization.tie}`} />)}
+          </span>
+          <span class="price-standing">{group.organizations.length}</span>
+          <span class="fit-mark" aria-hidden="true" />
+        </button>
+      </h2>
+      {open && (
+        <div class="ally-entries" id={id}>
+          {group.organizations.map((organization) => (
+            <Entry key={organization.id} organization={organization} onEdit={onEdit} />
+          ))}
+        </div>
+      )}
+    </li>
+  );
+}
+
 export function Organizations() {
   const { organizations, failed } = useOrganizations();
   const [typed, setTyped] = useState('');
-  const phone = usePhone();
+  const [tie, setTie] = useState<CannabisTie>('');
+  const [open, setOpen] = useState('');
   const [edit, setEdit] = useState<OrganizationEdit | null>(null);
-  if (failed) return <p class="notice">The organizations did not load. Reload this page.</p>;
-  if (organizations === null) return <p class="empty">Loading the organizations.</p>;
-  const found = search(organizations, typed);
-  const groups = grouped(found);
+  if (failed) return <p class="notice">The allies did not load. Reload this page.</p>;
+  if (organizations === null) return <p class="empty">Loading the allies.</p>;
+  const searching = typed.trim() !== '';
+  const matching = search(organizations, typed);
+  const groups = grouped(tie === '' ? matching : matching.filter((organization) => organization.tie === tie && organization.kind !== 'government'));
   const onEdit = (organization: Organization): void => setEdit({ kind: 'edit', organization });
-  const plate = (group: (typeof groups)[number]): ComponentChildren => (
-    <section class="plate panel-kind" key={group.kind} aria-label={group.title}>
-      <h2>
-        {group.title} <span class="organization-total">{group.organizations.length}</span>
-      </h2>
-      {group.organizations.map((organization) => (
-        <Entry key={organization.id} organization={organization} onEdit={onEdit} />
-      ))}
-    </section>
-  );
-  const drill = phone && typed.trim() === '';
   return (
     <div class="organizations">
-      <WhenClosed>
-        <div class="reference-tools">
-          <p class="basis">
-            Each contact is the one published on its own page or by the named source.
-          </p>
-          <div class="search-row directory-search" role="search">
-            <label class="visually-hidden" for="organization-search">
-              Search organizations and offices
-            </label>
-            <input id="organization-search" type="search" placeholder="Search a name, place or topic" value={typed} onInput={(event) => setTyped(event.currentTarget.value)} />
-          </div>
-          <button data-hint="Adds an organization or office to this list" class="button button-small" type="button" onClick={() => setEdit({ kind: 'new', section: 'community' })}>
-            Add one
-          </button>
+      <div class="reference-tools">
+        <div class="search-row directory-search" role="search">
+          <label class="visually-hidden" for="organization-search">
+            Search allies and offices
+          </label>
+          <input id="organization-search" type="search" placeholder="Search a name, place or topic" value={typed} onInput={(event) => setTyped(event.currentTarget.value)} />
         </div>
-      </WhenClosed>
-      {found.length === 0 && <p class="empty">Nothing matches. Clear the search.</p>}
-      {!drill && <div class="reference-grid">{groups.map(plate)}</div>}
-      {drill && (
-        <Screens label="Organizations">
-          {groups.map((group) => (
-            <Screen key={group.kind} id={slugOf(group.kind)} title={group.title} detail={group.organizations.map((organization) => organization.name).join(', ')}>
-              {plate(group)}
-            </Screen>
+        <button data-hint="Adds a person, organization or office to this list" class="button button-small" type="button" onClick={() => setEdit({ kind: 'new', section: 'community' })}>
+          Add one
+        </button>
+      </div>
+      <section class="plate allies" aria-label="Allies by type">
+        <div class="ally-ties" role="group" aria-label="Show by connection to cannabis">
+          {tieCounts(matching).map((each) => (
+            <button
+              key={each.tie}
+              type="button"
+              class="ally-tie"
+              aria-pressed={tie === each.tie}
+              data-hint={tie === each.tie ? 'Shows everyone again' : 'Shows only these'}
+              onClick={() => setTie(tie === each.tie ? '' : each.tie)}
+            >
+              <span class={`ally-square is-${each.tie}`} aria-hidden="true" />
+              {TIE_TITLES[each.tie]} <b>{each.total}</b>
+            </button>
           ))}
-        </Screens>
-      )}
+        </div>
+        {groups.length === 0 && <p class="empty">Nothing matches. Clear the search.</p>}
+        <ul class="price-groups">
+          {groups.map((group) => (
+            <Group key={group.kind} group={group} open={searching || open === group.kind} choose={() => setOpen(open === group.kind ? '' : group.kind)} onEdit={onEdit} />
+          ))}
+        </ul>
+        <p class="fit-note">One square is one person or organization. Each contact is the one published on its own page or by the named source.</p>
+      </section>
       <OrganizationEditor edit={edit} onClose={() => setEdit(null)} />
     </div>
   );

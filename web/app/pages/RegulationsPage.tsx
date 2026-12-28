@@ -14,6 +14,7 @@ import { StateRulesNow } from '../parts/StateChanges';
 import { SCENARIO, SCENARIO_PATH } from '../regulations/scenario';
 import { focusRuleBlock, takeRuleBlockFocus, useRegulations, useRuleText } from '../regulations-store';
 import {
+  CITY_AREA,
   areaPath,
   citedRules,
   doneCount,
@@ -141,7 +142,18 @@ function RuleLinks({ rules }: { rules: RuleSummary[] }) {
   );
 }
 
+function CityTally({ topic }: { topic: RegulationTopic }) {
+  const tally = progress(doneCount(topic), topic.rows.length);
+  return (
+    <span class="progress-row">
+      <progress max={100} value={tally.percent} aria-label={tally.label} />
+      <span>{tally.label}</span>
+    </span>
+  );
+}
+
 function Landing({ regulations }: { regulations: Regulations }) {
+  const city = regulations.areas.find((area) => area.slug === CITY_AREA);
   return (
     <Screens label="Missouri regulations">
       <Screen id="scenario" href={SCENARIO_PATH} title="Scenario mode" detail="Describe a situation and get every rule it touches">
@@ -153,12 +165,30 @@ function Landing({ regulations }: { regulations: Regulations }) {
           </Link>
         </section>
       </Screen>
+      {city !== undefined && (
+        <Screen id="city" title={city.title} detail="Hours, signs, windows, zoning and events, and a list to walk the store with">
+          <section class="plate city-rules" aria-labelledby="city-rules-title">
+            <h2 id="city-rules-title">{city.title}</h2>
+            <p class="rule-point">{city.point}</p>
+            <ul class="city-topics">
+              {city.topics.map((topic) => (
+                <li key={topic.slug}>
+                  <Link class="city-topic" href={topicPath(city, topic)}>
+                    <span class="city-topic-name">{topic.title}</span>
+                    {topic.checkable ? <CityTally topic={topic} /> : <span class="city-topic-first">{topic.point}</span>}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </Screen>
+      )}
       <Screen id="areas" title="Areas of the business" detail="Promotions, deadlines, packaging and the rest, with every rule in each">
         <section class="rule-areas" aria-labelledby="rule-areas-title">
           <h2 id="rule-areas-title">Areas of the business</h2>
           <p class="basis">Rules current as of {longDate(regulations.asOf)}. Each area opens to its rules and their sources.</p>
           <ul class="chapter-grid">
-            {regulations.areas.map((area) => (
+            {regulations.areas.filter((area) => area !== city).map((area) => (
               <li key={area.slug}>
                 <Link class="plate chapter-card rule-card" href={areaPath(area)}>
                   <span class="chapter-title">{area.title}</span>
@@ -256,7 +286,7 @@ function TopicBody({ regulations, area, topic }: { regulations: Regulations; are
           <span>{tally.label}</span>
         </div>
       )}
-      <Exportable title={`Missouri regulations: ${topicTitle(area, topic)}`} note={`Rules current as of ${longDate(regulations.asOf)}.`}>
+      <Exportable title={area.slug === CITY_AREA ? topicTitle(area, topic) : `Missouri regulations: ${topicTitle(area, topic)}`} note={`Rules current as of ${longDate(regulations.asOf)}.`}>
         <RuleTable area={area} topic={topic} rows={topic.rows} words={[]} />
       </Exportable>
     </section>

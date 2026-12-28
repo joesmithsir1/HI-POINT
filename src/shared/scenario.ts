@@ -1,5 +1,5 @@
 export const DEADLINE_TOPICS = ['clocks-that-start-when-something-happens', 'recurring-cycles'];
-export const QUESTION_TOPICS = ['questions-the-rules-do-not-answer'];
+export const QUESTION_TOPICS = ['questions-the-rules-do-not-answer', 'ask-the-city'];
 
 export const SCENARIO_SECTIONS = ['Hard rules', 'Gray areas', 'Hi-Pointe best practice', 'Escalation triggers', 'Documentation checklist', 'Questions to answer first'] as const;
 

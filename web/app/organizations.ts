@@ -1,17 +1,24 @@
-import type { Organization, OrganizationKind, PinInput } from '../../src/shared/api';
+import { CANNABIS_TIES, ORGANIZATION_KINDS, type CannabisTie, type Organization, type OrganizationKind, type PinInput } from '../../src/shared/api';
 import type { ListEntry } from './area-events';
 
 export const KIND_TITLES: Record<OrganizationKind, string> = {
-  community: 'Nonprofits, charities and community organizations',
   business: 'Cannabis-friendly businesses',
-  publication: 'Local publications',
+  person: 'People',
+  community: 'Charities and community groups',
+  school: 'Colleges',
+  culture: 'Arts, science and parks',
   cannabis: 'Cannabis organizations',
+  publication: 'Local publications',
   government: 'Government offices and authorities',
 };
 
-export const COLLABORATOR_KINDS: OrganizationKind[] = ['community', 'business', 'publication', 'cannabis'];
+export const TIE_TITLES: Record<Exclude<CannabisTie, ''>, string> = {
+  worked: 'Already works with cannabis',
+  tied: 'Has a connection to cannabis',
+  unknown: 'Not known. Ask first',
+};
 
-const PAGE_KINDS: OrganizationKind[] = [...COLLABORATOR_KINDS, 'government'];
+export const COLLABORATOR_KINDS: OrganizationKind[] = ORGANIZATION_KINDS.filter((kind) => kind !== 'government');
 
 export interface OrganizationGroup {
   kind: OrganizationKind;
@@ -23,15 +30,19 @@ export function search(organizations: Organization[], typed: string): Organizati
   const words = typed.toLowerCase().split(/\s+/).filter((word) => word !== '');
   if (words.length === 0) return organizations;
   return organizations.filter((organization) => {
-    const text = [organization.name, organization.about, organization.place, organization.phone, organization.email, KIND_TITLES[organization.kind]].join(' ').toLowerCase();
+    const text = [organization.name, organization.about, organization.place, organization.phone, organization.email, organization.tieText, organization.wayIn, KIND_TITLES[organization.kind]].join(' ').toLowerCase();
     return words.every((word) => text.includes(word));
   });
 }
 
 export function grouped(organizations: Organization[]): OrganizationGroup[] {
-  return PAGE_KINDS.map((kind) => ({ kind, title: KIND_TITLES[kind], organizations: organizations.filter((organization) => organization.kind === kind) })).filter(
+  return ORGANIZATION_KINDS.map((kind) => ({ kind, title: KIND_TITLES[kind], organizations: organizations.filter((organization) => organization.kind === kind) })).filter(
     (group) => group.organizations.length > 0,
   );
+}
+
+export function tieCounts(organizations: Organization[]): Array<{ tie: Exclude<CannabisTie, ''>; total: number }> {
+  return CANNABIS_TIES.map((tie) => ({ tie, total: organizations.filter((organization) => organization.kind !== 'government' && organization.tie === tie).length }));
 }
 
 export function emails(text: string): string[] {

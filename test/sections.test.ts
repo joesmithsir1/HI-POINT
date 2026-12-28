@@ -8,7 +8,7 @@ describe('sections', () => {
     expect(REFERENCE_GROUPS.map((group) => [group.title, group.sections.map((section) => section.label)])).toEqual([
       ['St. Louis', ['St. Louis events', 'Cannabis companies']],
       ['Rules', ['Missouri regulations']],
-      ['Groups and offices', ['Organizations']],
+      ['Allies and offices', ['Allies']],
     ]);
     expect(CUSTOMER_SECTIONS.map((section) => section.label)).toEqual(['Best targets', 'Customer groups', 'Neighborhood and traffic', 'St. Louis map', 'Missouri market data']);
     expect(SECTIONS).toEqual([...MAIN_SECTIONS, ...CUSTOMER_SECTIONS, ...REFERENCE_SECTIONS, AI_SECTION]);
@@ -20,7 +20,7 @@ describe('sections', () => {
 
   it('gives a reference page its full name as the page title where the button name is shorter', () => {
     const title = (id: string): string => sectionTitle(SECTIONS.find((section) => section.id === id)!);
-    expect(title('organizations')).toBe('Organizations and offices');
+    expect(title('organizations')).toBe('Allies and offices');
     expect(title('st-louis-cannabis-companies')).toBe('St. Louis cannabis companies');
     expect(title('st-louis-events')).toBe('St. Louis events');
     expect(title('home')).toBe('Home');
@@ -32,6 +32,7 @@ describe('sections', () => {
       ['/st-louis-cannabis-companies', 'st-louis-cannabis-companies'],
       ['/organizations', 'organizations'],
       ['/government-offices/', 'organizations'],
+      ['/allies', 'organizations'],
     ] as const) {
       const route = matchRoute(path);
       expect(route.kind === 'section' ? [route.section.id, route.view, route.trail] : route.kind).toEqual([id, null, []]);

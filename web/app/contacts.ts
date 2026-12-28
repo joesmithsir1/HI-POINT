@@ -93,6 +93,9 @@ export function inputOf(contact: Contact): ContactInput {
 export const ORGANIZATION_CONTACT_KINDS: Record<OrganizationKind, string> = {
   community: 'Community organization',
   business: 'Business',
+  person: 'Person',
+  school: 'College',
+  culture: 'Arts, science or parks',
   publication: 'Media',
   cannabis: 'Cannabis organization',
   government: 'Government office',

@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ROOT } from '../scripts/tools';
 import type { Project } from '../src/shared/api';
 import { projectParts } from '../web/app/board';
+import { matchRoute } from '../web/app/sections';
 import { clearTables, openLocalDatabase, type LocalDatabase } from './support/local-database';
 import { addAccount, createSite, sessionToken, type TestSite } from './support/site';
 
@@ -101,5 +102,55 @@ describe('the second plan for Benchmark', () => {
     expect(plan).toContain('1 gram is the smallest disposable.');
     expect(plan).toContain('No discounts on it, ever.');
     expect(plan).not.toMatch(/\bsalts?\b|0\.5 g|Chemdog/i);
+  });
+});
+
+describe('the charity project', () => {
+  let database: LocalDatabase;
+  let site: TestSite;
+
+  beforeAll(async () => {
+    database = await openLocalDatabase();
+    await clearTables(database.db);
+    site = createSite(database.db);
+  });
+
+  afterAll(async () => {
+    await database.close();
+  });
+
+  const seed = async () => database.db.batch(statementsOf('0104_charity_project.sql').map((statement) => database.db.prepare(statement)));
+
+  it('is in one workspace only, laid out, planning first and the homework in the last two sections', async () => {
+    await seed();
+    expect((await database.db.prepare('SELECT COUNT(*) AS n FROM projects').first<{ n: number }>())!.n).toBe(0);
+    await addAccount(database.db, 'gm', 'correct-horse-battery');
+    await addAccount(database.db, 'tim kosuge', 'correct-horse-battery');
+    await seed();
+    const own = sessionToken(await site.signIn('tim kosuge', 'correct-horse-battery'));
+    const other = sessionToken(await site.signIn('gm', 'correct-horse-battery'));
+    const { id } = (await database.db.prepare('SELECT id FROM projects').first<{ id: number }>())!;
+    const project = (await (await site.signedIn(own, `/api/projects/${id}`)).json()) as Project;
+    expect(project).toMatchObject({ kind: 'project', stage: 'plan', title: 'Our own charity: one gift to St. Louis' });
+    expect([project.sections, project.tasks, project.milestones, project.ideaList, project.partners, project.materialList].map((each) => each.length)).toEqual([11, 31, 9, 18, 12, 14]);
+    expect(project.sections.map((section) => section.heading.startsWith('Homework:'))).toEqual([...Array(9).fill(false), true, true]);
+    expect(project.panels.map((panel) => panel.kind)).toEqual(['plan', 'timeline', 'tasks', 'ideas', 'materials', 'partners', 'budget']);
+    expect(project.tasks.every((task) => /^2027-\d\d-\d\d$/.test(task.dueOn))).toBe(true);
+    for (const material of project.materialList.filter((each) => !each.path.startsWith('https://'))) expect(matchRoute(material.path).kind, material.path).toBe('section');
+    expect((await site.signedIn(other, `/api/projects/${id}`)).status).toBe(404);
+  });
+
+  it('holds figures that add up', () => {
+    const text = readFileSync(join(ROOT, 'migrations/0104_charity_project.sql'), 'utf8');
+    expect(3000 - 2384).toBe(616);
+    expect(text).toContain('In St. Louis that was $616.');
+    const [store, others] = [27_000, 12_400];
+    expect(13_000 * 5).toBe(65_000);
+    expect(text).toContain('At $5 each, 13,000 flowers is $65,000.');
+    expect(2028 - 1904).toBe(124);
+    expect(text).not.toMatch(/food drive|homeless|needy/i);
+    expect(text).toContain('If the store gives $27,000, that is about $12,400.');
+    expect((others + 0.02 * (store + others)) / (store + others)).toBeGreaterThanOrEqual(1 / 3);
+    expect(225_000 * 0.01 * 12).toBe(store);
   });
 });

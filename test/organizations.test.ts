@@ -2,9 +2,9 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ROOT } from '../scripts/tools';
-import { LIMITS, type AreaDispensary, type Company, type Organization, type OrganizationInput, type WorkList } from '../src/shared/api';
+import { LIMITS, ORGANIZATION_KINDS, type AreaDispensary, type Company, type Organization, type OrganizationInput, type WorkList } from '../src/shared/api';
 import { companyPin, dispensaryPin } from '../web/app/company-directory';
-import { COLLABORATOR_KINDS, KIND_TITLES, contactText, emails, grouped, linked, listEntry, phoneHref, pinInput, search } from '../web/app/organizations';
+import { COLLABORATOR_KINDS, KIND_TITLES, contactText, emails, grouped, linked, listEntry, phoneHref, pinInput, search, tieCounts } from '../web/app/organizations';
 import { matchRoute } from '../web/app/sections';
 import { clearTables, openLocalDatabase, type LocalDatabase } from './support/local-database';
 import { addAccount, createSite, sessionToken, write, type TestSite } from './support/site';
@@ -34,6 +34,9 @@ const INPUT: OrganizationInput = {
   email: 'hello@example.org',
   link: 'https://example.org',
   source: 'Entered by hand',
+  tie: 'tied',
+  tieText: 'A test connection.',
+  wayIn: 'Ask.',
 };
 
 beforeAll(async () => {
@@ -56,17 +59,17 @@ describe('business and community organizations', () => {
     expect((await site.request('/api/organizations/1', write('DELETE'))).status).toBe(401);
   });
 
-  it('lists the 38 entries loaded in five sections, each with a source', () => {
+  it('lists the 59 entries loaded in eight sections, each with a source', () => {
     const count = (kind: string): number => seeded.filter((organization) => organization.kind === kind).length;
-    expect([seeded.length, count('community'), count('business'), count('publication'), count('cannabis'), count('government')]).toEqual([38, 10, 13, 5, 3, 7]);
+    expect([seeded.length, ...ORGANIZATION_KINDS.map(count)]).toEqual([59, 13, 8, 15, 2, 3, 3, 5, 10]);
     for (const organization of seeded) {
       expect(organization.source, organization.name).not.toBe('');
       expect(organization.about, organization.name).not.toBe('');
       expect(organization.link === '' || /^https:\/\/\S+$/.test(organization.link), organization.name).toBe(true);
       expect(organization.phone !== '' || organization.email !== '' || organization.link !== '' || /^\d/.test(organization.place), organization.name).toBe(true);
       expect([organization.updatedAt, organization.updatedBy], organization.name).toEqual([null, '']);
-      expect(['2026-12-20', '2026-12-21', '2026-12-23'], organization.name).toContain(organization.asOf);
-      for (const value of [organization.name, organization.about, organization.place, organization.phone, organization.email, organization.source]) {
+      expect(['2026-12-20', '2026-12-21', '2026-12-23', '2026-12-27'], organization.name).toContain(organization.asOf);
+      for (const value of [organization.name, organization.about, organization.place, organization.phone, organization.email, organization.source, organization.tieText, organization.wayIn]) {
         expect(value.length, organization.name).toBeLessThanOrEqual(LIMITS.listText);
       }
     }
@@ -98,14 +101,32 @@ describe('business and community organizations', () => {
     }
   });
 
+  it('says how each ally is connected to cannabis, and how to start with all but the publications and the cannabis groups', () => {
+    expect(tieCounts(seeded)).toEqual([
+      { tie: 'worked', total: 31 },
+      { tie: 'tied', total: 9 },
+      { tie: 'unknown', total: 9 },
+    ]);
+    for (const organization of seeded.filter((candidate) => candidate.kind !== 'government')) {
+      expect(organization.tie, organization.name).not.toBe('');
+      if (['person', 'community', 'school', 'culture'].includes(organization.kind)) expect(organization.wayIn, organization.name).not.toBe('');
+      if (organization.asOf === '2026-12-27' && organization.tie !== 'unknown') expect(organization.tieText, organization.name).not.toBe('');
+    }
+    const rivals = /\b(Brett Hull|Barret Jackman|Kelly Chase|Al Harrington)\b/;
+    expect(seeded.some((organization) => rivals.test(`${organization.name} ${organization.about}`))).toBe(false);
+  });
+
   it('shows the offices last, and keeps them out of the groups that could be collaborators', () => {
-    expect(COLLABORATOR_KINDS).toEqual(['community', 'business', 'publication', 'cannabis']);
+    expect(COLLABORATOR_KINDS).toEqual(['business', 'person', 'community', 'school', 'culture', 'cannabis', 'publication']);
     expect(grouped(seeded).map((group) => [group.title, group.organizations.length])).toEqual([
-      ['Nonprofits, charities and community organizations', 10],
       ['Cannabis-friendly businesses', 13],
-      ['Local publications', 5],
+      ['People', 8],
+      ['Charities and community groups', 15],
+      ['Colleges', 2],
+      ['Arts, science and parks', 3],
       ['Cannabis organizations', 3],
-      ['Government offices and authorities', 7],
+      ['Local publications', 5],
+      ['Government offices and authorities', 10],
     ]);
     expect(grouped(seeded).at(-1)!.organizations.map((organization) => organization.name)).toEqual([
       'Emergencies',
@@ -115,13 +136,16 @@ describe('business and community organizations', () => {
       "City of St. Louis, Citizens' Service Bureau",
       'City of St. Louis Parks Department, event permits',
       'Missouri Division of Cannabis Regulation',
+      'Alderman, Ward 14',
+      'City of St. Louis Zoning Section',
+      'City of St. Louis Office of Special Events',
     ]);
     expect(KIND_TITLES.government).toBe('Government offices and authorities');
     expect(grouped(seeded.filter((organization) => organization.kind === 'cannabis')).map((group) => group.kind)).toEqual(['cannabis']);
   });
 
   it('searches every word typed across the name, description, place and contacts', () => {
-    expect(search(seeded, '').length).toBe(38);
+    expect(search(seeded, '').length).toBe(59);
     expect(search(seeded, 'delmar').map((organization) => organization.name)).toEqual(['The Church on Delmar', 'Euphoria Kitchen + Kocktails', 'Introspectrum Events']);
     expect(search(seeded, 'FOOD drives').map((organization) => organization.name)).toEqual(['St. Louis Area Foodbank', 'Operation Food Search']);
     expect(search(seeded, 'publications').length).toBe(5);
@@ -206,6 +230,9 @@ describe('business and community organizations', () => {
     ['a description that is too long', { about: 'x'.repeat(LIMITS.listText + 1) }],
     ['a section that does not exist', { kind: 'friends' }],
     ['no section', { kind: undefined }],
+    ['a connection that does not exist', { tie: 'maybe' }],
+    ['no connection', { tie: undefined }],
+    ['a way to start that is too long', { wayIn: 'x'.repeat(LIMITS.listText + 1) }],
     ['a link that is not secure', { link: 'http://example.org' }],
     ['a link with a space', { link: 'https://example.org/a b' }],
     ['a missing field', { phone: undefined }],
@@ -269,7 +296,6 @@ describe('the organizations and offices reference pages', () => {
     expect(read('web/app/pages/ReferencePages.tsx')).toContain('<Organizations />');
     expect(read('web/app/pages/SectionPage.tsx')).toContain("{section.id === 'organizations' && <OrganizationsPage />}");
     expect(matchRoute('/government-offices')).toMatchObject({ kind: 'section', section: { id: 'organizations' } });
-    expect(view).toMatch(/\{!drill && <div class="reference-grid">\{groups\.map\(plate\)\}<\/div>\}/);
     expect(panel).not.toContain('Organizations');
   });
 

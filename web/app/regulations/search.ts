@@ -83,6 +83,8 @@ export function topicTitle(area: RegulationArea, topic: RegulationTopic): string
   return area.topics.length === 1 ? area.title : `${area.title}: ${topic.title}`;
 }
 
+export const CITY_AREA = 'city-of-st-louis';
+
 export function located(regulations: Regulations, trail: string[]): Located {
   if (trail.length === 0) return { area: null, topic: null, rule: null, missing: false };
   if (trail[0] === RULE_TEXT) {

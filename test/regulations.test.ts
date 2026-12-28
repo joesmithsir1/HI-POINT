@@ -1,6 +1,10 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { ROOT } from '../scripts/tools';
 import type { Regulations, RuleText } from '../src/shared/api';
 import {
+  CITY_AREA,
   areaPath,
   citedRules,
   isConstitution,
@@ -64,6 +68,7 @@ describe('the regulations', () => {
 
   it('are organized by area of the business, the operating areas first', () => {
     expect(regulations.areas.map((entry) => entry.title)).toEqual([
+      'City of St. Louis',
       'Dispensary operations',
       'Cultivation',
       'Manufacturing',
@@ -83,10 +88,10 @@ describe('the regulations', () => {
   });
 
   it('carry every subcategory and every entry of each area', () => {
-    expect(regulations.areas.map((entry) => entry.topics.length)).toEqual([2, 1, 1, 1, 6, 4, 2, 2, 3, 1, 2, 2, 1]);
+    expect(regulations.areas.map((entry) => entry.topics.length)).toEqual([6, 2, 1, 1, 1, 6, 4, 2, 2, 3, 1, 2, 2, 1]);
     const entries = (entry: (typeof regulations.areas)[number]): number => entry.topics.reduce((total, topic) => total + topic.rows.length, 0);
-    expect(regulations.areas.map(entries)).toEqual([19, 9, 7, 9, 26, 34, 14, 11, 31, 8, 33, 10, 11]);
-    expect(regulations.areas.reduce((total, entry) => total + entries(entry), 0)).toBe(222);
+    expect(regulations.areas.map(entries)).toEqual([36, 19, 9, 7, 9, 26, 34, 14, 11, 31, 8, 33, 10, 11]);
+    expect(regulations.areas.reduce((total, entry) => total + entries(entry), 0)).toBe(258);
     expect(area('advertising-and-marketing').topics.map((entry) => entry.title)).toEqual([
       'What counts as advertising',
       'Prohibited content — 19 CSR 100-1.100(5)(B)',
@@ -117,7 +122,7 @@ describe('the regulations', () => {
         }
       }
     }
-    expect(ids.size).toBe(222);
+    expect(ids.size).toBe(258);
   });
 
   it('carry a rule as written, with its source', () => {
@@ -193,7 +198,7 @@ describe('the corrections of December 20, 2026', () => {
     expect(cells('cultivation', 'cultivation', 'Annual license fee')[1]).toContain('$28,920.33 per comprehensive cultivation license and $32,099.67 per medical cultivation license');
     expect(cells('dispensary-operations', 'sales-channels-and-formats', 'Hours')).toEqual([
       'Hours',
-      'Not set by state rule. The City of St. Louis sets dispensary hours in City Code 26.70.040(B), last amended by Ordinance 71897 (effective October 11, 2024).',
+      'Not set by state rule. The City of St. Louis allows a dispensary to open from 8:00 AM to 10:00 PM, every day (City Code 26.70.040(B)(5), last amended by Ordinance 71897, effective October 11, 2024).',
       '19 CSR 100-1.180; St. Louis Ord. 71897',
     ]);
   });
@@ -218,6 +223,35 @@ describe('the corrections of December 20, 2026', () => {
     expect(rows[2]!.cells[0]).toBe('Do the City of St. Louis or St. Louis County license public consumption areas or same-day restaurant service, permit consumption lounges, or restrict marijuana on liquor-licensed premises?');
     expect(rows[9]!.cells[0]).toBe('How does a dispensary take and deliver an order for a customer who declines written consent?');
     expect(rows[10]!.cells[0]).toContain('Does any Missouri law limit what a cultivator or manufacturer may pay for or provide to a dispensary');
+  });
+});
+
+describe('the City of St. Louis rules', () => {
+  it('are an area of their own, first, with a list to walk the store with', () => {
+    const city = regulations.areas[0]!;
+    expect([city.slug, city.title]).toEqual([CITY_AREA, 'City of St. Louis']);
+    expect(city.topics.map((entry) => [entry.title, entry.rows.length, entry.checkable])).toEqual([
+      ['Walk the store', 15, true],
+      ['City rules beside state rules', 6, false],
+      ['Zoning, sales windows and curbside', 3, false],
+      ['Events on city streets and parks', 5, false],
+      ['Possession and smoking in the city', 3, false],
+      ['What to ask the city', 4, true],
+    ]);
+    expect(city.basis).toContain('Ask the Zoning Section, 314-622-3666');
+    for (const entry of city.topics) {
+      for (const row of entry.rows) {
+        expect(row.cells.at(-1), row.cells[0]).not.toBe('');
+        expect(row.factors, row.cells[0]).toContain('local');
+      }
+    }
+    expect(city.topics[0]!.rows.every((row) => row.cells[1]!.startsWith('City Code 26.70.040'))).toBe(true);
+  });
+
+  it('have their own place on the page, apart from the state areas', () => {
+    const page = readFileSync(join(ROOT, 'web/app/pages/RegulationsPage.tsx'), 'utf8');
+    expect(page).toContain('<Screen id="city" title={city.title}');
+    expect(page).toContain('regulations.areas.filter((area) => area !== city)');
   });
 });
 
@@ -355,9 +389,9 @@ describe('marking an open question done', () => {
   const firstQuestion = () => area('questions-the-rules-do-not-answer').topics[0]!.rows[0]!;
   const mark = (id: number, body: unknown, method: 'PATCH' | 'POST' | 'DELETE' = 'PATCH') => site.signedIn(gm, `/api/regulations/rows/${id}`, write(method, body));
 
-  it('is offered only on the open questions', () => {
+  it('is offered only on the open questions and the city lists', () => {
     const checkable = regulations.areas.flatMap((entry) => entry.topics.filter((candidate) => candidate.checkable).map((candidate) => candidate.title));
-    expect(checkable).toEqual(['Questions the rules do not answer']);
+    expect(checkable).toEqual(['Walk the store', 'What to ask the city', 'Questions the rules do not answer']);
   });
 
   it('records who marked it and when, and can be undone', async () => {
