@@ -1,6 +1,9 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { ROOT } from '../scripts/tools';
 import { LIMITS, type Plans, type Project, type ProjectShape } from '../src/shared/api';
-import { blankSection, EMPTY_SHAPE, EVENT_TYPE, SHAPE_PARTS, SHAPE_PURPOSES, SHAPE_REACHES, SHAPE_SCALES, SHAPE_TYPES, shapeChanges, YEARS_SCALE } from '../src/shared/project-shape';
+import { blankSection, EMPTY_SHAPE, EVENT_TYPE, partsFor, SHAPE_PARTS, SHAPE_PURPOSES, SHAPE_REACHES, SHAPE_SCALES, SHAPE_TYPES, shapeChanges, YEARS_SCALE } from '../src/shared/project-shape';
 import { addable, builtFrom, linksIn, projectPlaces, sortedIdeas } from '../web/app/plans';
 import { matchRoute } from '../web/app/sections';
 import { clearTables, openLocalDatabase, type LocalDatabase } from './support/local-database';
@@ -153,7 +156,17 @@ describe('starting a project', () => {
       if (part.material !== undefined) expect(matchRoute(part.material.path).kind, part.material.path).toBe('section');
     }
     expect(shapeChanges(EMPTY_SHAPE, EMPTY_SHAPE)).toEqual([]);
+    for (const type of [...SHAPE_TYPES.map((option) => option.label), '', 'My own kind']) expect(partsFor(type).map((part) => part.label).sort(), type).toEqual(SHAPE_PARTS.map((part) => part.label).sort());
+    expect(partsFor(EVENT_TYPE)[0]!.label).toBe('A public event');
     expect(matchRoute('/workspace/plans').kind).toBe('plans');
     expect(matchRoute('/workspace/start').kind).toBe('start');
+  });
+
+  it('asks one thing at a time, starting with what he wants to do, and brings up saved ideas last', () => {
+    const page = readFileSync(join(ROOT, 'web/app/pages/StartProjectPage.tsx'), 'utf8');
+    const asked = ['What do you want to do?', '<KindField', '<LengthField', '<ReachField', '<PurposeField', 'why do this?', '<PartsField', 'Does an idea you saved belong in it?'].map((question) => page.indexOf(question, page.indexOf('const pages')));
+    expect(asked.every((at) => at > 0)).toBe(true);
+    expect(asked).toEqual([...asked].sort((a, b) => a - b));
+    expect(page.slice(asked[0], asked[1])).not.toContain('ideas');
   });
 });

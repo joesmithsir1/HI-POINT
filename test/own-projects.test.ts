@@ -204,4 +204,24 @@ describe('the charity project', () => {
     expect(plans.plans.map((plan) => plan.steps.map((step) => [step.title, step.items.length]))).toEqual([[['Get involved', 2], ['Get more involved', 2], ['The sneaker show', 1], ['Keep it going', 0]]]);
     expect(((await (await site.signedIn(other, '/api/plans')).json()) as Plans)).toEqual({ ideas: [], plans: [] });
   });
+
+  it('leaves a date only on a real event or a legal deadline, and keeps a date he set himself', async () => {
+    for (const name of ['0094_benchmark_project.sql', '0095_benchmark_project_second_plan.sql']) await database.db.batch(statementsOf(name).map((statement) => database.db.prepare(statement)));
+    await database.db.prepare("UPDATE project_tasks SET due_on = '2027-02-02' WHERE text LIKE 'Phase 1: Call Cannvocate%'").run();
+    await database.db.prepare("UPDATE project_milestones SET on_date = '2028-10-01' WHERE title = 'Sneaker show opens in the store'").run();
+    await database.db.batch(statementsOf('0108_no_dates_without_an_event.sql').map((statement) => database.db.prepare(statement)));
+    const { results: tasks } = await database.db.prepare("SELECT text, due_on AS due FROM project_tasks WHERE due_on <> ''").all<{ text: string; due: string }>();
+    expect(tasks.map((task) => task.due)).toEqual(['2027-02-02']);
+    const { results: milestones } = await database.db.prepare('SELECT title FROM project_milestones ORDER BY on_date').all<{ title: string }>();
+    expect(milestones.map((milestone) => milestone.title)).toEqual([
+      'Medical tax deadline',
+      'Paint Louis artist applications close (May 31 in 2026)',
+      'Paint Louis sponsor payment and logo due (July 1 in 2026)',
+      'Paint Louis weekend, if it stays on Labor Day weekend',
+      'Sneaker show opens in the store',
+    ]);
+    const words = JSON.stringify((await database.db.prepare("SELECT goal AS words FROM projects UNION ALL SELECT body FROM project_sections WHERE heading IN ('The plan in one page', 'How it is built up and revealed') OR heading LIKE 'Strains, growers%'").all()).results);
+    expect(words).not.toMatch(/(January|February|March|April|June|July|August|September|October) (\d|to )|November (17|19|8|9)|2028|the 19th/);
+    expect((await database.db.prepare("SELECT COUNT(*) AS n FROM plan_steps WHERE period <> ''").first<{ n: number }>())!.n).toBe(0);
+  });
 });

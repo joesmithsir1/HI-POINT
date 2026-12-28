@@ -48,6 +48,14 @@ export const SHAPE_PURPOSES: ShapeOption[] = [
   { label: 'Sell something', hint: '' },
 ];
 
+const PARTS_FIRST: Record<string, string[]> = {
+  [EVENT_TYPE]: ['A public event', 'Artists', 'Music', 'Food and drink', 'Our staff', 'Our customers'],
+  'Something for the community': ['Our staff', 'Our customers', 'Another business', 'Raising money', 'Artists', 'A public event'],
+  'Working with someone': ['Another business', 'Artists', 'Our staff', 'A product', 'A public event', 'Press and social media'],
+  'A product or release': ['A product', 'Another business', 'Artists', 'Press and social media', 'Our customers', 'Something free or discounted'],
+  'Something in the store': ['Our customers', 'Our staff', 'Artists', 'Another business', 'Something free or discounted', 'A product'],
+};
+
 const ALLIES = (detail: string) => ({ itemKey: 'shape:allies', title: 'Allies and offices', detail, path: '/organizations' });
 
 export const SHAPE_PARTS: ShapePart[] = [
@@ -89,6 +97,11 @@ export const SHAPE_PARTS: ShapePart[] = [
     material: { itemKey: 'shape:advertising', title: 'Advertising and marketing rules', detail: 'What an ad may say', path: '/missouri-regulations/advertising-and-marketing' },
   },
 ];
+
+export const partsFor = (type: string): ShapePart[] => {
+  const first = PARTS_FIRST[type] ?? [];
+  return [...first.flatMap((label) => SHAPE_PARTS.filter((part) => part.label === label)), ...SHAPE_PARTS.filter((part) => !first.includes(part.label))];
+};
 
 export const EMPTY_SHAPE: ProjectShape = { type: '', scale: '', reach: '', purposes: [], parts: [] };
 

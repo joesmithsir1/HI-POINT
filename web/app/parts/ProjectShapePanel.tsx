@@ -6,7 +6,7 @@ import type { Change } from '../pages/ProjectPage';
 import { projectPlaces, PLANS_PATH, builtFrom } from '../plans';
 import { usePlans } from '../plans-store';
 import { Link } from '../router';
-import { KindField, PartsField, PurposeField, ShapeSummary, SizeFields } from './ShapeFields';
+import { KindField, LengthField, PartsField, PurposeField, ReachField, ShapeSummary } from './ShapeFields';
 
 export function ProjectShapePanel({ project, change }: { project: Project; change: Change }) {
   const { plans } = usePlans();
@@ -67,7 +67,8 @@ export function ProjectShapePanel({ project, change }: { project: Project; chang
         <>
           <p class="basis">A new piece adds a page to the plan. Taking one out removes its page only if nothing was written on it.</p>
           <KindField shape={draft} onChange={setDraft} />
-          <SizeFields shape={draft} onChange={setDraft} />
+          <LengthField shape={draft} onChange={setDraft} />
+          <ReachField shape={draft} onChange={setDraft} />
           <PurposeField shape={draft} onChange={setDraft} />
           <PartsField shape={draft} onChange={setDraft} />
           <p class="form-status" role="status">
